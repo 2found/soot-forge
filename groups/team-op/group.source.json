@@ -67,29 +67,5 @@
       "team_daily_tokens": 200000
     }
   ],
-  "schedules": [],
-  "contract": {
-    "version": "team-contract/v1",
-    "decides": {
-      "self": [
-        "việc thường lệ trong giới hạn của gói công việc"
-      ],
-      "with_person": [
-        "mọi việc xóa hoặc đăng lại nội dung",
-        "mọi việc liên quan đến tiền hoặc tài khoản"
-      ]
-    },
-    "escalates": [
-      {
-        "when": "một nguồn đang hỏng",
-        "on": "chain_failed"
-      },
-      {
-        "when": "một việc sắp gỡ nội dung"
-      }
-    ],
-    "budget": {
-      "daily_tokens": 80000
-    }
-  }
+  "schedules": []
 }

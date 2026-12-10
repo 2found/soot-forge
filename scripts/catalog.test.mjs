@@ -167,6 +167,9 @@ test('pieces and programs name pack tools with the right mode, or the pack is re
     programs: [{ id: 'chromium', label: { vi: 'Trình duyệt Chromium' }, size_mb: 170, check_op: 'chromium_check', install_op: 'chromium_install' }],
   });
   checkPackModel(base(), 'library');
+  const svgBase = base();
+  svgBase.interface.pieces[0].icon = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>';
+  checkPackModel(svgBase, 'library');
   const refusals = [
     [m => m.interface.pieces[0].data.view_tool = 'action', /view_not_read/],
     [m => m.interface.pieces[0].data.view_tool = 'missing', /tool_missing/],
@@ -199,6 +202,9 @@ test('pieces and programs name pack tools with the right mode, or the pack is re
     [m => m.programs[0].size_mb = 1.5, /size_mb/],
     [m => m.programs.push(structuredClone(m.programs[0])), /duplicate id/],
     [m => m.interface.pieces[0].icon = 'Library Icon', /icon/],
+    [m => m.interface.pieces[0].icon = '<svg><script>alert(1)</script></svg>', /icon/],
+    [m => m.interface.pieces[0].icon = '<svg viewBox="0 0 24 24"><image href="https://evil.example/x.png"/></svg>', /icon/],
+    [m => m.interface.pieces[0].icon = '<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="url(https://evil.example/x.svg#f)"/></svg>', /icon/],
     [m => m.keywords = { vi: ['x'.repeat(33)] }, /keywords.vi/],
     [m => m.keywords = { fr: ['livre'] }, /only vi and en/],
     [m => m.interface.tool_area = { id: 'b', kind: 'browser', view_tool: 'view', capabilities: { input: 'mouse' } }, /unsupported capabilities/],

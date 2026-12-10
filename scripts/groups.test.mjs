@@ -136,8 +136,11 @@ test('company team groups: one group per team, roles by job, no private content 
   assert.match(writer.packs[0], /\bfile_read\b/, 'the writer reads brand.md and notes');
   assert.match(editor.mission, /products\.json[\s\S]*brand\.md/, 'missions read the desk setup');
   assert.match(g.operations.members.find(m => m.id === 'curator').mission, /curator/i);
-  // The reception is a public-facing Soot: read_skill only, no account tools; the desk sorts the feedback.
-  assert.deepEqual(g.support.members.find(m => m.id === 'reception').packs, ['2found-knowledge']);
+  // The reception is a public-facing Soot: the customer chat skills only, no account tools; the desk sorts the feedback.
+  assert.deepEqual(g.support.members.find(m => m.id === 'reception').packs, ['live-chat']);
+  // support is generic: no product, brand or product-specific pack is named in it.
+  const supportRaw = readFileSync(new URL('../groups/support/group.source.json', import.meta.url), 'utf8');
+  assert.doesNotMatch(supportRaw, /lohi|2novel|2found|trysoot|Lạc Phong|-brand"|-cs"|-knowledge"/i, 'no product, brand or product pack in support');
   assert.match(g.support.members.find(m => m.id === 'desk').mission, /voc/, 'the desk sorts the feedback');
   const lean = Object.values(g).flatMap(x => Object.values(x.profiles.find(p => p.id === 'lean').members));
   assert.ok(lean.every(m => ['lite', 'flash'].includes(m.tier)));
@@ -151,19 +154,16 @@ test('company team groups: one group per team, roles by job, no private content 
 
 const TEAMS = STANDARD;
 
-test('v3: the team templates carry a contract, a team budget per profile and member tool-chain schedules', () => {
+test('v3: the team templates carry no retired contract, a team budget per profile and member tool-chain schedules', () => {
   for (const id of TEAMS) {
     const t = validateGroup(source(id));
     assert.equal(t.api_version, 'soot/group-template/v3', id);
-    assert.equal(t.contract.version, 'team-contract/v1', id);
-    assert.ok(t.contract.decides.self.length && t.contract.escalates.length, `${id} says what it decides and when it escalates`);
-    assert.deepEqual([t.contract.consumes, t.contract.requests], [undefined, undefined], `${id}: edges are the company's, a group alone has no other team`);
+    assert.equal(t.contract, undefined, `${id}: the contract is retired; profiles carry the budget`);
     assert.equal(t.root, id === 'growth' ? 'editor' : '', `${id}: the installer names the Đầu mối (growth: always Biên tập)`);
     for (const p of t.profiles) {
       assert.ok(p.team_daily_tokens >= Object.values(p.members).reduce((n, m) => n + m.daily_tokens, 0), `${id}/${p.id}: the team budget holds its members' caps`);
     }
     const lean = t.profiles.find(p => p.id === 'lean');
-    assert.equal(t.contract.budget.daily_tokens, lean.team_daily_tokens, `${id}: the contract budget is the lean team budget`);
     assert.equal(lean.team_daily_tokens, Object.values(lean.members).reduce((n, m) => n + m.daily_tokens, 0), `${id}: lean team budget = sum of member caps`);
   }
 });
@@ -187,24 +187,11 @@ test('v3: every tool a chain calls exists in its pack, is granted to the member 
   }
 });
 
-test('v3: contract tables name real columns of their packs, and a member of the team selects each pack', () => {
-  for (const id of TEAMS) {
-    const t = source(id);
-    for (const tb of t.contract.provides?.tables ?? []) {
-      const table = packJson(tb.pack).storage.tables.find(x => x.name === tb.table);
-      assert.ok(table, `${id}: ${tb.pack}.${tb.table}`);
-      const cols = new Set(table.columns.map(c => c.name));
-      for (const f of tb.fields) assert.ok(cols.has(f), `${id}: ${tb.table} has column ${f}`);
-      assert.ok(!table.columns.some(c => c.principal && tb.fields.includes(c.name) && tb.tenant === 'all'), `${id}: no principal column leaves under tenant all`);
-      assert.ok(t.members.some(m => m.packs.some(r => refPack(r) === tb.pack)), `${id}: a member selects ${tb.pack}`);
-    }
-  }
-});
-
 test('v3 fields are refused where the runtime refuses them', () => {
   const t = source('insight');
   const bad = (change, why) => assert.throws(() => validateGroup(change(structuredClone(t))), undefined, why);
-  bad(x => ({ ...x, api_version: 'soot/group-template/v2' }), 'a contract on v2');
+  bad(x => ({ ...x, contract: { version: 'team-contract/v1', budget: { daily_tokens: 1 } } }), 'a retired contract');
+  bad(x => ({ ...x, api_version: 'soot/group-template/v2' }), 'a tool chain on v2');
   bad(x => { delete x.schedules[1].member; return x; }, 'a chain nobody runs: the lead holds none of the team packs');
   bad(x => { x.schedules[1].member = 'nobody'; return x; }, 'a chain run by a non-member');
   bad(x => { x.members[1].packs = ['marketing:tools=signals_list']; return x; }, 'a chain tool outside the member allow-list');
@@ -212,10 +199,6 @@ test('v3 fields are refused where the runtime refuses them', () => {
   bad(x => { x.schedules[1].tool.pack = 'writing'; return x; }, 'a chain pack the template does not ship');
   bad(x => { x.schedules[1].then = Array(9).fill({ pack: 'marketing', tool: 'plan' }); return x; }, 'more than eight steps');
   bad(x => { x.schedules[1].then = [{ pack: 'marketing', tool: 'plan', input_from: 'elsewhere' }]; return x; }, 'input_from other than previous');
-  bad(x => { x.contract.consumes = [{ team: 'marketing', item: 'posts' }]; return x; }, 'an edge inside a group template');
-  bad(x => { x.contract.provides.tables[0].pack = 'writing'; return x; }, 'a provided pack the template does not ship');
-  bad(x => { x.contract.provides.tables[0].tenant = ''; return x; }, 'a table without a tenant');
-  bad(x => { x.contract.escalates[0].on = 'whenever'; return x; }, 'an unknown trigger');
   bad(x => { x.profiles[0].team_daily_tokens = -1; return x; }, 'a negative team budget');
   bad(x => { x.members[1].packs = ['marketing:tools=Radar-Read']; return x; }, 'a malformed tool list');
 });

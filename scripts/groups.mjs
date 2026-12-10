@@ -38,7 +38,10 @@ export function validateGroup(t) {
   const ident = v => typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(v);
   const keys = (v, allowed) => { if (!v || Array.isArray(v) || typeof v !== 'object' || Object.keys(v).some(k => !allowed.includes(k))) throw new Error('Invalid group fields'); };
   const text = (v, max) => typeof v === 'string' && v.trim() && Buffer.byteLength(v) <= max && !v.includes('\0');
-  keys(t,['api_version','id','name','description','root','members','default','packs','bindings','inputs','profiles','schedules','contract']);
+  // The team contract is retired: the runtime read only its budget. A profile's team_daily_tokens is the budget and a
+  // created team shares tables through groups.<id>.shares.
+  if (t && t.contract !== undefined) throw new Error('contract is retired: set profiles[].team_daily_tokens');
+  keys(t,['api_version','id','name','description','root','members','default','packs','bindings','inputs','profiles','schedules']);
   const v3 = t.api_version === 'soot/group-template/v3';
   const v2 = t.api_version === 'soot/group-template/v2' || v3;
   if ((t.api_version !== 'soot/group-template/v1' && !v2) || !ident(t.id) || !text(t.name,80) || !text(t.description,400) || !Array.isArray(t.members) || !t.members.length || t.members.length > 32 || !Array.isArray(t.packs) || t.packs.length > 32 || !Array.isArray(t.default) || !Array.isArray(t.bindings) || t.bindings.length > 128) throw new Error('Invalid group bounds');
@@ -61,7 +64,6 @@ export function validateGroup(t) {
 const TIERS = ['flash', 'lite', 'pro', 'max'];
 function validateV2(t, v2, v3, members, packs, ident, keys, text) {
   if (!v2) { if (t.inputs || t.profiles || t.schedules) throw new Error('inputs, profiles and schedules need soot/group-template/v2'); return; }
-  if (!v3 && t.contract) throw new Error('a contract needs soot/group-template/v3');
   const list = (v, max) => v === undefined || (Array.isArray(v) && v.length <= max);
   if (!list(t.inputs,16) || !list(t.profiles,8) || !list(t.schedules,8)) throw new Error('Invalid group v2 bounds');
   const seen = new Set();
@@ -91,7 +93,7 @@ function validateV2(t, v2, v3, members, packs, ident, keys, text) {
     for (const [id, m] of Object.entries(p.members)) { keys(m,['tier','daily_tokens']); if (!members.has(id) || !Number.isInteger(m.daily_tokens) || m.daily_tokens < 1 || m.daily_tokens > 2 ** 32 || (m.tier !== undefined && !TIERS.includes(m.tier))) throw new Error(`Invalid profile ${p.id} member ${id}`); }
     if ((p.schedules ?? []).some(id => !schedules.has(id))) throw new Error(`Profile ${p.id} names an unknown schedule`);
   }
-  if (v3) { checkChainGrants(t); if (t.contract) validateContract(t.contract, packs, keys, text); }
+  if (v3) checkChainGrants(t);
 }
 // v3: a schedule may run a member's tool chain without a model turn. The chain runs with that member's own grants, so
 // the member selects every pack (and, when narrowed, every tool) the chain calls; a v3 chain without a member is refused
@@ -131,43 +133,6 @@ function checkChainGrants(t) {
     }
   }
 }
-// The team contract (team-contract/v1). Edges (consumes, requests) are the company's: a group installed alone has no
-// other team to read from, and the runtime refuses an edge to a team that is not there, so a group template carries none.
-const NAME = /^[a-z0-9][a-z0-9_-]{0,63}(@[a-z0-9][a-z0-9_-]{0,63})?$/;
-const FIELD = /^[a-z][a-z0-9_]{0,63}$/;
-const ON = ['input_starving', 'budget_80', 'queue_waiting', 'chain_failed'];
-function validateContract(c, packs, keys, text) {
-  const bad = why => { throw new Error(`Invalid contract: ${why}`); };
-  keys(c, ['version', 'provides', 'decides', 'escalates', 'budget']);
-  if (c.version !== 'team-contract/v1') bad('version');
-  const fields = (f, req) => Array.isArray(f) && (!req || f.length) && f.length <= 64 && new Set(f).size === f.length && f.every(x => FIELD.test(x));
-  if (c.provides !== undefined) {
-    keys(c.provides, ['tables', 'queues', 'events']);
-    const names = new Set();
-    for (const tb of c.provides.tables ?? []) {
-      keys(tb, ['name', 'pack', 'table', 'fields', 'note', 'tenant']);
-      const name = tb.name ?? tb.table;
-      if (!NAME.test(name) || names.has(name) || !packs.has(tb.pack) || !FIELD.test(tb.table ?? '') || !fields(tb.fields, true) || !text(tb.tenant ?? '', 64) || (tb.note !== undefined && !text(tb.note, 300))) bad(`table ${name}`);
-      names.add(name);
-    }
-    const queues = new Set();
-    for (const q of c.provides.queues ?? []) {
-      keys(q, ['name', 'kind', 'pack', 'table', 'fields']);
-      if (!NAME.test(q.name) || q.name.includes('@') || queues.has(q.name) || !['task', 'table'].includes(q.kind) || (q.kind === 'table' && (!packs.has(q.pack) || !FIELD.test(q.table ?? ''))) || (q.fields !== undefined && !fields(q.fields))) bad(`queue ${q.name}`);
-      queues.add(q.name);
-    }
-    if (c.provides.events !== undefined && (!Array.isArray(c.provides.events) || !c.provides.events.every(e => NAME.test(e)))) bad('events');
-  }
-  if (c.decides !== undefined) {
-    keys(c.decides, ['self', 'with_person', 'operations_with_person']);
-    for (const l of Object.values(c.decides)) if (!Array.isArray(l) || !l.every(x => text(x, 300))) bad('decides');
-  }
-  for (const e of c.escalates ?? []) {
-    keys(e, ['when', 'on', 'after']);
-    if (!text(e.when, 300) || (e.on !== undefined && !ON.includes(e.on)) || (e.after !== undefined && !/^\d+h$/.test(e.after))) bad('escalates');
-  }
-  if (c.budget !== undefined) { keys(c.budget, ['daily_tokens']); if (!Number.isInteger(c.budget.daily_tokens) || c.budget.daily_tokens < 0) bad('budget'); }
-}
 // Release groups pin the exact pack archives emitted by this same release.
 // Source templates contain no credentials and no install hooks.
 export async function buildGroups(root, dist, work, version, packs) {
@@ -187,8 +152,8 @@ export async function buildGroups(root, dist, work, version, packs) {
     const sha256 = createHash('sha256').update(await readFile(join(dist,filename))).digest('hex');
     const archive = { url:`https://github.com/2found/soot-forge/releases/download/v${version}/${filename}`,sha256 };
     // root: "" asks the installer for the team's Đầu mối (a member role).
-    const {inputs,profiles,schedules,contract} = template;
-    groups.push({...entry,root:template.root,members:template.members.map(({id,name,role,channels})=>({id,name,role,...(channels?{channels}:{})})),...(inputs?{inputs}:{}),...(profiles?{profiles}:{}),...(schedules?{schedules}:{}),...(contract?{contract}:{}),archive,install:`soot group add ${archive.url} --sha256 ${sha256}`});
+    const {inputs,profiles,schedules} = template;
+    groups.push({...entry,root:template.root,members:template.members.map(({id,name,role,channels})=>({id,name,role,...(channels?{channels}:{})})),...(inputs?{inputs}:{}),...(profiles?{profiles}:{}),...(schedules?{schedules}:{}),archive,install:`soot group add ${archive.url} --sha256 ${sha256}`});
     sums.push(`${sha256}  ${filename}`);
   }
   await writeFile(join(dist,'groups.json'),JSON.stringify({...catalog,groups},null,2)+'\n');

@@ -7,36 +7,6 @@
    "purpose": "The key that verifies each publish claim; the poster refuses an unsigned post. Set in Nest (Cài đặt → Kết nối); never in chat."
   }
  ],
- "contract": {
-  "budget": {
-   "daily_tokens": 100000
-  },
-  "decides": {
-   "self": [
-    "dựng yêu cầu đã được người sáng lập duyệt",
-    "chạy việc thu thập đã duyệt",
-    "đăng bài đã được hub giao"
-   ],
-   "with_person": [
-    "lệnh phát hành",
-    "nhập truyện hoặc sửa chương trên production",
-    "mọi việc liên quan đến tiền hoặc tài khoản"
-   ]
-  },
-  "escalates": [
-   {
-    "when": "một bản bàn giao đang chờ lệnh phát hành"
-   },
-   {
-    "when": "việc dựng bị chặn hoặc sản phẩm chưa có kho mã trên máy này"
-   },
-   {
-    "on": "chain_failed",
-    "when": "một tài khoản trình duyệt bị đăng xuất"
-   }
-  ],
-  "version": "team-contract/v1"
- },
  "default": [
   "builder"
  ],

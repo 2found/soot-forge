@@ -30,7 +30,7 @@ function poweredBy(footer, label) {
   let errorKind = '';
   let follow = true;
   let configuredPosition = 'right';
-  let language = 'vi';
+  let language = (params.get('lang') || navigator.language || '').toLowerCase().split('-')[0] === 'vi' ? 'vi' : 'en'; // the host page's lang, else the browser's; English unless the frame has its words; msg.language replaces it
   let scopes=[],scopeValue='',scopeName='',scopeRequired=false;
   let removeThemeListener = () => {};
   const sharedFiles = new Map();
@@ -198,7 +198,7 @@ function poweredBy(footer, label) {
     },
   };
 
-  const t = key => (dict[language] && dict[language][key]) || dict.vi[key] || key;
+  const t = key => (dict[language] && dict[language][key]) || dict.en[key] || key;
 
   // ---- Question cards and pointers (live-chat-attention v1, spec §5.3) ----
   // The SDK validates every card; the frame only renders it. Prompt and labels
@@ -640,10 +640,7 @@ function poweredBy(footer, label) {
   }
 
   function applyLanguage(lang) {
-    if (lang === 'en' || lang === 'vi') {
-      language = lang;
-      document.documentElement.lang = lang;
-    }
+    if (lang === 'en' || lang === 'vi') { language = lang; document.documentElement.lang = lang; }
     $('transcript').setAttribute('aria-label', t('transcript'));
     $('quick').setAttribute('aria-label', t('suggestions'));
     $('close').setAttribute('aria-label', t('close_label'));
@@ -664,6 +661,7 @@ function poweredBy(footer, label) {
     }
   }
 
+  applyLanguage(language);
   // The page's language picks the greeting and suggestions; the chrome follows it too.
   let lastConfig = null;
   const localized = cfg => ({ ...cfg, ...Object.fromEntries(Object.entries(cfg.translations?.[language] || {}).filter(([, v]) => v && v.length)) });

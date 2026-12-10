@@ -32,7 +32,7 @@
     {
       "id": "support",
       "name": "Support",
-      "description": "Trả lời khách của mọi sản phẩm: độc giả Lohi (app, Discord, Telegram) và khách trên 2found.dev, trysoot.com, 2novel.app; bàn ghi nhận lưu sổ, ghi chủ đề không danh tính và viết tổng kết hằng ngày.",
+      "description": "Trả lời khách của sản phẩm: Support trong app và trên kênh chat, Reception trên website công khai; bàn ghi nhận lưu sổ, ghi chủ đề không danh tính và viết tổng kết hằng ngày.",
       "source": "groups/support/group.source.json",
       "stability": "experimental",
       "audience": "internal",

@@ -25,6 +25,75 @@ function text(value, max, label) {
   if (typeof value !== 'string' || !value.trim() || value.length > max || /[\x00-\x1f\x7f]/.test(value))
     throw new Error(`Invalid ${label}`);
 }
+
+// Pack-owned icons mirror the runtime rule (2agent internal/core/config/icons.go):
+// either a lowercase lucide name or inline SVG authored by the pack. The SVG is
+// drawing markup only: no script, foreignObject, image, use, event handler,
+// href, style, external URL or nested root. This checker is deliberately strict
+// XML tokenization so a malformed icon is refused before it reaches a runtime.
+const ICON_NAME = /^[a-z0-9-]{1,64}$/;
+const ICON_SVG_MAX = 8 * 1024;
+const ICON_ELEMENTS = new Set(['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'defs', 'clippath', 'lineargradient', 'radialgradient', 'stop', 'title', 'desc']);
+const ICON_ATTRIBUTES = new Set(['id', 'class', 'viewbox', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'd', 'points', 'fill', 'fill-rule', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-opacity', 'opacity', 'transform', 'transform-origin', 'offset', 'stop-color', 'stop-opacity', 'gradientunits', 'gradienttransform', 'spreadmethod', 'clip-path', 'clip-rule', 'vector-effect', 'color', 'xmlns']);
+
+function iconPaintOK(value) {
+  const lower = value.trim().toLowerCase();
+  let at = 0;
+  while (true) {
+    const found = lower.indexOf('url(', at);
+    if (found < 0) return true;
+    const open = found + 4;
+    const close = lower.indexOf(')', open);
+    if (close < 0) return false;
+    const ref = lower.slice(open, close).trim();
+    if (!/^#[a-z0-9_.:-]+$/.test(ref) || ref.includes(' ')) return false;
+    at = close + 1;
+  }
+}
+
+export function validPackIcon(icon) {
+  if (typeof icon !== 'string') return false;
+  if (ICON_NAME.test(icon)) return true;
+  const svg = icon.trim();
+  if (svg.length > ICON_SVG_MAX || !svg.startsWith('<svg') || !svg.endsWith('</svg>')) return false;
+  const stack = [];
+  let roots = 0;
+  for (const token of svg.match(/<!--[\s\S]*?-->|<\/?[A-Za-z][^<>]*>/g) ?? []) {
+    if (token.startsWith('<!--')) continue;
+    if (/^<\//.test(token)) {
+      const name = token.slice(2, -1).trim().toLowerCase();
+      if (stack.pop() !== name) return false;
+      continue;
+    }
+    const body = token.slice(1, -1).trim();
+    const selfClose = body.endsWith('/');
+    const source = selfClose ? body.slice(0, -1).trim() : body;
+    const space = source.search(/[\s]/);
+    const name = (space < 0 ? source : source.slice(0, space)).toLowerCase();
+    if (!ICON_ELEMENTS.has(name)) return false;
+    if (name === 'svg') {
+      roots += 1;
+      if (roots !== 1 || stack.length !== 0) return false;
+    }
+    const attrText = space < 0 ? '' : source.slice(space + 1);
+    const attrs = attrText.match(/[A-Za-z_:][A-Za-z0-9_.:-]*(\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g) ?? [];
+    if (attrs.join('').replace(/\s/g, '').length !== attrText.replace(/\s/g, '').length) return false;
+    for (const attr of attrs) {
+      const eq = attr.indexOf('=');
+      const rawName = eq < 0 ? attr : attr.slice(0, eq).trim();
+      const attrName = rawName.toLowerCase();
+      if (eq < 0) return false;
+      if (attrName.startsWith('on') || attrName === 'href' || attrName === 'xlink:href' || attrName === 'style' || attrName.includes(':')) return false;
+      if (!ICON_ATTRIBUTES.has(attrName)) return false;
+      let value = attr.slice(eq + 1).trim();
+      const quote = value[0];
+      if ((quote === '"' || quote === "'") && value.endsWith(quote)) value = value.slice(1, -1);
+      if ((attrName === 'fill' || attrName === 'stroke' || attrName === 'clip-path' || attrName === 'stop-color') && !iconPaintOK(value)) return false;
+    }
+    if (!selfClose) stack.push(name);
+  }
+  return roots === 1 && stack.length === 0;
+}
 export function safePath(path) {
   if (typeof path !== 'string' || !/^[A-Za-z0-9_.\/-]+$/.test(path) ||
       path.startsWith('/') || path.endsWith('/') || posix.normalize(path) !== path ||
@@ -253,7 +322,7 @@ function checkPresentation(manifest, byName) {
     if (ui === undefined) continue;
     const allowed = (o, names) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).every(k => names.includes(k));
     if (!allowed(ui, ['label', 'icon', 'guide', 'fields', 'errors'])) { problems.push(`${at}: ui holds only label, icon, guide, fields, errors`); continue; }
-    if (!localizedText(ui.label, 48) || !/^[a-z0-9-]{1,64}$/.test(ui.icon ?? '')) problems.push(`${at}: ui needs a label and a lowercase icon name`);
+    if (!localizedText(ui.label, 48) || !validPackIcon(ui.icon ?? '')) problems.push(`${at}: ui needs a label and an icon (a lowercase icon name or inline SVG)`);
     if (ui.guide !== undefined && !(Array.isArray(ui.guide) && ui.guide.length <= 12 && ui.guide.every(g => localizedText(g, 280)))) problems.push(`${at}: ui.guide is at most 12 localized steps`);
     const keys = new Set();
     if (ui.fields !== undefined && !(Array.isArray(ui.fields) && ui.fields.length <= 12)) problems.push(`${at}: ui.fields is at most 12 fields`);
@@ -293,7 +362,7 @@ function checkPresentation(manifest, byName) {
     if (piece.kit !== undefined && piece.kit !== PIECE_KIT) problems.push(`${at}: kit_unsupported ${piece.kit} (the runtime serves kit ${PIECE_KIT})`);
     if (!['operator', 'member'].includes(piece.access)) problems.push(`${at}: access must be operator or member`);
     if (!localizedText(piece.label, 48)) problems.push(`${at}: label must be a string or {vi, en?} of at most 48 characters`);
-    if (!/^[a-z0-9-]{1,64}$/.test(piece.icon ?? '')) problems.push(`${at}: icon must be a lowercase icon name`);
+    if (!validPackIcon(piece.icon ?? '')) problems.push(`${at}: icon must be a lowercase icon name or inline SVG`);
     if (typeof piece.bundle !== 'string' || !bundleDir.test(piece.bundle)) problems.push(`${at}: bundle must be a pack folder ending in /`);
     if (piece.provides !== undefined && !(Array.isArray(piece.provides) && piece.provides.length <= 8 && piece.provides.every(c => typeof c === 'string' && pieceID.test(c)))) problems.push(`${at}: provides is at most 8 capability names`);
     if (Array.isArray(piece.provides) && piece.provides.some(c => typeof c === 'string' && c.startsWith('flow-'))) problems.push(`${at}: provides flow-<id> is refused: use slot project.tab with tab {id, label}`);

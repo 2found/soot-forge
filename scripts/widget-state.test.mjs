@@ -28,7 +28,7 @@ function frameFixture() {
   const parent = { postMessage: message => posted.push(message) };
   const composer = { props: {}, update(props) { Object.assign(this.props, props); },
     setValue(value) { element('text').value = value; }, destroy() {} };
-  const context = { document, parent, location: { search: '?parent=https://site.example' }, URLSearchParams, URL,
+  const context = { document, parent, location: { search: '?parent=https://site.example' }, navigator: { language: 'en-US' }, URLSearchParams, URL,
     createWidgetComposer: (_container, submit) => { composer.submit = submit; return composer; }, isAgentTranscriptAtEnd: () => true,
     // The 2ui AgentQuestion island, reduced to its controlled props.
     createWidgetQuestion: (container, props) => { const island = { container, props, destroyed: false,

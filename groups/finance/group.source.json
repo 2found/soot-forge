@@ -1,34 +1,6 @@
 {
  "api_version": "soot/group-template/v3",
  "bindings": [],
- "contract": {
-  "budget": {
-   "daily_tokens": 30000
-  },
-  "decides": {
-   "self": [
-    "viết báo cáo hằng tuần"
-   ],
-   "with_person": [
-    "không bao giờ tự động xử lý tiền: mọi thay đổi do người sáng lập quyết"
-   ]
-  },
-  "escalates": [
-   {
-    "when": "doanh thu giảm hai tuần liên tiếp"
-   },
-   {
-    "on": "budget_80",
-    "when": "đội đã dùng 80% ngân sách token trong ngày"
-   }
-  ],
-  "provides": {
-   "events": [
-    "weekly_finance_report"
-   ]
-  },
-  "version": "team-contract/v1"
- },
  "default": [
   "controller"
  ],

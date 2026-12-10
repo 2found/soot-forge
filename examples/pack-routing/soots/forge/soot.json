@@ -18,7 +18,6 @@
   ],
   "execution": {
     "max_turns": 6,
-    "max_tool_calls": 4,
-    "max_output_tokens": 1024
+    "max_tool_calls": 4
   }
 }
