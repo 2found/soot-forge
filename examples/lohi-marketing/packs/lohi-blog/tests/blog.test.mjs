@@ -197,6 +197,8 @@ test('no LOHI_REPO: the publisher clones the configured remote into its own stat
   const out = await publish(claim(), env, s);
   assert.equal(out.status, 'published', JSON.stringify(out));
   assert.ok(existsSync(join(w.state, 'blog-repo', '.git')), 'cloned under the pack state');
+  // The clone and the worktree are made again on first use: backups leave them out.
+  for (const d of ['blog-repo', 'blog-worktree']) assert.match(readFileSync(join(w.state, d, 'CACHEDIR.TAG'), 'utf8'), /^Signature: 8a477f597d28d172789f06886806bc55\n/);
   g(w.seed, 'fetch', '-q', 'origin');
   assert.equal(g(w.seed, 'rev-parse', 'origin/main'), out.platform_id);
   // A second call reuses the clone.

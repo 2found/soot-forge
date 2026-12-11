@@ -139,6 +139,13 @@ async function must(d, cwd, ...args) {
   return r.stdout.trim();
 }
 
+// Its clone and worktree are made again on first use, so they carry a CACHEDIR.TAG
+// (https://bford.info/cachedir/): `soot backup` and other backup tools leave them out.
+const CACHEDIR_TAG = 'Signature: 8a477f597d28d172789f06886806bc55\n# Made again from the blog remote on first use; backups leave it out.\n';
+async function markRebuildable(dir) {
+  if (!existsSync(join(dir, 'CACHEDIR.TAG'))) await writeFile(join(dir, 'CACHEDIR.TAG'), CACHEDIR_TAG);
+}
+
 /**
  * The git repository the tool works from: the founder's checkout when LOHI_REPO
  * names one (kept for a machine that has it), else its own clone of the
@@ -157,6 +164,7 @@ export async function repoOf(d, env, state) {
     const r = await d.run('git', ['clone', '--quiet', '--no-checkout', remote, dir], { timeout: 10 * 60_000 });
     if (!r.ok) { await rm(dir, { recursive: true, force: true }); throw Object.assign(new Error(`cannot clone ${remote}: ${r.stderr.trim().split('\n').pop()}`), { code: 'clone_failed' }); }
   }
+  await markRebuildable(dir);
   return dir;
 }
 
@@ -174,6 +182,7 @@ export async function worktree(d, repo, state) {
   await must(d, wt, 'checkout', '--quiet', '--detach', '--force', 'origin/main');
   await must(d, wt, 'reset', '--quiet', '--hard', 'origin/main');
   await must(d, wt, 'clean', '-fdq');
+  await markRebuildable(wt);
   return wt;
 }
 
