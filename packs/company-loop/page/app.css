@@ -112,3 +112,14 @@ details p { margin-top: 4px; }
 .part-form label { margin-top: 4px; }
 .part-metric { gap: 12px; }
 select.input { flex: none; width: 100%; }
+/* opportunities: one line each, details fold */
+.list > .item.opp { gap: 2px; padding: 8px 16px; }
+.opp-row { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+.opp-main { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; }
+.opp-main .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opp-acts { flex: none; gap: 6px; }
+.opp-more > summary { width: max-content; }
+.opp-more .stack { padding: 6px 0 4px; color: var(--foreground, CanvasText); }
+.filters { gap: 4px; flex-wrap: wrap; }
+.filter[aria-pressed="true"] { background: var(--surface-2, ButtonFace); color: var(--foreground, CanvasText); font-weight: 600; }
+.stack > .badge { align-self: flex-start; }

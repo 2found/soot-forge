@@ -8,7 +8,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const src = new URL('../src/', import.meta.url);
 const out = new URL('../app.js', import.meta.url);
-const order = ['icons', 'model', 'app'];
+const order = ['icons', 'text', 'model', 'app'];
 
 export async function build() {
   const parts = [];

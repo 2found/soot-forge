@@ -16,6 +16,7 @@ import { libraryRoot, list, readText, writeText, exists, segments, mtimeOf, reso
 import { stat } from 'node:fs/promises';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { localDay } from './time.mjs';
+import { campaignTitle, slugTitle } from './campaign-title.mjs';
 
 export const TZ = 'Asia/Ho_Chi_Minh';
 export const ITEM_REF = /^MK-[0-9A-Z]{6}$/;
@@ -249,8 +250,7 @@ export function videoRows(text) {
 const num = (v) => (v === undefined || v === null || String(v).trim() === '' ? null : Number.isFinite(Number(String(v).replace(/[^\d.-]/g, ''))) ? Number(String(v).replace(/[^\d.-]/g, '')) : null);
 
 /** Every library file the desk indexes, as rows of the `library` table. Reads only small files. */
-/** A campaign folder name as a title: "hook-test-1" reads "Hook test 1" (the founder never sees a bare slug). */
-export const slugTitle = (slug) => { const w = String(slug ?? '').replace(/[-_]+/g, ' ').trim(); return w ? w[0].toUpperCase() + w.slice(1) : String(slug ?? ''); };
+export { slugTitle };
 const VIDEO_FILE = /\.(mp4|mov|m4v|webm)$/i;
 /** The TikTok cut mvf delivered (08-delivery/<cut>/tiktok/): its video file and caption.txt, library-relative. */
 async function tiktokDelivery(root, base) {
@@ -309,7 +309,7 @@ export async function collect(root) {
       const named = typeof json.product === 'string' && json.product ? json.product : null;
       const productOf = named && known.has(named) ? named : channelProduct.get(ch) ?? named;
       camps.push(productOf);
-      rows.push({ path: `${dir}/campaign.json`, kind: 'campaign', product: productOf, channel: ch, series: typeof json.series === 'string' ? json.series : null, campaign: e.name, title: String(json.title || slugTitle(json.slug ?? e.name)).slice(0, 300), sha: cj?.sha ?? null, ref: refFor(`video:${ch}/${e.name}`),
+      rows.push({ path: `${dir}/campaign.json`, kind: 'campaign', product: productOf, channel: ch, series: typeof json.series === 'string' ? json.series : null, campaign: e.name, title: campaignTitle(json, e.name, tiktok?.caption), sha: cj?.sha ?? null, ref: refFor(`video:${ch}/${e.name}`),
         meta: { platforms: Array.isArray(json.platforms) ? json.platforms.slice(0, 8) : [], delivered_at, goal: json.goal ?? null, languages: json.languages ?? null, stages, delivery, owner: owner && typeof owner === 'object' ? { approved: owner.approved ?? owner.ok ?? null, note: typeof owner.note === 'string' ? owner.note.slice(0, 500) : null, at: owner.at ?? null } : null, ai_label: json.ai_label ?? json.label_ai ?? null, ...(tiktok ? { tiktok } : {}) } });
     }
     const product = channelProduct.get(ch) ?? majority(camps);
@@ -377,7 +377,7 @@ export async function refreshIndex(store, root, now) {
     if (r.kind === 'item' && prev?.meta) r.meta = { ...r.meta, state: newer(prev.meta, r.meta).state ?? r.meta.state };
     const row = { ...r, mtime: stamp };
     if (!prev) { try { await store.insert('library', row); added++; } catch (e) { if (e.code !== 'conflict') throw e; } continue; }
-    if (prev.sha !== r.sha || JSON.stringify(prev.meta) !== JSON.stringify(r.meta) || prev.product !== r.product) { await store.update('library', [eq('path', r.path)], row); changed++; }
+    if (prev.sha !== r.sha || JSON.stringify(prev.meta) !== JSON.stringify(r.meta) || prev.product !== r.product || prev.title !== r.title) { await store.update('library', [eq('path', r.path)], row); changed++; }
   }
   for (const r of old) if (!seen.has(r.path) && !(r.kind === 'item' && r.meta?.planned)) { await store.remove('library', [eq('path', r.path)]); removed++; }
   return { fresh, added, changed, removed };

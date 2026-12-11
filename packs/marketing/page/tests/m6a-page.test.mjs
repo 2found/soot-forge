@@ -129,9 +129,9 @@ test('TikTok hand-off: caption and file path to copy, the saved handle in the hi
   const d = await desk(w);
   await tab(d, 'content');
   await press(d, d.find('[data-k="stage:scheduled"]'));
-  await press(d, d.all('.mk-row.click').find(r => /Ep 1/.test(text(r))));
+  await press(d, d.all('.mk-row.click').find(r => /Một bộ hay/.test(text(r))));
   const t = sheet(d);
-  assert.match(t, /Ep 1/);
+  assert.match(t, /Một bộ hay/, 'the delivered caption names a campaign that has no title of its own');
   assert.doesNotMatch(t, /YouTube/, 'the desk takes a TikTok link only');
   for (const step of ['Chép chú thích', 'Chọn file video', 'Mở TikTok', 'Dán link video đã đăng']) assert.match(t, new RegExp(step));
   assert.match(t, /Tài khoản @acmetruyen\./);

@@ -202,7 +202,10 @@ test('decisions carry their verdict: hit, miss, waiting with its check day, or w
   await w.store.insert('handoffs', { opportunity: 'OP-00000002', product: 'lohi', state: 'building' });
   const d = (await view(w, { product: 'lohi' })).decisions;
   assert.deepEqual(d.map(x => [x.ref, x.verdict, x.from ?? null]), [['OP-00000002', 'waiting', 'release'], ['OP-00000001', 'hit', null]]);
+  assert.equal(d[0].handoff, 'building', 'a waiting release says which step its build is at');
+  assert.equal('handoff' in d[1] || 'topic' in d[1], false, 'a measured decision waits on nothing');
   await w.store.update('handoffs', [{ column: 'opportunity', op: 'eq', value: 'OP-00000002' }], { released_at: new Date(w.now).toISOString() });
   const after = (await view(w, { product: 'lohi' })).decisions[0];
   assert.equal(after.check_at, new Date(w.now + 30 * DAY).toISOString());
+  assert.equal('handoff' in after, false, 'released: it waits on the measure, not on a step');
 });

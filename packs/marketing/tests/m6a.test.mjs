@@ -101,7 +101,7 @@ test('the TikTok handle given at setup shows on Kênh đăng; a channel not chos
 
 // ---------- the TikTok hand-off from an mvf delivery ----------
 
-test('a delivered cut gives the hand-off its file path and caption; the title is the humanized slug', async () => {
+test('a delivered cut gives the hand-off its file path and caption; with no title of its own, the caption names it', async () => {
   const w = await world({ hub: false });
   const cut = join(w.root, 'channels/acme-video/campaigns/ep-1/08-delivery/s1-vertical/tiktok');
   await mkdir(cut, { recursive: true });
@@ -110,7 +110,7 @@ test('a delivered cut gives the hand-off its file path and caption; the title is
   await w.call('library_scan', { hub: false });
   const content = await w.view({ view: 'content' });
   const video = content.items.find(i => i.format === 'video');
-  assert.equal(video.title, 'Ep 1');
+  assert.equal(video.title, 'Một bộ tiên hiệp đáng đọc', 'the caption\'s first line, hashtags dropped, over the folder slug');
   const item = await w.view({ view: 'item', ref: video.ref });
   assert.equal(item.video.tiktok.file, 'channels/acme-video/campaigns/ep-1/08-delivery/s1-vertical/tiktok/ep-1.mp4');
   assert.equal(item.video.tiktok.path, join(await realpath(w.root), item.video.tiktok.file));

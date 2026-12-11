@@ -110,7 +110,7 @@ test('every icon the page names exists; markdown is shown as text blocks', async
 
 test('the bundle never fetches, sets text only, has no inline script, style attribute, form or anchor, and links the kit', async () => {
   const files = [...(await readdir(page)), ...(await readdir(new URL('src/', page))).map(n => 'src/' + n)].filter(n => /\.(js|html|css)$/.test(n));
-  assert.deepEqual(files.sort(), ['app.js', 'desk.css', 'index.html', 'src/app.js', 'src/icons.js', 'src/model.js']);
+  assert.deepEqual(files.sort(), ['app.js', 'desk.css', 'index.html', 'src/app.js', 'src/icons.js', 'src/model.js', 'src/text.js']);
   for (const name of files) {
     const t = await readFile(new URL(name, page), 'utf8');
     assert.doesNotMatch(t, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|import\s*\(/, name);
@@ -171,7 +171,7 @@ test('a hubless desk with nothing made yet: empty state, no notice (hubless is a
   assert.match(main(d), /Chưa có nội dung nào/);
   assert.doesNotMatch(main(d), /Chưa nối marketing hub|Không đọc được máy chủ/, 'no notice under the tabs');
   assert.equal(d.all('.mk-partial').length, 0);
-  assert.match(main(d), /Chưa đo được/);
+  assert.equal(d.all('.mk-tile').length, 0, 'no KPI row before the first item: every tile would say Chưa có');
   for (const id of ['content', 'channels', 'library', 'numbers', 'today']) {
     await tab(d, id);
     assert.doesNotMatch(main(d), BAD_TEXT, `${id}: ${main(d).match(BAD_TEXT)?.[0]}`);

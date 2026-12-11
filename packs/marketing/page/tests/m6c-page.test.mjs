@@ -39,7 +39,7 @@ async function tiktokWorld(teamFolder) {
   const d = await desk(w);
   await tab(d, 'content');
   await press(d, d.find('[data-k="stage:scheduled"]'));
-  await press(d, d.all('.mk-row.click').find(r => /Ep 1/.test(text(r))));
+  await press(d, d.all('.mk-row.click').find(r => /Một bộ hay/.test(text(r))));
   return d;
 }
 

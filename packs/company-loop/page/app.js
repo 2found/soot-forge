@@ -15,7 +15,7 @@ const waiting = new Map();
 // project: Nest's chosen project (undefined before init; null = every project).
 // projects: the projects Nest lists ([] when the host sends none). The page has no product switch of its
 // own (audit 2026-11-14 N10): it shows Nest's project, and the title bar's Sản phẩm is where it changes.
-const S = { edit: null, draft: null, data: null, error: '', busy: false, notice: '', pending: null, locale: 'vi', project: undefined, projects: [], started: false, seq: 0 };
+const S = { edit: null, draft: null, data: null, error: '', busy: false, notice: '', pending: null, locale: 'vi', project: undefined, projects: [], started: false, seq: 0, oppProduct: null };
 const embedded = window.parent !== window;
 
 const str = (v, max) => typeof v === 'string' && v.length <= max;
@@ -156,8 +156,8 @@ function h(tag, attrs = {}, ...kids) {
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false && kid !== '') el.append(typeof kid === 'string' ? document.createTextNode(kid) : kid);
   return el;
 }
-const btn = (text, fn, cls = '') => h('button', { class: `btn ${cls}`.trim(), type: 'button', disabled: S.busy, onclick: fn }, text);
-const linkBtn = (text, link, cls = 'link') => btn(text, () => open(link), cls);
+const btn = (text, fn, cls = '', attrs = {}) => h('button', { class: `btn ${cls}`.trim(), type: 'button', disabled: S.busy, onclick: fn, ...attrs }, text);
+const linkBtn = (text, link, cls = 'link', attrs = {}) => btn(text, () => open(link), cls, attrs);
 const badge = (text, tone = '') => h('span', { class: `badge ${tone}`.trim() }, text);
 const lamp = tone => h('span', { class: `lamp ${tone}`.trim(), 'aria-hidden': 'true' });
 const small = (text, cls = 'small muted') => h('p', { class: cls }, text);
@@ -258,29 +258,40 @@ function scopeLine(d) {
 }
 
 // ---------- Cần bạn ----------
+// Most valuable first: value high → low, then the smaller effort, then confidence and signals. A word the digest
+// wrote outside the usual scale sits in the middle, never first.
+const VALUE_RANK = { high: 3, medium: 2, low: 1 }, EFFORT_RANK = { S: 1, M: 2, L: 3, XL: 4 };
+const rankOf = o => [-(VALUE_RANK[String(o.est_value ?? '').trim().toLowerCase()] ?? 1.5), EFFORT_RANK[String(o.est_effort ?? '').trim().toUpperCase()] ?? 2.5, -(Number.isFinite(o.confidence) ? o.confidence : 0), -(Number.isFinite(o.signal_count) ? o.signal_count : 0)];
+const byValue = (a, b) => { const x = rankOf(a), y = rankOf(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+/** One opportunity, one line: title, product, value and effort, and Go / Để sau / Bỏ; the why and the measure fold under Chi tiết. */
 function oppItem(o, d) {
   const measure = `Đo bằng ${metric(o.target_outcome)}: kỳ vọng ${signed(o.expected_delta)} so với tuần trước, xem lại sau ${o.check_after_days} ngày`;
-  const facts = [measure, o.est_effort && `công ${EFFORT[o.est_effort] ?? o.est_effort}`, o.est_value && `giá trị ${VALUE[o.est_value] ?? o.est_value}`, Number.isFinite(o.signal_count) && `${o.signal_count} tín hiệu`].filter(Boolean).join(' · ');
+  const hint = [many(d) && o.product ? productName(o.product) : null, KIND[o.kind] ?? o.kind, o.est_value && `giá trị ${VALUE[o.est_value] ?? o.est_value}`, o.est_effort && `công ${EFFORT[o.est_effort] ?? o.est_effort}`].filter(Boolean).join(' · ');
   const later = o.state === 'later';
-  return h('div', { class: 'item' },
-    h('div', { class: 'item-h' }, lamp(later ? 'idle' : 'warn'), h('span', { class: 't' }, o.title), many(d) && o.product ? badge(productName(o.product)) : null, badge(KIND[o.kind] ?? o.kind), badge(later ? 'Để sau' : 'Chờ bạn chọn', later ? '' : 'warn')),
-    tagRow(o),
-    o.pain ? small(`Ai khổ vì gì: ${o.pain}`) : null,
-    o.summary ? h('p', {}, o.summary) : null,
-    o.kind === 'content' && o.query ? small(`Chủ đề tìm kiếm: ${o.query}`) : null,
-    small(facts),
-    h('div', { class: 'row' },
-      ...goButtons(o, d),
-      later ? null : btn('Để sau', () => act('later', { id: o.ref })), btn('Bỏ', () => act('drop', { id: o.ref }), 'text'),
-      (o.evidence_refs ?? []).length ? h('details', {}, h('summary', {}, 'Bằng chứng'), h('div', { class: 'chips' }, o.evidence_refs.map(r => h('span', { class: 'chip' }, evidenceRef(r))))) : null));
+  const [go, ...otherGo] = goButtons(o, d);
+  return h('div', { class: 'item opp' },
+    h('div', { class: 'opp-row' },
+      h('div', { class: 'opp-main' }, h('span', { class: 't', title: o.title }, o.title), h('span', { class: 'small muted' }, hint)),
+      h('div', { class: 'row opp-acts' }, go,
+        later ? null : btn('Để sau', () => act('later', { id: o.ref }), '', { 'aria-label': `Để sau: ${o.title}` }),
+        btn('Bỏ', () => act('drop', { id: o.ref }), 'text', { 'aria-label': `Bỏ: ${o.title}` }))),
+    h('details', { class: 'opp-more' }, h('summary', {}, 'Chi tiết'),
+      h('div', { class: 'stack tight' }, tagRow(o),
+        o.pain ? small(`Ai khổ vì gì: ${o.pain}`) : null,
+        o.summary ? h('p', {}, o.summary) : null,
+        o.kind === 'content' && o.query ? small(`Chủ đề tìm kiếm: ${o.query}`) : null,
+        small([measure, Number.isFinite(o.signal_count) && `${o.signal_count} tín hiệu`].filter(Boolean).join(' · ')),
+        otherGo.length ? h('div', { class: 'row' }, otherGo) : null,
+        (o.evidence_refs ?? []).length ? h('div', { class: 'chips' }, o.evidence_refs.map(r => h('span', { class: 'chip' }, evidenceRef(r)))) : null)));
 }
 // A product with a project gets both ways to Go; a large one (L, XL) leads with the person, since one unattended team rarely lands it.
 function goButtons(o, d) {
-  if (o.kind !== 'product') return [btn('Go', () => act('go', { id: o.ref }), 'strong')];
-  if (!o.build) return [btn(d.setup.build ? 'Go: bắt đầu dựng' : 'Go: ghi thành việc', () => act('go', { id: o.ref }), 'strong')];
-  const person = strong => btn('Go: giao người làm', () => act('go', { id: o.ref, build: 'person' }), strong ? 'strong' : undefined);
+  const named = label => ({ 'aria-label': `${label}: ${o.title}` });
+  if (o.kind !== 'product') return [btn('Go', () => act('go', { id: o.ref }), 'strong', named('Go'))];
+  if (!o.build) { const label = d.setup.build ? 'Go: bắt đầu dựng' : 'Go: ghi thành việc'; return [btn(label, () => act('go', { id: o.ref }), 'strong', named(label))]; }
+  const person = strong => btn('Go: giao người làm', () => act('go', { id: o.ref, build: 'person' }), strong ? 'strong' : '', named('Go: giao người làm'));
   const big = ['L', 'XL'].includes(String(o.est_effort ?? '').trim().toUpperCase());
-  const soot = btn('Go: Soot dựng', () => act('go', { id: o.ref }), big ? undefined : 'strong');
+  const soot = btn('Go: Soot dựng', () => act('go', { id: o.ref }), big ? '' : 'strong', named('Go: Soot dựng'));
   return big ? [person(true), soot] : [soot, person(false)];
 }
 const NEEDS = ['asking', 'delivered', 'task', 'draft_ready', 'no_repo'];
@@ -331,12 +342,24 @@ function setupNeed(d) {
     d.sync?.code ? h('details', {}, h('summary', {}, 'Chi tiết kỹ thuật'), h('p', {}, `${d.sync.code}: ${d.sync.message ?? ''}`)) : null);
   return null;
 }
+/** With proposals of two or more products: one press narrows the list to a product. */
+function oppFilter(proposed) {
+  const ids = [...new Set(proposed.map(o => o.product).filter(Boolean))];
+  if (ids.length < 2) return null;
+  const chip = (id, label, n) => h('button', { class: 'btn text filter', type: 'button', 'aria-pressed': String(S.oppProduct === id), onclick: () => { S.oppProduct = id; render(); } }, `${label} · ${n}`);
+  return h('div', { class: 'row filters', role: 'group', 'aria-label': 'Lọc cơ hội theo sản phẩm' },
+    chip(null, 'Tất cả', proposed.length), ids.map(id => chip(id, productName(id), proposed.filter(o => o.product === id).length)));
+}
 function needsSection(d) {
-  const proposed = d.opportunities.filter(o => o.state === 'proposed');
-  const later = d.opportunities.filter(o => o.state === 'later');
+  const all = d.opportunities.filter(o => o.state === 'proposed').sort(byValue);
+  if (S.oppProduct && !all.some(o => o.product === S.oppProduct)) S.oppProduct = null;
+  const proposed = S.oppProduct ? all.filter(o => o.product === S.oppProduct) : all;
+  const later = d.opportunities.filter(o => o.state === 'later').sort(byValue);
   const hand = d.handoffs.filter(x => NEEDS.includes(x.state));
   const items = [setupNeed(d), ...hand.filter(x => x.state !== 'delivered').map(x => handoffNeed(x, d)), ...proposed.map(o => oppItem(o, d)), ...hand.filter(x => x.state === 'delivered').map(x => handoffNeed(x, d))].filter(Boolean);
-  return sec('needs', `Cần bạn${items.length ? ` · ${items.length}` : ''}`, 'Mỗi mục nói việc gì và làm ở đâu',
+  const total = items.length + all.length - proposed.length;
+  return sec('needs', `Cần bạn${total ? ` · ${total}` : ''}`, all.length ? 'Cơ hội giá trị cao ở trên · Go, Để sau hoặc Bỏ ngay trên dòng' : 'Mỗi mục nói việc gì và làm ở đâu',
+    oppFilter(all),
     h('div', { class: 'list' }, items.length ? items : empty(h('span', {}, 'Không có việc nào cần bạn lúc này.'), h('span', { class: 'small' }, 'Bản tin thứ Hai 08:30 sẽ đưa cơ hội mới vào đây.'))),
     later.length ? h('details', { class: 'later' }, h('summary', {}, `Để sau · ${later.length}`), h('div', { class: 'list' }, later.map(o => oppItem(o, d)))) : null);
 }
@@ -363,11 +386,15 @@ function spark(vals) {
 const SOURCE = b => (b.source === 'table' ? `do Soot ghi${b.recorded_source ? ` · ${b.recorded_source}` : ''}` : b.source === 'both' ? 'bảng số sản phẩm và số Soot ghi' : 'bảng số sản phẩm');
 const period = b => `${dm(b.from)}–${dm(b.to)}`;
 function scorecard(d) {
-  if (d.boards) return sec('scoreboard', 'Bảng số theo sản phẩm', '7 ngày, so với 7 ngày trước',
-    h('div', { class: 'list boards' }, d.boards.map(x => h('div', { class: 'board' },
+  if (d.boards) {
+    const counted = d.boards.filter(x => !x.none && (x.north || x.tiles?.length)), blank = d.boards.filter(x => !counted.includes(x));
+    return sec('scoreboard', 'Bảng số theo sản phẩm', counted.length ? '7 ngày, so với 7 ngày trước' : null,
+    counted.length ? h('div', { class: 'list boards' }, counted.map(x => h('div', { class: 'board' },
       h('div', { class: 'stack tight' }, h('span', { class: 'strong' }, x.name), h('span', { class: 'small muted' }, x.none ? 'Chưa có số' : `${period(x)} · ${SOURCE(x)}`)),
-      x.none ? small('Chưa có bảng số cho sản phẩm này.') : h('div', { class: 'mini' }, [x.north, ...x.tiles].filter(Boolean).map((t, i) => h('div', {}, h('span', { class: 'small muted' }, t.label), h('span', { class: i ? 'strong' : 'strong big' }, fmt(t.value, t.unit)), delta(t))))))),
+      h('div', { class: 'mini' }, [x.north, ...x.tiles].filter(Boolean).map((t, i) => h('div', {}, h('span', { class: 'small muted' }, t.label), h('span', { class: i ? 'strong' : 'strong big' }, fmt(t.value, t.unit)), delta(t))))))) : null,
+    blank.length ? h('div', { class: 'card' }, small(`${counted.length ? 'Chưa có số' : 'Chưa sản phẩm nào có số'}: ${blank.map(x => x.name).join(', ')}.`, 'small muted')) : null,
     small(SWITCH_HINT, 'muted'));
+  }
   const b = d.scoreboard;
   const head = (aside, ...body) => sec('scoreboard', 'Bảng số', aside, ...body);
   if (!b) {
@@ -464,19 +491,32 @@ function pipeline(d) {
   const build = d.setup.build;
   const rows = d.handoffs.filter(x => !NEEDS.includes(x.state) || !build);
   const topics = (d.topics ?? []).filter(t => t.state !== 'written').slice(0, 8);
+  // Nothing after Go yet: no section (the decision log below says there is none).
+  if (!rows.length && !topics.length) return null;
   return sec('pipeline', build ? 'Đang dựng' : 'Việc sau Go', build ? null : 'Chưa nối đội dựng · Go ghi quyết định và một việc',
-    h('div', { class: 'list' }, rows.length ? rows.map(x => pipeItem(x, d)) : empty(h('span', {}, build ? 'Chưa có cơ hội sản phẩm nào đang dựng.' : 'Chưa có việc nào sau Go.'))),
+    rows.length ? h('div', { class: 'list' }, rows.map(x => pipeItem(x, d))) : null,
     topics.length ? h('div', { class: 'list' }, topics.map(t => h('div', { class: 'item' }, h('div', { class: 'item-h' }, h('span', { class: 't' }, `Chủ đề: ${t.query}`), badge(TOPIC[t.state]?.[0] ?? t.state, TOPIC[t.state]?.[1] ?? '')),
       t.state === 'handed' && t.until ? small(`Chưa có bài; quá ${dm(t.until)} vẫn chưa viết thì chủ đề quay lại hàng chờ.`) : null))) : null);
 }
 
 // ---------- decisions ----------
+const TOPIC_WAIT = { queued: 'chủ đề chờ Writer', handed: 'đã giao Writer, chưa có bài', written: 'đã có bài, chưa lên kênh' };
+/** Whole days from one ISO time to another (the snapshot's), or null. */
+const daysBetween = (from, to) => { const a = at(from), b = at(to); return a && b ? Math.max(0, Math.floor((b - a) / 86400000)) : null; };
 function verdict(x, d) {
   if (x.verdict === 'hit' || x.verdict === 'miss') return badge(`${x.verdict === 'hit' ? 'Trúng' : 'Trượt'} · ${signed(x.actual_delta)}`, x.verdict === 'hit' ? 'ok' : 'bad');
   if (x.verdict === 'unmeasured') return badge('Không đo được');
-  const task = d.handoffs.some(y => y.opportunity === x.ref && y.state === 'task');
-  if (x.verdict === 'waiting') return badge(x.check_at ? `Chờ đo đến ${dm(x.check_at)}` : task ? 'Chờ làm xong' : x.from === 'release' ? 'Chờ phát hành' : 'Chờ đăng bài');
-  return '';
+  if (x.verdict !== 'waiting') return '';
+  if (x.check_at) return badge(`Chờ đo đến ${dm(x.check_at)}`);
+  const task = x.handoff === 'task' || d.handoffs.some(y => y.opportunity === x.ref && y.state === 'task');
+  // Before it can be measured a Go waits on its post (content) or its release (product): how long, and at which step.
+  const days = daysBetween(x.at, d.at);
+  const where = 'topic' in x ? (TOPIC_WAIT[x.topic] ?? 'chưa có chủ đề') : 'handoff' in x ? (HAND[x.handoff]?.[0]?.toLowerCase() ?? 'chưa bàn giao') : null;
+  const place = x.topic === 'queued' || x.topic === 'handed' ? 'pipeline' : x.handoff ? (NEEDS.includes(x.handoff) ? 'needs' : 'pipeline') : null;
+  return h('div', { class: 'stack tight' },
+    badge(task ? 'Chờ làm xong' : x.from === 'release' ? 'Chờ phát hành' : 'Chờ đăng bài', days !== null && days >= 7 ? 'warn' : ''),
+    days !== null || where ? h('span', { class: 'small muted' }, [days !== null ? (days ? `đã ${days} ngày` : 'từ hôm nay') : null, where].filter(Boolean).join(' · ')) : null,
+    place ? btn('Xem chỗ đang chờ', jump(place), 'link', { 'aria-label': `Xem chỗ “${x.title}” đang chờ` }) : null);
 }
 function decisions(d) {
   const r = d.hit_rate ?? {};
@@ -503,11 +543,11 @@ function side(d) {
     return h('div', { class: 'item' },
       h('div', { class: 'item-h' }, lamp(state), h('span', { class: 't' }, st.label), badge(word, state === 'warn' || state === 'bad' ? state : '')),
       small(last + ai), (st.starving ?? []).map(i => h('p', { class: 'small' }, `${i.label}: ${i.detail || 'chưa có'}`)),
-      !st.external && !st.unused && (teams || st.last_run?.schedule) ? h('div', { class: 'row' }, teams ? linkBtn('Xem đội', `nest://team/${encodeURIComponent(st.key)}`) : null, st.last_run?.schedule ? linkBtn('Lịch chạy', `nest://schedules/${encodeURIComponent(st.last_run.schedule)}`) : null) : null);
+      !st.external && !st.unused && (teams || st.last_run?.schedule) ? h('div', { class: 'row' }, teams ? linkBtn('Xem đội', `nest://team/${encodeURIComponent(st.key)}`, 'link', { 'aria-label': `Xem đội ${st.label}` }) : null, st.last_run?.schedule ? linkBtn('Lịch chạy', `nest://schedules/${encodeURIComponent(st.last_run.schedule)}`, 'link', { 'aria-label': `Lịch chạy của ${st.label}` }) : null) : null);
   };
   const e = hl?.effort ?? {};
   return h('div', { class: 'stack gap' },
-    sec('rhythm', 'Nhịp tuần', null, h('div', { class: 'card' }, h('ul', { class: 'rhythm' }, RHYTHM.map(([id, what, at]) => h('li', {}, h('span', { class: 'stack tight' }, h('span', { class: 'strong' }, what), h('span', { class: 'small muted' }, at)), linkBtn('Lịch chạy', `nest://schedules/${id}`)))))),
+    sec('rhythm', 'Nhịp tuần', null, h('div', { class: 'card' }, h('ul', { class: 'rhythm' }, RHYTHM.map(([id, what, at]) => h('li', {}, h('span', { class: 'stack tight' }, h('span', { class: 'strong' }, what), h('span', { class: 'small muted' }, at)), linkBtn('Lịch chạy', `nest://schedules/${id}`, 'link', { 'aria-label': `Lịch chạy: ${what}` })))))),
     sec('loop', 'Vòng lặp', hl ? `Số lúc ${when(hl.at)}${hl.age_h > 30 ? ' · đã cũ' : ''}` : null,
       !hl ? h('div', { class: 'list' }, empty(h('span', {}, 'Chưa có số về vòng lặp.'), h('span', { class: 'small' }, 'Soot cập nhật mỗi sáng; chưa có nghĩa là các bước chưa chạy lần nào.'))) : [
         d.scope.product && hl.split === 'shared' ? small('Vòng lặp chung cho mọi sản phẩm của máy chủ: chưa tách được theo sản phẩm.') : null,
@@ -531,7 +571,8 @@ function render() {
   }
   const d = S.data;
   if (!d) { root.append(h('p', { class: 'muted' }, 'Đang tải…')); return; }
-  root.append(header(d), ...scopeLine(d), nextBar(d),
+  // "N cơ hội chờ bạn chọn" is the Cần bạn heading right below: no banner repeats it.
+  root.append(header(d), ...scopeLine(d), d.next.code === 'choose' ? '' : nextBar(d),
     S.notice ? h('p', { class: 'small muted', role: 'status' }, S.notice) : '',
     h('div', { class: 'grid' }, h('div', { class: 'stack gap' }, needsSection(d), scorecard(d), partsSection(d), pipeline(d), decisions(d)), side(d)));
 }

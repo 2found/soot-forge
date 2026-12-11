@@ -62,14 +62,17 @@ function narrowHealth(health, want, products) {
   return { ...health, stages: keep, split: 'product', left_out: health.stages.length - keep.length };
 }
 
-/** When a Go decision is (or will be) measured: its verdict and check day. */
+/** Where a Go decision waits before it can be measured: its content topic's state, or its product handoff's. */
+const waitOn = (opp, handoff, topic) => (opp?.kind === 'content' ? { topic: topic ? (HANDED.includes(topic.state) ? 'handed' : topic.state) : null }
+  : opp?.kind === 'product' ? { handoff: handoff ? (isTask(handoff) ? 'task' : handoff.state) : null } : {});
+/** When a Go decision is (or will be) measured: its verdict and check day; while it waits on a publish or a release, where. */
 function verdictOf(d, opp, handoff, topic) {
   if (d.decision !== 'go') return { verdict: null, check_at: null };
   if (Number.isFinite(d.actual_delta) && Number.isFinite(d.expected_delta) && d.expected_delta !== 0) return { verdict: isHit(d.actual_delta, d.expected_delta) ? 'hit' : 'miss', check_at: null };
   if (d.reviewed_at) return { verdict: 'unmeasured', check_at: null };
   const from = opp?.kind === 'product' ? handoff?.released_at : opp?.kind === 'content' ? topic?.published_at : d.at;
   const days = Number.isInteger(d.check_after_days) ? d.check_after_days : null;
-  return { verdict: 'waiting', check_at: from && days ? iso(Date.parse(from) + days * DAY) : null, from: from ? 'set' : opp?.kind === 'product' ? 'release' : 'publish' };
+  return { verdict: 'waiting', check_at: from && days ? iso(Date.parse(from) + days * DAY) : null, from: from ? 'set' : opp?.kind === 'product' ? 'release' : 'publish', ...(from ? {} : waitOn(opp, handoff, topic)) };
 }
 
 export async function page_view(input, { store, env, now, soot }) {

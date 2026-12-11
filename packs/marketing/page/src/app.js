@@ -9,6 +9,7 @@
 // soot.el (text stays text); the frame CSP allows no inline script or style.
 import * as M from './model.js';
 import { icon } from './icons.js';
+import * as T from './text.js';
 
 const soot = /** @type {any} */ (window).soot;
 const h = soot.el;
@@ -252,14 +253,13 @@ function head() {
     h('div', { class: 't' },
       h('div', { class: 'mk-eyebrow' }, h('span', { class: 'badge' }, 'Đội Marketing'), h('span', null, 'Người viết soạn bài, Biên tập xin bạn duyệt, rồi bài lên kênh')),
       h('h1', null, 'Marketing'),
-      st?.text ? h('div', { class: `mk-status ${st.tone}`, role: 'status' }, ic(st.icon, st.tone === 'ok' ? 's14 ok' : 's14'), h('span', null, st.text),
+      st?.text && T.statusShown(S.summary.status.code, S.tab) ? h('div', { class: `mk-status ${st.tone}`, role: 'status' }, ic(st.icon, st.tone === 'ok' ? 's14 ok' : 's14'), h('span', null, st.text),
         S.summary?.status?.args?.cards ? btn('Mở Cần bạn', () => soot.open('nest://needs'), { cls: 'link', k: 'status:needs' }) : null)
-        : S.error ? null : h('div', { class: 'mk-status' }, h('span', { class: 'mk-sk w320 h14' }))),
+        : S.error || st ? null : h('div', { class: 'mk-status' }, h('span', { class: 'mk-sk w320 h14' }))),
     // P2: with no product yet the one primary is the setup card's, so the header has none.
     setupMode() ? null : h('div', { class: 'mk-acts' }, btn('Tạo nội dung', () => openSheet('create', null), { cls: 'primary', icon: 'plus', iconCls: '', k: 'create' })));
 }
-function setupMode() { return S.summary?.status?.code === 'setup';
-}
+function setupMode() { return S.summary?.status?.code === 'setup'; }
 function prods() {
   const list = S.summary?.products ?? [];
   if (list.length < 2) return null;
@@ -376,7 +376,7 @@ function renderMain() {
     const v = S.views[S.tab];
     const inner = S.tabError && !v ? failed(S.tabError, 'tab') : !v ? loadingBody() : TAB[S.tab](v);
     // P2: before the first product there is nothing to count or list: the setup card stands alone.
-    body = setupMode() ? [tiles(), setupState()] : [S.tab === 'library' ? null : tiles(), tabs(), S.tab === 'library' ? null : sourceNotice(), ...(Array.isArray(inner) ? inner : [inner])];
+    body = setupMode() ? [setupState()] : [S.tab === 'library' || !T.showTiles(S.summary) ? null : tiles(), tabs(), S.tab === 'library' ? null : sourceNotice(), ...(Array.isArray(inner) ? inner : [inner])];
   }
   mainHost.replaceChildren(h('main', { class: 'mk-page' }, head(), prods(), ...body));
   if (inMain && focusKey) /** @type {HTMLElement | null} */ (mainHost.querySelector(`[data-k="${CSS.escape(focusKey)}"]`))?.focus();
@@ -391,17 +391,17 @@ function blockerRow(b) {
     if (b.do?.sheet) openSheet(b.do.sheet.kind, b.do.sheet.key);
     else if (b.do?.action?.name === 'resume') pauseAll(false, button);
   };
-  const button = btn(x.label, press, { k: `do:${b.id}` });
+  const button = btn(x.label, press, { k: `do:${b.id}` }), stale = T.staleHandoff(b, Date.now());
   return h('div', { class: 'mk-row act' }, sq(x.tone, x.icon),
     h('div', { class: 'main' }, h('div', { class: 'ttl wrap' }, x.title), x.meta ? h('div', { class: 'sub wrap' }, pm(b.product), h('span', null, x.meta)) : null),
-    h('div', { class: 'end' }, button));
+    h('div', { class: 'end' }, stale && stale.n > 1 ? btn(`Xem cả ${stale.n} ${b.kind === 'handoff' ? 'video' : 'bài'}`, () => go('content', 'scheduled'), { cls: 'link', k: `list:${b.id}` }) : null, button));
 }
 function itemRowEl(it) {
   const st = M.itemState(it, Date.now());
   const chans = (it.channels ?? []).length ? it.channels : it.format === 'blog' ? ['blog'] : [];
   return row({
     lead: sq(st.tone === 'idle' ? '' : st.tone, st.icon),
-    title: it.title || it.ref,
+    title: T.plainTitle(it.title) || it.ref,
     sub: [pm(it.product), ...chans.map(c => cm(c)), h('span', null, M.itemSub(it, ctx()))],
     end: tag(st.tag, st.tone),
     onClick: () => openSheet('item', it.ref),
@@ -421,7 +421,7 @@ function timelineRow(t) {
   const [label, tone, iconName, sqTone] = (TL[t.state] ?? (() => ['', 'idle', 'clock', '']))(t);
   return h('div', { class: 'mk-row tl click', role: 'button', tabindex: '0', onclick: () => openSheet('item', t.ref) },
     h('span', { class: 'when' }, M.hm(t.at)), sq(sqTone, iconName),
-    h('div', { class: 'main' }, h('div', { class: 'ttl' }, t.title || t.ref), h('div', { class: 'sub' }, pm(t.product), cm(t.channel), tag(label, tone))));
+    h('div', { class: 'main' }, h('div', { class: 'ttl' }, T.plainTitle(t.title) || t.ref), h('div', { class: 'sub' }, pm(t.product), cm(t.channel), tag(label, tone))));
 }
 /**
  * Hôm nay ranks by how much each block needs the founder now:
@@ -505,7 +505,7 @@ function learnCard(L) {
   const top = (L.top ?? []).slice(0, 3);
   if (top.length) {
     kids.push(h('div', { class: 'mk-group' }, ic('trend', 's12'), L.basis === 'gsc' ? 'Được tìm đọc nhiều nhất' : 'Được bấm nhiều nhất'));
-    kids.push(...top.map((p, i) => row({ lead: h('span', { class: 'mk-rank num', 'aria-hidden': 'true' }, String(i + 1)), title: p.title, sub: [pm(p.product), h('span', null, M.topLine({ ...p, basis: L.basis }))], onClick: p.ref ? () => openSheet('item', p.ref) : M.safeLink(p.url) ? () => soot.open(p.url) : undefined })));
+    kids.push(...top.map((p, i) => row({ lead: h('span', { class: 'mk-rank num', 'aria-hidden': 'true' }, String(i + 1)), title: T.plainTitle(p.title), sub: [pm(p.product), h('span', null, M.topLine({ ...p, basis: L.basis }))], onClick: p.ref ? () => openSheet('item', p.ref) : M.safeLink(p.url) ? () => soot.open(p.url) : undefined })));
   }
   const qs = (L.queries ?? []).filter(q => !q.covered).slice(0, 3);
   if (qs.length) {
@@ -583,7 +583,7 @@ function claudeCodeCard(cc) {
   return card('Claude Code', head ? h('span', { class: 'sub' }, head) : null, ...cc.rows.map(j => {
     const x = M.jobText(j, Date.now());
     const draft = j.state === 'done' && j.posts?.length ? j.posts[0] : null;
-    return h('div', { 'data-k': `cc:${j.key}` }, row({ lead: sq(x.tone === 'idle' ? '' : x.tone, x.icon), title: j.title || j.key, sub: [pm(j.product), h('span', null, x.sub)], end: tag(x.tag, x.tone), wrap: true,
+    return h('div', { 'data-k': `cc:${j.key}` }, row({ lead: sq(x.tone === 'idle' ? '' : x.tone, x.icon), title: T.plainTitle(j.title) || j.key, sub: [pm(j.product), h('span', null, x.sub)], end: tag(x.tag, x.tone), wrap: true,
       onClick: draft ? () => openSheet('item', draft) : undefined }));
   }));
 }
@@ -1214,7 +1214,7 @@ function sheetItem(s) {
     foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Người viết đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Biên tập chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref));
   } else if (d.state === 'posted') foot.push(h('span', { class: 'note' }, d.format === 'newsletter' ? 'Đã gửi.' : 'Đã lên.'));
   const wide = d.posts.length > 1 && !hand && d.format !== 'community';
-  return { title: d.title || d.ref, sub: productSub(d.product, d.format === 'community' ? `${M.FORMAT.community} · ${M.targetText(d.community?.target)}` : M.FORMAT[d.format] ?? d.format, by), body, foot: foot.length ? foot.flat() : null, w: wide ? 'w640' : '' };
+  return { title: T.plainTitle(d.title) || d.ref, sub: productSub(d.product, d.format === 'community' ? `${M.FORMAT.community} · ${M.targetText(d.community?.target)}` : M.FORMAT[d.format] ?? d.format, by), body, foot: foot.length ? foot.flat() : null, w: wide ? 'w640' : '' };
 }
 
 function sheetUncertain(s) {

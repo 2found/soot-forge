@@ -84,6 +84,70 @@ function icon(name, cls) {
 return { shapes, ICONS, icon };
 })();
 
+// ---- src/text.js ----
+const __text = (() => {
+// Small pure helpers the desk's words and layout share: a title without
+// markdown, how long something has waited, and which parts of the page would
+// only repeat another. No DOM, no kit: the page tests run them in node.
+
+const DAY = 86_400_000;
+/** A list of hand-offs whose oldest has waited this many days reads as stale. */
+const STALE_DAYS = 7;
+
+/**
+ * A title as text: inline markdown dropped (`code`, **bold**, *em*, _em_, [label](url), images), whitespace collapsed.
+ * Underscores inside a word (snake_case) stay.
+ */
+function plainTitle(v) {
+  if (typeof v !== 'string') return '';
+  return v
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/`+([^`]*)`+/g, '$1')
+    .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, '$2')
+    .replace(/(^|[^\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])/g, '$1$2')
+    .replace(/(^|[^\w])_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g, '$1$2')
+    .replace(/^#{1,6}\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Whole days from `v` to `now`, never negative; null when `v` is not a time. */
+function waitDays(v, now) {
+  const ms = typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(ms) ? Math.max(0, Math.floor((now - ms) / DAY)) : null;
+}
+
+/**
+ * A hand-off line (videos or posts the founder carries out) whose oldest has waited STALE_DAYS or more:
+ * {days, n}; null when it is fresh or not a hand-off.
+ */
+function staleHandoff(b, now) {
+  if (!/^handoff(_social|_community)?$/.test(b?.kind ?? '')) return null;
+  const days = waitDays(b.meta_args?.at ?? b.at, now);
+  return days !== null && days >= STALE_DAYS ? { days, n: b.count ?? 1 } : null;
+}
+
+/**
+ * Whether the header's status line says something the page does not already show below it: a signed-out
+ * channel is the first row of Vì sao bài chưa lên on Hôm nay; a pause is the notice on every tab but Thư viện.
+ */
+function statusShown(code, tab) {
+  if (code === 'signed_out' || code === 'x_returns') return tab !== 'today';
+  if (code === 'paused') return tab === 'library';
+  return true;
+}
+
+/** The KPI tiles count things: before the first product or item, when each would only say "Chưa có", they are hidden. */
+function showTiles(summary) {
+  if (!summary) return true;
+  if (['setup', 'empty'].includes(summary.status?.code)) return false;
+  const tiles = Array.isArray(summary.tiles) ? summary.tiles : [];
+  return tiles.some(t => !((t.value === null || t.value === undefined) && t.why === 'no_posts_yet'));
+}
+return { STALE_DAYS, plainTitle, waitDays, staleHandoff, statusShown, showTiles };
+})();
+
 // ---- src/model.js ----
 const __model = (() => {
 // The desk's words and the bodies it sends. Pure: no DOM, no kit, so the page
@@ -91,6 +155,7 @@ const __model = (() => {
 // (tools/lib/desk.mjs); every sentence the founder reads is made here, in
 // Vietnamese. A number the desk could not read is null and reads "—" (or
 // "Chưa đo được" on a tile), never 0.
+const { plainTitle, waitDays, STALE_DAYS } = __text;
 
 const TZ = 'Asia/Ho_Chi_Minh';
 // Reddit is no longer a column of its own: it is one target of Cộng đồng (with Hacker News, dev.to).
@@ -137,7 +202,6 @@ const ITEM_REF = /^MK-[0-9A-Z]{6}$/;
 const HOUR = 3_600_000;
 
 // ---------- time and numbers ----------
-
 const FMT = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 /** The local (Việt Nam) parts of a moment, or null. @param {string | number | null | undefined} v */
 function local(v) {
@@ -384,7 +448,7 @@ function tileText(tile, ctx) {
     }
     case 'search_clicks': sub = 'Lượt bấm từ Google'; break;
     // P2: before Search Console, the desk's own UTM links still count clicks; say which number it is.
-    case 'link_clicks': sub = 'Bấm qua link của bàn; chưa có số Google'; break;
+    case 'link_clicks': sub = 'Lượt bấm vào link Marketing gắn mã; chưa có số Google'; break;
     case 'none': sub = { approval: 'Không có bài chờ', channels: 'Kênh đã nối đều chạy' }[tile.id] ?? ''; break;
   }
   return { ...base, value: num(tile.value), sub, tone };
@@ -398,7 +462,7 @@ const DO = { fix_channel: 'Sửa kênh', resume: 'Bật lại', read_approve: '�
 function blockerText(b, ctx) {
   const a = b.title_args ?? {}, m = b.meta_args ?? {}, now = ctx.now;
   const ch = CH[a.channel] ?? a.channel ?? '';
-  const t = a.title ? `: ${a.title}` : '';
+  const t = a.title ? `: ${plainTitle(a.title)}` : '';
   const titles = {
     returns: `${a.n} bài ${ch} về nháp ${when(a.time, now) || 'sớm'} nếu chưa đăng nhập lại`,
     signed_out: `${a.account ?? ch} trên ${ch} đã đăng xuất`,
@@ -431,11 +495,11 @@ function blockerText(b, ctx) {
     uncertain_since: `Máy đăng dừng giữa chừng ${when(m.at, now)}. Soot không tự đăng lại.`,
     slot: b.kind === 'missed' ? `Lẽ ra lên ${when(m.at, now)}. Không đăng trễ.` : m.at ? `Giờ đăng ${when(m.at, now)}` : '',
     asked: [a.question, m.at ? `Hỏi ${when(m.at, now)}` : null].filter(Boolean).join(' · '),
-    oldest: `Lâu nhất từ ${when(m.at, now)}${m.title ? `: ${m.title}` : ''}`,
+    oldest: `${b.kind === 'handoff' ? 'Video' : 'Bài'} cũ nhất ${waitDays(m.at, now) ? `đã chờ ${waitDays(m.at, now)} ngày, ` : ''}từ ${when(m.at, now)}${m.title ? `: ${plainTitle(m.title)}` : ''}`,
     approved: m.at ? `Duyệt ${when(m.at, now)}` : 'Đã duyệt',
   };
   const tone = b.tone === 'err' || b.kind === 'approval_late' ? 'err' : b.tone === 'wait' ? 'wait' : '';
-  return { title: titles[b.title_code] ?? (a.title || b.kind), meta: metas[b.meta_code] ?? '', label: DO[b.do?.label_code] ?? 'Xem', icon: BK_ICON[b.kind] ?? 'info', tone };
+  return { title: titles[b.title_code] ?? (plainTitle(a.title) || b.kind), meta: metas[b.meta_code] ?? '', label: DO[b.do?.label_code] ?? 'Xem', icon: BK_ICON[b.kind] ?? 'info', tone };
 }
 
 // ---------- items ----------
@@ -451,7 +515,7 @@ function itemState(row, now) {
     case 'granted': return { tag: 'Đã duyệt, Biên tập đang xếp lịch', tone: 'run', icon: 'check_circle' };
     case 'held': return { tag: HELD[row.note] ?? 'Đang đứng', tone: 'wait', icon: 'hourglass' };
     case 'uncertain': return { tag: 'Chưa rõ đã lên chưa', tone: 'wait', icon: 'help' };
-    case 'handoff': return row.format === 'newsletter' ? { tag: 'Chờ bạn gửi', tone: 'idle', icon: 'mail' } : { tag: 'Bạn đăng tay', tone: 'idle', icon: row.format === 'video' ? 'video' : row.format === 'community' ? 'users' : 'send' };
+    case 'handoff': return row.format === 'newsletter' ? { tag: 'Chờ bạn gửi', tone: 'idle', icon: 'mail' } : { tag: waitDays(row.waiting_since, now) ? `Bạn đăng tay · chờ ${waitDays(row.waiting_since, now)} ngày` : 'Bạn đăng tay', tone: (waitDays(row.waiting_since, now) ?? 0) >= STALE_DAYS ? 'wait' : 'idle', icon: row.format === 'video' ? 'video' : row.format === 'community' ? 'users' : 'send' };
     case 'exported': return { tag: 'Đã xuất, chờ bạn gửi', tone: 'idle', icon: 'mail' };
     case 'sending': return { tag: 'Biên tập đang gửi', tone: 'run', icon: 'send' };
     case 'written': return { tag: row.at ? `Đã ghi vào site ${day(row.at, now)}` : 'Đã ghi vào site', tone: 'ok', icon: 'check_circle' };
@@ -763,7 +827,7 @@ function blocks(md, max = 80) {
 /** Where a top post's number came from: Google (Search Console) or the site's own UTM links. */
 function topLine(p) {
   if (p.basis === 'gsc') return [p.clicks === null || p.clicks === undefined ? null : `${num(p.clicks)} lượt bấm`, p.impressions ? `${num(p.impressions)} lượt hiện trên Google` : null].filter(Boolean).join(' · ');
-  if (p.basis === 'utm') return `${num(p.clicks)} lượt bấm qua link của bàn`;
+  if (p.basis === 'utm') return `${num(p.clicks)} lượt bấm vào link Marketing gắn mã`;
   return 'Chưa đo được';
 }
 /** A search query worth a post: what people typed, how often Google showed the site, where it ranked. */
@@ -773,7 +837,7 @@ function queryLine(q) {
 /** The one missing input of the learning block, as its title, hint and fix. */
 function inputText(code, ctx = {}) {
   switch (code) {
-    case 'gsc_not_connected': return { title: 'Chưa có số Google', hint: 'Nối Search Console thì bàn biết bài nào được tìm, người ta gõ gì.', fix: 'ask_gsc', button: 'Nhờ Biên tập nối' };
+    case 'gsc_not_connected': return { title: 'Chưa có số Google', hint: 'Nối Search Console để biết bài nào được tìm thấy và người ta gõ gì.', fix: 'ask_gsc', button: 'Nhờ Biên tập nối' };
     case 'gsc_sign_in': return { title: 'Search Console chờ bạn đăng nhập Google', hint: ctx.at ? `Biên tập hỏi ${when(ctx.at, ctx.now)}. Đăng nhập xong thì số về sau lượt đọc tới.` : 'Đăng nhập xong thì số về sau lượt đọc tới.', fix: 'needs', button: 'Mở Cần bạn' };
     case 'gsc_stale': return { title: 'Số Google đã cũ', hint: ctx.at ? `Đọc lần cuối ${when(ctx.at, ctx.now)}.` : 'Chưa đọc lại được.', fix: 'ask_gsc', button: 'Nhờ Biên tập đọc lại' };
     case 'no_signals': return { title: 'Radar tuần này trống', hint: 'Không có tín hiệu mới để gợi ý đề tài.', fix: null, button: null };
@@ -943,6 +1007,7 @@ const __app = (() => {
 // soot.el (text stays text); the frame CSP allows no inline script or style.
 const M = __model;
 const { icon } = __icons;
+const T = __text;
 
 const soot = /** @type {any} */ (window).soot;
 const h = soot.el;
@@ -1186,14 +1251,13 @@ function head() {
     h('div', { class: 't' },
       h('div', { class: 'mk-eyebrow' }, h('span', { class: 'badge' }, 'Đội Marketing'), h('span', null, 'Người viết soạn bài, Biên tập xin bạn duyệt, rồi bài lên kênh')),
       h('h1', null, 'Marketing'),
-      st?.text ? h('div', { class: `mk-status ${st.tone}`, role: 'status' }, ic(st.icon, st.tone === 'ok' ? 's14 ok' : 's14'), h('span', null, st.text),
+      st?.text && T.statusShown(S.summary.status.code, S.tab) ? h('div', { class: `mk-status ${st.tone}`, role: 'status' }, ic(st.icon, st.tone === 'ok' ? 's14 ok' : 's14'), h('span', null, st.text),
         S.summary?.status?.args?.cards ? btn('Mở Cần bạn', () => soot.open('nest://needs'), { cls: 'link', k: 'status:needs' }) : null)
-        : S.error ? null : h('div', { class: 'mk-status' }, h('span', { class: 'mk-sk w320 h14' }))),
+        : S.error || st ? null : h('div', { class: 'mk-status' }, h('span', { class: 'mk-sk w320 h14' }))),
     // P2: with no product yet the one primary is the setup card's, so the header has none.
     setupMode() ? null : h('div', { class: 'mk-acts' }, btn('Tạo nội dung', () => openSheet('create', null), { cls: 'primary', icon: 'plus', iconCls: '', k: 'create' })));
 }
-function setupMode() { return S.summary?.status?.code === 'setup';
-}
+function setupMode() { return S.summary?.status?.code === 'setup'; }
 function prods() {
   const list = S.summary?.products ?? [];
   if (list.length < 2) return null;
@@ -1310,7 +1374,7 @@ function renderMain() {
     const v = S.views[S.tab];
     const inner = S.tabError && !v ? failed(S.tabError, 'tab') : !v ? loadingBody() : TAB[S.tab](v);
     // P2: before the first product there is nothing to count or list: the setup card stands alone.
-    body = setupMode() ? [tiles(), setupState()] : [S.tab === 'library' ? null : tiles(), tabs(), S.tab === 'library' ? null : sourceNotice(), ...(Array.isArray(inner) ? inner : [inner])];
+    body = setupMode() ? [setupState()] : [S.tab === 'library' || !T.showTiles(S.summary) ? null : tiles(), tabs(), S.tab === 'library' ? null : sourceNotice(), ...(Array.isArray(inner) ? inner : [inner])];
   }
   mainHost.replaceChildren(h('main', { class: 'mk-page' }, head(), prods(), ...body));
   if (inMain && focusKey) /** @type {HTMLElement | null} */ (mainHost.querySelector(`[data-k="${CSS.escape(focusKey)}"]`))?.focus();
@@ -1325,17 +1389,17 @@ function blockerRow(b) {
     if (b.do?.sheet) openSheet(b.do.sheet.kind, b.do.sheet.key);
     else if (b.do?.action?.name === 'resume') pauseAll(false, button);
   };
-  const button = btn(x.label, press, { k: `do:${b.id}` });
+  const button = btn(x.label, press, { k: `do:${b.id}` }), stale = T.staleHandoff(b, Date.now());
   return h('div', { class: 'mk-row act' }, sq(x.tone, x.icon),
     h('div', { class: 'main' }, h('div', { class: 'ttl wrap' }, x.title), x.meta ? h('div', { class: 'sub wrap' }, pm(b.product), h('span', null, x.meta)) : null),
-    h('div', { class: 'end' }, button));
+    h('div', { class: 'end' }, stale && stale.n > 1 ? btn(`Xem cả ${stale.n} ${b.kind === 'handoff' ? 'video' : 'bài'}`, () => go('content', 'scheduled'), { cls: 'link', k: `list:${b.id}` }) : null, button));
 }
 function itemRowEl(it) {
   const st = M.itemState(it, Date.now());
   const chans = (it.channels ?? []).length ? it.channels : it.format === 'blog' ? ['blog'] : [];
   return row({
     lead: sq(st.tone === 'idle' ? '' : st.tone, st.icon),
-    title: it.title || it.ref,
+    title: T.plainTitle(it.title) || it.ref,
     sub: [pm(it.product), ...chans.map(c => cm(c)), h('span', null, M.itemSub(it, ctx()))],
     end: tag(st.tag, st.tone),
     onClick: () => openSheet('item', it.ref),
@@ -1355,7 +1419,7 @@ function timelineRow(t) {
   const [label, tone, iconName, sqTone] = (TL[t.state] ?? (() => ['', 'idle', 'clock', '']))(t);
   return h('div', { class: 'mk-row tl click', role: 'button', tabindex: '0', onclick: () => openSheet('item', t.ref) },
     h('span', { class: 'when' }, M.hm(t.at)), sq(sqTone, iconName),
-    h('div', { class: 'main' }, h('div', { class: 'ttl' }, t.title || t.ref), h('div', { class: 'sub' }, pm(t.product), cm(t.channel), tag(label, tone))));
+    h('div', { class: 'main' }, h('div', { class: 'ttl' }, T.plainTitle(t.title) || t.ref), h('div', { class: 'sub' }, pm(t.product), cm(t.channel), tag(label, tone))));
 }
 /**
  * Hôm nay ranks by how much each block needs the founder now:
@@ -1439,7 +1503,7 @@ function learnCard(L) {
   const top = (L.top ?? []).slice(0, 3);
   if (top.length) {
     kids.push(h('div', { class: 'mk-group' }, ic('trend', 's12'), L.basis === 'gsc' ? 'Được tìm đọc nhiều nhất' : 'Được bấm nhiều nhất'));
-    kids.push(...top.map((p, i) => row({ lead: h('span', { class: 'mk-rank num', 'aria-hidden': 'true' }, String(i + 1)), title: p.title, sub: [pm(p.product), h('span', null, M.topLine({ ...p, basis: L.basis }))], onClick: p.ref ? () => openSheet('item', p.ref) : M.safeLink(p.url) ? () => soot.open(p.url) : undefined })));
+    kids.push(...top.map((p, i) => row({ lead: h('span', { class: 'mk-rank num', 'aria-hidden': 'true' }, String(i + 1)), title: T.plainTitle(p.title), sub: [pm(p.product), h('span', null, M.topLine({ ...p, basis: L.basis }))], onClick: p.ref ? () => openSheet('item', p.ref) : M.safeLink(p.url) ? () => soot.open(p.url) : undefined })));
   }
   const qs = (L.queries ?? []).filter(q => !q.covered).slice(0, 3);
   if (qs.length) {
@@ -1517,7 +1581,7 @@ function claudeCodeCard(cc) {
   return card('Claude Code', head ? h('span', { class: 'sub' }, head) : null, ...cc.rows.map(j => {
     const x = M.jobText(j, Date.now());
     const draft = j.state === 'done' && j.posts?.length ? j.posts[0] : null;
-    return h('div', { 'data-k': `cc:${j.key}` }, row({ lead: sq(x.tone === 'idle' ? '' : x.tone, x.icon), title: j.title || j.key, sub: [pm(j.product), h('span', null, x.sub)], end: tag(x.tag, x.tone), wrap: true,
+    return h('div', { 'data-k': `cc:${j.key}` }, row({ lead: sq(x.tone === 'idle' ? '' : x.tone, x.icon), title: T.plainTitle(j.title) || j.key, sub: [pm(j.product), h('span', null, x.sub)], end: tag(x.tag, x.tone), wrap: true,
       onClick: draft ? () => openSheet('item', draft) : undefined }));
   }));
 }
@@ -2148,7 +2212,7 @@ function sheetItem(s) {
     foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Người viết đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Biên tập chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref));
   } else if (d.state === 'posted') foot.push(h('span', { class: 'note' }, d.format === 'newsletter' ? 'Đã gửi.' : 'Đã lên.'));
   const wide = d.posts.length > 1 && !hand && d.format !== 'community';
-  return { title: d.title || d.ref, sub: productSub(d.product, d.format === 'community' ? `${M.FORMAT.community} · ${M.targetText(d.community?.target)}` : M.FORMAT[d.format] ?? d.format, by), body, foot: foot.length ? foot.flat() : null, w: wide ? 'w640' : '' };
+  return { title: T.plainTitle(d.title) || d.ref, sub: productSub(d.product, d.format === 'community' ? `${M.FORMAT.community} · ${M.targetText(d.community?.target)}` : M.FORMAT[d.format] ?? d.format, by), body, foot: foot.length ? foot.flat() : null, w: wide ? 'w640' : '' };
 }
 
 function sheetUncertain(s) {

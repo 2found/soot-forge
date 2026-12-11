@@ -4,6 +4,7 @@
 // (tools/lib/desk.mjs); every sentence the founder reads is made here, in
 // Vietnamese. A number the desk could not read is null and reads "—" (or
 // "Chưa đo được" on a tile), never 0.
+import { plainTitle, waitDays, STALE_DAYS } from './text.js';
 
 export const TZ = 'Asia/Ho_Chi_Minh';
 // Reddit is no longer a column of its own: it is one target of Cộng đồng (with Hacker News, dev.to).
@@ -50,7 +51,6 @@ export const ITEM_REF = /^MK-[0-9A-Z]{6}$/;
 const HOUR = 3_600_000;
 
 // ---------- time and numbers ----------
-
 const FMT = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 /** The local (Việt Nam) parts of a moment, or null. @param {string | number | null | undefined} v */
 export function local(v) {
@@ -297,7 +297,7 @@ export function tileText(tile, ctx) {
     }
     case 'search_clicks': sub = 'Lượt bấm từ Google'; break;
     // P2: before Search Console, the desk's own UTM links still count clicks; say which number it is.
-    case 'link_clicks': sub = 'Bấm qua link của bàn; chưa có số Google'; break;
+    case 'link_clicks': sub = 'Lượt bấm vào link Marketing gắn mã; chưa có số Google'; break;
     case 'none': sub = { approval: 'Không có bài chờ', channels: 'Kênh đã nối đều chạy' }[tile.id] ?? ''; break;
   }
   return { ...base, value: num(tile.value), sub, tone };
@@ -311,7 +311,7 @@ const DO = { fix_channel: 'Sửa kênh', resume: 'Bật lại', read_approve: '�
 export function blockerText(b, ctx) {
   const a = b.title_args ?? {}, m = b.meta_args ?? {}, now = ctx.now;
   const ch = CH[a.channel] ?? a.channel ?? '';
-  const t = a.title ? `: ${a.title}` : '';
+  const t = a.title ? `: ${plainTitle(a.title)}` : '';
   const titles = {
     returns: `${a.n} bài ${ch} về nháp ${when(a.time, now) || 'sớm'} nếu chưa đăng nhập lại`,
     signed_out: `${a.account ?? ch} trên ${ch} đã đăng xuất`,
@@ -344,11 +344,11 @@ export function blockerText(b, ctx) {
     uncertain_since: `Máy đăng dừng giữa chừng ${when(m.at, now)}. Soot không tự đăng lại.`,
     slot: b.kind === 'missed' ? `Lẽ ra lên ${when(m.at, now)}. Không đăng trễ.` : m.at ? `Giờ đăng ${when(m.at, now)}` : '',
     asked: [a.question, m.at ? `Hỏi ${when(m.at, now)}` : null].filter(Boolean).join(' · '),
-    oldest: `Lâu nhất từ ${when(m.at, now)}${m.title ? `: ${m.title}` : ''}`,
+    oldest: `${b.kind === 'handoff' ? 'Video' : 'Bài'} cũ nhất ${waitDays(m.at, now) ? `đã chờ ${waitDays(m.at, now)} ngày, ` : ''}từ ${when(m.at, now)}${m.title ? `: ${plainTitle(m.title)}` : ''}`,
     approved: m.at ? `Duyệt ${when(m.at, now)}` : 'Đã duyệt',
   };
   const tone = b.tone === 'err' || b.kind === 'approval_late' ? 'err' : b.tone === 'wait' ? 'wait' : '';
-  return { title: titles[b.title_code] ?? (a.title || b.kind), meta: metas[b.meta_code] ?? '', label: DO[b.do?.label_code] ?? 'Xem', icon: BK_ICON[b.kind] ?? 'info', tone };
+  return { title: titles[b.title_code] ?? (plainTitle(a.title) || b.kind), meta: metas[b.meta_code] ?? '', label: DO[b.do?.label_code] ?? 'Xem', icon: BK_ICON[b.kind] ?? 'info', tone };
 }
 
 // ---------- items ----------
@@ -364,7 +364,7 @@ export function itemState(row, now) {
     case 'granted': return { tag: 'Đã duyệt, Biên tập đang xếp lịch', tone: 'run', icon: 'check_circle' };
     case 'held': return { tag: HELD[row.note] ?? 'Đang đứng', tone: 'wait', icon: 'hourglass' };
     case 'uncertain': return { tag: 'Chưa rõ đã lên chưa', tone: 'wait', icon: 'help' };
-    case 'handoff': return row.format === 'newsletter' ? { tag: 'Chờ bạn gửi', tone: 'idle', icon: 'mail' } : { tag: 'Bạn đăng tay', tone: 'idle', icon: row.format === 'video' ? 'video' : row.format === 'community' ? 'users' : 'send' };
+    case 'handoff': return row.format === 'newsletter' ? { tag: 'Chờ bạn gửi', tone: 'idle', icon: 'mail' } : { tag: waitDays(row.waiting_since, now) ? `Bạn đăng tay · chờ ${waitDays(row.waiting_since, now)} ngày` : 'Bạn đăng tay', tone: (waitDays(row.waiting_since, now) ?? 0) >= STALE_DAYS ? 'wait' : 'idle', icon: row.format === 'video' ? 'video' : row.format === 'community' ? 'users' : 'send' };
     case 'exported': return { tag: 'Đã xuất, chờ bạn gửi', tone: 'idle', icon: 'mail' };
     case 'sending': return { tag: 'Biên tập đang gửi', tone: 'run', icon: 'send' };
     case 'written': return { tag: row.at ? `Đã ghi vào site ${day(row.at, now)}` : 'Đã ghi vào site', tone: 'ok', icon: 'check_circle' };
@@ -676,7 +676,7 @@ export function blocks(md, max = 80) {
 /** Where a top post's number came from: Google (Search Console) or the site's own UTM links. */
 export function topLine(p) {
   if (p.basis === 'gsc') return [p.clicks === null || p.clicks === undefined ? null : `${num(p.clicks)} lượt bấm`, p.impressions ? `${num(p.impressions)} lượt hiện trên Google` : null].filter(Boolean).join(' · ');
-  if (p.basis === 'utm') return `${num(p.clicks)} lượt bấm qua link của bàn`;
+  if (p.basis === 'utm') return `${num(p.clicks)} lượt bấm vào link Marketing gắn mã`;
   return 'Chưa đo được';
 }
 /** A search query worth a post: what people typed, how often Google showed the site, where it ranked. */
@@ -686,7 +686,7 @@ export function queryLine(q) {
 /** The one missing input of the learning block, as its title, hint and fix. */
 export function inputText(code, ctx = {}) {
   switch (code) {
-    case 'gsc_not_connected': return { title: 'Chưa có số Google', hint: 'Nối Search Console thì bàn biết bài nào được tìm, người ta gõ gì.', fix: 'ask_gsc', button: 'Nhờ Biên tập nối' };
+    case 'gsc_not_connected': return { title: 'Chưa có số Google', hint: 'Nối Search Console để biết bài nào được tìm thấy và người ta gõ gì.', fix: 'ask_gsc', button: 'Nhờ Biên tập nối' };
     case 'gsc_sign_in': return { title: 'Search Console chờ bạn đăng nhập Google', hint: ctx.at ? `Biên tập hỏi ${when(ctx.at, ctx.now)}. Đăng nhập xong thì số về sau lượt đọc tới.` : 'Đăng nhập xong thì số về sau lượt đọc tới.', fix: 'needs', button: 'Mở Cần bạn' };
     case 'gsc_stale': return { title: 'Số Google đã cũ', hint: ctx.at ? `Đọc lần cuối ${when(ctx.at, ctx.now)}.` : 'Chưa đọc lại được.', fix: 'ask_gsc', button: 'Nhờ Biên tập đọc lại' };
     case 'no_signals': return { title: 'Radar tuần này trống', hint: 'Không có tín hiệu mới để gợi ý đề tài.', fix: null, button: null };
