@@ -689,6 +689,68 @@
       }
     },
     {
+      "name": "cms_autopublish",
+      "title": "Đăng blog không cần duyệt (trang được phép)",
+      "description": "Like cms_publish, for the sites the founder lets go live with no approval: take one reviewed CMS revision live (status published) or take a live post down (archived), at once and public. Only works for the site ids listed in the pack setting MARKETING_AUTOPUBLISH_SITES; any other site (or every site, when the setting is empty) is refused with site_not_autopublish and nothing is published, so send those through publish_bundle. Copy site, slug, revision and title from cms_read of that same revision; the hub refuses anything else.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "The hub's site id; it must be listed in MARKETING_AUTOPUBLISH_SITES."
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 96,
+            "description": "The post's slug, as cms_read returned it."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The revision you reviewed; it must still be the latest."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The revision's title, exactly as cms_read returned it."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "archived"
+            ],
+            "default": "published"
+          }
+        },
+        "required": [
+          "site",
+          "slug",
+          "revision",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "cms_autopublish"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "resource": "marketing_hub",
+        "timeout": "30s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
       "name": "social_publish",
       "title": "Đăng bài lên mạng xã hội",
       "description": "Post one reviewed social draft to its connected channel (X is posted by the browser poster on the operator's computer). Runs at once; it is public. Copy channel, text and link from social_list exactly: the hub refuses anything that differs from the queued post.",
@@ -2020,7 +2082,7 @@
     {
       "name": "radar_read",
       "title": "Đọc nguồn tin",
-      "description": "Read-only radar for a tool-only schedule: seed the sources table (new keys only), read the sources that are due (https feeds, oldest first), keep each new item once in signals. Items off topic (keywords, lang vi) are kept as dismissed and never reach the model. A source answering 429 rests a day; after 3 failures in a row it is switched off and reported in skipped; retire switches named sources off. Wakes the triage Soot only when enough new signals arrived since the last wake, at most once per wake_gap_hours (default 20), counted from the last wake the triage Soot answered (a wake the host refused counts nothing; the batch may wake again 6 h later), with at most 15 of the best new signals (the surplus is dismissed).",
+      "description": "Read-only radar for a tool-only schedule: seed the sources table (new keys only), read the sources that are due (https feeds, oldest first), keep each new item once in signals. Items off topic (keywords, lang vi) are kept as dismissed and never reach the model. A source answering 429 rests a day and a network error (no HTTP status) rests it 6 h, neither counted; after 3 failures in a row (another HTTP error, or a page that is not a feed) it is switched off and reported in skipped, then read once more every 14 days (a good read turns it back on); retire switches named sources off for good. When no source is left on the answer has starving: true, starving_reason and message, and a scheduled read notifies once (summary says to raise ONE report_blocker) until a source is on again. Wakes the triage Soot only when enough new signals arrived since the last wake, at most once per wake_gap_hours (default 20), counted from the last wake the triage Soot answered (a wake the host refused counts nothing; the batch may wake again 6 h later), with at most 15 of the best new signals (the surplus is dismissed).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2264,7 +2326,7 @@
     {
       "name": "inputs_health",
       "title": "Xem đội còn thiếu gì",
-      "description": "Which inputs of the marketing stage are starving, in plain Vietnamese (Search Console, market signals, TikTok and YouTube numbers). Read-only; chain it into company-loop health_sync. posts.awareness is the 14-day mix of posts by awareness level (unaware, problem, choosing, chua_gan = untagged) with a one-line note when one nấc is over 70% of the tagged posts or a nấc has none while 5 or more were tagged.",
+      "description": "Which inputs of the marketing stage are starving, in plain Vietnamese (Search Console, market signals, TikTok and YouTube numbers). Market signals starve when every radar source is off, even with old signals stored. Read-only; chain it into company-loop health_sync. posts.awareness is the 14-day mix of posts by awareness level (unaware, problem, choosing, chua_gan = untagged) with a one-line note when one nấc is over 70% of the tagged posts or a nấc has none while 5 or more were tagged.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -3530,9 +3592,14 @@
       "HOME",
       "MVF_SKILL",
       "SOOT_BROWSER_PROFILES",
-      "SOOT_BROWSER_PROFILE"
+      "SOOT_BROWSER_PROFILE",
+      "MARKETING_AUTOPUBLISH_SITES"
     ],
     "env_info": {
+      "MARKETING_AUTOPUBLISH_SITES": {
+        "title": "Trang blog được đăng không cần duyệt",
+        "description": "Mã trang (site id) trên Máy chủ đăng bài mà bài blog được lên ngay, không cần bạn duyệt, cách nhau bằng dấu phẩy. Ví dụ: blog-xu-huong. Để trống thì mọi trang đều cần duyệt."
+      },
       "PRODUCT_API_URL": {
         "title": "Địa chỉ API của sản phẩm",
         "description": "Địa chỉ máy chủ của sản phẩm mà đội đọc số liệu và nội dung. Ví dụ: https://api.example.com."

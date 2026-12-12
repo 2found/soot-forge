@@ -17,6 +17,7 @@ import { video_stats } from './lib/stats.mjs';
 import { inputs_health } from './lib/health.mjs';
 import { library_scan, item_save, file_read } from './lib/library.mjs';
 import { publish_bundle, release_due } from './lib/bundle.mjs';
+import { cms_autopublish } from './lib/autopublish.mjs';
 
 export const TOOLS = {
   draft_save: ops.draft_save, items: ops.items, check: ops.check, schedule: ops.schedule, due: ops.due,
@@ -25,7 +26,7 @@ export const TOOLS = {
   channels_setup: ops.channels_setup, raised: ops.raised, answer, replies_sync: ops.replies_sync, reply_save: ops.reply_save,
   video_import, video_brief, video_job, campaign_save, campaign_report, campaign_verify, plan, channels_probe, report,
   radar_read, signals_list, signals_mark, video_stats, inputs_health,
-  library_scan, item_save, file_read, publish_bundle, release_due,
+  library_scan, item_save, file_read, publish_bundle, release_due, cms_autopublish,
 };
 
 const REPAIRS = new Set(['page_action', 'release_due']);

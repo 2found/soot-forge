@@ -39,10 +39,37 @@ const keyOf = u => createHash('sha1').update(u).digest('hex').slice(0, 8).toUppe
 export const SIGNAL_STATES = ['new', 'kept', 'dismissed', 'used'];
 
 const VI_CHARS = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
-/** After this many failed reads in a row a source is switched off (a person can clear `disabled_at` to turn it back on). */
+/**
+ * After this many failed reads in a row a source is switched off (a person can clear `disabled_at` to turn it back on).
+ * A failure is an HTTP error other than 429 or an answer that is not a feed. A network error (no HTTP status: this
+ * machine offline, a timeout) says nothing about the source: it only rests the source NET_REST. A 429 rests it a day.
+ * Neither counts.
+ */
 export const MAX_FAILS = 3;
 export const MAX_WAKE_ITEMS = 15;
 const DAY = 24 * HOUR;
+export const NET_REST = 6 * HOUR;
+/** A source switched off by failures (never one retired on purpose) is read once more this long after it went off. */
+export const RETRY_OFF = 14 * DAY;
+/** Rows of `sources` that are not radar feeds: reply threads and notification cursors kept by replies_sync. */
+const NOT_FEEDS = new Set(['reddit_thread', 'notifications']);
+export const isFeed = r => !NOT_FEEDS.has(r?.kind);
+/** Switched off by MAX_FAILS failures, so it gets its retry; `retire` switches a source off with fails below MAX_FAILS. */
+export const offByFailures = r => !!r.disabled_at && (r.fails ?? 0) >= MAX_FAILS;
+const retryAt = r => Date.parse(r.disabled_at) + RETRY_OFF;
+const resting = (r, now) => !!r.retry_after && now < Date.parse(r.retry_after);
+
+/** Every radar feed is off (or none is set up): the radar reads nothing. `null` while one feed is still on. */
+export function radarStarving(rows, now) {
+  const feeds = rows.filter(isFeed);
+  if (feeds.some(r => !r.disabled_at)) return null;
+  if (!feeds.length) return { reason: 'no_sources', message: 'Radar chưa có nguồn nào: không đọc được tín hiệu thị trường.' };
+  const failed = feeds.filter(offByFailures);
+  const next = failed.length ? new Date(Math.min(...failed.map(r => Math.max(retryAt(r), now)))).toISOString().slice(0, 10) : null;
+  const parts = [failed.length ? `${failed.length} tắt vì lỗi liên tiếp (tự thử lại từ ${next})` : null, feeds.length - failed.length ? `${feeds.length - failed.length} đã gỡ` : null].filter(Boolean);
+  return { reason: 'all_sources_off', sources: feeds.length, ...(next ? { retry_from: next } : {}),
+    message: `Mọi nguồn radar đều đang tắt (${parts.join(', ')}): radar không đọc được gì. Cần thêm nguồn mới hoặc bật lại nguồn còn sống.` };
+}
 /** A wake not answered within this is taken as refused (a budget, a stopped Soot): the batch may wake again. */
 export const PENDING_HOLD = 6 * HOUR;
 
@@ -63,10 +90,12 @@ export function relevance(item, { keywords = [], lang = 'any' } = {}) {
  * radar_read {sources?, per_call?, min_hours?, wake_at?, keywords?, lang?, max_items?, wake_gap_hours?, retire?}: seeds the
  * `sources` table (new keys only; an edit made on the table is never overwritten), reads the sources that are due (oldest
  * first, at most `per_call`), keeps each new item once. Items off topic (keywords, language) are kept as dismissed, so they are
- * never read twice and never reach the model. A source that answers 429 rests a day; after MAX_FAILS failures in a row it is
- * switched off and reported as skipped. Wakes the triage Soot at most once per `wake_gap_hours` (default 20), counted from
+ * never read twice and never reach the model. A source that answers 429 rests a day and a network error rests it NET_REST,
+ * neither counted; after MAX_FAILS failures in a row it is switched off and reported as skipped, then read once more every
+ * RETRY_OFF (a good read turns it back on). Wakes the triage Soot at most once per `wake_gap_hours` (default 20), counted from
  * the last wake it answered (a wake the host refused counts nothing and may repeat after PENDING_HOLD), with at most
- * `max_items` (15) of the best new signals; the surplus is dismissed with a note.
+ * `max_items` (15) of the best new signals; the surplus is dismissed with a note. When no feed is left on the answer says
+ * `starving: true` with the reason, and a scheduled read raises it once (notify) until a feed is on again.
  */
 export async function radar_read(input, { store, now, fetch }) {
   const seeds = Array.isArray(input.sources) ? input.sources : [];
@@ -78,20 +107,21 @@ export async function radar_read(input, { store, now, fetch }) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(s?.key)) || !publicHttps(s.url)) fail('invalid_request', 'A source needs a lowercase key and a public https url.');
     if (!known.has(s.key)) await store.insert('sources', { key: s.key, kind: s.kind ?? 'feed', url: s.url });
   }
-  // Retired sources (dead, answering 429, or the wrong language) are switched off; their rows and signals stay.
+  // Retired sources (dead, answering 429, or the wrong language) are switched off for good (fails 0: no retry); their rows
+  // and signals stay. A source already off by failures can be retired too, which ends its retries.
   const retired = [];
   for (const key of Array.isArray(input.retire) ? input.retire.slice(0, 40) : []) {
     const row = await store.one('sources', [eq('key', String(key))]);
-    if (row && !row.disabled_at) { await store.update('sources', [eq('key', row.key)], { disabled_at: iso(now), last_error: row.last_error ?? 'retired' }); retired.push(row.key); }
+    if (row && isFeed(row) && (!row.disabled_at || offByFailures(row))) { await store.update('sources', [eq('key', row.key)], { disabled_at: row.disabled_at ?? iso(now), fails: 0, retry_after: null, last_error: row.last_error ?? 'retired' }); retired.push(row.key); }
   }
   const perCall = Math.min(Math.max(Number(input.per_call) || 2, 1), 5);
   const minMs = (Number(input.min_hours) || 6) * HOUR;
-  const all = await store.query('sources', [], { limit: 200 });
-  const skipped = all.filter(r => r.disabled_at).map(r => ({ source: r.key, why: `tắt: ${r.last_error ?? 'không đọc được'}` }))
-    .concat(all.filter(r => !r.disabled_at && r.retry_after && now < Date.parse(r.retry_after)).map(r => ({ source: r.key, why: `nghỉ đến ${r.retry_after.slice(0, 16)}: ${r.last_error ?? ''}`.trim() })));
+  const all = (await store.query('sources', [], { limit: 200 })).filter(isFeed);
+  const retryDue = r => offByFailures(r) && now >= retryAt(r) && !resting(r, now);
+  const skipped = all.filter(r => r.disabled_at && !retryDue(r)).map(r => ({ source: r.key, why: `tắt: ${r.last_error ?? 'không đọc được'}${offByFailures(r) ? `; thử lại từ ${new Date(Math.max(retryAt(r), now)).toISOString().slice(0, 10)}` : ''}` }))
+    .concat(all.filter(r => !r.disabled_at && resting(r, now)).map(r => ({ source: r.key, why: `nghỉ đến ${r.retry_after.slice(0, 16)}: ${r.last_error ?? ''}`.trim() })));
   const sources = all
-    .filter(r => !r.disabled_at && !(r.retry_after && now < Date.parse(r.retry_after)))
-    .filter(r => !r.last_read_at || now - Date.parse(r.last_read_at) >= minMs)
+    .filter(r => retryDue(r) || (!r.disabled_at && !resting(r, now) && (!r.last_read_at || now - Date.parse(r.last_read_at) >= minMs)))
     .sort((a, b) => Date.parse(a.last_read_at ?? 0) - Date.parse(b.last_read_at ?? 0)).slice(0, perCall);
   const read = [];
   for (const src of sources) {
@@ -99,7 +129,12 @@ export async function radar_read(input, { store, now, fetch }) {
     try {
       const res = await fetch(src.url, { redirect: 'follow', signal: AbortSignal.timeout(15_000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; soot-radar/1.0)', Accept: 'application/atom+xml, application/rss+xml, application/xml, text/xml' } });
       if (!res.ok) { status = res.status; error = `HTTP ${res.status}`; }
-      else items = parseFeed((await res.text()).slice(0, 1_500_000));
+      else {
+        const body = (await res.text()).slice(0, 1_500_000);
+        status = res.status;
+        // A page that is not RSS, Atom or RDF (a login wall, an HTML error page) is a failure, not an empty feed.
+        if (/<(?:rss|feed|rdf:RDF)\b/i.test(body)) items = parseFeed(body); else error = 'not_a_feed';
+      }
     } catch (e) { error = e?.name === 'TimeoutError' ? 'timeout' : 'unreachable'; }
     let fresh = 0, off = 0;
     for (const it of items.slice(0, 40)) {
@@ -108,12 +143,26 @@ export async function radar_read(input, { store, now, fetch }) {
       await store.insert('signals', { ref: 'RS-' + keyOf(it.url), source: src.key, title: it.title, url: it.url, summary: it.summary, state: score ? 'new' : 'dismissed', score, ...(score ? {} : { note: 'tự bỏ: ngoài chủ đề' }), found_at: iso(now) });
       if (score) fresh++; else off++;
     }
-    const fails = error ? (src.fails ?? 0) + 1 : 0;
-    const off_now = error && fails >= MAX_FAILS;
-    await store.update('sources', [eq('key', src.key)], { last_read_at: iso(now), last_error: error, fails, retry_after: status === 429 ? iso(now + DAY) : null, ...(off_now ? { disabled_at: iso(now) } : {}) });
-    read.push({ source: src.key, new: fresh, ...(off ? { off_topic: off } : {}), ...(error ? { error } : {}), ...(off_now ? { disabled: true } : {}) });
-    if (off_now) skipped.push({ source: src.key, why: `tắt sau ${fails} lần lỗi: ${error}` });
+    // A network error (no status) and a 429 rest the source and count nothing; any other error is a failure.
+    const rest = error && !status ? NET_REST : status === 429 ? DAY : 0;
+    const counted = error && !rest;
+    const fails = !error ? 0 : counted ? (src.fails ?? 0) + 1 : (src.fails ?? 0);
+    const retrying = !!src.disabled_at;
+    // A retry that reads turns the source back on; one the source answered with an error (a 429 too) keeps it off for
+    // another RETRY_OFF; a network error on the retry says nothing about the source: it rests and is retried after.
+    const off_now = retrying ? (!error ? false : status ? true : null) : !!(counted && fails >= MAX_FAILS);
+    const disabled_at = off_now === true ? iso(now) : off_now === false ? null : src.disabled_at ?? null;
+    await store.update('sources', [eq('key', src.key)], { last_read_at: iso(now), last_error: error, fails, retry_after: rest ? iso(now + rest) : null, disabled_at });
+    read.push({ source: src.key, new: fresh, ...(off ? { off_topic: off } : {}), ...(error ? { error } : {}), ...(retrying ? { retried: true } : {}), ...(off_now === true ? { disabled: true } : retrying && off_now === false ? { enabled: true } : {}) });
+    if (off_now === true) skipped.push({ source: src.key, why: `${retrying ? 'vẫn tắt, thử lại lần nữa' : `tắt sau ${fails} lần lỗi`}: ${error}; thử lại từ ${iso(now + RETRY_OFF).slice(0, 10)}` });
+    else if (retrying && error) skipped.push({ source: src.key, why: `vẫn tắt, nghỉ đến ${iso(now + rest).slice(0, 16)}: ${error}` });
   }
+  const starving = radarStarving((await store.query('sources', [], { limit: 200 })), now);
+  const raised = (await store.one('settings', [eq('key', 'radar_starving')]))?.value ?? null;
+  // Raised once per starving spell, by a scheduled read only; a feed back on ends the spell.
+  const raiseNow = !!starving && input.schedule === true && !raised?.raised_at;
+  if (raiseNow) await setSetting(store, 'radar_starving', { since: iso(now), raised_at: iso(now), reason: starving.reason });
+  else if (!starving && raised) await setSetting(store, 'radar_starving', null);
   let waiting = await store.query('signals', [eq('state', 'new')], { limit: 500 });
   // `at` is the last wake the triage Soot answered (it read or marked the batch); `pending_at` a wake not answered yet.
   // A wake the host refused (a token budget, a stopped Soot) is never answered, so it does not start the gap: after
@@ -134,7 +183,10 @@ export async function radar_read(input, { store, now, fetch }) {
     for (const s of ranked.slice(cap)) { await store.update('signals', [eq('ref', s.ref)], { state: 'dismissed', note: 'tự bỏ: vượt giới hạn mỗi lần' }); dropped++; }
     waiting = ranked.slice(0, cap);
   }
-  return { read, new_total: read.reduce((n, r) => n + r.new, 0), waiting: waiting.length, ...(retired.length ? { retired } : {}), ...(skipped.length ? { skipped } : {}), ...(dropped ? { dropped } : {}), ...(wake ? { notify: true, wake: true, wake_items: waiting.length } : { notify: false, wake: false }) };
+  return { read, new_total: read.reduce((n, r) => n + r.new, 0), waiting: waiting.length, ...(retired.length ? { retired } : {}), ...(skipped.length ? { skipped } : {}), ...(dropped ? { dropped } : {}),
+    ...(starving ? { starving: true, starving_reason: starving.reason, message: starving.message, ...(starving.retry_from ? { retry_from: starving.retry_from } : {}) } : { starving: false }),
+    ...(raiseNow ? { summary: `${starving.message} Raise ONE report_blocker saying so to the founder (which sources are off and why: radar_read skipped); do not raise it again, the radar raises it once until a source is on again.` } : {}),
+    notify: wake || raiseNow, wake, ...(wake ? { wake_items: waiting.length } : {}) };
 }
 
 /** The triage Soot answered the wake: the gap starts at that wake, not at a refused one. */

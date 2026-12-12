@@ -12,9 +12,11 @@ import { fakeStore } from './fake-store.mjs';
 const T0 = Date.parse('2026-11-10T01:00:00Z');
 const H = 3_600_000;
 const world = (env = {}) => {
-  const w = { now: T0, env, store: fakeStore({ clock: () => w.now }), feeds: {}, hits: [] };
+  const w = { now: T0, env, store: fakeStore({ clock: () => w.now }), feeds: {}, hits: [], status: {}, offline: false };
   w.fetch = async url => {
     w.hits.push(String(url));
+    if (w.offline) throw new TypeError('fetch failed');
+    if (w.status[url]) return { ok: false, status: w.status[url], text: async () => '' };
     const body = w.feeds[url];
     if (body === undefined) return { ok: false, status: 429, text: async () => '' };
     return { ok: true, status: 200, text: async () => body };
@@ -190,20 +192,24 @@ test('radar non-happy: a source answering 429 rests a day and is named in skippe
   w.feeds[NEWS.url] = rss([['Đọc truyện chữ', 'https://n.example/1', 'x']]);
   const first = await w.call('radar_read', { sources: [NEWS, EN], per_call: 5 });
   assert.equal(first.read.find(r => r.source === 'reddit-en').error, 'HTTP 429');
-  assert.equal(w.store.data.sources.find(s => s.key === 'reddit-en').fails, 1);
+  assert.equal(w.store.data.sources.find(s => s.key === 'reddit-en').fails, 0, 'a 429 rests the source and counts nothing');
+  w.status[EN.url] = 403;
   // Inside the rest the source is not even tried; the call says so.
   w.now += 7 * H;
   const hitsBefore = w.hits.filter(u => u === EN.url).length;
   const second = await w.call('radar_read', { per_call: 5 });
   assert.equal(w.hits.filter(u => u === EN.url).length, hitsBefore);
   assert.match(second.skipped.find(s => s.source === 'reddit-en').why, /^nghỉ đến/);
-  // After the rest it fails again twice more and is switched off.
+  // After the rest it answers 403 three reads in a row (each a failure) and is switched off.
   w.now += 25 * H;
   await w.call('radar_read', { per_call: 5 });
   w.now += 25 * H;
-  const third = await w.call('radar_read', { per_call: 5 });
-  assert.equal(third.read.find(r => r.source === 'reddit-en').disabled, true);
-  assert.match(third.skipped.find(s => s.source === 'reddit-en').why, /^tắt sau 3 lần lỗi: HTTP 429/);
+  await w.call('radar_read', { per_call: 5 });
+  assert.equal(w.store.data.sources.find(s => s.key === 'reddit-en').fails, 2);
+  w.now += 25 * H;
+  const fourth = await w.call('radar_read', { per_call: 5 });
+  assert.equal(fourth.read.find(r => r.source === 'reddit-en').disabled, true);
+  assert.match(fourth.skipped.find(s => s.source === 'reddit-en').why, /^tắt sau 3 lần lỗi: HTTP 403; thử lại từ /);
   w.now += 25 * H;
   const hits = w.hits.length;
   const later = await w.call('radar_read', { per_call: 5 });
@@ -246,4 +252,142 @@ test('radar with wake_gap_hours 0 holds nothing', async () => {
   assert.equal((await w.call('radar_read', { sources: [NEWS], ...opts })).wake, true);
   w.now += 1 * H;
   assert.equal((await w.call('radar_read', opts)).wake, true);
+});
+
+// 2026-11-29: one night offline switched every Google News source off for good, and the radar starved with no word.
+const NEWS2 = { key: 'news-vi-2', kind: 'news', url: 'https://news.google.com/rss/search?q=vi2' };
+test('radar: a night offline only rests the sources (6 h); it never switches one off', async () => {
+  const w = world();
+  w.feeds[NEWS.url] = rss([['Đọc truyện chữ', 'https://n.example/1', 'x']]);
+  w.offline = true;
+  const first = await w.call('radar_read', { sources: [NEWS], per_call: 5 });
+  assert.equal(first.read[0].error, 'unreachable');
+  // Inside the rest the source is not read.
+  w.now += 1 * H;
+  const rested = await w.call('radar_read', { per_call: 5 });
+  assert.deepEqual([rested.read.length, rested.skipped[0].why.startsWith('nghỉ đến')], [0, true]);
+  for (let i = 0; i < 4; i++) { w.now += 7 * H; assert.equal((await w.call('radar_read', { per_call: 5 })).read[0].error, 'unreachable'); }
+  const row = w.store.data.sources.find(s => s.key === 'news-vi');
+  assert.deepEqual([row.disabled_at ?? null, row.fails, row.last_error], [null, 0, 'unreachable'], 'network errors count nothing');
+  // Back online after the rest, it reads.
+  w.offline = false;
+  w.now += 7 * H;
+  const back = await w.call('radar_read', { per_call: 5 });
+  assert.deepEqual([back.read[0].new, back.starving], [1, false]);
+  assert.equal(w.store.data.sources.find(s => s.key === 'news-vi').last_error, null);
+});
+
+test('radar: a page that is not a feed counts as a failure, an HTTP 500 too; a failed source is read again after 14 days', async () => {
+  const w = world();
+  w.feeds[NEWS.url] = '<html><body>Sign in to continue</body></html>';
+  const first = await w.call('radar_read', { sources: [NEWS], per_call: 5 });
+  assert.equal(first.read[0].error, 'not_a_feed');
+  w.now += 7 * H;
+  delete w.feeds[NEWS.url];
+  w.status[NEWS.url] = 500;
+  await w.call('radar_read', { per_call: 5 });
+  w.now += 7 * H;
+  const off = await w.call('radar_read', { per_call: 5 });
+  assert.equal(off.read[0].disabled, true);
+  // Off: not read for 14 days.
+  w.now += 13 * 24 * H;
+  const hits = w.hits.length;
+  const waiting = await w.call('radar_read', { per_call: 5 });
+  assert.equal(w.hits.length, hits);
+  assert.match(waiting.skipped[0].why, /thử lại từ 2026-11-24/);
+  // Day 14: one retry, it fails again and stays off for another 14 days.
+  w.now += 1 * 24 * H;
+  const retry = await w.call('radar_read', { per_call: 5 });
+  assert.deepEqual([retry.read[0].retried, retry.read[0].disabled, retry.read[0].error], [true, true, 'HTTP 500']);
+  assert.match(retry.skipped[0].why, /^vẫn tắt, thử lại lần nữa: HTTP 500; thử lại từ 2026-12-08/);
+  w.now += 7 * H;
+  const hits2 = w.hits.length;
+  await w.call('radar_read', { per_call: 5 });
+  assert.equal(w.hits.length, hits2, 'no second retry inside the new 14 days');
+  // 14 days later the feed is back: the retry turns the source on again.
+  w.now += 14 * 24 * H;
+  delete w.status[NEWS.url];
+  w.feeds[NEWS.url] = rss([['Đọc truyện chữ', 'https://n.example/1', 'x']]);
+  const ok = await w.call('radar_read', { per_call: 5 });
+  assert.deepEqual([ok.read[0].retried, ok.read[0].enabled, ok.read[0].new], [true, true, 1]);
+  const row = w.store.data.sources.find(s => s.key === 'news-vi');
+  assert.deepEqual([row.disabled_at, row.fails], [null, 0]);
+});
+
+test('radar: a source retired on purpose is never retried; a retry that meets a network error rests and tries again', async () => {
+  const w = world();
+  w.status[NEWS.url] = 404;
+  w.status[NEWS2.url] = 404;
+  await w.call('radar_read', { sources: [NEWS, NEWS2], per_call: 5 });
+  for (let i = 0; i < 2; i++) { w.now += 7 * H; await w.call('radar_read', { per_call: 5 }); }
+  assert.ok(w.store.data.sources.every(s => s.disabled_at));
+  // Retiring a source that failures switched off ends its retries.
+  assert.deepEqual((await w.call('radar_read', { retire: ['news-vi-2'] })).retired, ['news-vi-2']);
+  w.now += 15 * 24 * H;
+  w.offline = true;
+  const r = await w.call('radar_read', { per_call: 5 });
+  assert.deepEqual(r.read.map(x => [x.source, x.retried, x.error]), [['news-vi', true, 'unreachable']], 'the retired source is not read');
+  const row = w.store.data.sources.find(s => s.key === 'news-vi');
+  assert.ok(row.disabled_at && row.retry_after, 'still off, resting 6 h');
+  w.offline = false;
+  delete w.status[NEWS.url];
+  w.feeds[NEWS.url] = rss([['Đọc truyện chữ', 'https://n.example/1', 'x']]);
+  w.now += 7 * H;
+  const back = await w.call('radar_read', { per_call: 5 });
+  assert.deepEqual(back.read.map(x => [x.source, x.enabled]), [['news-vi', true]]);
+  assert.equal(w.store.data.sources.find(s => s.key === 'news-vi-2').disabled_at !== null, true);
+  // A retry answered with 429 is a failed retry too: off for another 14 days, not a daily knock.
+  w.status[NEWS.url] = 500;
+  for (let i = 0; i < 3; i++) { w.now += 7 * H; await w.call('radar_read', { per_call: 5 }); }
+  w.status[NEWS.url] = 429;
+  w.now += 15 * 24 * H;
+  const limited = await w.call('radar_read', { per_call: 5 });
+  assert.deepEqual(limited.read.map(x => [x.retried, x.disabled, x.error]), [[true, true, 'HTTP 429']]);
+  const hits = w.hits.length;
+  w.now += 2 * 24 * H;
+  await w.call('radar_read', { per_call: 5 });
+  assert.equal(w.hits.length, hits);
+});
+
+test('radar starving: with every source off the answer says so, a scheduled read raises it once, and inputs_health reports it', async () => {
+  const w = world();
+  w.feeds[NEWS.url] = rss([['Đọc truyện chữ', 'https://n.example/1', 'x']]);
+  w.feeds[NEWS2.url] = rss([['Đọc truyện dịch', 'https://n.example/9', 'x']]);
+  const fine = await w.call('radar_read', { sources: [NEWS, NEWS2], per_call: 5, schedule: true });
+  assert.equal(fine.starving, false);
+  // The second feed dies, the first is retired: nothing is left on.
+  w.status[NEWS2.url] = 410;
+  for (let i = 0; i < 3; i++) { w.now += 7 * H; await w.call('radar_read', { per_call: 5, schedule: true }); }
+  const first = await w.call('radar_read', { retire: ['news-vi'], schedule: true });
+  assert.deepEqual([first.starving, first.starving_reason, first.notify, first.wake], [true, 'all_sources_off', true, false]);
+  assert.match(first.message, /Mọi nguồn radar đều đang tắt \(1 tắt vì lỗi liên tiếp \(tự thử lại từ 2026-11-24\), 1 đã gỡ\)/);
+  assert.match(first.summary, /Raise ONE report_blocker/);
+  // Raised once: the next scheduled read still says starving but wakes nobody.
+  w.now += 7 * H;
+  const again = await w.call('radar_read', { schedule: true });
+  assert.deepEqual([again.starving, again.notify, again.summary], [true, false, undefined]);
+  // inputs_health starves the signals input though old signals exist.
+  const h = (await w.call('inputs_health', {})).inputs.find(i => i.key === 'signals');
+  assert.equal(h.starving, true);
+  assert.match(h.detail, /Mọi nguồn radar đều đang tắt/);
+  // A feed back on (a new source) ends the spell; a later starving spell is raised again.
+  w.feeds['https://news.example/feed'] = rss([['Đọc truyện chữ 2', 'https://n.example/2', 'x']]);
+  const healed = await w.call('radar_read', { sources: [{ key: 'news-new', url: 'https://news.example/feed' }], per_call: 5, schedule: true });
+  assert.deepEqual([healed.starving, healed.notify], [false, false]);
+  assert.equal((await w.call('inputs_health', {})).inputs.find(i => i.key === 'signals').starving, false);
+  const spell2 = await w.call('radar_read', { retire: ['news-new'], schedule: true });
+  assert.deepEqual([spell2.starving, spell2.notify], [true, true]);
+});
+
+test('radar starving: a read by hand (no schedule) reports it but raises nothing; no source at all is starving too', async () => {
+  const w = world();
+  const none = await w.call('radar_read', {});
+  assert.deepEqual([none.starving, none.starving_reason, none.notify], [true, 'no_sources', false]);
+  const sched = await w.call('radar_read', { schedule: true });
+  assert.deepEqual([sched.starving_reason, sched.notify], ['no_sources', true]);
+  // Reply threads and notification cursors kept in the same table are not radar feeds: they never count as on, nor get read.
+  await w.store.insert('sources', { key: 'reddit-thread-1', kind: 'reddit_thread', url: 'https://www.reddit.com/r/x/comments/1/' });
+  await w.store.insert('sources', { key: 'notif-x', kind: 'notifications', url: null });
+  const still = await w.call('radar_read', { schedule: true });
+  assert.deepEqual([still.starving, still.read.length, w.hits.length], [true, 0, 0]);
 });

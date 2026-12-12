@@ -16,7 +16,7 @@ Needs Soot 0.13.14 or later (storage version 4 declares table `description`s; So
 | (plan) | a hubless team's topic and brief: a tool, not a Soot | `plan` (`{wake:true,…}` from a schedule wakes the Writer only when a blog slot is free; `{}` returns the brief of real novels and links) |
 | `marketing-write` | writers | `item_save` on the desk; `cms_list`, `cms_read`, `cms_save`, `social_channels`, `social_queue`, `social_list`, `social_update` otherwise |
 | `marketing-edit` | the editor (review, voice rules, the desk's asks, Micro Fish pre-test, newsletter send) | `item_save {pretest}`; with other packs `micro-fish_tally`, `email_send` |
-| `marketing-publish` | the editor, or a publisher | `publish_bundle`, `release_due`, `library_scan` on the desk; `cms_publish`, `social_publish`, `social_record` otherwise |
+| `marketing-publish` | the editor, or a publisher | `publish_bundle`, `release_due`, `library_scan` on the desk; `cms_publish`, `cms_autopublish`, `social_publish`, `social_record` otherwise |
 | `marketing-measure` | the editor or the lead's review | `content_stats`, `gsc_sync`, `seo_brief`, the desk's `today.learn` |
 
 A Soot selects the pack whole (`"packs": ["marketing"]`); `"marketing:read"` gives all skills and only the read-mode tools (`radar_feeds`, `radar_items`, `cms_list`, `cms_read`, `social_channels`, `social_list`, `content_stats`). The roles in the table are separated by each Soot's mission and by the hub token, not by selecting parts of the pack.
@@ -32,8 +32,8 @@ review task.
 
 ## The hub
 
-Every tool forwards its call, unchanged, with `soot tool-forward --binding-env
-MARKETING_HUB` to a marketing hub service: a CMS for each product's blog, a
+Every hub tool forwards its call, unchanged, with `soot tool-forward --binding-env
+MARKETING_HUB` to a marketing hub service (`cms_autopublish` checks its site list first, then sends the same `cms_publish` call itself): a CMS for each product's blog, a
 social queue with platform adapters, a radar of sources and the publish log.
 The contract is public: each tool's name, parameters and read/write mode are in
 [`pack.json`](pack.json), and the hub receives exactly those calls. 2found runs
@@ -55,6 +55,22 @@ it. The hub refuses a call that cannot go out (a moved revision, text that is no
 the draft, a channel without credentials, an account that posts only for another
 product, TikTok) and posts nothing; the publisher then hands the post to a
 person in **Cần bạn**. An uncertain post is never published again.
+
+**Sites that go live without approval.** A host's approval policy is per tool
+and cannot read the input, so a site the founder lets publish with no approval
+goes through its own tool: `cms_autopublish` takes the same input as
+`cms_publish` (publish one reviewed revision, or `status: "archived"` to take a
+live post down) and sends the same hub call, but only for the site ids listed in
+the pack setting `MARKETING_AUTOPUBLISH_SITES` (`needs.env`, comma-separated,
+e.g. `blog-xu-huong,docs`). Any other site, and every site when the setting is
+unset or empty, is refused with `site_not_autopublish` before the hub is called,
+and nothing is published. Grant the setting in the deployment
+(`grants.packs.marketing.env` plus the value in the host's environment), leave
+`cms_autopublish` auto and keep `cms_publish` (`grants.approvals.marketing_cms_publish:
+operator`) and `publish_bundle` guarded for every other site. The hub still
+decides what the team's token may publish. Other answers: `refused` (the hub's
+reason), `unauthorized`, `rate_limited`, `not_configured` (no hub binding) and
+`unknown_outcome` (no answer: `cms_read` before trying again, never send twice).
 
 `content_stats` counts what went out — articles, drafts, social posts by
 channel — and never who read it (`visits` is `null`). Reader numbers come from a
@@ -367,6 +383,7 @@ campaign. When the api cannot be read the page keeps the Soot-side numbers
 
 ## Radar, comments and restarts
 
-- `radar_read` filters in the tool: `keywords` (accent-folded) and `lang: "vi"` keep only on-topic Vietnamese items (the rest are stored as dismissed, never read twice); it wakes the triage Soot at most once per `wake_gap_hours` (default 20), counted from the last wake the Soot answered (`signals_mark`; `signals_list` is read-only and answers nothing; a wake the host refused, e.g. for a token budget, counts nothing and the batch may wake again 6 h later), with at most 15 of the best new signals (`max_items`; `signals_list` shows no more than 15 new at a time) and dismisses the surplus with a note. A source answering 429 rests 24 h; three failures in a row switch it off (`disabled_at`); both are named in `skipped`. `retire: [keys]` switches a source off by hand. The `sources` table gained `fails`, `retry_after`, `disabled_at`.
+- `radar_read` filters in the tool: `keywords` (accent-folded) and `lang: "vi"` keep only on-topic Vietnamese items (the rest are stored as dismissed, never read twice); it wakes the triage Soot at most once per `wake_gap_hours` (default 20), counted from the last wake the Soot answered (`signals_mark`; `signals_list` is read-only and answers nothing; a wake the host refused, e.g. for a token budget, counts nothing and the batch may wake again 6 h later), with at most 15 of the best new signals (`max_items`; `signals_list` shows no more than 15 new at a time) and dismisses the surplus with a note. A source answering 429 rests 24 h and a network error (no HTTP status: the machine offline, a timeout) rests it 6 h; neither counts as a failure. Three failures in a row (any other HTTP error, or a page that is not RSS, Atom or RDF: `not_a_feed`) switch it off (`disabled_at`); a source switched off by failures is read once more 14 days later: a good read turns it back on, an answer with an error (a 429 too) keeps it off for another 14 days, and a network error on the retry rests it 6 h and retries. All of them are named in `skipped`. `retire: [keys]` switches a source off by hand, for good (it is never retried; this also ends the retries of a source failures switched off). The `sources` table gained `fails`, `retry_after`, `disabled_at`; its `reddit_thread` and `notifications` rows (kept by `replies_sync`) are not radar feeds and are never read by `radar_read`.
+- **A radar with no source left says so.** When every radar feed is off (or none is set up), `radar_read` answers `starving: true`, `starving_reason` (`all_sources_off` or `no_sources`), a Vietnamese `message` and, for failed sources, `retry_from`. A scheduled read (`schedule: true`) answers `notify: true` with a `summary` telling the woken Soot to raise ONE `report_blocker`, once per starving spell (`settings.radar_starving`); a source back on ends the spell. A read by hand reports it and raises nothing. `inputs_health` starves the market-signals input in the same case, even with old signals stored, so the company loop's health screen shows it.
 - `plan` (wake call) adds to each `topic_posts` entry of a published post its `url`, `published_at` and, when Search Console or a campaign link measured it, `clicks` and `signups` (absent means not measured, never 0); the company loop's review scores a content post on these.
 - Restart safety: a `write` tool cut by a service restart leaves its resource "result unknown" until a person settles it. `due`, `plan`, `channels_probe` and similar keep only their own bookkeeping rows and are safe to run again, but the runtime gives `read` tools a read-only storage grant, so they stay `write` and declare `"rerun": "safe"` in `run` (runtime 0.13.21+): a restart-cut call settles itself instead of waiting in Nest. `claim`, `record`, `fail`, `pause` and the publish tools are real effects and stay writes.

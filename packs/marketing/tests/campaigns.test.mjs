@@ -205,7 +205,7 @@ test('the key goes only to PRODUCT_API_URL: no tool takes an api address from it
     assert.ok(!Object.keys(t.parameters.properties).some(k => /api|host|base|endpoint/i.test(k)), name);
   }
   assert.equal(pack.needs.credentials.PRODUCT_ADMIN_KEY.from, 'operator');
-  assert.deepEqual(pack.needs.env, ['PRODUCT_API_URL', 'YT_DLP_BIN', 'PATH', 'HOME', 'MVF_SKILL', 'SOOT_BROWSER_PROFILES', 'SOOT_BROWSER_PROFILE'], 'one api address is an operator env; the rest is where yt-dlp is found, and the profiles the host granted (the sign-in probe) and the one a task is held to (so a bound Poster can still claim and record)');
+  assert.deepEqual(pack.needs.env, ['PRODUCT_API_URL', 'YT_DLP_BIN', 'PATH', 'HOME', 'MVF_SKILL', 'SOOT_BROWSER_PROFILES', 'SOOT_BROWSER_PROFILE', 'MARKETING_AUTOPUBLISH_SITES'], 'one api address is an operator env; the rest is where yt-dlp is found, the profiles the host granted (the sign-in probe) and the one a task is held to (so a bound Poster can still claim and record), and the sites cms_autopublish may publish');
   assert.equal(pack.tools.find(t => t.name === 'campaign_report').run.mode, 'write');
   assert.deepEqual(pack.interface.pieces.find(p => p.id === 'campaigns').tab, { id: 'marketing', label: { vi: 'Marketing', en: 'Marketing' } });
 });

@@ -14,7 +14,9 @@ publish waits in **Cần bạn**, report it as waiting and do not call it again.
 When the team keeps a marketing library (`MARKETING_ROOT` is set) or the work
 is a desk item (`MK-…`), the founder approves each source and everything made
 from it once, and the pack publishes it. Do not call `cms_publish` or
-`social_publish` yourself for a desk item.
+`social_publish` yourself for a desk item. The one exception is a blog on a
+site listed in `MARKETING_AUTOPUBLISH_SITES`: it goes live with
+`cms_autopublish` (below), and the bundle carries only the item's other parts.
 
 1. When the Writer's `item_save` is reviewed, call `publish_bundle` once for
    the item: `ref`, `product`, and `posts`, one entry per part, copied exactly
@@ -88,6 +90,12 @@ when the founder asked for it.
 
 - `cms_publish`: `site`, `slug`, `revision` and `title` copied from `cms_read`
   of the reviewed revision. The answer has the public URL.
+- `cms_autopublish`: the same input as `cms_publish`, for a blog on a site the
+  founder lets go live with no approval (listed in the pack setting
+  `MARKETING_AUTOPUBLISH_SITES`). After your review, publish such a post with it
+  directly; it needs no bundle and no card. Any other site is refused
+  (`site_not_autopublish`, nothing published): send that post through
+  `publish_bundle` (or `cms_publish`) as usual.
 - `social_publish`: `id`, `expected_revision`, `channel`, `text` and `link`
   copied from `social_list` exactly.
 - The hub refuses a call that cannot go out (a stale revision, text that
