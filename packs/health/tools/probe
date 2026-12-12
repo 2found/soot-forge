@@ -7,6 +7,16 @@
 # Each target prints one line: "<name> status=<code> latency_ms=<n>" or
 # "<name> unreachable". Bodies and redirect destinations are never read or
 # printed. Needs only sh and curl, so the pack works right after install.
+#
+# --json (first argument, set by the `check` tool in pack.json) prints one JSON
+# object instead, for a tool-first schedule with wake_when {"notify": true}:
+#   {"ok", "targets": [{"name", "status", "latency_ms", "healthy"}], "down",
+#    "notify", "wake", "summary"}
+# A target is down when it is unreachable (status null) or answers 5xx; notify
+# and wake are true only then. 2xx and 3xx are healthy. A 4xx is not healthy
+# (ok is false) but does not notify: the service answered, so it is up, and a
+# 4xx from a health URL is a wrong path or missing auth that a person fixes in
+# config; waking a model every check would not fix it. Latency never notifies.
 set -uf
 
 MAX_TARGETS=16
@@ -36,18 +46,55 @@ valid_name() {
   [ "${#1}" -le 40 ]
 }
 
+json=0 items='' bad=0 down='' failing=''
+
+emit() { # name code ms ("" code = unreachable)
+  if [ "$json" -eq 0 ]; then
+    if [ -z "$2" ]; then printf '%s unreachable (network, TLS or timeout)\n' "$1"
+    else printf '%s status=%s latency_ms=%s\n' "$1" "$2" "$3"; fi
+    return
+  fi
+  healthy=false
+  if [ -z "$2" ]; then
+    item=$(printf '{"name":"%s","status":null,"latency_ms":null,"healthy":false}' "$1")
+    down="$down $1 unreachable;"; bad=1
+  else
+    case "$2" in
+      [23]??) healthy=true ;;
+      5??) down="$down $1 status=$2;"; bad=1 ;;
+      *) failing="$failing $1 status=$2;" ;;
+    esac
+    item=$(printf '{"name":"%s","status":%d,"latency_ms":%d,"healthy":%s}' "$1" "$2" "$3" "$healthy")
+  fi
+  items="${items:+$items,}$item"
+}
+
 probe() { # name url
   out=$(curl --silent --output /dev/null --max-time 3 --max-redirs 0 \
     --proto '=http,https' --write-out '%{http_code} %{time_total}' -- "$2" 2>/dev/null)
   code=${out%% *}
   secs=${out#* }
   if [ -z "$out" ] || [ "$code" = "000" ]; then
-    printf '%s unreachable (network, TLS or timeout)\n' "$1"
+    emit "$1" "" ""
     return
   fi
   ms=$(awk -v s="$secs" 'BEGIN { printf "%d", s * 1000 }')
-  printf '%s status=%s latency_ms=%s\n' "$1" "$code" "$ms"
+  emit "$1" "$code" "$ms"
 }
+
+finish() {
+  [ "$json" -eq 1 ] || exit 0
+  ok=true; [ "$bad" -eq 0 ] && [ -z "$failing" ] || ok=false
+  notify=false; [ "$bad" -eq 0 ] || notify=true
+  if [ "$bad" -ne 0 ]; then summary="down:${down%;}"
+  elif [ -n "$failing" ]; then summary="up, not healthy:${failing%;}"
+  else summary="all ok"; fi
+  printf '{"ok":%s,"targets":[%s],"down":%s,"notify":%s,"wake":%s,"summary":"%s"}\n' \
+    "$ok" "$items" "$notify" "$notify" "$notify" "$summary"
+  exit 0
+}
+
+if [ "${1:-}" = "--json" ]; then json=1; shift; fi
 
 command -v curl >/dev/null 2>&1 || fail "health probe needs curl on the host"
 
@@ -56,7 +103,7 @@ if [ -z "$targets" ]; then
   [ "$#" -eq 1 ] || fail "expected one configured HTTP(S) health URL, or HEALTH_TARGETS"
   valid_url "$1" || fail "invalid health URL"
   probe endpoint "$1"
-  exit 0
+  finish
 fi
 
 # Validate every target before probing any, so a typo is a config error.
@@ -77,3 +124,4 @@ done
 for pair in $list; do
   probe "${pair%%=*}" "${pair#*=}"
 done
+finish

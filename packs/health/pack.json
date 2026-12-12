@@ -32,6 +32,19 @@
         "mode": "read",
         "timeout": "60s"
       }
+    },
+    {
+      "name": "check",
+      "description": "Probe every configured endpoint once and answer one JSON object: ok, targets [{name, status, latency_ms, healthy}], down, notify, wake and a one-line summary. notify and wake are true only when a target is unreachable or answers 5xx, so a schedule with wake_when {\"notify\": true} wakes a model only on trouble. A 4xx is not healthy but does not notify (the service is up; the configured URL or its auth is wrong).",
+      "run": {
+        "program": "tools/probe",
+        "args": [
+          "--json",
+          "http://127.0.0.1:7788/healthz"
+        ],
+        "mode": "read",
+        "timeout": "60s"
+      }
     }
   ],
   "needs": {

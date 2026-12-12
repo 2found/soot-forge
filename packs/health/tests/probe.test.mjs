@@ -16,6 +16,7 @@ before(async () => {
   server = createServer((req, res) => {
     hits++;
     if (req.url === '/down') return res.writeHead(503).end('secret-body');
+    if (req.url === '/forbidden') return res.writeHead(403).end('secret-body');
     if (req.url === '/moved') return res.writeHead(302, { location: 'https://elsewhere.example/x' }).end();
     res.writeHead(200).end('secret-body');
   });
@@ -86,4 +87,54 @@ test('glob characters in a target are not expanded', async () => {
   const out = await run([], { HEALTH_TARGETS: `star=${base}/*` });
   assert.equal(out.code, 0, out.stderr);
   assert.match(out.stdout, /^star status=200 /);
+});
+
+// --json (the `check` tool): one object; notify/wake only when a target is unreachable or answers 5xx.
+test('the check tool runs the same probe with --json as a read tool; the probe tool keeps its plain lines', () => {
+  const check = pack.tools.find(t => t.name === 'check'), probe = pack.tools.find(t => t.name === 'probe');
+  assert.deepEqual(check.run.args.slice(0, 1), ['--json']);
+  assert.equal(check.run.program, 'tools/probe');
+  assert.equal(check.run.mode, 'read');
+  assert.deepEqual(probe.run.args, ['http://127.0.0.1:7788/healthz'], 'existing users get the plain output unchanged');
+});
+
+test('--json: all healthy is quiet (notify and wake false)', async () => {
+  const out = await run(['--json', 'http://127.0.0.1:9/ignored'], { HEALTH_TARGETS: `web=${base}/ok moved=${base}/moved` });
+  assert.equal(out.code, 0, out.stderr);
+  const r = JSON.parse(out.stdout);
+  assert.deepEqual({ ok: r.ok, down: r.down, notify: r.notify, wake: r.wake, summary: r.summary }, { ok: true, down: false, notify: false, wake: false, summary: 'all ok' });
+  assert.deepEqual(r.targets.map(t => [t.name, t.status, t.healthy]), [['web', 200, true], ['moved', 302, true]]);
+  assert.ok(r.targets.every(t => Number.isInteger(t.latency_ms)));
+  assert.doesNotMatch(out.stdout, /secret-body|elsewhere/);
+});
+
+test('--json: unreachable or 5xx notifies and wakes; the summary names them', async () => {
+  const out = await run(['--json'], { HEALTH_TARGETS: `up=${base}/ok down=${base}/down gone=http://127.0.0.1:1/` });
+  assert.equal(out.code, 0, out.stderr);
+  const r = JSON.parse(out.stdout);
+  assert.equal(r.ok, false);
+  assert.equal(r.notify, true);
+  assert.equal(r.wake, true);
+  assert.deepEqual(r.targets.find(t => t.name === 'gone'), { name: 'gone', status: null, latency_ms: null, healthy: false });
+  assert.equal(r.targets.find(t => t.name === 'down').status, 503);
+  assert.equal(r.summary, 'down: down status=503; gone unreachable');
+});
+
+test('--json: a 4xx is not healthy but does not wake (the service is up; the config is wrong)', async () => {
+  const out = await run(['--json'], { HEALTH_TARGETS: `up=${base}/ok auth=${base}/forbidden` });
+  const r = JSON.parse(out.stdout);
+  assert.deepEqual([r.ok, r.notify, r.wake], [false, false, false]);
+  assert.equal(r.targets.find(t => t.name === 'auth').healthy, false);
+  assert.match(r.summary, /^up, not healthy: auth status=403$/);
+});
+
+test('--json: one argv URL, and bad config still fails before any request', async () => {
+  const one = JSON.parse((await run(['--json', `${base}/ok`])).stdout);
+  assert.deepEqual(one.targets.map(t => [t.name, t.status]), [['endpoint', 200]]);
+  hits = 0;
+  const bad = await run(['--json'], { HEALTH_TARGETS: `ok=${base}/ok bad=ftp://example.com/` });
+  assert.equal(bad.code, 1);
+  assert.equal(bad.stdout, '');
+  assert.equal(hits, 0);
+  assert.equal((await run(['--json'])).code, 1, 'no URL and no HEALTH_TARGETS');
 });

@@ -30,9 +30,33 @@ hay in body. Kết quả mỗi dòng là `<name> status=<code> latency_ms=<n>` h
 hay fragment, tên không hợp lệ, quá 16 cặp, thiếu `curl`) mới làm tool lỗi.
 Cả danh sách được kiểm tra trước khi gọi địa chỉ nào.
 
+## Lịch chỉ đánh thức khi có sự cố (`health_check`)
+
+Tool thứ hai, `check`, chạy cùng script với `--json` và trả một object JSON thay
+cho các dòng chữ (tool `probe` giữ nguyên đầu ra cũ):
+
+```json
+{"ok":false,"targets":[{"name":"api","status":503,"latency_ms":41,"healthy":false}],
+ "down":true,"notify":true,"wake":true,"summary":"down: api status=503"}
+```
+
+- `status` là mã HTTP, `null` khi không gọi tới được (khi đó `latency_ms` cũng là `null`).
+- 2xx và 3xx là `healthy`. `notify`/`wake` (và `down`) chỉ `true` khi có địa chỉ
+  không gọi tới được hoặc trả 5xx.
+- 4xx: không `healthy` và `ok` là `false`, nhưng không `notify`. Dịch vụ đã trả
+  lời nên vẫn đang chạy; 4xx từ một health URL là sai đường dẫn hoặc thiếu quyền
+  trong cấu hình, người sửa cấu hình chứ đánh thức model mỗi lần kiểm cũng không
+  sửa được. `summary` vẫn ghi nó (`up, not healthy: …`).
+- Độ trễ không bao giờ làm `notify`.
+
+Lịch kiểm tra định kỳ nên chạy tool trước, chỉ gọi model khi có sự cố: một việc
+lặp lại với `tool` `{"pack":"health","name":"check","input":{}}` và
+`wake_when` `{"notify": true}`. Lần kiểm yên ổn chỉ chạy tool, không tốn token;
+mẫu nhóm `operations` dùng đúng cách này (`ops-health`).
+
 ## Chọn pack
 
-Trong Soot definition dùng `"packs": ["health"]`; model gọi tool `health_probe` với `{}`. Chạy
+Trong Soot definition dùng `"packs": ["health"]`; model gọi tool `health_probe` (hoặc `health_check` khi cần JSON) với `{}`. Chạy
 `soot check --show` để xem pack đã được cấp `HEALTH_TARGETS` chưa. Validation
 không gọi địa chỉ nào.
 

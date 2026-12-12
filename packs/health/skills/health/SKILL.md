@@ -13,6 +13,11 @@ operator sets it.
   works: a 200 from a health route does not prove database writes succeed.
 - A non-2xx status, a slow answer or `unreachable` is an observation to
   report, not proof of its cause.
+- `health_check` probes the same endpoints and answers one JSON object instead:
+  `targets` (`name`, `status`, `null` when unreachable, `latency_ms`, `healthy`),
+  `ok`, `notify` (true only when a target is unreachable or answers 5xx) and a
+  one-line `summary`. A schedule that ran it and woke you already holds that
+  result: use it and do not probe again.
 - One call per event is journaled; calling again in the same event replays
   that result. Fresh evidence needs a new event or the next scheduled check.
 - Report evidence and an actionable next step. Do not invent a repair or retry

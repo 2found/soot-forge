@@ -106,7 +106,7 @@ test('company team groups: one group per team, roles by job, no private content 
   const g = Object.fromEntries(STANDARD.map(id => [id, validateGroup(source(id))]));
   assert.deepEqual(g.insight.members.map(m => m.id), ['analyst'], 'insight is the analyst alone: the radar moved to growth');
   assert.deepEqual(g.growth.members.map(m => m.id), ['editor', 'writer']);
-  assert.deepEqual(g.support.members.map(m => m.id), ['support', 'desk', 'reception'], 'a Soot cannot be its own feedback desk, and a public web chat gets its own member');
+  assert.deepEqual(g.support.members.map(m => m.id), ['support', 'desk', 'reception', 'librarian'], 'a Soot cannot be its own feedback desk, a public web chat gets its own member, and the librarian keeps the public facts');
   assert.deepEqual(g.operations.members.map(m => m.id), ['operator', 'curator', 'moderator', 'catalog-exec']);
   const writer = g.growth.members.find(m => m.id === 'writer'), editor = g.growth.members.find(m => m.id === 'editor');
   assert.match(writer.mission, /radar/i, 'the writer watches the radar');
@@ -141,11 +141,29 @@ test('company team groups: one group per team, roles by job, no private content 
   // support is generic: no product, brand or product-specific pack is named in it.
   const supportRaw = readFileSync(new URL('../groups/support/group.source.json', import.meta.url), 'utf8');
   assert.doesNotMatch(supportRaw, /lohi|2novel|2found|trysoot|Lạc Phong|-brand"|-cs"|-knowledge"/i, 'no product, brand or product pack in support');
-  assert.match(g.support.members.find(m => m.id === 'desk').mission, /voc/, 'the desk sorts the feedback');
+  const desk = g.support.members.find(m => m.id === 'desk'), supporter = g.support.members.find(m => m.id === 'support');
+  assert.match(desk.mission, /desk-ledger[\s\S]*voc_ledger_/, 'the desk files every note in the voc ledger by its skill');
+  assert.doesNotMatch(desk.mission, /create_table|`support`/, 'no soot-level data table for the ledger any more');
+  const sweep = g.support.schedules.find(s => s.id === 'desk-sweep');
+  assert.deepEqual([sweep.member, sweep.cron, sweep.tool, sweep.wake_when, sweep.then], ['desk', '20 * * * *', { input: {}, name: 'ledger_sweep', pack: 'voc' }, undefined, undefined], 'an hourly tool-only sweep that never wakes a model');
+  assert.match(supporter.mission, /money, an account or a policy[\s\S]*customer asks\s+for a person/, 'only money, account, policy or the customer\'s ask goes to a person');
+  assert.match(supporter.mission, /never handed over: record it with\s+`record_feedback` kind `bug`/, 'a bug is recorded for engineering, never handed over');
+  assert.match(supporter.mission, /Promise an email follow-up, a call back or "we'll get back to you"/, 'no email follow-up promise');
+  // The librarian is built only from Forge packs; its daily review is a model run the Đầu mối hands to it.
+  const librarian = g.support.members.find(m => m.id === 'librarian');
+  assert.deepEqual(librarian.packs, ['librarian', 'research', 'data-pool']);
+  assert.match(librarian.mission, /data_pool\.librarian/, 'the host names it so knowledge gaps reach it');
+  const review = g.support.schedules.find(s => s.id === 'librarian-review');
+  assert.equal(review.cron, '0 14 * * *');
+  assert.equal(review.tool, undefined);
+  assert.deepEqual(g.support.profiles.find(p => p.id === 'lean').schedules, ['support-digest', 'desk-sweep', 'librarian-review']);
+  // operations: the health check is tool-first and wakes the operator only when a target is down.
+  const health = g.operations.schedules.find(s => s.id === 'ops-health');
+  assert.deepEqual([health.member, health.tool, health.wake_when], ['operator', { input: {}, name: 'check', pack: 'health' }, { notify: true }]);
   const lean = Object.values(g).flatMap(x => Object.values(x.profiles.find(p => p.id === 'lean').members));
   assert.ok(lean.every(m => ['lite', 'flash'].includes(m.tier)));
   const leanTeams = Object.fromEntries(STANDARD.map(id => [id, g[id].profiles.find(p => p.id === 'lean').team_daily_tokens]));
-  assert.deepEqual(leanTeams, { insight: 130000, growth: 250000, support: 400000, operations: 400000 });
+  assert.deepEqual(leanTeams, { insight: 130000, growth: 250000, support: 500000, operations: 400000 });
   const bad = fn => assert.throws(() => validateGroup(fn(structuredClone(g.insight))));
   bad(x => { x.members[0].packs = ['marketing', 'nope']; return x; });
   bad(x => { x.profiles[0].members.analyst.tier = 'huge'; return x; });
@@ -224,7 +242,7 @@ test('standard teams: each names the parts it owns and its entries (the Đầu m
   const catalog = await readGroups(root);
   const by = Object.fromEntries(catalog.groups.map(g => [g.id, g]));
   assert.deepEqual(Object.fromEntries(STANDARD.map(id => [id, by[id].parts])), { insight: ['value'], growth: ['marketing', 'sales'], support: ['delivery'], operations: ['delivery'] });
-  assert.deepEqual(Object.fromEntries(STANDARD.map(id => [id, by[id].entries])), { insight: ['analyst'], growth: ['editor'], support: ['support', 'desk', 'reception'], operations: ['operator', 'curator', 'moderator', 'catalog-exec'] });
+  assert.deepEqual(Object.fromEntries(STANDARD.map(id => [id, by[id].entries])), { insight: ['analyst'], growth: ['editor'], support: ['support', 'desk', 'reception', 'librarian'], operations: ['operator', 'curator', 'moderator', 'catalog-exec'] });
   assert.deepEqual(STANDARD.map(id => by[id].name), ['Insight', 'Growth', 'Support', 'Operations'], 'English team names');
   // A template written for 2found's own products is marked Thử nghiệm · Nội bộ in the gallery; only growth is generic.
   assert.deepEqual(STANDARD.filter(id => by[id].audience !== 'internal'), ['growth']);

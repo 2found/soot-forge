@@ -32,7 +32,7 @@
     {
       "id": "support",
       "name": "Support",
-      "description": "Trả lời khách của sản phẩm: Support trong app và trên kênh chat, Reception trên website công khai; bàn ghi nhận lưu sổ, ghi chủ đề không danh tính và viết tổng kết hằng ngày.",
+      "description": "Trả lời khách của sản phẩm: Support trong app và trên kênh chat, Reception trên website công khai; bàn ghi nhận lưu sổ voc (đã trả lời thì đóng, lỗi kỹ thuật vào backlog kỹ thuật, chỉ tiền, tài khoản, chính sách lên người sáng lập) và viết tổng kết hằng ngày; Thủ thư tra nguồn và viết kiến thức công khai.",
       "source": "groups/support/group.source.json",
       "stability": "experimental",
       "audience": "internal",
@@ -42,7 +42,8 @@
       "entries": [
         "support",
         "desk",
-        "reception"
+        "reception",
+        "librarian"
       ]
     },
     {

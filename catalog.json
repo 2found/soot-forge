@@ -508,7 +508,7 @@
     {
       "id": "voc",
       "name": "Voice of the customer",
-      "description": "Aggregate, non-personal notes of what customers ask, report or want, one row per note, for every product; the table the support team's contract serves the company.",
+      "description": "Identity-free notes of what customers ask, report or want, for every product (the voc table a support team shares), and the feedback desk's private ledger: only money, account and policy reach the founder, bugs go to the engineering backlog.",
       "tags": [
         "communication",
         "support"

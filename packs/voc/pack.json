@@ -4,18 +4,21 @@
     "vi": "Tiếng nói khách hàng"
   },
   "description": {
-    "en": "Aggregate, non-personal notes of what customers ask, report or want, one row per note, for every product; the table the support team's contract serves the company.",
-    "vi": "Ghi nhận không danh tính điều khách hỏi, báo hoặc muốn của mọi sản phẩm, mỗi dòng một ý; bảng mà hợp đồng của đội hỗ trợ chia sẻ cho công ty."
+    "en": "Aggregate, non-personal notes of what customers ask, report or want, one row per note, for every product (the voc table a support team shares with the company), and the feedback desk's private ledger of every note with its routing and closing rules (never shared).",
+    "vi": "Ghi nhận không danh tính điều khách hỏi, báo hoặc muốn của mọi sản phẩm, mỗi dòng một ý (bảng voc đội hỗ trợ chia sẻ cho công ty), và sổ riêng của bàn ghi nhận với luật chuyển và đóng từng ghi chú (không chia sẻ)."
   },
   "keywords": {
     "en": [
       "feedback",
       "voc",
-      "customers"
+      "customers",
+      "ledger",
+      "triage"
     ],
     "vi": [
       "phản hồi",
-      "khách hàng"
+      "khách hàng",
+      "sổ ghi nhận"
     ]
   },
   "tools": [
@@ -37,7 +40,7 @@
             "type": "string"
           },
           "product": {
-            "description": "Product id (lohi, 2novel, 2found, trysoot) or chung when it is about no single product. Defaults to the run's project.",
+            "description": "Product id (lowercase letters, digits and dashes) or chung when it is about no single product. Defaults to the run's project.",
             "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
             "type": "string"
           },
@@ -59,6 +62,328 @@
         "program": "tools/voc-record",
         "stdin": "context",
         "timeout": "15s"
+      }
+    },
+    {
+      "name": "ledger_file",
+      "description": "File ONE feedback note (FB-…) in the desk's private ledger and close or route it by fixed rules: a re-sent note updates its row, never a second one. The tool writes the note's identity-free voc row itself (from theme) the first time. Routing is code: only a money, account or policy decision (or a lead who left a contact) becomes a founder need; a technical bug goes to the engineering backlog (its voc bug row) and never becomes a founder need; a note the customer already got the full answer to closes at once. same_as names the original row of the same issue: the repeat closes onto it. Answers status, route and whether this ref belongs in the run's one report_blocker (founder_need).",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "kind",
+          "summary",
+          "theme"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "description": "The note's code, FB-… as the event gives it.",
+            "maxLength": 48
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feedback",
+              "bug",
+              "feature_request",
+              "question",
+              "lead",
+              "complaint"
+            ],
+            "description": "The note's kind; correct it when Support picked the wrong one."
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+            "description": "The product id from the details' first line (Product: <id>), or chung when the note is about no single product. Defaults to the run's project."
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The event's summary."
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "The event's details plus one line with the action you propose."
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The contact the customer left to be reached on, exactly as given; empty when none."
+          },
+          "answered": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "partly",
+              "no",
+              ""
+            ],
+            "description": "What the customer already heard, from the note's answered line: yes (answered in full), partly, no; empty when the note has no such line."
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "cao",
+              "thuong"
+            ],
+            "description": "cao (high) only when the customer is blocked, lost data or money, or complains harshly; else thuong (normal). Severity never routes a note."
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "money",
+              "account",
+              "policy",
+              "none"
+            ],
+            "description": "What only the founder can decide about this note: money (a refund, a price, a payment, a sale), account (an account a person must change), policy (a rule the company has not set). none for everything else, technical bugs included."
+          },
+          "theme": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The voc line for the company: the THEME in one line in your own words, with no name, email, phone, handle, user, order or conversation id, and no quote."
+          },
+          "same_as": {
+            "type": "string",
+            "maxLength": 48,
+            "description": "The FB-… ref of the ORIGINAL ledger row of the same issue (from voc_ledger_query); leave out when the issue is new."
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "The event's time (UTC ISO). The ledger day is that instant's date in the pack setting VOC_TIMEZONE (UTC when unset). Defaults to now."
+          },
+          "tags": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Comma-separated labels to add, e.g. missed-answer."
+          }
+        }
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ledger.mjs",
+          "ledger_file"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 8192
+      }
+    },
+    {
+      "name": "ledger_update",
+      "description": "Change ONE ledger row by ref: status done when what we owed is settled (or open to reopen it), add a dated note line, tags, the severity, what the customer heard (answered) or the founder decision (none clears it). A changed decision or answer re-routes the row by the same rules, and a row the rules close closes.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "One line added to the row's detail, dated today."
+          },
+          "tags": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "cao",
+              "thuong"
+            ]
+          },
+          "answered": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "partly",
+              "no",
+              ""
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "money",
+              "account",
+              "policy",
+              "none"
+            ]
+          }
+        }
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ledger.mjs",
+          "ledger_update"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 8192
+      }
+    },
+    {
+      "name": "ledger_query",
+      "description": "Read the desk's ledger: rows newest first (brief; full: true adds contact and detail) and counts by kind, product, route and status of every matching row (up to 500). Filters: ref, status, route (founder, engineering, digest), kind, severity, product, day (YYYY-MM-DD or today, in VOC_TIMEZONE), day_from/day_to, since_days.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done"
+            ]
+          },
+          "route": {
+            "type": "string",
+            "enum": [
+              "founder",
+              "engineering",
+              "digest"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feedback",
+              "bug",
+              "feature_request",
+              "question",
+              "lead",
+              "complaint"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "cao",
+              "thuong"
+            ]
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          },
+          "day": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "day_from": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "day_to": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "since_days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "full": {
+            "type": "boolean"
+          }
+        }
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ledger.mjs",
+          "ledger_query"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "ledger_sweep",
+      "description": "Tool-only, no model: routes and closes the ledger's open rows by the same rules as ledger_file (a technical bug goes to engineering; a row the customer already got the full answer to, with nothing owed by the founder, closes). Idempotent; meant for a repeat schedule of the desk.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ledger.mjs",
+          "ledger_sweep"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 8192
+      }
+    },
+    {
+      "name": "ledger_import",
+      "description": "One-time, tool-only: copies the rows of an old soot-level support table (the table a desk kept with the data tool before this ledger) into the ledger, from inline rows (what operator/ledger-export --stdout prints), or from the file voc/ledger-import.json in the Files where the runtime gives this pack the files.write scope; skips refs already there, then routes and closes them by the rules. Safe to run again.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Path inside the pack's folder of the Files of this call; default ledger-import.json. Needs the runtime scope files.write."
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object"
+            },
+            "description": "Rows of the old table instead of the file."
+          }
+        }
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ledger.mjs",
+          "ledger_import"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 16384
       }
     }
   ],
@@ -93,8 +418,144 @@
         ],
         "description": "Themes customers asked, reported or wanted, one row per note, without identity.",
         "name": "voc"
+      },
+      {
+        "name": "ledger",
+        "description": "The desk's private ledger: one row per feedback note, with the contact the customer left. Never shared with another team.",
+        "columns": [
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "unique": true,
+            "index": true
+          },
+          {
+            "name": "day",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "required": true,
+            "index": true,
+            "enum": [
+              "feedback",
+              "bug",
+              "feature_request",
+              "question",
+              "lead",
+              "complaint"
+            ]
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "severity",
+            "type": "text",
+            "index": true,
+            "enum": [
+              "cao",
+              "thuong"
+            ]
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "required": true,
+            "index": true,
+            "enum": [
+              "open",
+              "done"
+            ]
+          },
+          {
+            "name": "route",
+            "type": "text",
+            "index": true,
+            "enum": [
+              "founder",
+              "engineering",
+              "digest"
+            ]
+          },
+          {
+            "name": "decision",
+            "type": "text",
+            "enum": [
+              "money",
+              "account",
+              "policy"
+            ]
+          },
+          {
+            "name": "answered",
+            "type": "text",
+            "enum": [
+              "answered",
+              "partly-answered",
+              "unanswered"
+            ]
+          },
+          {
+            "name": "contact",
+            "type": "text"
+          },
+          {
+            "name": "summary",
+            "type": "text",
+            "required": true,
+            "search": true
+          },
+          {
+            "name": "detail",
+            "type": "text",
+            "search": true
+          },
+          {
+            "name": "tags",
+            "type": "text"
+          },
+          {
+            "name": "repeats",
+            "type": "integer"
+          },
+          {
+            "name": "duplicate_of",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "close_reason",
+            "type": "text"
+          },
+          {
+            "name": "closed_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "raised_at",
+            "type": "timestamp"
+          }
+        ]
       }
     ],
-    "version": 1
+    "version": 3
+  },
+  "needs": {
+    "env": [
+      "VOC_TIMEZONE"
+    ],
+    "env_info": {
+      "VOC_TIMEZONE": {
+        "title": "Ledger time zone",
+        "description": "The IANA time zone whose calendar day the desk ledger files notes under and reports as today, for example Europe/Berlin. Empty means UTC."
+      }
+    }
   }
 }
