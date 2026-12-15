@@ -214,7 +214,7 @@ test('the decide tool needs the operator approval; the model tool list of the Le
   const pack = JSON.parse(readFileSync(new URL('../pack.json', import.meta.url), 'utf8'));
   assert.equal(pack.tools.find(t => t.name === 'decide').run.approval, 'operator');
   assert.equal(pack.tools.find(t => t.name === 'page_action').run.approval, undefined, 'a page is never approval-gated: the operator-only page is the approval');
-  assert.deepEqual(pack.interface.pieces.map(p => [p.id, p.slot, p.access]), [['company', 'rail', 'operator']]);
+  assert.deepEqual(pack.interface.pieces.map(p => [p.id, p.slot, p.access]), [['company', 'team.tab', 'operator']]);
 });
 
 // ---------- topic_next ----------

@@ -13,11 +13,11 @@ const page = new URL('../', import.meta.url);
 const pack = JSON.parse(await readFile(new URL('../../pack.json', import.meta.url), 'utf8'));
 const tool = name => pack.tools.find(t => t.name === name);
 
-test('the declaration is a member project.tab piece (tab support) on a read view tool and a write action tool; storage keeps only tags, notes and links by principal', () => {
+test('the declaration is a member team.tab piece (tab support) on a read view tool and a write action tool; storage keeps only tags, notes and links by principal', () => {
   const [p] = pack.interface.pieces;
   assert.deepEqual({ id: p.id, slot: p.slot, tab: p.tab, access: p.access, bundle: p.bundle, vi: p.label.vi },
-    { id: 'customers', slot: 'project.tab', tab: { id: 'support', label: { vi: 'Hỗ trợ', en: 'Support' } }, access: 'member', bundle: 'page/', vi: 'Khách hàng' });
-  assert.equal(p.provides, undefined, 'a project tab is placed by its slot, never by a flow capability');
+    { id: 'customers', slot: 'team.tab', tab: { id: 'support', label: { vi: 'Hỗ trợ', en: 'Support' } }, access: 'member', bundle: 'page/', vi: 'Khách hàng' });
+  assert.equal(p.provides, undefined, 'a team tab is placed by its slot, never by a flow capability');
   assert.equal(tool(p.data.view_tool).run.mode, 'read');
   assert.equal(tool(p.data.action_tool).run.mode, 'write', 'storage writes need a write-mode token');
   for (const t of pack.tools) { assert.equal(t.run.stdin, 'context'); assert.equal(t.approval, undefined, 'pieces refuse approval-gated tools'); }

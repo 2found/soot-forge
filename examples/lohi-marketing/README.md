@@ -63,8 +63,8 @@ Vòng lặp says "chưa có số TikTok" and nothing fails. Tests use a stub bin
 **Slot for `lohi-ops`.** If `examples/lohi-marketing/packs/lohi-ops/` exists when
 `setup.mjs` runs, it is copied like `lohi-blog` (without tests) and its optional
 `deployment.fragment.json` is merged: `grants` (`packs`, `approvals`), `soot_packs` (`{"lohi-editor": ["lohi-ops:tools=..."]}`
-replacing that pack's ref on the Soot), `schedules` (an existing id is kept unless it is listed in
-`replace_schedules`). Absent, nothing changes.
+replacing that pack's ref on the Soot), `schedules` into the recurring work in `recurring.json` (an existing id is kept
+unless it is listed in `replace_schedules`). Absent, nothing changes.
 
 ```text
 08:00       marketing_plan ──(a blog slot is free, once a day)──▶ Writer: plan {} brief ─▶ draft_save ─▶ check ─▶ schedule
@@ -82,8 +82,9 @@ on request  Video: marketing-video ─▶ mvf (2build) ─▶ marketing_video_im
 | file | what it is |
 | --- | --- |
 | `setup.mjs` | builds the workspace from this recipe and generates the claim key |
-| `deployment.example.json` | product `Lohi`, the Soots, the shared Editor/Video workspace, pack grants, the seven schedules, `grants.approvals: {"marketing_claim": "auto"}` |
-| `workspace.lohi.json` | the five teams (`soot/workspace-template/v1`) for `soot workspace check|adopt`; see [ADOPT.md](ADOPT.md) |
+| `deployment.example.json` | product `Lohi`, the Soots, the shared Editor/Video workspace, pack grants, `grants.approvals: {"marketing_claim": "auto"}`; no schedules (the runtime refuses the key) |
+| `recurring.example.json` | the recurring work (the schedules named in this README), one entry per recurring task: id, name, Soot, cadence, tool chain, wake rule and text |
+| `workspace.lohi.json` | the five teams (`soot/workspace-template/v1`) for `soot company check|adopt`; see [ADOPT.md](ADOPT.md) |
 | `soots/lohi-*/` | Ops, Writer, Analyst, Radar and Video: each a `soot.json` (small daily token budget) and its `MISSION.md` |
 | `soots/SOUL.md` | the Lohi brief; setup copies it into every Soot folder |
 | `packs/company-loop` (Forge) | scoreboard, watch and review to Ops, digest and health to the Analyst (never `decide`), `topic_next` to the Writer; six schedules `company-scoreboard`, `company-digest`, `company-watch`, `company-cards`, `company-review`, `company-health` |
@@ -217,7 +218,7 @@ node examples/lohi-marketing/setup.mjs /tmp/scratch-ws --blog git --blog-remote 
 cd ~/.soot/lohi-marketing && soot start
 ```
 
-`setup.mjs` copies the packs and Soots, writes `deployment.json` and generates
+`setup.mjs` copies the packs and Soots, writes `deployment.json` and `recurring.json`, and generates
 the Editor's claim key once (never printed, never overwritten). If the runtime
 knows the workspace `env` field, the host settings (`PRODUCT_API_URL`,
 `SOOT_BROWSER_PERSISTENT_SOOTS`, `LOHI_BLOG_TARGET` from `--blog`, and `LOHI_BLOG_REMOTE` from `--blog-remote` with `--blog git`)
@@ -227,6 +228,20 @@ the blog chain does not start and `blog-ready` raises one Cần bạn card
 blog repo. Run setup again with the live address, since it rewrites the file;
 otherwise it prints the line to start the runtime with. Install the browser
 once (**Cài trình duyệt** in Nest, or `soot browser install`).
+
+**Recurring work.** A deployment has no `schedules`: recurring work is a recurring task in the runtime's workspace
+store. `recurring.json` holds one `POST /v1/workspace/tasks` body per task (`repeat.schedule_id` keeps the old id;
+cadence, tool chain, wake rule and text sit under `repeat`). After the first start, create them with the operator token:
+a local runtime's own key is read from `$SOOT_HOME/connections.json` (never printed); otherwise put the token in
+`SOOT_API_TOKEN` (or the variable `server.token_env` names) or name the variable with `--token-env <VAR>`:
+
+```bash
+node examples/lohi-marketing/setup.mjs --recurring ~/.soot/lohi-marketing [--url http://127.0.0.1:7790] [--token-env <VAR>]
+```
+
+It reads the runtime's recurring tasks (`GET /v1/workspace/tasks?repeat=1`), posts only the ids it lacks and prints one
+line; run it again after a recipe update to add new ones. A task that already exists is never changed: edit it in Nest.
+Or ask your Lead to create the recurring tasks in `recurring.json`.
 
 What only a person can do, each one Cần bạn card or one command:
 

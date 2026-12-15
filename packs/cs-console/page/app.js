@@ -242,7 +242,7 @@ return { listBody, mergeRows, detailBody, actionBody, controlBody, tagBody, note
 
 // ---- src/app.js ----
 const __app = (() => {
-// Khách hàng rail page (cs-console). Plain DOM, no framework, no network:
+// Khách hàng team tab page (cs-console). Plain DOM, no framework, no network:
 // every read and write goes through the soot-pages bridge to console_view /
 // console_action. Text is set with textContent only.
 const { createBridge, applyTheme, randomID } = __bridge;

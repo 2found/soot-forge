@@ -1,6 +1,7 @@
 // The Lohi workspace recipe (examples/lohi-marketing) matches what the packs
-// declare: tools its schedules run, credentials and env it grants, the one
-// approval it relaxes, and lean model tiers.
+// declare: tools its recurring work runs (recurring.example.json; a deployment
+// has no schedules), credentials and env it grants, the one approval it
+// relaxes, and lean model tiers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -17,9 +18,12 @@ const sootOf = async id => {
 };
 const sootId = file => file.split('/').at(-2);
 const missionOf = id => readFile(new URL(`examples/lohi-marketing/soots/${id}/MISSION.md`, root), 'utf8');
+// The deployment with the recipe's recurring work beside it: setup.mjs turns each entry into a recurring task.
+const recipe = async () => ({ ...(await json('examples/lohi-marketing/deployment.example.json')), schedules: (await json('examples/lohi-marketing/recurring.example.json')).schedules });
 
 test('the Lohi recipe: product Lohi, marketing_claim auto (publish_approval none), tool-only schedules (three with a then chain) on declared tools, three paused social channels', async () => {
-  const host = await json('examples/lohi-marketing/deployment.example.json');
+  assert.equal((await json('examples/lohi-marketing/deployment.example.json')).schedules, undefined, 'the runtime refuses a deployment with schedules');
+  const host = await recipe();
   const catalog = await json('catalog.json');
   // lohi-blog is Lohi's own publisher: a local pack inside the recipe, never a catalog row.
   const local = { 'lohi-blog': 'examples/lohi-marketing/packs/lohi-blog' };
@@ -135,7 +139,7 @@ test('the Lohi recipe: product Lohi, marketing_claim auto (publish_approval none
 });
 
 test('the Lohi recipe: the company loop is Ops plus the Analyst with six schedules, a topic chain into marketing, and no default product repo', async () => {
-  const host = await json('examples/lohi-marketing/deployment.example.json');
+  const host = await recipe();
   const pack = await json('packs/company-loop/pack.json');
   const byId = Object.fromEntries(host.schedules.map(s => [s.id, s]));
   const mine = host.schedules.filter(x => x.id.startsWith('company-'));

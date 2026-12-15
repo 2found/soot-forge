@@ -104,10 +104,14 @@ test('build: the Video Soot is added only when the workspace has the 2build pack
   assert.equal(build(dir, { env: true, video: false, connection: null, home: tmp() }).video, false, '--no-video wins');
 });
 
-test('personSteps: the build step asks for --product-repo only when it was not given', async () => {
+test('personSteps: the build step asks for --product-repo only when it was not given; the first step creates the recurring work', async () => {
   const { personSteps } = await import('./setup.mjs');
   assert.match(personSteps().at(-1), /--product-repo/);
   assert.doesNotMatch(personSteps({ productRepo: '/tmp/p' }).at(-1), /--product-repo/);
+  const first = personSteps({ out: '/tmp/ws' })[0];
+  assert.match(first, /--recurring \/tmp\/ws/);
+  assert.match(first, /Lead/);
+  assert.match(first, /\/tmp\/ws\/recurring\.json/);
 });
 
 test('recipe: every env a Forge pack asks for is granted (a missing name holds the pack update for a person)', async () => {
@@ -138,25 +142,76 @@ test('build: the lean team (Ops, Writer, Analyst, Radar) is installed with its m
   assert.ok(existsSync(join(r.out, 'packs', 'lohi-ops', 'pack.json')), 'the recipe ships lohi-ops: it is installed');
   assert.ok(r.packs.includes('lohi-ops'));
   assert.ok(!host.tool_hosts['lohi-video']);
-  assert.ok(host.schedules.every(s => host.soots.includes(`soots/${s.soot}/soot.json`)), 'no schedule points at a left-out Soot');
+  // The deployment carries no schedules (the runtime refuses the key); the recurring work is recurring.json, one task body each.
+  assert.equal(host.schedules, undefined);
+  const recurring = JSON.parse(readFileSync(join(r.out, 'recurring.json'), 'utf8'));
+  assert.equal(r.recurring, recurring.length);
+  assert.ok(recurring.every(t => t.assignee_kind === 'soot' && host.soots.includes(`soots/${t.assignee}/soot.json`)), 'no recurring task points at a left-out Soot');
+  const sids = recurring.map(t => t.repeat.schedule_id);
+  assert.equal(new Set(sids).size, sids.length, 'one task per schedule id');
+  const ops = JSON.parse(readFileSync(join(import.meta.dirname, 'packs', 'lohi-ops', 'deployment.fragment.json'), 'utf8'));
+  for (const id of ['marketing-plan', 'marketing-blog', 'company-health', ...ops.schedules.map(s => s.id)]) assert.ok(sids.includes(id), id);
+});
+
+test('recurringTask: an old schedule entry becomes the POST /v1/workspace/tasks body with the same id, name, cadence, tool chain and text', async () => {
+  const { recurringTask } = await import('./setup.mjs');
+  const { readFileSync } = await import('node:fs');
+  const plan = JSON.parse(readFileSync(join(import.meta.dirname, 'recurring.example.json'), 'utf8')).schedules.find(s => s.id === 'marketing-plan');
+  assert.deepEqual(recurringTask(plan), {
+    title: plan.name, assignee_kind: 'soot', assignee: 'lohi-writer',
+    repeat: { schedule_id: 'marketing-plan', ...(plan.every ? { every: plan.every } : {}), ...(plan.cron ? { cron: plan.cron } : {}), ...(plan.at ? { at: plan.at } : {}), timezone: 'Asia/Ho_Chi_Minh', how: { text: plan.text, tool: plan.tool, then: plan.then, wake_when: plan.wake_when } },
+  });
+  assert.deepEqual(recurringTask({ id: 'x', soot: 's', every: '24h', text: 't', paused: true, group: 'g' }), { title: 'x', assignee_kind: 'soot', assignee: 's', repeat: { schedule_id: 'x', every: '24h', group: 'g', state: 'paused', how: { text: 't' } } });
+});
+
+test('createRecurring: lists the recurring tasks, POSTs only the missing schedule ids with the operator token, reports failures', async () => {
+  const { createRecurring } = await import('./setup.mjs');
+  const dir = tmp();
+  writeFileSync(join(dir, 'deployment.json'), JSON.stringify({ server: { listen: '127.0.0.1:7999' } }));
+  const body = id => ({ title: id, assignee_kind: 'soot', assignee: 's', repeat: { schedule_id: id, every: '24h', how: { text: 't' } } });
+  writeFileSync(join(dir, 'recurring.json'), JSON.stringify(['a', 'b', 'c', 'd'].map(body)));
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push([init.method ?? 'GET', url, init.headers.Authorization, init.body && JSON.parse(init.body).repeat.schedule_id]);
+    const json = (status, v) => ({ ok: status < 300, status, json: async () => v });
+    if (!init.method) return url.includes('offset=0') ? json(200, { tasks: [{ repeat: { schedule_id: 'a' } }, { repeat: null }], total: 2, next_offset: 2 }) : json(200, { tasks: [{ repeat: { schedule_id: 'c' } }], total: 3 });
+    return JSON.parse(init.body).repeat.schedule_id === 'd' ? json(400, { code: 'invalid', message: 'No such Soot or team to assign.' }) : json(201, {});
+  };
+  const r = await createRecurring(dir, { token: 'tok', fetchImpl });
+  assert.deepEqual(r, { created: ['b'], skipped: ['a', 'c'], failed: [{ id: 'd', error: '400 No such Soot or team to assign.' }] });
+  assert.ok(calls.every(c => c[2] === 'Bearer tok'));
+  assert.deepEqual(calls.map(c => [c[0], c[1].replace('http://127.0.0.1:7999', ''), c[3]]), [
+    ['GET', '/v1/workspace/tasks?repeat=1&limit=200&offset=0', undefined], ['GET', '/v1/workspace/tasks?repeat=1&limit=200&offset=2', undefined],
+    ['POST', '/v1/workspace/tasks', 'b'], ['POST', '/v1/workspace/tasks', 'd'],
+  ], 'the runtime address comes from deployment.json; only missing ids are posted');
+  const { localConnection } = await import('./setup.mjs');
+  const { realpathSync } = await import('node:fs');
+  const home = tmp();
+  assert.equal(localConnection(dir, home), null, 'no store: no key');
+  writeFileSync(join(home, 'connections.json'), JSON.stringify({ connections: { [realpathSync(join(dir, 'deployment.json'))]: { url: 'http://127.0.0.1:7999', token: 'k'.repeat(30) } } }));
+  assert.deepEqual(localConnection(dir, home), { url: 'http://127.0.0.1:7999', token: 'k'.repeat(30) }, 'the key a local runtime saved under this deployment.json');
+  assert.equal(localConnection(tmp(), home), null, 'another workspace has no key there');
+  await assert.rejects(createRecurring(dir, { url: 'http://x/', token: 'bad', fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ message: 'unauthorized' }) }) }), /401 unauthorized/);
 });
 
 test('installLocalPack: the lohi-ops slot copies the pack without tests and merges its fragment; a missing pack or a duplicate schedule changes nothing', async () => {
   const { installLocalPack } = await import('./setup.mjs');
-  const { readFileSync, existsSync } = await import('node:fs');
+  const { existsSync } = await import('node:fs');
   const out = tmp(); mkdirSync(join(out, 'packs'), { recursive: true });
-  const host = { grants: { packs: { marketing: { env: ['PATH'] } } }, schedules: [{ id: 'marketing-gsc' }, { id: 'marketing-report' }] };
-  assert.deepEqual(installLocalPack(out, 'lohi-ops', host, join(tmp(), 'nope')), { installed: false });
-  assert.deepEqual(host.schedules.map(s => s.id), ['marketing-gsc', 'marketing-report']);
+  const host = { grants: { packs: { marketing: { env: ['PATH'] } } } };
+  const recurring = [{ id: 'marketing-gsc' }, { id: 'marketing-report' }];
+  assert.deepEqual(installLocalPack(out, 'lohi-ops', { host, recurring, from: join(tmp(), 'nope') }), { installed: false, recurring });
   const src = tmp();
   mkdirSync(join(src, 'tests'), { recursive: true });
   writeFileSync(join(src, 'pack.json'), '{}'); writeFileSync(join(src, 'tests', 'x.mjs'), '');
   writeFileSync(join(src, 'deployment.fragment.json'), JSON.stringify({ grants: { packs: { 'lohi-ops': { env: ['PATH'] } } }, soot_packs: { 'lohi-editor': ['lohi-ops'] }, replace_schedules: ['marketing-gsc'], schedules: [{ id: 'marketing-gsc', note: 'new' }, { id: 'marketing-report', note: 'dup' }, { id: 'ops-new' }] }));
-  const r = installLocalPack(out, 'lohi-ops', host, src);
+  const r = installLocalPack(out, 'lohi-ops', { host, recurring, from: src });
   assert.equal(r.installed, true);
   assert.ok(existsSync(join(out, 'packs', 'lohi-ops', 'pack.json')) && !existsSync(join(out, 'packs', 'lohi-ops', 'tests')));
   assert.ok(host.grants.packs['lohi-ops'] && host.grants.packs.marketing);
-  assert.deepEqual(host.schedules.map(s => [s.id, s.note]), [['marketing-report', undefined], ['marketing-gsc', 'new'], ['ops-new', undefined]], 'replace_schedules swaps; an existing id never doubles');
+  assert.equal(host.schedules, undefined, 'schedules never reach the deployment');
+  assert.deepEqual(r.recurring.map(s => [s.id, s.note]), [['marketing-report', undefined], ['marketing-gsc', 'new'], ['ops-new', undefined]], 'replace_schedules swaps; an existing id never doubles');
+  assert.deepEqual(recurring.map(s => s.id), ['marketing-gsc', 'marketing-report'], 'the input list is left as it was');
   assert.deepEqual(r.soot_packs, { 'lohi-editor': ['lohi-ops'] });
 });
 

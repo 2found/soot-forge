@@ -64,7 +64,7 @@ pack moves into the runtime, its entry stays listed and installable for older
 runtimes, marked:
 
 ```json
-{ "id": "soot-nest", "name": "Nest (deprecated)", "stability": "deprecated", "runtime_provides": "0.22.0", … }
+{ "id": "my-pack", "name": "My pack (deprecated)", "stability": "deprecated", "runtime_provides": "0.22.0", … }
 ```
 
 `runtime_provides` is the first Soot runtime version that carries the pack; that
@@ -72,7 +72,9 @@ runtime ignores an installed copy, and a preset or team template that still list
 it gets the runtime's. When only some skills move, the pack stays live and names
 them: `"runtime_skills": {"coordinator-mail": "0.22.0"}` (each must be one of its
 own skills). Do not change a deprecated copy: change the runtime's. Remove the
-entry once no supported runtime predates `runtime_provides`.
+entry and its folder once no supported runtime predates `runtime_provides`, and add
+the id to `RUNTIME_PACKS` in `scripts/catalog.mjs` so presets and templates can
+still select it; `soot`, `soot-nest` and `nest-lead` went this way (runtime ≥ 0.22.0).
 
 ## Review and checks
 

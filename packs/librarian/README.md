@@ -15,7 +15,7 @@ visitor ─▶ Soot ──knowledge_search──▶ public pool ◀── data-p
 | Skill | What it decides |
 | --- | --- |
 | `librarian` | One gap, one fact: one task per gap key, check the pool, research (`/llms.txt` and docs, then the repository README, docs and CHANGELOG, then the website), ask a person only when sources are missing or disagree, write with a stable id, `source` and `expected_revision`, close the task with the document id. Never private or contact data in a public pool. |
-| `librarian-refresh` | On a schedule, re-read the trusted sources kept in the librarian's memory and update only the documents that changed, with the revision it read. Reports what changed. |
+| `librarian-refresh` | On a recurring task, re-read the trusted sources kept in the librarian's memory and update only the documents that changed, with the revision it read. Reports what changed. |
 
 The pack has no tools of its own: it uses `data-pool_*` (write), `task`, `ask` and the
 `research` pack's `web_fetch` / `web_search`. It names no product.
@@ -33,12 +33,16 @@ The pack has no tools of its own: it uses `data-pool_*` (write), `task`, `ask` a
    this; **never mark the `data_pool.feedback` pool public**: it holds visitors' notes.
 3. **Let the librarian write.** In the data-pool service add the Soot as a writer and
    grant it write on each public pool it keeps. Installing the pack grants nothing.
-4. **Name it in `deployment.json`.** Merge [`deployment.fragment.json`](deployment.fragment.json):
-   `data_pool.librarian: "librarian"` (the Soot must be a host Soot with conversations
-   on, not archived, not public-facing) and the two schedules: `librarian-sweep`
-   (daily) closes the open gaps, `librarian-refresh` (weekly) re-checks the sources.
+4. **Name it in `deployment.json`.** Merge `data_pool` from
+   [`deployment.fragment.json`](deployment.fragment.json): `data_pool.librarian: "librarian"`
+   (the Soot must be a host Soot with conversations on, not archived, not public-facing).
    Without `data_pool.librarian` the runtime offers no `knowledge_gap` tool.
-5. **Point the answering Soots at the pools:** `"knowledge"` in their `packs` (every
+5. **Add the two recurring tasks.** The fragment's `recurring` list is not deployment (a
+   deployment has no schedules; the runtime refuses the key): each entry is the body of
+   `POST /v1/workspace/tasks`. `librarian-sweep` (daily) closes the open gaps,
+   `librarian-refresh` (weekly) re-checks the sources. Create them with the operator
+   token, or ask your Lead to create these recurring tasks.
+6. **Point the answering Soots at the pools:** `"knowledge"` in their `packs` (every
    public pool) or `"knowledge:pools=a,b"` (at most 4).
 
 Binding secrets (a service token, a `DATA_POOL` credential) are entered on the host, not

@@ -163,7 +163,7 @@
     "pieces": [
       {
         "id": "customers",
-        "slot": "project.tab",
+        "slot": "team.tab",
         "tab": {
           "id": "support",
           "label": {

@@ -40,20 +40,6 @@
       }
     },
     {
-      "id": "soot",
-      "name": "Soot (deprecated)",
-      "description": "Now ships with the Soot runtime ≥ 0.22.0; kept for older runtimes. Everything about Soot: what it is, how Soots, packs, teams, schedules and approvals work, and a Soot editing its own settings.",
-      "tags": [
-        "essentials"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "packs/soot"
-      },
-      "stability": "deprecated",
-      "runtime_provides": "0.22.0"
-    },
-    {
       "id": "browser-use",
       "name": "Browser use",
       "description": "Browser control skills with a separately installed browser adapter.",
@@ -76,34 +62,6 @@
         "kind": "bundled",
         "path": "packs/chat-channels"
       }
-    },
-    {
-      "id": "soot-nest",
-      "name": "Nest (deprecated)",
-      "description": "Now ships with the Soot runtime ≥ 0.22.0; kept for older runtimes. Skills for working in Nest: make a screen of your own (a piece), use the side tool area, and write nest:// links to Soots, teams, screens and drafts.",
-      "tags": [
-        "essentials"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "packs/soot-nest"
-      },
-      "stability": "deprecated",
-      "runtime_provides": "0.22.0"
-    },
-    {
-      "id": "nest-lead",
-      "name": "Nest lead (deprecated)",
-      "description": "Now ships with the Soot runtime ≥ 0.22.0; kept for older runtimes. The Lead's authority over this Nest: Soots, teams, schedules, approvals, data access, model tiers and updates, with the person approving what only they decide. Only the host's Lead may select it.",
-      "tags": [
-        "essentials"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "packs/nest-lead"
-      },
-      "stability": "deprecated",
-      "runtime_provides": "0.22.0"
     },
     {
       "id": "cs-console",

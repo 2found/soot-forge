@@ -6,6 +6,12 @@
 //
 //   node examples/lohi-marketing/setup.mjs <workspace-dir> [--port 7790] [--video|--no-video] [--blog cms|git]
 //                                       [--blog-remote <git url>] [--product-repo <abs path>] [--cs-runtime-url <url>]
+//   node examples/lohi-marketing/setup.mjs --recurring <workspace-dir> [--url <runtime url>] [--token-env <VAR>]
+//
+// deployment.json has no schedules: the recipe's recurring work is written to recurring.json next to it, one
+// POST /v1/workspace/tasks body per recurring task. `--recurring` creates them on the running runtime with the operator
+// token held in <VAR> (default: server.token_env, else SOOT_API_TOKEN; unset, the key a local runtime saved for this
+// workspace in SOOT_HOME/connections.json) and skips any schedule_id it already has.
 //
 // The blog is lohi2.com/blog: `--blog cms` (the default) publishes to the 2found hub CMS, site lohi, with the
 // operator credential MARKETING_HUB. `--blog git` is the old blog.lohi2.com repository and needs `--blog-remote`.
@@ -17,7 +23,7 @@
 // and any credential already stored are never touched, no secret is printed.
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,18 +106,41 @@ export function installPack(forgeDir, out, id) {
   return 'copied';
 }
 
-/** An optional local pack of this recipe: copied (without tests) when the recipe has it, its fragment merged into the host. */
-export function installLocalPack(out, id, host, from = join(here, 'packs', id)) {
-  if (!existsSync(join(from, 'pack.json'))) return { installed: false };
+/**
+ * Merges a fragment's `schedules` into the recipe's recurring work: an id already there is kept unless the fragment lists it in
+ * `replace_schedules`, so an id never doubles.
+ */
+export function mergeSchedules(list, frag) {
+  const replace = frag.replace_schedules ?? [];
+  const have = new Set(list.map(x => x.id));
+  return [...list.filter(x => !replace.includes(x.id)), ...(frag.schedules ?? []).filter(x => !have.has(x.id) || replace.includes(x.id))];
+}
+
+/**
+ * A recipe schedule entry as the body of POST /v1/workspace/tasks: a recurring task assigned to its Soot, the old id kept as
+ * repeat.schedule_id. A deployment has no `schedules`; recurring work lives in the runtime's workspace store.
+ */
+export const recurringTask = ({ id, name, soot, group, project, every, cron, at, timezone, paused, text, tool, then, wake_when, input, output_schema }) => ({
+  title: name || id, assignee_kind: 'soot', assignee: soot, ...(project ? { project } : {}),
+  repeat: {
+    schedule_id: id, ...(every ? { every } : {}), ...(cron ? { cron } : {}), ...(at ? { at } : {}), ...(timezone ? { timezone } : {}), ...(group ? { group } : {}), ...(paused ? { state: 'paused' } : {}),
+    how: { text, ...(tool ? { tool } : {}), ...(then ? { then } : {}), ...(wake_when ? { wake_when } : {}), ...(input ? { input } : {}), ...(output_schema ? { output_schema } : {}) },
+  },
+});
+
+/**
+ * An optional local pack of this recipe: copied (without tests) when the recipe has it, its fragment merged in: grants into the host,
+ * schedules into `recurring` (returned; the input list is not changed).
+ */
+export function installLocalPack(out, id, { host, recurring = [], from = join(here, 'packs', id) }) {
+  if (!existsSync(join(from, 'pack.json'))) return { installed: false, recurring };
   rmSync(join(out, 'packs', id), { recursive: true, force: true });
   cpSync(from, join(out, 'packs', id), { recursive: true, filter: s => !/[\\/](tests|node_modules)([\\/]|$)/.test(s) });
   const file = join(from, 'deployment.fragment.json');
-  if (!existsSync(file)) return { installed: true };
+  if (!existsSync(file)) return { installed: true, recurring };
   const frag = JSON.parse(readFileSync(file, 'utf8'));
   host.grants = { ...host.grants, packs: { ...host.grants?.packs, ...(frag.grants?.packs ?? {}) }, approvals: { ...host.grants?.approvals, ...(frag.grants?.approvals ?? {}) } };
-  const have = new Set(host.schedules.map(x => x.id));
-  host.schedules = [...host.schedules.filter(x => !(frag.replace_schedules ?? []).includes(x.id)), ...(frag.schedules ?? []).filter(x => !have.has(x.id) || (frag.replace_schedules ?? []).includes(x.id))];
-  return { installed: true, soot_packs: frag.soot_packs };
+  return { installed: true, soot_packs: frag.soot_packs, recurring: mergeSchedules(recurring, frag) };
 }
 
 export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, productRepo, csRuntimeUrl, soot = 'soot', home, env = runtimeKnowsEnv(soot), connection = findConnection() } = {}) {
@@ -141,8 +170,9 @@ export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, produ
   rmSync(join(out, 'packs', 'lohi-blog'), { recursive: true, force: true });
   cpSync(join(here, 'packs', 'lohi-blog'), join(out, 'packs', 'lohi-blog'), { recursive: true, filter: s => !/[\\/]tests([\\/]|$)/.test(s) });
   // The slot for the Ops publisher pack (`lohi-ops`, built apart): when the recipe ships packs/lohi-ops it is copied like lohi-blog
-  // and its optional deployment.fragment.json ({grants: {packs, approvals}, soot_packs: {<soot>: [refs]}, schedules}) is merged in. Absent: nothing changes.
-  const ops = installLocalPack(out, 'lohi-ops', host);
+  // and its optional deployment.fragment.json ({grants: {packs, approvals}, soot_packs: {<soot>: [refs]}, schedules, replace_schedules}) is
+  // merged in. Absent: nothing changes.
+  const ops = installLocalPack(out, 'lohi-ops', { host, recurring: JSON.parse(readFileSync(join(here, 'recurring.example.json'), 'utf8')).schedules });
   // Each Soot is a folder (soots/<id>/soot.json + MISSION.md); the shared Lohi brief soots/SOUL.md goes into each one.
   const soul = join(here, 'soots', 'SOUL.md');
   const addSoot = (from, id) => {
@@ -167,12 +197,54 @@ export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, produ
     writeFileSync(file, JSON.stringify(soot, null, 2) + '\n');
   }
   writeFileSync(join(out, 'deployment.json'), JSON.stringify(host, null, 2) + '\n');
+  // The recurring work is not deployment config: recurring.json holds one POST /v1/workspace/tasks body per task (see --recurring).
+  const recurring = ops.recurring.map(recurringTask);
+  writeFileSync(join(out, 'recurring.json'), JSON.stringify(recurring, null, 2) + '\n');
   const key = claimKeyFile('lohi-editor', { home, credentialsDir: host.ai?.credentials_dir });
   if (ops.installed) packs.push('lohi-ops');
-  return { out, packs, video, blog, env, hostEnv, connection: Boolean(connection), keyMade: ensureClaimKey(key), key };
+  return { out, packs, video, blog, env, hostEnv, connection: Boolean(connection), recurring: recurring.length, keyMade: ensureClaimKey(key), key };
 }
 
-export const personSteps = ({ productRepo, blog = 'cms' } = {}) => [
+/**
+ * Creates the workspace's recurring tasks (recurring.json) on a running runtime with its operator token. A task whose
+ * schedule_id the runtime already lists (GET /v1/workspace/tasks?repeat=1) is skipped, so a second run creates nothing twice.
+ */
+export async function createRecurring(dir, { url, token, fetchImpl = fetch } = {}) {
+  const out = resolve(dir);
+  const tasks = JSON.parse(readFileSync(join(out, 'recurring.json'), 'utf8'));
+  const base = (url || `http://${JSON.parse(readFileSync(join(out, 'deployment.json'), 'utf8')).server.listen}`).replace(/\/+$/, '');
+  const call = async (path, init = {}) => {
+    const res = await fetchImpl(base + path, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`${res.status} ${body.message ?? body.error ?? ''}`.trim());
+    return body;
+  };
+  const have = new Set();
+  for (let offset = 0; ;) {
+    const page = await call(`/v1/workspace/tasks?repeat=1&limit=200&offset=${offset}`);
+    for (const t of page.tasks ?? []) if (t.repeat?.schedule_id) have.add(t.repeat.schedule_id);
+    if (!page.next_offset) break;
+    offset = page.next_offset;
+  }
+  const r = { created: [], skipped: [], failed: [] };
+  for (const t of tasks) {
+    const id = t.repeat.schedule_id;
+    if (have.has(id)) { r.skipped.push(id); continue; }
+    try { await call('/v1/workspace/tasks', { method: 'POST', body: JSON.stringify(t) }); r.created.push(id); } catch (e) { r.failed.push({ id, error: e.message }); }
+  }
+  return r;
+}
+
+/** The key a local runtime saved for this workspace (SOOT_HOME or ~/.soot, connections.json), or null. Never printed. */
+export function localConnection(dir, home = process.env.SOOT_HOME || join(homedir(), '.soot')) {
+  try {
+    const item = JSON.parse(readFileSync(join(home, 'connections.json'), 'utf8')).connections?.[realpathSync(join(resolve(dir), 'deployment.json'))];
+    return item?.token ? { url: item.url || undefined, token: item.token } : null;
+  } catch { return null; }
+}
+
+export const personSteps = ({ productRepo, blog = 'cms', out = '<workspace>' } = {}) => [
+  `Sau lần khởi động đầu: tạo việc lặp lại (lịch chạy của các Soot, trong recurring.json) bằng \`node examples/lohi-marketing/setup.mjs --recurring ${out}\` (runtime trên máy này thì không cần token; runtime nơi khác thì để token vận hành trong SOOT_API_TOKEN hoặc chỉ biến bằng --token-env), hoặc nhờ Lead tạo các việc lặp lại trong ${out}/recurring.json. Chạy lại không tạo trùng.`,
   'Đăng nhập X, Facebook, Reddit trong Nest khi Cần bạn hiện thẻ (mỗi nền tảng một lần bấm).',
   'Đăng nhập Google trong Nest cho Search Console (tuỳ chọn; không có thì chọn chủ đề theo danh mục). Chưa đăng nhập thì mục Vòng lặp ghi đúng "GSC chưa nối".',
   'Số TikTok/YouTube (tuỳ chọn): cài yt-dlp một lần (`brew install yt-dlp`); chưa cài thì mục Vòng lặp ghi "chưa có số TikTok".',
@@ -183,7 +255,23 @@ export const personSteps = ({ productRepo, blog = 'cms' } = {}) => [
   'Vòng lặp công ty: mở trang Công ty, bấm Go / Để sau / Bỏ cho từng cơ hội sản phẩm (nội dung thì Soot tự chạy). ' + (productRepo ? 'Bấm Go thì Soot mở một phiên bbs:autopilot trong kho sản phẩm (cần bbs và Orca trên máy này); nó hỏi bạn ở trang Công ty, để thay đổi chưa commit, còn commit và phát hành là việc của bạn.' : 'Muốn Soot tự dựng bằng bbs:autopilot thì chạy setup với --product-repo; cần bbs và Orca trên máy này.'),
 ];
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--recurring')) {
+  // node setup.mjs --recurring <workspace-dir> [--url http://127.0.0.1:7790] [--token-env SOOT_API_TOKEN]
+  const args = process.argv.slice(2);
+  const flagValue = name => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+  const dir = flagValue('--recurring');
+  if (!dir || dir.startsWith('--')) { console.error('usage: node setup.mjs --recurring <workspace-dir> [--url <runtime url>] [--token-env <VAR>]'); process.exit(2); }
+  let name = flagValue('--token-env');
+  try { name ??= JSON.parse(readFileSync(join(resolve(dir), 'deployment.json'), 'utf8')).server?.token_env || 'SOOT_API_TOKEN'; } catch { name ??= 'SOOT_API_TOKEN'; }
+  // No token in the variable: a local runtime keeps its key in the user's connection store, under its deployment.json.
+  const saved = !process.env[name] && !args.includes('--token-env') ? localConnection(dir) : null;
+  if (!process.env[name] && !saved) { console.error(`${name} is empty${args.includes('--token-env') ? '' : ' and no local runtime key was found'}: export the runtime's operator token in it (never on the command line), or name another variable with --token-env.`); process.exit(2); }
+  try {
+    const r = await createRecurring(dir, { url: flagValue('--url') || saved?.url, token: process.env[name] || saved.token });
+    console.log(`Việc lặp lại: đã tạo ${r.created.length}, bỏ qua ${r.skipped.length} (đã có)${r.failed.length ? `, lỗi ${r.failed.length}: ${r.failed.map(f => `${f.id} (${f.error})`).join('; ')}` : ''}.`);
+    process.exit(r.failed.length ? 1 : 0);
+  } catch (e) { console.error(`Việc lặp lại: không tạo được (${e.message}).`); process.exit(1); }
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const flagValue = name => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
   const dir = args.find((a, i) => !a.startsWith('--') && !['--port', '--blog', '--blog-remote', '--product-repo', '--cs-runtime-url'].includes(args[i - 1]));
@@ -216,6 +304,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (blog === 'cms') console.log(`Blog: lohi2.com/blog qua CMS của hub (LOHI_BLOG_TARGET=cms). Nhập MARKETING_HUB cho lohi-editor trong Nest; chưa có thì blog-ready báo một thẻ Cần bạn.${blogRemote ? ' --blog-remote bị bỏ qua.' : ''}`);
   else console.log(blogRemote ? 'Blog: kho git blog.lohi2.com (LOHI_BLOG_TARGET=git); đã ghi LOHI_BLOG_REMOTE theo --blog-remote.' : 'Blog: kho git (LOHI_BLOG_TARGET=git) chưa chọn (không có --blog-remote); Soot sẽ không đăng blog và blog-ready báo một thẻ Cần bạn.');
   console.log(productRepo ? 'Kho sản phẩm: đã ghi PRODUCT_REPO theo --product-repo (khi bạn bấm Go, Soot mở một phiên bbs:autopilot sửa trong kho này và để thay đổi chưa commit).' : 'Kho sản phẩm: chưa chọn (không có --product-repo); bấm Go cho cơ hội sản phẩm sẽ ghi thành việc cho người làm, không mở phiên dựng.');
+  console.log(`Việc lặp lại: ${r.recurring} việc trong recurring.json, tạo sau lần khởi động đầu (bước 1 dưới đây).`);
   console.log('Việc chỉ người làm được:');
-  personSteps({ productRepo, blog }).forEach((s, i) => console.log(`  ${i + 1}. ${s}`));
+  personSteps({ productRepo, blog, out: r.out }).forEach((s, i) => console.log(`  ${i + 1}. ${s}`));
 }

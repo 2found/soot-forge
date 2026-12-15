@@ -62,11 +62,6 @@
    "archive": "dependencies/team-rhythm.tar.gz",
    "id": "team-rhythm",
    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-  },
-  {
-   "archive": "dependencies/soot-nest.tar.gz",
-   "id": "soot-nest",
-   "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   }
  ],
  "profiles": [

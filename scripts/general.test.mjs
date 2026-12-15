@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { readCatalog } from './catalog.mjs';
+import { readCatalog, RUNTIME_PACKS } from './catalog.mjs';
 import { deriveVersion, validatePreset, readGeneral, releaseArchive, buildGeneral } from './general.mjs';
 
 const root = join(import.meta.dirname, '..');
@@ -63,8 +63,8 @@ test('General is the 2agent template, every pack fetched from Forge and no 2buil
 test('the creation preset must resolve from this repository alone', async () => {
   const { preset } = await readGeneral(root, catalog);
   const mutations = [
-    p => { p.sources.soot.github_latest = '2found/2build'; },
-    p => { delete p.sources.soot; },
+    p => { p.sources.vibe_cf.github_latest = '2found/2build'; },
+    p => { delete p.sources.vibe_cf; },
     p => { p.sources.extra = { github_latest: '2found/soot-forge' }; },
     p => { p.install.push('not-in-the-catalog'); },
     p => { p.packs.push('not-installed'); },
@@ -74,7 +74,7 @@ test('the creation preset must resolve from this repository alone', async () => 
     p => { p.nest.packs.push('not-installed'); },
     p => { p.version = 2; },
     p => { p.sources.toolbox = null; },
-    p => { p.install.push('toolbox'); p.sources.toolbox = { github_latest: '2found/soot-forge' }; },
+    ...RUNTIME_PACKS.map(id => p => { p.install.push(id); p.sources[id] = { github_latest: '2found/soot-forge' }; }),
     p => { p.install.push(p.install[0]); },
   ];
   for (const mutate of mutations) {
@@ -83,11 +83,14 @@ test('the creation preset must resolve from this repository alone', async () => 
   }
 });
 
-test('toolbox is provided by the Soot runtime: General selects it and Forge neither carries nor installs it', async () => {
+test('toolbox, soot, soot-nest and nest-lead are provided by the Soot runtime: General selects them and Forge neither carries nor installs them', async () => {
   const { preset } = await readGeneral(root, catalog);
-  assert.ok(preset.packs.includes('toolbox'));
-  assert.ok(!preset.install.includes('toolbox') && !('toolbox' in (preset.sources ?? {})));
-  assert.ok(!catalog.packs.some(pack => pack.id === 'toolbox'));
+  assert.ok(preset.packs.includes('toolbox') && preset.packs.includes('soot'));
+  assert.deepEqual(preset.nest.packs, ['soot-nest', 'nest-lead']);
+  for (const id of RUNTIME_PACKS) {
+    assert.ok(!preset.install.includes(id) && !(id in (preset.sources ?? {})), id);
+    assert.ok(!catalog.packs.some(pack => pack.id === id), id);
+  }
 });
 
 test('the release archive is a bounded soot/release-v1 definition with no pack files, byte for byte reproducible', async () => {

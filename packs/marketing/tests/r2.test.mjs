@@ -327,7 +327,7 @@ test('probe, per-account profiles: a profiled row is probed only when the callin
 });
 
 test('the probe recipe ends with browser-use close, its own input, and the probe runs on the Soot that holds the profiles', () => {
-  const dep = json('examples/lohi-marketing/deployment.example.json');
+  const dep = json('examples/lohi-marketing/recurring.example.json');
   const find = (o) => Array.isArray(o) ? o.map(find).find(Boolean) : o && typeof o === 'object' ? (o.id === 'marketing-probe' ? o : Object.values(o).map(find).find(Boolean)) : null;
   const chain = find(dep);
   const last = chain.then.at(-1);

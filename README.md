@@ -111,9 +111,8 @@ that leaves it alone runs the checks and publishes nothing.
 
 The General Soot installs default pack archives from a stable Forge release;
 its 2build pack still resolves the latest stable 2build release from upstream.
-Keep a Forge release containing `soot`, `browser-use`, `soot-nest`,
-`nest-lead`, `vibe_cf`, `office`, `ocr`, `image-gen`, `research` and `writing` available before releasing that Soot
-default (`toolbox` is not one of them: the Soot runtime provides it, so a preset selects it and never installs it). Source on `main` alone does not make those archives available to a
+Keep a Forge release containing `browser-use`, `vibe_cf`, `office`, `ocr`, `image-gen`, `research` and `writing` available before releasing that Soot
+default (`toolbox`, `soot`, `soot-nest` and `nest-lead` are not among them: the Soot runtime ≥ 0.22.0 provides them, so a preset selects them and never installs them). Source on `main` alone does not make those archives available to a
 fresh Nest installation: the installer resolves the latest published stable
 release. `image-gen` is installed but not selected: it needs a local diffusion
 model many hosts, servers above all, cannot run, so an owner turns it on by

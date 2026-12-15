@@ -2,12 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readSkills } from './catalog.mjs';
+import { RUNTIME_PACKS } from './catalog.mjs';
 import { readGroups, validateGroup, refPack, refTools, partOwners, PARTS } from './groups.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const packTool = (pack, name) => JSON.parse(readFileSync(new URL(`../packs/${pack}/pack.json`, import.meta.url), 'utf8')).tools.find(t => t.name === name);
-const packJson = pack => JSON.parse(readFileSync(new URL(`../packs/${pack}/pack.json`, import.meta.url), 'utf8'));
 const source = id => JSON.parse(readFileSync(new URL(`../groups/${id}/group.source.json`, import.meta.url), 'utf8'));
 
 const STANDARD = ['insight', 'growth', 'support', 'operations'];
@@ -31,14 +30,15 @@ test('the catalog lists the five standard teams first, then the utilities, then 
   }
 });
 
-test('the Đầu mối of every current template can make a Nest screen: it selects soot-nest, a pack of skills alone', async () => {
-  assert.equal(packJson('soot-nest').tools, undefined, 'soot-nest grants no tool, so a read-only member stays read-only');
-  assert.ok((await readSkills(join(root, 'packs', 'soot-nest'))).some(s => s.name === 'nest-pieces'));
+test('the Đầu mối of every current template can make a Nest screen: it selects soot-nest, which the runtime provides', async () => {
+  assert.ok(RUNTIME_PACKS.includes('soot-nest'), 'soot-nest ships with the Soot runtime (>= 0.22.0)');
   for (const id of [...STANDARD, 'workshop', 'server-watch']) {
     const t = source(id);
     assert.ok(t.members[0].packs.includes('soot-nest'), `${id}/${t.members[0].id}`);
-    assert.ok(t.packs.some(p => p.id === 'soot-nest'), `${id} ships soot-nest`);
+    assert.doesNotThrow(() => validateGroup(t), id);
   }
+  // A template ships no archive of a pack the runtime provides: the runtime refuses to install it.
+  for (const { id } of (await readGroups(root)).groups) assert.ok(!source(id).packs.some(p => RUNTIME_PACKS.includes(p.id)), `${id} ships no runtime pack`);
   assert.ok(source('workshop').members.every(m => m.packs.includes('soot-nest')), 'both workshop members talk to the founder on their own computer');
 });
 

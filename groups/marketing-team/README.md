@@ -56,8 +56,8 @@ duplicates, pause, caps, spacing, quiet hours) still runs inside every claim.
 ## Without Nest
 
 ```sh
-soot group add ./marketing-team-group_VERSION.tar.gz --sha256 CHECKSUM
-soot group inspect groups.d/marketing-team
+soot teams template add ./marketing-team-group_VERSION.tar.gz --sha256 CHECKSUM
+soot teams template inspect groups.d/marketing-team
 ```
 
 Source templates use zero placeholder digests; only the release build pins the

@@ -5,8 +5,8 @@ A society of persona Soots meets the thing you need a reaction to — a post, a 
 Members: Analyst (entry) and Expert panel. The persona Soots are not in the template: the [Micro Fish](../../packs/micro-fish/README.md) driver adds them to the workspace from a persona library, as many as the brief's audience asks for. There are no credentials to bind.
 
 ```sh
-soot group add ./society-sim-group_VERSION.tar.gz --sha256 CHECKSUM
-soot group create groups.d/society-sim --name sim --output ./sim --ai-config /private/ai.json
+soot teams template add ./society-sim-group_VERSION.tar.gz --sha256 CHECKSUM
+soot teams template create groups.d/society-sim --name sim --output ./sim --ai-config /private/ai.json
 node ./sim/packs/micro-fish/tools/driver.mjs populate brief.json --workspace ./sim
 (cd ./sim && soot serve --config deployment.json) &
 node ./sim/packs/micro-fish/tools/driver.mjs run brief.json --workspace ./sim --out ./runs

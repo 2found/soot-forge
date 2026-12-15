@@ -118,7 +118,7 @@ existing tools: a deterministic helper would only wrap one `quality_sample` call
 
 ### Token budget (Catalog Exec loop)
 
-| Schedule | Tool | Wakes the model when | Budget per wake |
+| Recurring task | Tool | Wakes the model when | Budget per wake |
 | --- | --- | --- | --- |
 | `ops-translate-step` | `translate_step` | never (cards) | 0 |
 | `ops-release-step` | `release_step` | a sample waits for a verdict, once per 6 h | 12k |
@@ -189,12 +189,14 @@ every row except `agent_catalog_exec`'s spend tools.
   (optional), `APPSTORE_APP_ID` (default 6795186131), `APPSTORE_COUNTRY` (default vn), `GSC_SITE`, `SITE_URL`.
 - Runtime scopes (`needs.runtime`): `data.read`, `data.insert`; the host grants them in `grants.packs`.
   Without the grant the job tools answer a quiet `skipped` (`no_runtime`).
-- Credentials, all optional (a missing one is a quiet `skipped` on schedules and raises ONE Cần bạn item
+- Credentials, all optional (a missing one is a quiet `skipped` on recurring tasks and raises ONE Cần bạn item
   naming the key): `PRODUCT_AGENT_KEY` (the Soot's own Lohi agent key, one role, sent only to `PRODUCT_API_URL` over https;
   falls back to the deprecated shared `PRODUCT_ADMIN_KEY`, an `agent_mod` key, until the keys are rotated),
   `GSC_GOOGLE`, `ASC_API_KEY`.
-- [deployment.fragment.json](deployment.fragment.json): `server` (curator: tools list, approvals, schedules) and
-  `mac` (builder). Approvals: `appstore_post`, `comments_resolve`, `request_reject`, `violation_resolve`,
+- [deployment.fragment.json](deployment.fragment.json): `server` (curator: tools list, approvals, recurring tasks) and
+  `mac` (builder). Each `recurring` list is not deployment (a deployment has no schedules; the runtime refuses the key):
+  every entry is the body of `POST /v1/workspace/tasks` on that runtime, `repeat.schedule_id` the old schedule id. Create
+  the ones a runtime lacks (`GET /v1/workspace/tasks?repeat=1`) with its operator token, or ask the Lead. Approvals: `appstore_post`, `comments_resolve`, `request_reject`, `violation_resolve`,
   `catalog_job_request`. No secret values are in it.
 - Reviewer names are never stored. Comment text is stored only as a 160-character excerpt with an opaque id.
 

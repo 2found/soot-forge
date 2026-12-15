@@ -5,7 +5,7 @@ description: Run a Micro Fish simulated society on the user's local Soot — eve
 
 # Micro Fish
 
-Micro Fish runs as the `society-sim` Soot group template on the user's computer.
+Micro Fish runs as the `society-sim` Soot team template on the user's computer.
 The user installs Soot and chooses the AI model; you do everything else with
 `micro-fish.sh`, which sits beside this file. Call it by its full path
 (`<this directory>/micro-fish.sh`).
@@ -40,7 +40,7 @@ the user through the missing lines in step 2 and run `doctor` again.
   - any OpenAI-compatible endpoint: `{"type": "openai", "base_url": "https://…/v1", "key_env": "…"}`;
   - OAuth accounts: `soot login <provider>` instead of a key.
 
-  `soot providers` lists what this Soot supports. Only the model ID changes
+  `soot config` lists the providers this Soot supports. Only the model ID changes
   between providers.
 
   OpenCode Go needs a Soot built on 2ai v0.1.4 or later, which sends the

@@ -1,11 +1,8 @@
 {
   "version": 1,
   "install": [
-    "soot",
     "vibe_cf",
     "browser-use",
-    "soot-nest",
-    "nest-lead",
     "office",
     "ocr",
     "image-gen",
@@ -15,19 +12,10 @@
     "data-pool-console"
   ],
   "sources": {
-    "soot": {
-      "github_latest": "2found/soot-forge"
-    },
     "vibe_cf": {
       "github_latest": "2found/soot-forge"
     },
     "browser-use": {
-      "github_latest": "2found/soot-forge"
-    },
-    "soot-nest": {
-      "github_latest": "2found/soot-forge"
-    },
-    "nest-lead": {
       "github_latest": "2found/soot-forge"
     },
     "office": {

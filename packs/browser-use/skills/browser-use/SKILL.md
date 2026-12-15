@@ -31,7 +31,7 @@ the target needed for execution is missing, ask for it rather than inventing one
 Open the requested URL with `browser-use_control` (`command` → `open`, or
 `navigate`); the availability-only `browser-use_view` does not launch a browser.
 Reuse a suitable existing tab; create a new tab when the task needs another page
-alongside it. Never tell the user to open Nest's Browser tab as a prerequisite.
+alongside it. Never tell the user to open the app's Browser tab as a prerequisite.
 
 Workflow:
 1. `{"action":"command","args":["open","https://example.com"]}`

@@ -1,9 +1,10 @@
 # cs-console — Khách hàng
 
 A piece, **Khách hàng** (id `customers`), for the lead Soot of a care team.
-It mounts as a project tab (`slot: "project.tab"`, tab `support`, "Hỗ trợ"):
-every project with a team whose Soot selects this pack gets the Hỗ trợ tab,
-and members (`access: member`) see it too. The bundle speaks soot-pages
+It mounts as a team tab (`slot: "team.tab"`, tab `support`, "Hỗ trợ"): the
+room of every team whose Soot selects this pack gets the Hỗ trợ tab, and
+members (`access: member`) see it too. (Until 2026-12-15 it was a project
+tab; Soot moved pack pages into the team's room.) The bundle speaks soot-pages
 bridge v2. Each row is one person: a verified sender (asserted by the
 product, or paired) of a tenant. The page shows:
 

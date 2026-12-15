@@ -7,9 +7,10 @@ import { readFileSync } from 'node:fs';
 
 export const run = promisify(execFile);
 export const identifier = /^[a-z0-9][a-z0-9_-]{0,63}$/;
-// Packs the Soot runtime provides itself (`toolbox` is embedded in its binary). A Soot, a group member or a General
-// preset selects them like any pack, but Forge neither carries nor installs them.
-export const RUNTIME_PACKS = ['toolbox'];
+// Packs the Soot runtime provides itself: `toolbox` is embedded in its binary and, since runtime 0.22.0, the core
+// packs `soot`, `soot-nest` and `nest-lead` (the runtime refuses to install them and ignores a copy on disk). A
+// Soot, a group member or a General preset selects them like any pack, but Forge neither carries nor installs them.
+export const RUNTIME_PACKS = ['toolbox', 'soot', 'soot-nest', 'nest-lead'];
 const repoName = /^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const commit = /^[0-9a-f]{40}$/;
 export const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -110,6 +111,7 @@ export function validateCatalog(catalog) {
   for (const pack of catalog.packs) {
     keys(pack, ['id', 'name', 'description', 'tags', 'source', 'stability', 'runtime_provides', 'runtime_skills'], 'pack entry');
     if (typeof pack.id !== 'string' || !identifier.test(pack.id) || ids.has(pack.id)) throw new Error(`Invalid or duplicate pack id: ${pack.id}`);
+    if (RUNTIME_PACKS.includes(pack.id)) throw new Error(`Pack ${pack.id} is provided by the Soot runtime; Forge does not carry it`);
     ids.add(pack.id);
     validateRuntimeHandoff(pack);
     text(pack.name, 80, 'name'); text(pack.description, 300, 'description');
@@ -137,7 +139,9 @@ export function validateCatalog(catalog) {
 // What explains or operates a Soot runtime feature ships with the runtime. A pack
 // the runtime now provides stays listed and installable for older runtimes, marked
 // `stability: "deprecated"` with `runtime_provides`, the first runtime version that
-// carries it (a runtime from then on ignores the installed copy). A pack that keeps
+// carries it (a runtime from then on ignores the installed copy). Once Forge drops
+// that support the entry and its folder go and the id joins RUNTIME_PACKS, as
+// `soot`, `soot-nest` and `nest-lead` did. A pack that keeps
 // its other skills names the moved ones in `runtime_skills` (skill → that version).
 function validateRuntimeHandoff(pack) {
   if (pack.stability !== undefined && pack.stability !== 'deprecated') throw new Error(`Pack ${pack.id}: stability is only "deprecated"`);
@@ -270,14 +274,18 @@ export function checkPackModel(manifest, expectedID) {
 }
 
 const pieceID = /^[a-z][a-z0-9-]{1,47}$/;
-// The runtime's slot registry (config.PieceSlots): whether a pack may declare
-// the slot, whether it takes tab (required there) and whether it takes group.
+// The runtime's slot registry (config.PieceSlots, 2agent
+// docs/contracts/pieces/fixtures/slots.json): whether a pack may declare the
+// slot, whether it takes tab (required there) and whether it takes group.
+// `rail` is the app's own now: a pack piece there still loads and the runtime
+// serves it as a `team.tab` of each team using the pack, so a new piece says
+// `team.tab`. `home` is the app's; `tool-area` is named `message`.
 // The kit version the runtime serves (2agent config.PieceKit): a piece that
 // names another is refused there as kit_unsupported.
 const PIECE_KIT = 1;
 const PIECE_SLOTS = {
-  rail: { pack: true }, home: { pack: true }, 'project.tab': { pack: true, tab: true },
-  'data.tab': { pack: true }, settings: { pack: true, group: true }, 'tool-area': { pack: false },
+  rail: { pack: true }, home: { pack: false }, 'project.tab': { pack: true, tab: true }, 'team.tab': { pack: true, tab: true },
+  'data.tab': { pack: true }, settings: { pack: true, group: true }, message: { pack: false },
 };
 const programID = /^[a-z][a-z0-9-]{1,31}$/;
 const bundleDir = /^[A-Za-z0-9._/-]{1,256}\/$/;

@@ -42,7 +42,7 @@ example; the editor reads the desk's daily note (`voc-…`) only if one exists.
 ## What is in it
 
 `soot-source/` is a Soot **source**: a slice of configuration a repository
-owns and deploys on its own (`soot spawn --source <id> <dir>` starts an empty
+owns and deploys on its own (`soot nest new --source <id> <dir>` starts an empty
 one; `soot bundle` checks it). How a group works together and how a data pool
 is shared are on [trysoot.com](https://trysoot.com/docs/orchestration/index.md)
 and [Data Pool](https://trysoot.com/docs/data-pool/index.md). It holds:

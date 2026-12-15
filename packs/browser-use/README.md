@@ -37,7 +37,7 @@ A `soot-browser` on PATH wins over the downloaded one. Until either exists, a
 browser tool answers that the browser is not installed and how to install it;
 nothing else about the Soot changes.
 
-`soot spawn` selects browser-use for the general Soot from the latest stable Forge release.
+`soot nest new` selects browser-use for the general Soot from the latest stable Forge release.
 Nest selects both browser-use and soot-nest. Existing customized Soot definitions
 are preserved; opt them in with `"packs": ["browser-use", "soot-nest"]` alongside
 their existing selections. The pack declares `needs.env: ["PATH", "HOME"]`; the host grants them in

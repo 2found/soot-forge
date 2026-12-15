@@ -5,7 +5,7 @@ Teams (the five in [workspace.lohi.json](workspace.lohi.json)): insight (lead), 
 op-catalog (Soot `lohi-catalog`), and cs as a remote team at `https://soot.lohi2.com`.
 Build stays outside Soot (Claude Code with `bbs:autopilot`), so it is not a team.
 
-You need a runtime with `soot workspace adopt` (the rename of `soot company adopt`) and
+You need a Soot with `soot company adopt` (Soot 0.29 and earlier call it `soot workspace adopt`) and
 `soot teams health`, found through `LOOP_SOOT_BIN`. Run from the soot-forge checkout.
 
 ## 1. Build the workspace
@@ -17,7 +17,7 @@ chmod 700 <ws>                                              # the runtime refuse
 ```
 
 A workspace built with `--video` also has `lohi-video`: add `"lohi-video"` to
-marketing's `members` in your copy of `workspace.lohi.json` first (`soot workspace
+marketing's `members` in your copy of `workspace.lohi.json` first (`soot company
 check` refuses a member the deployment does not have).
 
 ## 2. Keep the way back
@@ -30,24 +30,24 @@ cp -R <state dir> <state dir>.pre-adopt                     # the runtime state 
 ## 3. Check
 
 ```bash
-soot workspace check examples/lohi-marketing/workspace.lohi.json --config <ws>/deployment.json
+soot company check examples/lohi-marketing/workspace.lohi.json --config <ws>/deployment.json
 ```
 
-`soot workspace` composes the template and any `--overlay` files itself; there is no
+`soot company` composes the template and any `--overlay` files itself; there is no
 compile step to run first.
 
 ## 4. Adopt
 
 ```bash
-soot workspace adopt examples/lohi-marketing/workspace.lohi.json --config <ws>/deployment.json
+soot company adopt examples/lohi-marketing/workspace.lohi.json --config <ws>/deployment.json
 ```
 
 ## What changes
 
 - `workspace` and `groups` appear: insight, marketing, financial, op-catalog, and cs as
   a remote team.
-- Every schedule gets a `group` (the `company-*` schedules and the other `lohi-editor`
-  schedules land in marketing).
+- The recurring work is not in `deployment.json` (see the README's Recurring work): a recurring task
+  with no `group` runs in its Soot's default group, which adopt sets (`default_groups` below).
 - A team budget is the sum of its members' daily caps (insight 130000, marketing 250000,
   financial 30000, op-catalog 80000 in the lean profile).
 - Each old `soot:` scope gets a `team:<id>` read grant, and `default_groups` is set so each

@@ -28,7 +28,7 @@ Việc của bạn là nói đúng một lần, rõ ràng, để người vận 
      "Đăng nhập lại X @lohi2com trên máy này").
    - `missing`: hồ sơ trình duyệt `<tên hồ sơ>` cần đăng nhập <tài khoản>; nêu có mấy
      bài đã duyệt đang chờ (từ `social_list {status:"approved"}`) và `post.id` nếu có.
-     Kết thúc bằng đúng link mở trang đăng nhập của hồ sơ trong Nest:
+     Kết thúc bằng đúng link mở trang đăng nhập của hồ sơ trong ứng dụng:
      `nest://settings/browser?profile=<tên hồ sơ>&sign_in=<trang>` (`x.com`,
      `facebook.com`, `tiktok.com`); Nest biến nó thành nút Đăng nhập. Không viết đường
      đi bằng chữ (Cài đặt › …) và không kèm nội dung bài.

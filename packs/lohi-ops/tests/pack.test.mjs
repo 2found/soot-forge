@@ -6,6 +6,9 @@ import { TOOLS } from '../tools/ops.mjs';
 const dir = new URL('../', import.meta.url);
 const read = f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
 const pack = read('pack.json'), frag = read('deployment.fragment.json');
+// A runtime's recurring tasks (POST /v1/workspace/tasks bodies) read as {id, soot, cron, tool, wake_when}.
+const recurring = list => list.map(t => ({ id: t.repeat.schedule_id, soot: t.assignee, cron: t.repeat.cron, tool: t.repeat.how.tool, wake_when: t.repeat.how.wake_when }));
+const server = recurring(frag.server.recurring), mac = recurring(frag.mac.recurring);
 const names = pack.tools.map(t => t.name);
 
 test('every manifest tool has an implementation, and the other way round', () => {
@@ -63,10 +66,12 @@ test('deployment fragment: names exist, crawl_watch and job runners are builder-
     assert.ok(!curator.includes(n), `${n} must not reach the server curator`);
     assert.ok(builder.includes(n));
   }
-  for (const s of [...frag.server.schedules, ...frag.mac.schedules]) assert.ok(names.includes(s.tool.name), s.id);
+  for (const s of [...server, ...mac]) assert.ok(names.includes(s.tool.name), s.id);
+  for (const t of [...frag.server.recurring, ...frag.mac.recurring]) assert.equal(t.assignee_kind, 'soot', t.repeat.schedule_id);
+  assert.equal(frag.server.schedules ?? frag.mac.schedules, undefined, 'the runtime refuses a deployment with schedules');
   for (const a of Object.keys(frag.server.grants.approvals)) assert.ok(names.includes(a.replace('lohi-ops_', '')), a);
   assert.ok(!/(sk-|lohi_ak_|-----BEGIN|Bearer )/.test(JSON.stringify(frag)));
-  assert.ok(frag.mac.schedules.some(s => s.tool.name === 'crawl_watch'));
+  assert.ok(mac.some(s => s.tool.name === 'crawl_watch'));
 });
 
 test('the request loop: tables, curator-only tools, and the translate / fix tools stay off the Mac', () => {
@@ -84,7 +89,7 @@ test('the request loop: tables, curator-only tools, and the translate / fix tool
     assert.ok(!builder.includes(n), `${n} must not reach the builder`);
   }
   assert.equal(frag.server.grants.approvals['lohi-ops_catalog_jobs_decide'], 'operator');
-  const ids = frag.server.schedules.map(s => s.id);
+  const ids = server.map(s => s.id);
   for (const id of ['ops-onboard-card', 'ops-translate-step', 'ops-fixes', 'ops-fix-recheck', 'ops-requests-chapters']) assert.ok(ids.includes(id), id);
 });
 
@@ -104,12 +109,12 @@ test('roles: every tool that carries the Lohi key declares a known agent role, k
 });
 
 test('the Catalog Exec loop is tool-first: translate_step and fix_recheck never wake a model, the others only on work', () => {
-  const byId = Object.fromEntries(frag.server.schedules.map(s => [s.id, s]));
+  const byId = Object.fromEntries(server.map(s => [s.id, s]));
   for (const id of ['ops-translate-step', 'ops-fix-recheck']) assert.equal(byId[id].wake_when, undefined, id);
   for (const id of ['ops-release-step', 'ops-fixes']) assert.deepEqual(byId[id].wake_when, { notify: true }, id);
   const execSoot = read('tests/fixtures/catalog-exec.json'); // Catalog Exec's run budget on the server
   assert.ok(execSoot.execution.max_run_tokens >= 64000, 'sized from the measured release verdict run (about 32000 tokens, cache reads counted) with headroom');
-  const intent = frag.server.exec_loop_intent.schedules;
+  const intent = frag.server.exec_loop_intent.recurring;
   assert.deepEqual(intent.map(s => s.id).sort(), ['ops-fix-recheck', 'ops-fixes', 'ops-release-step', 'ops-translate-step']);
   for (const s of intent) {
     assert.equal(s.cron, byId[s.id].cron, s.id);
@@ -122,7 +127,7 @@ test('the Catalog Exec loop is tool-first: translate_step and fix_recheck never 
 });
 
 test('the Mac builds the loop itself: autorun pull, a radar schedule that wakes only on failure, radar_scan builder-only', () => {
-  const byId = Object.fromEntries(frag.mac.schedules.map(s => [s.id, s]));
+  const byId = Object.fromEntries(mac.map(s => [s.id, s]));
   assert.equal(byId['ops-catalog-jobs-pull'].tool.input.autorun, true);
   assert.equal(byId['ops-radar-scan'].tool.name, 'radar_scan');
   assert.ok(frag.mac.soot_packs.builder[0].includes('radar_scan'));

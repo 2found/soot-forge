@@ -85,8 +85,8 @@ test('only bundled catalog packs are slimmed by default; an external pack ships 
     await archivePack(base, join(out, 'unknown.tgz'), 'not-in-this-catalog'); // 2build-style: runtime skill under qa/
     assert.deepEqual((await listing(join(out, 'unknown.tgz'))).filter(name => !name.endsWith('/')).sort(),
       ['not-in-this-catalog/pack.json', 'not-in-this-catalog/qa/skill.md', 'not-in-this-catalog/runner/main_test.go']);
-    await archivePack(base, join(out, 'bundled.tgz'), 'soot');
-    assert.deepEqual((await listing(join(out, 'bundled.tgz'))).filter(name => !name.endsWith('/')), ['soot/pack.json']);
+    await archivePack(base, join(out, 'bundled.tgz'), 'research');
+    assert.deepEqual((await listing(join(out, 'bundled.tgz'))).filter(name => !name.endsWith('/')), ['research/pack.json']);
   } finally { await rm(base, { recursive: true, force: true }); await rm(out, { recursive: true, force: true }); }
 });
 

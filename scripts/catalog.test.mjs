@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, symlink, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { validateCatalog, validatePack, readSkills, checkPackModel, checkPieceBundles, materialize, sourceLink, installCommand, readCatalog, tagCommit, checkRetiredTarget, checkRuntimeSkills } from './catalog.mjs';
+import { validateCatalog, validatePack, readSkills, checkPackModel, checkPieceBundles, materialize, sourceLink, installCommand, readCatalog, tagCommit, checkRetiredTarget, checkRuntimeSkills, RUNTIME_PACKS } from './catalog.mjs';
 import { archivePack } from './archive.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -180,7 +180,10 @@ test('pieces and programs name pack tools with the right mode, or the pack is re
     [m => m.interface.pieces[0].slot = 'toolbar', /unknown_slot/],
     [m => m.interface.pieces[0].kit = 2, /kit_unsupported/],
     [m => m.interface.pieces[0].slot = 'data', /unknown_slot/],
-    [m => m.interface.pieces[0].slot = 'tool-area', /slot_not_allowed/],
+    [m => m.interface.pieces[0].slot = 'message', /slot_not_allowed/],
+    [m => m.interface.pieces[0].slot = 'home', /slot_not_allowed/],
+    [m => m.interface.pieces[0].slot = 'tool-area', /unknown_slot/],
+    [m => m.interface.pieces[0].slot = 'team.tab', /tab_required/],
     [m => m.interface.pieces[0].slot = 'project.tab', /tab_required/],
     [m => m.interface.pieces[0].tab = { id: 'marketing', label: 'Marketing' }, /tab_not_allowed/],
     [m => { m.interface.pieces[0].slot = 'project.tab'; m.interface.pieces[0].tab = { id: 'Marketing', label: 'Marketing' }; }, /tab id/],
@@ -344,7 +347,7 @@ test('a pack tab sorts after Nest\'s own tabs (goals 10, support 20) and before 
   assert.deepEqual(pieces.filter(p => p.slot === 'rail').map(p => [p.id, p.order]), [['desk', 400]]);
 });
 
-test('a pack the Soot runtime now provides stays listed, deprecated with the runtime version that carries it', async () => {
+test('a pack moving into the Soot runtime is marked deprecated with the runtime version that carries it; one the runtime provides is not listed', async () => {
   const moved = { ...entry, stability: 'deprecated', runtime_provides: '0.22.0' };
   validateCatalog(catalog(moved));
   validateCatalog(catalog({ ...entry, runtime_skills: { 'coordinator-mail': '0.22.0' } }));
@@ -354,6 +357,9 @@ test('a pack the Soot runtime now provides stays listed, deprecated with the run
     { ...moved, runtime_skills: { skill: '0.22.0' } }, { ...entry, runtime_skills: {} }, { ...entry, runtime_skills: ['skill'] },
     { ...entry, runtime_skills: { 'Bad Name': '0.22.0' } }, { ...entry, runtime_skills: { skill: 'latest' } },
   ]) assert.throws(() => validateCatalog(catalog(bad)), JSON.stringify(bad));
+  // The runtime refuses to install its own packs, so Forge may not list one, deprecated or not.
+  for (const id of RUNTIME_PACKS) for (const pack of [{ ...entry, id, source: { kind: 'bundled', path: `packs/${id}` } }, { ...moved, id, source: { kind: 'bundled', path: `packs/${id}` } }])
+    assert.throws(() => validateCatalog(catalog(pack)), /provided by the Soot runtime/, id);
   const directory = await mkdtemp(join(tmpdir(), 'runtime-skills-'));
   try {
     await mkdir(join(directory, 'skills', 'kept'), { recursive: true });
@@ -363,7 +369,9 @@ test('a pack the Soot runtime now provides stays listed, deprecated with the run
   } finally { await rm(directory, { recursive: true, force: true }); }
   const real = await readCatalog(join(import.meta.dirname, '..'));
   const marked = Object.fromEntries(real.packs.filter(p => p.stability || p.runtime_skills).map(p => [p.id, p.runtime_provides ?? p.runtime_skills]));
-  assert.deepEqual(marked, { soot: '0.22.0', 'soot-nest': '0.22.0', 'nest-lead': '0.22.0', 'team-rhythm': { 'coordinator-mail': '0.22.0' } });
+  // soot, soot-nest and nest-lead were deprecated copies for runtimes before 0.22.0; Forge dropped them with that support.
+  assert.deepEqual(marked, { 'team-rhythm': { 'coordinator-mail': '0.22.0' } });
+  assert.deepEqual(RUNTIME_PACKS, ['toolbox', 'soot', 'soot-nest', 'nest-lead']);
 });
 
 // Kho khóa shows a key by its title and description: words, not a variable name. A key a pack replaced keeps

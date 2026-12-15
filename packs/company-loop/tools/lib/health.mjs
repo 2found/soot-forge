@@ -65,7 +65,7 @@ function teamRow(h) {
   };
 }
 
-/** `soot teams health` and `soot attention answers`: the runtime's own per-team view. Null when this runtime does not have them. */
+/** `soot teams health` and `soot needs answers`: the runtime's own per-team view. Null when this runtime does not have them. */
 async function teamFacts(bin, config, now) {
   const [health, answers] = await Promise.all([
     soot(bin, config, ['teams', 'health']),

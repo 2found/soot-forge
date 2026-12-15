@@ -75,8 +75,10 @@ setup() {
     curl -fsSL -o "$archive" "$url"
   fi
   rm -rf groups.d/society-sim
-  soot group add "$archive" --sha256 "$sha" >/dev/null
-  soot group create groups.d/society-sim --name sim --output "$WS" --ai-config "$AI_CONFIG" >/dev/null
+  # Soot before `soot teams template` named it `soot group`.
+  tpl=(teams template); soot teams template --help >/dev/null 2>&1 || tpl=(group)
+  soot "${tpl[@]}" add "$archive" --sha256 "$sha" >/dev/null
+  soot "${tpl[@]}" create groups.d/society-sim --name sim --output "$WS" --ai-config "$AI_CONFIG" >/dev/null
   # Persona Soots run side by side; each run is one short feed session.
   node -e '
     const fs = require("fs"), [file, port] = process.argv.slice(1);

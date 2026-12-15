@@ -58,14 +58,16 @@ test('the Soot template selects the librarian, research and data-pool packs', ()
   for (const f of ['MISSION.md', 'SOUL.md']) assert.ok(text(`soots/librarian/${f}`).trim().length > 40, f);
 });
 
-test('deployment fragment: the librarian key, a daily sweep, a weekly refresh, no secret values', () => {
+test('deployment fragment: the librarian key, a daily sweep, a weekly refresh as recurring tasks, no secret values', () => {
   assert.equal(frag.data_pool.librarian, 'librarian');
   assert.equal(frag.data_pool.binding, undefined, 'the host owns the binding');
-  const byId = Object.fromEntries(frag.schedules.map(s => [s.id, s]));
+  assert.equal(frag.schedules, undefined, 'the runtime refuses a deployment with schedules');
+  const byId = Object.fromEntries(frag.recurring.map(t => [t.repeat.schedule_id, t]));
   assert.deepEqual(Object.keys(byId).sort(), ['librarian-refresh', 'librarian-sweep']);
-  assert.match(byId['librarian-sweep'].cron, /^\d+ \d+ \* \* \*$/, 'daily');
-  assert.match(byId['librarian-refresh'].cron, /^\d+ \d+ \* \* [0-7]$/, 'weekly');
-  for (const s of frag.schedules) { assert.equal(s.soot, 'librarian'); assert.ok(s.text.length > 40); }
+  assert.match(byId['librarian-sweep'].repeat.cron, /^\d+ \d+ \* \* \*$/, 'daily');
+  assert.match(byId['librarian-refresh'].repeat.cron, /^\d+ \d+ \* \* [0-7]$/, 'weekly');
+  // Each entry is a POST /v1/workspace/tasks body: a recurring task on the librarian Soot.
+  for (const t of frag.recurring) { assert.deepEqual([t.assignee_kind, t.assignee], ['soot', 'librarian']); assert.ok(t.title); assert.ok(t.repeat.how.text.length > 40); }
   assert.doesNotMatch(JSON.stringify(frag), secretShaped);
   assert.match(frag._comment, /DATA_POOL/);
   assert.match(frag._comment, /feedback pool public/);

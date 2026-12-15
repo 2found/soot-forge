@@ -153,7 +153,7 @@ export async function buildGroups(root, dist, work, version, packs) {
     const archive = { url:`https://github.com/2found/soot-forge/releases/download/v${version}/${filename}`,sha256 };
     // root: "" asks the installer for the team's Đầu mối (a member role).
     const {inputs,profiles,schedules} = template;
-    groups.push({...entry,root:template.root,members:template.members.map(({id,name,role,channels})=>({id,name,role,...(channels?{channels}:{})})),...(inputs?{inputs}:{}),...(profiles?{profiles}:{}),...(schedules?{schedules}:{}),archive,install:`soot group add ${archive.url} --sha256 ${sha256}`});
+    groups.push({...entry,root:template.root,members:template.members.map(({id,name,role,channels})=>({id,name,role,...(channels?{channels}:{})})),...(inputs?{inputs}:{}),...(profiles?{profiles}:{}),...(schedules?{schedules}:{}),archive,install:`soot teams template add ${archive.url} --sha256 ${sha256}`});
     sums.push(`${sha256}  ${filename}`);
   }
   await writeFile(join(dist,'groups.json'),JSON.stringify({...catalog,groups},null,2)+'\n');
