@@ -19,7 +19,7 @@
     {
       "id": "growth",
       "name": "Growth",
-      "description": "Marketing cho sản phẩm của bạn. Người viết soạn bài; Biên tập là Đầu mối, xem bài rồi xin bạn duyệt mỗi gói đăng qua thẻ duyệt trong Cần bạn. Blog lên qua thư mục site; bài mạng xã hội qua Máy đăng, hoặc bạn đăng tay rồi dán link. Mở bàn Marketing để thêm sản phẩm đầu tiên.",
+      "description": "Đội marketing cho sản phẩm của bạn, năm vai: Biên tập (Đầu mối), Người nghiên cứu, Người viết, Người dựng và Máy đăng chạy trên máy của bạn. Mỗi bài đăng qua thẻ duyệt trong Cần bạn. Mở bàn Marketing để thêm sản phẩm đầu tiên.",
       "source": "groups/growth/group.source.json",
       "parts": [
         "marketing",

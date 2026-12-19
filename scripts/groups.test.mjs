@@ -105,13 +105,15 @@ test('marketing-team is hubless and asks for publish approval, required by defau
 test('company team groups: one group per team, roles by job, no private content table, lean budgets below the old ceiling', () => {
   const g = Object.fromEntries(STANDARD.map(id => [id, validateGroup(source(id))]));
   assert.deepEqual(g.insight.members.map(m => m.id), ['analyst'], 'insight is the analyst alone: the radar moved to growth');
-  assert.deepEqual(g.growth.members.map(m => m.id), ['editor', 'writer']);
+  assert.deepEqual(g.growth.members.map(m => m.id), ['editor', 'researcher', 'writer', 'producer', 'poster'], 'one owner per job: plan and review, research and measurement, writing, video, posting');
   assert.deepEqual(g.support.members.map(m => m.id), ['support', 'desk', 'reception', 'librarian'], 'a Soot cannot be its own feedback desk, a public web chat gets its own member, and the librarian keeps the public facts');
   assert.deepEqual(g.operations.members.map(m => m.id), ['operator', 'curator', 'moderator', 'catalog-exec']);
   const writer = g.growth.members.find(m => m.id === 'writer'), editor = g.growth.members.find(m => m.id === 'editor');
-  assert.match(writer.mission, /radar/i, 'the writer watches the radar');
-  assert.deepEqual(editor.packs[0], 'marketing', 'the Đầu mối holds the full marketing pack');
-  assert.deepEqual(g.growth.bindings.map(b => [b.member, b.name]), [['editor', 'MARKETING_CLAIM_KEY']]);
+  const researcher = g.growth.members.find(m => m.id === 'researcher'), producer = g.growth.members.find(m => m.id === 'producer'), poster = g.growth.members.find(m => m.id === 'poster');
+  assert.match(researcher.mission, /radar/i, 'the researcher watches the radar, the writer does not');
+  assert.doesNotMatch(writer.mission, /radar/i);
+  assert.deepEqual(g.growth.root, 'editor');
+  assert.deepEqual(g.growth.bindings.map(b => [b.member, b.name]), [['poster', 'MARKETING_CLAIM_KEY']], 'the claim key belongs to the member that claims');
   assert.deepEqual(g.insight.members[0].packs, ['company-loop', 'marketing:tools=campaign_report', 'team-rhythm', 'soot-nest'], 'the analyst reads the market, it does not collect it');
   assert.doesNotMatch(JSON.stringify(g.insight), /radar_read/, 'insight carries no radar');
   assert.ok(g.insight.schedules.some(s => s.id === 'money-review' && s.member === 'analyst'), 'the weekly money review is the analyst\'s');
@@ -131,8 +133,26 @@ test('company team groups: one group per team, roles by job, no private content 
   assert.deepEqual(g.growth.default, [], 'Biên tập is the root, so the wizard asks for no Đầu mối');
   assert.match(g.growth.description, /thẻ duyệt trong Cần bạn/, 'the card says publishing already asks the founder');
   const tools = Object.fromEntries(g.growth.schedules.filter(s => s.tool).map(s => [s.tool.name, [s.member, s.cron ?? s.every]]));
-  assert.deepEqual(tools, { release_due: ['editor', '*/5 * * * *'], library_scan: ['editor', '*/30 * * * *'], gsc_sync: ['editor', '24h'] });
-  assert.deepEqual(g.growth.profiles.find(p => p.id === 'lean').schedules.slice(-3), ['release', 'library-scan', 'gsc-sync'], 'the lean profile keeps the tool cycles');
+  assert.deepEqual(tools, { release_due: ['editor', '*/5 * * * *'], library_scan: ['editor', '*/30 * * * *'], radar_read: ['researcher', '24h'], measure: ['researcher', '24h'], due: ['poster', '*/30 * * * *'], replies_sync: ['poster', '2h'] });
+  // The runtime caps a template at 8 schedules; the two model cycles run on the Đầu mối and carry no member or tool.
+  assert.deepEqual(g.growth.schedules.map(s => s.id), ['growth-daily', 'growth-week', 'release', 'library-scan', 'research-radar', 'research-measure', 'post-due', 'replies']);
+  assert.ok(g.growth.schedules.filter(s => !s.tool).every(s => s.member === undefined && s.cron !== undefined || s.at !== undefined), 'model cycles are timed');
+  assert.deepEqual(g.growth.profiles.find(p => p.id === 'lean').schedules, g.growth.schedules.map(s => s.id), 'the lean profile keeps every cycle: the tool ones cost no model turn');
+  assert.deepEqual(Object.fromEntries(g.growth.schedules.filter(s => s.tool).map(s => [s.id, s.tool.input])), { release: {}, 'library-scan': { hub: false }, 'research-radar': { schedule: true, per_call: 5 }, 'research-measure': { schedule: true }, 'post-due': { schedule: true }, replies: {} });
+  assert.equal(g.growth.schedules.find(s => s.id === 'growth-week').cron, '0 9 * * 1', 'the weekly plan and retro runs on Monday morning');
+  // Grants match roles exactly: nobody holds a tool of another role's job.
+  const grant = (m, pack) => refTools(m.packs.find(r => refPack(r) === pack)) ?? ['*'];
+  assert.deepEqual(grant(editor, 'marketing').sort(), ['answer', 'channels_setup', 'cms_autopublish', 'cms_list', 'cms_publish', 'cms_read', 'content_stats', 'file_read', 'inputs_health', 'items', 'library_scan', 'page_action', 'page_view', 'pause', 'publish_bundle', 'raised', 'release_due', 'schedule', 'signals_list'].sort());
+  assert.deepEqual(grant(researcher, 'marketing').sort(), ['campaign_report', 'content_stats', 'file_read', 'geo_record', 'gsc_sync', 'inputs_health', 'measure', 'radar_feeds', 'radar_items', 'radar_mark', 'radar_read', 'seo_brief', 'signals_list', 'signals_mark', 'video_stats'].sort());
+  assert.deepEqual(grant(writer, 'marketing').sort(), ['check', 'cms_list', 'cms_read', 'cms_save', 'content_stats', 'draft_save', 'facts_sync', 'file_read', 'item_save', 'items', 'plan', 'seo_brief', 'signals_list'].sort());
+  assert.deepEqual(grant(producer, 'marketing').sort(), ['file_read', 'items', 'library_scan', 'video_brief', 'video_import', 'video_job']);
+  assert.deepEqual(grant(poster, 'marketing').sort(), ['channels_probe', 'check', 'claim', 'draft_save', 'due', 'fail', 'items', 'record', 'replies_sync', 'reply_save']);
+  for (const m of [editor, writer, researcher, producer, poster]) assert.ok(m.packs.includes('team-rhythm'), `${m.id} keeps the team rhythm`);
+  assert.ok(editor.packs.includes('soot-nest') && !poster.packs.includes('soot-nest'), 'the root makes the Nest screens');
+  assert.deepEqual([producer.packs[1], poster.packs[1]], ['claude-code', 'browser-use'], 'video by Claude Code, posting by the browser, each only for its role');
+  assert.ok(!JSON.stringify([g.growth.members, g.growth.schedules]).includes('max_output_tokens'), 'no output cap anywhere');
+  // Packs declare needs, never schedules or grants: every pack the template ships is a catalog pack.
+  assert.deepEqual(g.growth.packs.map(p => p.id), ['marketing', 'writing', 'research', 'browser-use', 'claude-code', 'team-rhythm']);
   assert.match(writer.packs[0], /\bfile_read\b/, 'the writer reads brand.md and notes');
   assert.match(editor.mission, /products\.json[\s\S]*brand\.md/, 'missions read the desk setup');
   assert.match(g.operations.members.find(m => m.id === 'curator').mission, /curator/i);
@@ -163,7 +183,7 @@ test('company team groups: one group per team, roles by job, no private content 
   const lean = Object.values(g).flatMap(x => Object.values(x.profiles.find(p => p.id === 'lean').members));
   assert.ok(lean.every(m => ['lite', 'flash'].includes(m.tier)));
   const leanTeams = Object.fromEntries(STANDARD.map(id => [id, g[id].profiles.find(p => p.id === 'lean').team_daily_tokens]));
-  assert.deepEqual(leanTeams, { insight: 130000, growth: 250000, support: 500000, operations: 400000 });
+  assert.deepEqual(leanTeams, { insight: 130000, growth: 400000, support: 500000, operations: 400000 });
   const bad = fn => assert.throws(() => validateGroup(fn(structuredClone(g.insight))));
   bad(x => { x.members[0].packs = ['marketing', 'nope']; return x; });
   bad(x => { x.profiles[0].members.analyst.tier = 'huge'; return x; });
