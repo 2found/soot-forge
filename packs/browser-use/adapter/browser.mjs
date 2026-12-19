@@ -195,13 +195,26 @@ export function navigationUrl(value='about:blank') {
   if(!['http:','https:','about:'].includes(url.protocol)||url.protocol==='about:'&&url.href!=='about:blank'||url.username||url.password)throw new Error('Use an http or https URL without credentials');
   return url.href;
 }
-// Upload (marketing video posts): only a clean workspace-relative file under
-// the host-bound FILE_ROOT, never a model-chosen absolute path, hidden file or
-// symlink, of a media type a post can carry, at most 512 MiB.
+// Upload (marketing video posts): only a clean relative file under the
+// host-bound FILE_ROOT (the workspace), or under MARKETING_ROOT when the call
+// says root:"MARKETING_ROOT" (a claim's asset names its root), never a
+// model-chosen absolute path, hidden file or symlink, of a media type a post
+// can carry, at most 512 MiB.
 export const UPLOAD_EXT = new Set(['.mp4','.mov','.m4v','.jpg','.jpeg','.png','.webp']);
 export const UPLOAD_MAX = 512 * 1024 * 1024;
+export const UPLOAD_ROOTS = ['MARKETING_ROOT'];
+/** The real path of a root folder (FILE_ROOT or MARKETING_ROOT). One that is not there, or is not a folder, is refused by name with code root_missing, never as a raw ENOENT from realpath. */
+export async function rootOf(name, base) {
+  const refuse=()=>Object.assign(new Error(`root_missing: ${name} is set but its folder does not exist or is not a folder; the host has not made it for this Soot's team, or the Soot is in another team than the files`),{code:'root_missing',root:name});
+  const st=await lstat(base).catch(()=>null);
+  if (!st) throw refuse();
+  const real=await realpath(base).catch(()=>null);
+  if (!real||!(await lstat(real).catch(()=>null))?.isDirectory()) throw refuse();
+  return real;
+}
 export function uploadSpec(input) {
-  const {selector, path, sha256} = input;
+  const {selector, path, sha256, root} = input;
+  if (root!==undefined&&!UPLOAD_ROOTS.includes(root)) throw new Error(`Upload root is ${UPLOAD_ROOTS.join(' or ')}, or left out for the workspace`);
   if (typeof selector!=='string'||!selector||selector.length>500||selector.startsWith('-')) throw new Error('Invalid upload selector');
   if (typeof path!=='string'||!path||path.length>512||path.startsWith('/')||path.includes('\\')||path.includes('\0')) throw new Error('Upload path must be relative to the workspace');
   const parts=path.split('/');
@@ -209,13 +222,15 @@ export function uploadSpec(input) {
   if (!UPLOAD_EXT.has(extname(path).toLowerCase())) throw new Error('Upload accepts mp4, mov, m4v, jpg, jpeg, png or webp');
   // The claim's hash is required: the file uploaded is the one the Editor checked.
   if (typeof sha256!=='string'||!/^(sha256:)?[0-9a-f]{64}$/.test(sha256)) throw new Error('Upload needs the sha256 from the claim');
-  return {selector, parts, sha256: sha256.replace(/^sha256:/,'')};
+  return {selector, parts, root, sha256: sha256.replace(/^sha256:/,'')};
 }
 /** The absolute file to upload, after the same checks against the real disk. */
-export async function uploadFile(input, fileRoot = process.env.FILE_ROOT) {
+export async function uploadFile(input, fileRoot = process.env.FILE_ROOT, marketingRoot = process.env.MARKETING_ROOT) {
   const spec=uploadSpec(input);
-  if (typeof fileRoot!=='string'||!fileRoot.startsWith('/')) throw new Error('The host gave this Soot no workspace for uploads (FILE_ROOT)');
-  const root=await realpath(fileRoot);
+  // A claim's asset says which folder its path is relative to; without a root the path is the workspace's, as before.
+  const base=spec.root==='MARKETING_ROOT'?marketingRoot:fileRoot;
+  if (typeof base!=='string'||!base.startsWith('/')) throw new Error(spec.root==='MARKETING_ROOT'?'The host gave this Soot no marketing folder for uploads (MARKETING_ROOT)':'The host gave this Soot no workspace for uploads (FILE_ROOT)');
+  const root=await rootOf(spec.root==='MARKETING_ROOT'?'MARKETING_ROOT':'FILE_ROOT',base);
   let at=root;
   for (const part of spec.parts) {
     at=join(at,part);
@@ -253,7 +268,7 @@ export async function saveScreenshot(input, png, fileRoot = process.env.FILE_ROO
   if (typeof fileRoot!=='string'||!fileRoot.startsWith('/')) throw new Error('The host gave this Soot no workspace for screenshots (FILE_ROOT)');
   if (!Buffer.isBuffer(png)||png.length<PNG_MAGIC.length||!png.subarray(0,PNG_MAGIC.length).equals(PNG_MAGIC)) throw new Error('The browser did not produce a PNG');
   if (png.length>SCREENSHOT_MAX) throw new Error('The screenshot is larger than 32 MiB');
-  const root=await realpath(fileRoot);
+  const root=await rootOf('FILE_ROOT',fileRoot);
   let at=root;
   for (const part of spec.parts.slice(0,-1)) {
     at=join(at,part);

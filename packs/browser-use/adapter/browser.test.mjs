@@ -165,6 +165,34 @@ test('upload takes only a clean workspace media path, checked against the real d
     await assert.rejects(uploadFile({...ok,path:'alias/08-delivery/v.mp4'},root),/symlink/);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
+test('upload with root MARKETING_ROOT reads that folder with the same confinement; without a root it is the workspace as before',async()=>{
+  const work=mkdtempSync(join(tmpdir(),'soot-upload-ws-')), team=mkdtempSync(join(tmpdir(),'soot-upload-team-')), out=mkdtempSync(join(tmpdir(),'soot-upload-out-'));
+  try {
+    mkdirSync(join(team,'channels','acme','ep-1'),{recursive:true});
+    writeFileSync(join(team,'channels','acme','ep-1','v.mp4'),'team-video');
+    writeFileSync(join(work,'v.mp4'),'workspace-video');
+    writeFileSync(join(out,'x.mp4'),'outside');
+    const digest=sha('sha256').update('team-video').digest('hex');
+    const claim={action:'upload',selector:'@e3',root:'MARKETING_ROOT',path:'channels/acme/ep-1/v.mp4',sha256:'sha256:'+digest};
+    assert.equal(validateInput(claim),claim);
+    const up=await uploadFile(claim,work,team);
+    assert.equal(up.bytes,10); assert.ok(up.file.endsWith('/channels/acme/ep-1/v.mp4'));
+    // No credential: refused by name, never read from the workspace instead.
+    await assert.rejects(uploadFile(claim,work,undefined),/MARKETING_ROOT/);
+    await assert.rejects(uploadFile(claim,work,'relative/dir'),/MARKETING_ROOT/);
+    // Another root name, a hash that does not match, a link out and a parent part are refused as under FILE_ROOT.
+    assert.throws(()=>uploadSpec({...claim,root:'FILE_ROOT'}),/Upload root/);
+    await assert.rejects(uploadFile({...claim,sha256:'0'.repeat(64)},work,team),/sha256 does not match/);
+    symlinkSync(join(out,'x.mp4'),join(team,'channels','leak.mp4'));
+    await assert.rejects(uploadFile({...claim,path:'channels/leak.mp4'},work,team),/symlink/);
+    symlinkSync(out,join(team,'away'));
+    await assert.rejects(uploadFile({...claim,path:'away/x.mp4'},work,team),/symlink/);
+    assert.throws(()=>uploadSpec({...claim,path:'../x.mp4'}));
+    // No root: the workspace, unchanged.
+    const ws=await uploadFile({action:'upload',selector:'@e3',path:'v.mp4',sha256:sha('sha256').update('workspace-video').digest('hex')},work,team);
+    assert.equal(ws.bytes,15); assert.ok(ws.file.startsWith(work)||ws.file.includes('soot-upload-ws-'));
+  } finally { for(const d of [work,team,out]) rmSync(d,{recursive:true,force:true}); }
+});
 
 import {DENSITY,DENSITY_ARGS,STREAM_ENV} from './browser.mjs';
 test('frames are captured at 2x with room under the stream caps and legible quality',()=>{
@@ -301,4 +329,30 @@ test('clearCache speaks to the session endpoint only and never fails the open',a
   assert.deepEqual(sent,['Target.getTargets','Target.attachToTarget','Network.clearBrowserCache']);
   assert.equal(await clearCache(async()=>({cdpUrl:'ws://10.0.0.5:9/x'}),()=>{throw new Error('dialed');}),false);
   assert.equal(await clearCache(async()=>{throw new Error('no daemon');}),false);
+});
+
+// M3: a root that is set but not there (a team folder of a team that never made one) is named, never a raw ENOENT/lstat.
+test('upload and screenshot from a root that does not exist refuse with root_missing naming the setting; a team-folder root that exists uploads',async()=>{
+  const base=mkdtempSync(join(tmpdir(),'soot-root-')), gone=join(base,'team-folders','workshop','MARKETING_ROOT'), here=join(base,'team-folders','marketing','MARKETING_ROOT'), work=join(base,'ws');
+  try {
+    mkdirSync(join(here,'channels','acme','ep-1'),{recursive:true}); mkdirSync(work);
+    writeFileSync(join(here,'channels','acme','ep-1','v.mp4'),'team-video');
+    const claim={action:'upload',selector:'@e3',root:'MARKETING_ROOT',path:'channels/acme/ep-1/v.mp4',sha256:'sha256:'+sha('sha256').update('team-video').digest('hex')};
+    // The team-folder upload passes with a real MARKETING_ROOT.
+    const up=await uploadFile(claim,work,here);
+    assert.deepEqual([up.bytes,up.file.endsWith('/channels/acme/ep-1/v.mp4')],[10,true]);
+    // The folder is not there: a named refusal with a code, not "ENOENT … lstat".
+    const missing=await uploadFile(claim,work,gone).then(()=>null,e=>e);
+    assert.equal(missing?.code,'root_missing');
+    assert.match(missing.message,/MARKETING_ROOT/); assert.doesNotMatch(missing.message,/ENOENT|lstat/);
+    const ws=await uploadFile({action:'upload',selector:'@e3',path:'v.mp4',sha256:'0'.repeat(64)},join(base,'no-workspace'),here).then(()=>null,e=>e);
+    assert.equal(ws?.code,'root_missing'); assert.match(ws.message,/FILE_ROOT/);
+    // A root that is a file is not a folder.
+    writeFileSync(join(base,'afile'),'x');
+    assert.equal((await uploadFile(claim,work,join(base,'afile')).then(()=>null,e=>e))?.code,'root_missing');
+    const png=Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),Buffer.alloc(16),Buffer.from('p')]);
+    const shot=await saveScreenshot({path:'s.png'},png,join(base,'no-workspace')).then(()=>null,e=>e);
+    assert.equal(shot?.code,'root_missing'); assert.match(shot.message,/^root_missing: FILE_ROOT/); assert.doesNotMatch(shot.message,/ENOENT|lstat/);
+    assert.equal(existsSync(join(base,'no-workspace')),false,'a screenshot never makes its root');
+  } finally { rmSync(base,{recursive:true,force:true}); }
 });

@@ -108,13 +108,13 @@
             "type": "integer",
             "minimum": -2400,
             "maximum": 2400,
-            "description": "Optional precise wheel delta in pixels; preserves legacy direction when omitted."
+            "description": "Wheel delta in pixels; left out: direction."
           },
           "delta_y": {
             "type": "integer",
             "minimum": -2400,
             "maximum": 2400,
-            "description": "Optional precise wheel delta in pixels; preserves legacy direction when omitted."
+            "description": "Wheel delta in pixels; left out: direction."
           },
           "selector": {
             "type": "string",
@@ -124,7 +124,14 @@
           "path": {
             "type": "string",
             "maxLength": 512,
-            "description": "upload: a workspace-relative media file (mp4, mov, m4v, jpg, jpeg, png, webp; at most 512 MiB). screenshot: the workspace-relative .png to write (missing folders are made). Absolute, hidden and symlinked paths are refused."
+            "description": "upload: a media file (mp4, mov, m4v, jpg, jpeg, png, webp; max 512 MiB) relative to its root. screenshot: the .png to write in the workspace. Absolute, hidden and symlinked paths are refused."
+          },
+          "root": {
+            "type": "string",
+            "enum": [
+              "MARKETING_ROOT"
+            ],
+            "description": "upload: the asset's root."
           },
           "sha256": {
             "type": "string",
@@ -164,7 +171,8 @@
         "timeout": "90s",
         "max_output_bytes": 32768,
         "secret_env": {
-          "FILE_ROOT": "{{cred:FILE_ROOT}}"
+          "FILE_ROOT": "{{cred:FILE_ROOT}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         }
       }
     },
@@ -235,6 +243,13 @@
         "description": "Thư mục làm việc của cuộc trò chuyện; chỉ dùng cho thao tác tải tệp (upload) lên trang. Nest cấp tự động; trình duyệt chỉ tải tệp nằm trong thư mục này.",
         "from": "workspace",
         "optional": true
+      },
+      "MARKETING_ROOT": {
+        "title": "Thư mục marketing",
+        "description": "Thư mục marketing của đội (cùng thư mục với gói marketing), chỉ để tải lên video đã dựng khi bài đăng ghi root MARKETING_ROOT. Mặc định là thư mục riêng của đội; tệp phải nằm trong thư mục này, không đi qua liên kết tượng trưng và khớp sha256 của bài đăng.",
+        "from": "operator",
+        "optional": true,
+        "default": "team_folder"
       }
     }
   },
