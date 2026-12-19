@@ -4,6 +4,13 @@ description: "Load it when a recurring cadence task reaches you as the team's Đ
 ---
 # Coordinator rhythm
 
+> **Moving to the small-business plugin.** When your Soot has the
+> `small-business` plugin, load its `team-rhythm` skill instead and use its goal
+> tools (`small-business_goal_list`, `goal_checkin`, `goal_propose`, ...): the
+> plugin now holds the company's goals. This skill stays for Soots that still
+> use the workspace `goal` tool, and leaves this pack when the workspace goals
+> are removed.
+
 You are the team's **Đầu mối**. The person and the Lead set the company's goals;
 you turn your team's goals into the team's tasks, once a week, and say how it is
 going. Goals change the team's work. Your soul, mission and contract do not

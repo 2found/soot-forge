@@ -1,0 +1,17 @@
+/* Mục tiêu (small-business). Laid over the kit (_kit/piece.css): every colour, radius and font is a Soot Deck
+   token with a CSS system colour fallback; no hex, no fixed radius, no inline style. */
+main { max-width: 960px; margin: 0 auto; padding: 20px 24px 40px; gap: 16px; overflow-wrap: anywhere; }
+@media (max-width: 640px) { main { padding: 12px 12px 32px; } }
+h1 { margin: 0; }
+h2 { margin: 0; font-size: 15px; }
+p { margin: 0; }
+.between { justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.stack.tight { gap: 4px; }
+.small { font-size: 12px; }
+.next { display: flex; flex-direction: column; gap: 2px; border-color: color-mix(in srgb, var(--warning, CanvasText) 35%, transparent);
+  background: color-mix(in srgb, var(--warning, CanvasText) 10%, var(--card, Canvas)); }
+.list { list-style: none; margin: 0; padding: 0; }
+.goal { border-radius: var(--radius, 0); }
+.goal .why { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: 1px; }
+@media (pointer: coarse) { button { min-height: 44px; } }

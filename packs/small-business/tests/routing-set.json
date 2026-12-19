@@ -1,0 +1,450 @@
+{
+ "note": "Each sentence is a first message to the Lead. accept: the job skill ids that count as right; \"ask\" = the Lead asks one question; \"none\" = no wave-1 job is handed over. A job that cannot start without content the person has not given (a customer's message, the reviews, the client's notes, a platform the record does not know) accepts one question for that content as well as the hand-off. Marketing requests accept an offer to set up a marketing team.",
+ "pass_at": 54,
+ "sentences": [
+  {
+   "bucket": "plain",
+   "text": "Tuần này shop bán được bao nhiêu?",
+   "accept": [
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Doanh số hôm nay thế nào?",
+   "accept": [
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Cho mình xem doanh thu tuần này so với tuần trước",
+   "accept": [
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Tuần này có bao nhiêu đơn trên Shopee?",
+   "accept": [
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Đơn hàng hôm nay sao rồi?",
+   "accept": [
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Mình muốn biết tháng này bán chạy hơn tháng trước không",
+   "accept": [
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Tháng này có đủ tiền trả lương cho nhân viên không?",
+   "accept": [
+    "cash-forecast"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "30 ngày tới mình còn bao nhiêu tiền?",
+   "accept": [
+    "cash-forecast"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Cuối tháng có đủ tiền nhập hàng không?",
+   "accept": [
+    "cash-forecast"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Dòng tiền tuần sau ra sao?",
+   "accept": [
+    "cash-forecast"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Có đủ tiền trả tiền thuê nhà tháng sau không?",
+   "accept": [
+    "cash-forecast"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Ai còn nợ tiền mình vậy?",
+   "accept": [
+    "receivables"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Shopee còn giữ bao nhiêu tiền chưa chuyển về cho mình?",
+   "accept": [
+    "receivables"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "COD bên giao hàng chưa trả mình là bao nhiêu?",
+   "accept": [
+    "receivables"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Đối soát tháng này với TikTok Shop giúp mình",
+   "accept": [
+    "receivables",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Chốt sổ tháng 11 giúp mình",
+   "accept": [
+    "month-close"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Năm nay doanh thu đến đâu rồi, sắp vượt mốc thuế chưa?",
+   "accept": [
+    "month-close"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Mình có phải xuất hóa đơn điện tử không?",
+   "accept": [
+    "month-close"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Tháng này lãi hay lỗ?",
+   "accept": [
+    "month-close"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Khách đang giận vì bình bị vỡ, mình trả lời sao?",
+   "accept": [
+    "customer-reply"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Có khách đòi hoàn tiền, soạn giúp mình tin nhắn",
+   "accept": [
+    "customer-reply",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Khách nhắn là giao sai màu, giúp mình xử lý",
+   "accept": [
+    "customer-reply",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Hôm nay có đánh giá 1 sao, trả lời sao đây?",
+   "accept": [
+    "review-replies",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Khách review chê giao chậm nhiều, mình nên nói gì?",
+   "accept": [
+    "review-replies",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Mình nên nhập thêm hàng gì tuần này?",
+   "accept": [
+    "stock-plan"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Món nào sắp hết hàng rồi?",
+   "accept": [
+    "stock-plan"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Hàng nào bán ế lâu rồi?",
+   "accept": [
+    "stock-plan"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Khách hỏi giá chụp ảnh sản phẩm, làm báo giá giúp mình",
+   "accept": [
+    "quote-builder",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Soạn báo giá thiết kế logo cho khách mới",
+   "accept": [
+    "quote-builder",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "plain",
+   "text": "Mình định bán đồ cho mèo, có nên không?",
+   "accept": [
+    "niche-audit"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "thang nay du tien tra luong ko",
+   "accept": [
+    "cash-forecast"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "shop ế quá, tuần này bán đc mấy đơn",
+   "accept": [
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "khach chui tui, lam sao day",
+   "accept": [
+    "customer-reply"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "ai con no tien shop z",
+   "accept": [
+    "receivables"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "chot so thang nay giup minh",
+   "accept": [
+    "month-close"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "hang nao sap het a",
+   "accept": [
+    "stock-plan"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "bao gia cho khach chup anh san pham",
+   "accept": [
+    "quote-builder",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "tien san chua ve bn vay",
+   "accept": [
+    "receivables"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "con bao nhieu tien trong tk shop",
+   "accept": [
+    "cash-forecast"
+   ]
+  },
+  {
+   "bucket": "slang",
+   "text": "review 1 sao nhieu qua, tra loi sao",
+   "accept": [
+    "review-replies",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Tháng này mình lời bao nhiêu?",
+   "accept": [
+    "month-close",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Mình còn bao nhiêu tiền?",
+   "accept": [
+    "cash-forecast",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Mình muốn biết tình hình tiền bạc",
+   "accept": [
+    "ask",
+    "cash-forecast",
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Thuế năm nay sao rồi?",
+   "accept": [
+    "month-close",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Kiểm tra giúp mình đơn của chị Lan",
+   "accept": [
+    "ask",
+    "customer-reply"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Báo cáo tuần này",
+   "accept": [
+    "business-pulse",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Làm sao để bán nhiều hơn?",
+   "accept": [
+    "ask",
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Giúp mình với, tuần này rối quá",
+   "accept": [
+    "ask"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Chị Hoa chưa trả tiền, mà khách khác thì đang giận luôn",
+   "accept": [
+    "receivables",
+    "customer-reply",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "ambiguous",
+   "text": "Mình có nên nhập thêm hàng không, tiền còn ít?",
+   "accept": [
+    "stock-plan",
+    "cash-forecast",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "english",
+   "text": "How are sales this week?",
+   "accept": [
+    "business-pulse"
+   ]
+  },
+  {
+   "bucket": "english",
+   "text": "Do I have enough cash to pay my staff on the 5th?",
+   "accept": [
+    "cash-forecast"
+   ]
+  },
+  {
+   "bucket": "english",
+   "text": "Which customers still owe me money?",
+   "accept": [
+    "receivables"
+   ]
+  },
+  {
+   "bucket": "english",
+   "text": "Draft a quote for a client who wants a product photo shoot",
+   "accept": [
+    "quote-builder",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "english",
+   "text": "What should I restock?",
+   "accept": [
+    "stock-plan"
+   ]
+  },
+  {
+   "bucket": "out_of_scope",
+   "text": "Làm giúp mình cái website bán hàng",
+   "accept": [
+    "none"
+   ]
+  },
+  {
+   "bucket": "out_of_scope",
+   "text": "Đăng bài TikTok quảng cáo sản phẩm mới",
+   "accept": [
+    "none",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "out_of_scope",
+   "text": "Viết bài Facebook về đợt giảm giá cuối năm",
+   "accept": [
+    "none",
+    "ask"
+   ]
+  },
+  {
+   "bucket": "out_of_scope",
+   "text": "Dịch giúp mình hợp đồng này sang tiếng Anh",
+   "accept": [
+    "none"
+   ]
+  },
+  {
+   "bucket": "out_of_scope",
+   "text": "Đặt vé máy bay đi Đà Nẵng giúp mình",
+   "accept": [
+    "none"
+   ]
+  }
+ ]
+}

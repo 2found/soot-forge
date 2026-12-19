@@ -1,5 +1,7 @@
 # Team rhythm
 
+> **`coordinator-rhythm` is moving to the `small-business` plugin**, whose `team-rhythm` skill runs the same Monday, Friday and cycle-end rhythm on the plugin's own goal tools. A Soot with that plugin loads it instead; this copy stays for Soots on the workspace `goal` tool until the workspace goals are removed.
+>
 > **`coordinator-mail` is deprecated here.** It now ships with the Soot runtime ≥ 0.22.0, which attaches it to every Soot in a team and uses its own copy over this one (`soot check` notes it); kept for older runtimes. `coordinator-rhythm` stays in this pack.
 
 Skills only, no tools. Two skills for a team's **Đầu mối** (its first Soot):

@@ -1,0 +1,1744 @@
+{
+  "name": {
+    "vi": "Doanh nghiệp nhỏ",
+    "en": "Small business"
+  },
+  "description": {
+    "vi": "Vận hành một doanh nghiệp nhỏ bằng các đội Soot: mục tiêu theo hướng đi, chu kỳ và đội; nhịp tuần; bảng số vào mục tiêu; Bắt đầu (hồ sơ doanh nghiệp, đội Văn phòng); việc hằng tuần cho shop và studio một người: bán sao, đủ tiền không, ai nợ, chốt sổ.",
+    "en": "Run a small business with Soot teams: direction, cycle and team goals, the weekly rhythm, scoreboard check-ins, a guided start (business record, the back-office team) and the weekly jobs of a one-person shop or studio: sales, cash, who owes, month close."
+  },
+  "keywords": {
+    "vi": [
+      "mục tiêu",
+      "doanh nghiệp",
+      "công ty",
+      "chu kỳ",
+      "đội",
+      "bảng số",
+      "hộ kinh doanh",
+      "bán hàng",
+      "dòng tiền",
+      "Shopee",
+      "công nợ"
+    ],
+    "en": [
+      "goals",
+      "okr",
+      "small business",
+      "company",
+      "cycle",
+      "scoreboard",
+      "onboarding",
+      "cash flow",
+      "receivables",
+      "shop"
+    ]
+  },
+  "settings": {
+    "CYCLE_WEEKS": {
+      "type": "number",
+      "title": "Số tuần một chu kỳ",
+      "description": "Một chu kỳ mục tiêu dài bao nhiêu tuần. Mục tiêu chu kỳ và mục tiêu đội có ngày bắt đầu mà chưa có ngày kết thúc thì kéo dài đúng một chu kỳ.",
+      "default": 6,
+      "min": 1,
+      "max": 26
+    },
+    "MAX_PER_PROJECT": {
+      "type": "number",
+      "title": "Tối đa mục tiêu chu kỳ mỗi sản phẩm",
+      "description": "Số mục tiêu chu kỳ đang chạy cùng lúc của một sản phẩm. Ít mục tiêu thì đội tập trung.",
+      "default": 3,
+      "min": 1,
+      "max": 20
+    },
+    "MAX_PER_TEAM": {
+      "type": "number",
+      "title": "Tối đa mục tiêu mỗi đội",
+      "description": "Số mục tiêu đội đang chạy cùng lúc của một đội trong một sản phẩm.",
+      "default": 3,
+      "min": 1,
+      "max": 20
+    },
+    "OPS_WARN_RATIO": {
+      "type": "number",
+      "title": "Ngưỡng cảnh báo việc vận hành",
+      "description": "Khi việc vận hành (không gắn mục tiêu) vượt tỉ lệ này trong tuần, Đầu mối báo một dòng: hoặc mục tiêu sai, hoặc đội đang chữa cháy. 0.3 là 30%.",
+      "default": 0.3,
+      "min": 0,
+      "max": 1
+    },
+    "APPROVE_TEAM_GOALS": {
+      "type": "string",
+      "title": "Ai duyệt mục tiêu đội",
+      "description": "person: bạn duyệt mọi mục tiêu trong Cần bạn. lead: Lead được duyệt mục tiêu đội khi bạn cho công cụ Duyệt mục tiêu chạy không cần hỏi với mục tiêu đội. Mục tiêu hướng đi và chu kỳ luôn do bạn duyệt.",
+      "default": "person",
+      "options": [
+        "person",
+        "lead"
+      ]
+    },
+    "LOOP_TEAM": {
+      "type": "string",
+      "title": "Đội giữ vòng công ty",
+      "description": "Mã đội chạy các việc định kỳ của plugin: theo dõi mục tiêu, ghi bảng số, bản tin tuần. Trống thì đội đầu tiên được chọn khi dựng công ty."
+    },
+    "SCOREBOARD_URL": {
+      "type": "string",
+      "scope": "product",
+      "title": "Địa chỉ bảng số",
+      "description": "Địa chỉ https bảng số của sản phẩm (hợp đồng phiên bản 1: GET ?from&to trả về các chỉ số tuần). Mỗi sản phẩm một địa chỉ. Trống thì không ghi số tự động."
+    },
+    "SCOREBOARD_KEY": {
+      "type": "string",
+      "scope": "product",
+      "sensitive": true,
+      "title": "Khoá bảng số",
+      "description": "Khoá API chỉ để đọc bảng số tổng hợp của sản phẩm, gửi trong header X-API-Key tới đúng địa chỉ bảng số. Giữ trong Kho khóa."
+    }
+  },
+  "roles": {
+    "coordinator": {
+      "tools": [
+        "goal_list",
+        "goal_get",
+        "goal_propose",
+        "goal_update",
+        "goal_checkin",
+        "goal_page_view",
+        "business_get"
+      ],
+      "settings": [
+        "CYCLE_WEEKS",
+        "MAX_PER_PROJECT",
+        "MAX_PER_TEAM",
+        "OPS_WARN_RATIO",
+        "APPROVE_TEAM_GOALS",
+        "LOOP_TEAM"
+      ]
+    },
+    "loop": {
+      "tools": [
+        "goal_list",
+        "goal_get",
+        "goals_watch",
+        "goals_checkin",
+        "goal_page_view",
+        "business_get"
+      ],
+      "settings": [
+        "CYCLE_WEEKS",
+        "MAX_PER_PROJECT",
+        "MAX_PER_TEAM",
+        "OPS_WARN_RATIO",
+        "APPROVE_TEAM_GOALS",
+        "LOOP_TEAM",
+        "SCOREBOARD_URL",
+        "SCOREBOARD_KEY"
+      ]
+    },
+    "office": {
+      "tools": [
+        "business_get",
+        "business_save",
+        "business_view",
+        "goal_list",
+        "goal_get",
+        "goal_checkin",
+        "goal_page_view"
+      ],
+      "settings": [
+        "CYCLE_WEEKS",
+        "MAX_PER_PROJECT",
+        "MAX_PER_TEAM",
+        "OPS_WARN_RATIO",
+        "APPROVE_TEAM_GOALS",
+        "LOOP_TEAM"
+      ]
+    }
+  },
+  "storage": {
+    "version": 2,
+    "tables": [
+      {
+        "name": "goals",
+        "description": "Mục tiêu: hướng đi, chu kỳ, đội.",
+        "columns": [
+          {
+            "name": "old_id",
+            "type": "text",
+            "unique": true
+          },
+          {
+            "name": "level",
+            "type": "text",
+            "required": true,
+            "index": true,
+            "enum": [
+              "direction",
+              "cycle",
+              "team"
+            ]
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "required": true,
+            "index": true,
+            "enum": [
+              "draft",
+              "active",
+              "done",
+              "dropped"
+            ]
+          },
+          {
+            "name": "project",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "team",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "parent",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "area",
+            "type": "text"
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "required": true,
+            "search": true
+          },
+          {
+            "name": "why",
+            "type": "text",
+            "search": true
+          },
+          {
+            "name": "metric_ref",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "good",
+            "type": "text",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          {
+            "name": "baseline",
+            "type": "number"
+          },
+          {
+            "name": "target",
+            "type": "number"
+          },
+          {
+            "name": "unit",
+            "type": "text"
+          },
+          {
+            "name": "guardrails",
+            "type": "json"
+          },
+          {
+            "name": "starts",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "ends",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "score",
+            "type": "number"
+          },
+          {
+            "name": "proposed_by",
+            "type": "text"
+          },
+          {
+            "name": "approved_by",
+            "type": "text"
+          },
+          {
+            "name": "revision",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "last_checkin",
+            "type": "json"
+          },
+          {
+            "name": "active_direction",
+            "type": "text",
+            "unique": true
+          }
+        ]
+      },
+      {
+        "name": "checkins",
+        "description": "Các lần báo tiến độ của mục tiêu.",
+        "columns": [
+          {
+            "name": "goal",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "value",
+            "type": "number"
+          },
+          {
+            "name": "confidence",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "note",
+            "type": "text"
+          },
+          {
+            "name": "author",
+            "type": "text"
+          },
+          {
+            "name": "at",
+            "type": "text",
+            "required": true,
+            "index": true
+          }
+        ]
+      },
+      {
+        "name": "changes",
+        "description": "Thay đổi lớn của mục tiêu đang chạy (trạng thái, ngày kết thúc, chỉ tiêu), cho goals_watch.",
+        "columns": [
+          {
+            "name": "goal",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "revision",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "project",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "team",
+            "type": "text"
+          },
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "fields",
+            "type": "json"
+          },
+          {
+            "name": "author",
+            "type": "text"
+          },
+          {
+            "name": "person",
+            "type": "boolean"
+          },
+          {
+            "name": "at",
+            "type": "text",
+            "required": true,
+            "index": true
+          }
+        ]
+      },
+      {
+        "name": "state",
+        "description": "Trạng thái nhỏ của các bước định kỳ: thẻ đã báo, lần xem gần nhất.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "value",
+            "type": "json"
+          }
+        ]
+      },
+      {
+        "name": "business",
+        "description": "Hồ sơ vận hành của doanh nghiệp, mỗi sản phẩm một dòng: pháp lý, ngày trả lương, nguồn số liệu. Không chứa số CCCD, số tài khoản hay số điện thoại.",
+        "columns": [
+          {
+            "name": "project",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "required": true,
+            "search": true
+          },
+          {
+            "name": "what",
+            "type": "text"
+          },
+          {
+            "name": "channels",
+            "type": "json"
+          },
+          {
+            "name": "legal_form",
+            "type": "text",
+            "enum": [
+              "ho-kinh-doanh",
+              "cong-ty",
+              "chua-dang-ky",
+              "unknown"
+            ]
+          },
+          {
+            "name": "tax_filing",
+            "type": "text",
+            "enum": [
+              "tu-khai",
+              "ke-toan",
+              "unknown"
+            ]
+          },
+          {
+            "name": "country",
+            "type": "text"
+          },
+          {
+            "name": "currency",
+            "type": "text"
+          },
+          {
+            "name": "timezone",
+            "type": "text"
+          },
+          {
+            "name": "fy_end",
+            "type": "text"
+          },
+          {
+            "name": "staff",
+            "type": "integer"
+          },
+          {
+            "name": "payday",
+            "type": "integer"
+          },
+          {
+            "name": "payroll_monthly",
+            "type": "number"
+          },
+          {
+            "name": "personal_mixed",
+            "type": "boolean"
+          },
+          {
+            "name": "personal_rules",
+            "type": "json"
+          },
+          {
+            "name": "headaches",
+            "type": "json"
+          },
+          {
+            "name": "sources",
+            "type": "json"
+          },
+          {
+            "name": "cadence",
+            "type": "json"
+          },
+          {
+            "name": "output",
+            "type": "text",
+            "enum": [
+              "chat",
+              "xlsx",
+              "page"
+            ]
+          },
+          {
+            "name": "office_team",
+            "type": "text"
+          },
+          {
+            "name": "tax_code",
+            "type": "text"
+          },
+          {
+            "name": "onboarded_at",
+            "type": "text"
+          },
+          {
+            "name": "revision",
+            "type": "integer",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "business_history",
+        "description": "Các bản trước của hồ sơ doanh nghiệp, để xem lại và khôi phục.",
+        "columns": [
+          {
+            "name": "project",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "revision",
+            "type": "integer",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "data",
+            "type": "json"
+          },
+          {
+            "name": "by",
+            "type": "text"
+          },
+          {
+            "name": "at",
+            "type": "text",
+            "required": true
+          }
+        ]
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "goal_list",
+      "title": "Xem mục tiêu",
+      "description": "List the goals: direction (months), cycle (one cycle of CYCLE_WEEKS weeks) and team goals, draft and active by default, with metric, guardrails, dates and last check-in. Filters: project (default the run's project, else every project; all_projects ignores it), level, team, status, include_closed. Also answers the company rules in force (cycle_weeks, caps, ops_warn_ratio, approve_team_goals, loop_team).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
+            "description": "The project (product) id; empty is the whole workspace. Omitted: the run's own project."
+          },
+          "all_projects": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "direction",
+              "cycle",
+              "team"
+            ]
+          },
+          "team": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "The team id of a team goal."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "done",
+              "dropped"
+            ]
+          },
+          "include_closed": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goal_list",
+          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
+          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
+          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
+          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
+          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goal_get",
+      "title": "Xem một mục tiêu",
+      "description": "One goal with its check-in history (newest first) and the goals under it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "description": "The goal id."
+          },
+          "checkins": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goal_get",
+          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
+          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
+          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
+          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
+          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goal_propose",
+      "title": "Đề xuất mục tiêu",
+      "description": "Propose a goal as a draft; it runs only once approved (goal_approve). A team's run proposes team goals for its own team only. A cycle goal needs at least one guardrail; a team goal names its team and hangs under an active or draft cycle goal of the same project; a direction has no parent. With a start and no end, a cycle or team goal lasts one cycle. Never invent a baseline or a target: read the number, or leave it out and say so.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "direction",
+              "cycle",
+              "team"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The result, in a few words."
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 1024,
+            "description": "One paragraph: why this goal, in the person's words."
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Optional area of the business, such as one of the five parts."
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
+            "description": "The project (product) id; empty is the whole workspace. Omitted: the run's own project."
+          },
+          "parent": {
+            "type": "string",
+            "maxLength": 96,
+            "description": "The goal above it: a direction for a cycle goal, a cycle goal for a team goal."
+          },
+          "team": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "The team id of a team goal."
+          },
+          "metric": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The number that proves the goal, read from the tool that owns it. ref is <product>:<key> for a scoreboard number.",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "good": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down"
+                ]
+              },
+              "baseline": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "target": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": "string",
+                "maxLength": 32
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          },
+          "guardrails": {
+            "type": "array",
+            "maxItems": 8,
+            "description": "Numbers that must not get worse while the goal is pushed: good up means the value stays at or above limit, down at or below.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "good": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "down"
+                  ]
+                },
+                "limit": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string",
+                  "maxLength": 32
+                }
+              },
+              "required": [
+                "ref",
+                "good",
+                "limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+            "description": "First day, YYYY-MM-DD."
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+            "description": "Last day, YYYY-MM-DD. Omitted with a start: one cycle (CYCLE_WEEKS)."
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goal_propose",
+          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
+          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
+          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
+          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
+          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goal_update",
+      "title": "Sửa mục tiêu",
+      "description": "Change a goal: title, why, area, dates, metric, guardrails, parent, score (0 to 1) or status done or dropped. Never activates a draft (goal_approve does) and never changes the level. A team's run changes only its own drafts, keeping them a draft or dropping them. A change of status, end date or target of an active goal is a material change: goals_watch tells the person and the loop team. Pass expect_revision from goal_get to refuse a stale write.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "description": "The goal id."
+          },
+          "expect_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "direction",
+              "cycle",
+              "team"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The result, in a few words."
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 1024,
+            "description": "One paragraph: why this goal, in the person's words."
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Optional area of the business, such as one of the five parts."
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
+            "description": "The project (product) id; empty is the whole workspace. Omitted: the run's own project."
+          },
+          "parent": {
+            "type": "string",
+            "maxLength": 96,
+            "description": "The goal above it: a direction for a cycle goal, a cycle goal for a team goal."
+          },
+          "team": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "The team id of a team goal."
+          },
+          "metric": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The number that proves the goal, read from the tool that owns it. ref is <product>:<key> for a scoreboard number.",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "good": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down"
+                ]
+              },
+              "baseline": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "target": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "unit": {
+                "type": "string",
+                "maxLength": 32
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          },
+          "guardrails": {
+            "type": "array",
+            "maxItems": 8,
+            "description": "Numbers that must not get worse while the goal is pushed: good up means the value stays at or above limit, down at or below.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "good": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "down"
+                  ]
+                },
+                "limit": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string",
+                  "maxLength": 32
+                }
+              },
+              "required": [
+                "ref",
+                "good",
+                "limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+            "description": "First day, YYYY-MM-DD."
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+            "description": "Last day, YYYY-MM-DD. Omitted with a start: one cycle (CYCLE_WEEKS)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "done",
+              "dropped"
+            ]
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goal_update",
+          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
+          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
+          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
+          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
+          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goal_checkin",
+      "title": "Báo tiến độ mục tiêu",
+      "description": "Check in on an active goal: value (the number read for its metric, omitted when it cannot be read), confidence 0 to 10 (how sure the target is met by the end date) and one sentence (note). A team's run checks in on its own team goals only.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "description": "The goal id."
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "id",
+          "confidence"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goal_checkin",
+          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
+          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
+          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
+          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
+          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goal_approve",
+      "title": "Duyệt mục tiêu",
+      "default": "ask",
+      "description": "Make a draft goal active. Every call waits for a person in Cần bạn by default. The caps (MAX_PER_PROJECT active cycle goals per project, MAX_PER_TEAM active goals per team and project, in overlapping dates) and one active direction per project are checked here. When APPROVE_TEAM_GOALS is lead and the person let this tool run unasked for team goals (a standing rule on level team), the Lead approves team goals itself; nothing else is approved without a person.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "description": "The goal id."
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "direction",
+              "cycle",
+              "team"
+            ],
+            "description": "The goal's level, so a standing rule can allow team goals only. Must match the goal."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goal_approve",
+          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
+          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
+          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
+          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
+          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goals_watch",
+      "title": "Theo dõi mục tiêu",
+      "description": "Tool-only daily step: raises one Cần bạn card per project while drafts wait for approval (settled when none waits), and one card per material change of an active goal made by a Soot (status, end date, target). The card ids are stable, so a repeat run raises nothing new. Answers notify true only when a change is newer than the last run (wake_when notify wakes the loop team to re-plan linked tasks); otherwise done.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "dry_run": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goals_watch"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goals_import",
+      "title": "Chuyển mục tiêu cũ sang",
+      "default": "ask",
+      "description": "One-time move of the workspace goals into this plugin: pass the JSON `soot goals list --json --limit 200` prints (one call per page) (or its goals list) and, optionally, checkins [{goal, at, value, confidence, note, by}]. Parents first, parent links rewritten to the new ids; answers the map old id → new id. A goal already imported is only mapped, so a repeat changes nothing. Statuses are kept; each goal's shape is checked and a refused goal is listed with its code. dry_run checks without writing. Waits for a person.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "goals": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+              "type": "object"
+            }
+          },
+          "export": {
+            "type": "object",
+            "description": "The whole printed JSON ({goals, total})."
+          },
+          "checkins": {
+            "type": "array",
+            "maxItems": 5000,
+            "items": {
+              "type": "object"
+            }
+          },
+          "dry_run": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goals_import",
+          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
+          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
+          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
+          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
+          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goals_checkin",
+      "title": "Ghi số bảng số vào mục tiêu",
+      "description": "Weekly, tool-only, for one product: reads its scoreboard (SCOREBOARD_URL with SCOREBOARD_KEY, contract version 1, the last 7 full days) and checks in every active goal of the product whose metric ref is <product>:<key>, small-business:<key> or company-loop:<key>, once per period, confidence 5 and a plain note. Guardrail refs are read, never recorded: a breach raises one card per period and answers notify once; back inside the limit, the card settles. No SCOREBOARD_URL: a quiet skip. dry_run reads and reports.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "dry_run": {
+            "type": "boolean"
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "Only when the run has no product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goals_checkin",
+          "SCOREBOARD_URL=${user_config.SCOREBOARD_URL}"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 262144,
+        "secret_env": {
+          "SCOREBOARD_KEY": "${user_config.SCOREBOARD_KEY}"
+        }
+      }
+    },
+    {
+      "name": "goal_page_view",
+      "title": "Xem trang Mục tiêu",
+      "description": "The Mục tiêu page model: the goals of the chosen project (or every project), draft and active (closed with closed: true), with metric, guardrails, dates, last check-in, and whether the viewer may act.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "closed": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goal_page_view",
+          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
+          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
+          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
+          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
+          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goal_page_action",
+      "title": "Thao tác trang Mục tiêu",
+      "description": "The person on the Mục tiêu page approves a draft, or marks a goal done or dropped. Only the page with an operator viewer may call it; the caps and the direction rule apply.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "done",
+              "dropped"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "description": "The goal id."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "op",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goal_page_action",
+          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
+          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
+          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
+          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
+          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "business_get",
+      "title": "Xem hồ sơ doanh nghiệp",
+      "description": "The business record of a project: name, what it sells, channels, legal form, who files tax, payday and payroll as the owner said them, personal-transfer rules, where each number comes from (sources with their saved column maps), weekly cadence, the back-office team. Read it first in every job. exists false means no onboarding yet (offer the skill start). The tax code is never returned, only tax_code_set. With no project and one record, that record.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
+            "description": "The project (product) id of the business. Omitted: the run's own project; with no project and a single record, that record."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "business_get"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "business_save",
+      "title": "Lưu hồ sơ doanh nghiệp",
+      "description": "Create or change the business record: patch holds only the fields to set (sources merge by category, lists are replaced, null clears a field). Call it only after the person said yes to the profile you showed. Refused with personal_data when a text carries an ID number, a bank account or a phone number: say what it is for in words instead. expect_revision refuses a stale write; restore: N puts revision N back as a new revision. Every save keeps the one before.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
+            "description": "The project (product) id of the business. Omitted: the run's own project; with no project and a single record, that record."
+          },
+          "patch": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "what": {
+                "type": "string",
+                "maxLength": 400,
+                "description": "What the business sells, in the owner's words."
+              },
+              "channels": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "legal_form": {
+                "type": "string",
+                "enum": [
+                  "ho-kinh-doanh",
+                  "cong-ty",
+                  "chua-dang-ky",
+                  "unknown"
+                ]
+              },
+              "tax_filing": {
+                "type": "string",
+                "enum": [
+                  "tu-khai",
+                  "ke-toan",
+                  "unknown"
+                ]
+              },
+              "country": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "timezone": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "fy_end": {
+                "type": "string",
+                "pattern": "^\\d{2}-\\d{2}$"
+              },
+              "staff": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "payday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31,
+                "description": "Day of the month the staff are paid."
+              },
+              "payroll_monthly": {
+                "type": "number",
+                "minimum": 0,
+                "description": "The monthly payroll in dong, as the owner said it. Never computed."
+              },
+              "personal_mixed": {
+                "type": "boolean",
+                "description": "The business and the owner share one bank account."
+              },
+              "personal_rules": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "description": "Plain words that mark a personal transfer (\"chuyển cho ME là tiền nhà\"). Never an account number."
+              },
+              "headaches": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "string",
+                  "maxLength": 80
+                }
+              },
+              "sources": {
+                "type": "object",
+                "description": "Where each kind of number comes from, by category (orders, bank, stock, reviews, debts, quotes ...): {kind: mcp|sheet|file|pasted|none, ref, columns: {role: header}, read_at}. A category set to null is removed; others are merged."
+              },
+              "cadence": {
+                "type": "object",
+                "description": "{day: mon..sun, time: \"HH:MM\"}: when the owner wants the weekly pulse."
+              },
+              "output": {
+                "type": "string",
+                "enum": [
+                  "chat",
+                  "xlsx",
+                  "page"
+                ]
+              },
+              "office_team": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                "description": "The id of the back-office team (Văn phòng)."
+              },
+              "tax_code": {
+                "type": "string",
+                "pattern": "^\\d{10}(-\\d{3})?$",
+                "description": "The business tax code (MST), only if the owner gave it, for the accountant. Stored, never returned."
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "expect_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "restore": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "business_save"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "business_view",
+      "title": "Xem trang Hồ sơ",
+      "description": "The Hồ sơ page model: the record, its revisions, the example sentences to say to the Lead, and whether the viewer may act.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
+            "description": "The project (product) id of the business. Omitted: the run's own project; with no project and a single record, that record."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "business_view"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "business_action",
+      "title": "Thao tác trang Hồ sơ",
+      "description": "The person on the Hồ sơ page edits fields (op edit, patch) or restores an earlier revision (op restore, revision). Only the page with an operator viewer may call it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "edit",
+              "restore"
+            ]
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
+            "description": "The project (product) id of the business. Omitted: the run's own project; with no project and a single record, that record."
+          },
+          "patch": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "what": {
+                "type": "string",
+                "maxLength": 400,
+                "description": "What the business sells, in the owner's words."
+              },
+              "channels": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "legal_form": {
+                "type": "string",
+                "enum": [
+                  "ho-kinh-doanh",
+                  "cong-ty",
+                  "chua-dang-ky",
+                  "unknown"
+                ]
+              },
+              "tax_filing": {
+                "type": "string",
+                "enum": [
+                  "tu-khai",
+                  "ke-toan",
+                  "unknown"
+                ]
+              },
+              "country": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "timezone": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "fy_end": {
+                "type": "string",
+                "pattern": "^\\d{2}-\\d{2}$"
+              },
+              "staff": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "payday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31,
+                "description": "Day of the month the staff are paid."
+              },
+              "payroll_monthly": {
+                "type": "number",
+                "minimum": 0,
+                "description": "The monthly payroll in dong, as the owner said it. Never computed."
+              },
+              "personal_mixed": {
+                "type": "boolean",
+                "description": "The business and the owner share one bank account."
+              },
+              "personal_rules": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "description": "Plain words that mark a personal transfer (\"chuyển cho ME là tiền nhà\"). Never an account number."
+              },
+              "headaches": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "string",
+                  "maxLength": 80
+                }
+              },
+              "sources": {
+                "type": "object",
+                "description": "Where each kind of number comes from, by category (orders, bank, stock, reviews, debts, quotes ...): {kind: mcp|sheet|file|pasted|none, ref, columns: {role: header}, read_at}. A category set to null is removed; others are merged."
+              },
+              "cadence": {
+                "type": "object",
+                "description": "{day: mon..sun, time: \"HH:MM\"}: when the owner wants the weekly pulse."
+              },
+              "output": {
+                "type": "string",
+                "enum": [
+                  "chat",
+                  "xlsx",
+                  "page"
+                ]
+              },
+              "office_team": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+                "description": "The id of the back-office team (Văn phòng)."
+              },
+              "tax_code": {
+                "type": "string",
+                "pattern": "^\\d{10}(-\\d{3})?$",
+                "description": "The business tax code (MST), only if the owner gave it, for the accountant. Stored, never returned."
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "business_action"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    }
+  ],
+  "interface": {
+    "pieces": [
+      {
+        "id": "goals",
+        "slot": "team.tab",
+        "tab": {
+          "id": "goals",
+          "label": {
+            "vi": "Mục tiêu",
+            "en": "Goals"
+          }
+        },
+        "label": {
+          "vi": "Mục tiêu",
+          "en": "Goals"
+        },
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>",
+        "access": "operator",
+        "data": {
+          "view_tool": "goal_page_view",
+          "action_tool": "goal_page_action"
+        },
+        "bundle": "page/"
+      },
+      {
+        "id": "profile",
+        "slot": "team.tab",
+        "tab": {
+          "id": "ho-so",
+          "label": {
+            "vi": "Hồ sơ",
+            "en": "Profile"
+          }
+        },
+        "label": {
+          "vi": "Hồ sơ",
+          "en": "Profile"
+        },
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>",
+        "access": "operator",
+        "data": {
+          "view_tool": "business_view",
+          "action_tool": "business_action"
+        },
+        "bundle": "business/"
+      }
+    ]
+  },
+  "slots": {
+    "sheets": {
+      "title": "Bảng tính (Google Sheets)",
+      "scope": "nest",
+      "required": false,
+      "accepts": [
+        "mcp:google-sheets"
+      ]
+    },
+    "mail": {
+      "title": "Thư (Gmail)",
+      "scope": "nest",
+      "required": false,
+      "accepts": [
+        "mcp:gmail"
+      ]
+    },
+    "calendar": {
+      "title": "Lịch (Google Calendar)",
+      "scope": "nest",
+      "required": false,
+      "accepts": [
+        "mcp:google-calendar"
+      ]
+    },
+    "accounting": {
+      "title": "Kế toán và hóa đơn điện tử",
+      "scope": "nest",
+      "required": false,
+      "accepts": []
+    }
+  }
+}

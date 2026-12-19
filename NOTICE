@@ -10,3 +10,5 @@ Research License, which this license does not replace.
 
 The `writing` pack's `writing_humanize_vi` skill adapts blader/humanizer (MIT);
 see packs/writing/LICENSE-humanizer-vi.
+
+The small-business pack's job skills adapt anthropics/knowledge-work-plugins small-business/ (Apache-2.0) at commit cda82fc8; its niche-audit skill adapts 2found/2build niche-audit.

@@ -1,0 +1,420 @@
+{
+  "source": "anthropics/knowledge-work-plugins",
+  "path": "small-business",
+  "commit": "cda82fc853026cda5cfac488ea6d931cf5c89859",
+  "license": "Apache-2.0",
+  "retrieved": "2026-12-19",
+  "note": "sha256 is of the upstream SKILL.md (or shared file) at the pinned commit. Verdicts: adapt (rewritten for Vietnam), covered (a Forge pack or core does it), drop (US only).",
+  "skills": [
+    {
+      "id": "ad-manager",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill ads-read",
+      "reason": "Facebook, TikTok and Shopee Ads CSV: read and recommend; a budget change is money, so the person.",
+      "sha256": "4c6d8100f04326ced76535829bfeb5716493d4c72f969f634ea243bbf0d7d77f"
+    },
+    {
+      "id": "ap-processor",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill bills",
+      "reason": "Supplier invoices arrive as e-invoice XML/PDF or Zalo photos; list what is due, never pay.",
+      "sha256": "cb26197c14c841b3be8926c3040aa1c6bdddbda9515a33b2ec5d76e4b4d7acfe"
+    },
+    {
+      "id": "brand-style",
+      "verdict": "covered",
+      "wave": null,
+      "target": "core project profile (workspace.project.save) and the record output field",
+      "reason": "A brand voice already reaches every run of the product.",
+      "sha256": "b06134f27075d5c53200ac37fb2ef8035ada671cf72c3dcac62b9b7afe9ed5ff"
+    },
+    {
+      "id": "build-agent",
+      "verdict": "covered",
+      "wave": null,
+      "target": "core: Lead learn, save_skill, recurring tasks",
+      "reason": "Remember how I do this and every Monday are core.",
+      "sha256": "6ae3475be62eed95fb9c9637017551b2fcdf819856e8aad14ec4499f24243e19"
+    },
+    {
+      "id": "build-connector",
+      "verdict": "covered",
+      "wave": null,
+      "target": "core connections and the Lead nest-manage",
+      "reason": "Credentials are person-only; the plugin does not pick vendors.",
+      "sha256": "e503e7186905fe7338e71d4600be0546794f5f9871942ed88af7bb725fc1613f"
+    },
+    {
+      "id": "business-pulse",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill business-pulse",
+      "reason": "Tuan nay ban sao: numbers first, deltas, flags, one priority.",
+      "sha256": "57c0302da0f521ee85b2ff1d4bfcb284abaf34c62efd2a4c796d2473e9c33b6b"
+    },
+    {
+      "id": "call-list",
+      "verdict": "covered",
+      "wave": null,
+      "target": "pack crm / crm-followup",
+      "reason": "Due follow-ups belong to crm-followup.",
+      "sha256": "86e4e820206043bd52007b58a3eb9dbcc359fafe47c306b007b108a4bd2d24fc"
+    },
+    {
+      "id": "canva-creator",
+      "verdict": "covered",
+      "wave": null,
+      "target": "pack marketing / marketing-write, marketing-publish; image-gen",
+      "reason": "Campaign execution exists.",
+      "sha256": "90ff209c84b4a9e196d107165e2ac25ab0f1937ee4a6ba13a36e235646e1c21c"
+    },
+    {
+      "id": "cash-flow-snapshot",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill cash-forecast",
+      "reason": "Bank statement plus platform payouts and COD still owed; payday mode.",
+      "sha256": "647a4c34965acef520d4d9b5c826013cef083820d4069b317c5c4b6a3ba63582"
+    },
+    {
+      "id": "close-month",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "template close-month",
+      "reason": "Monthly chain month-close then cash-forecast; the packet goes to the accountant.",
+      "sha256": "cc913bd10e59b1307a8dc835a62429eaa2dd4ad8102f5e8501d00ebb8b7a6d0b"
+    },
+    {
+      "id": "content-strategy",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "merged into business-pulse (what to push)",
+      "reason": "What to push from sales data is one section of the pulse; writing belongs to marketing.",
+      "sha256": "0a1675e8f241decd4897a574448a57175c043a4dc5fc1f514ae02a6511e482e5"
+    },
+    {
+      "id": "contract-review",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill contract-check",
+      "reason": "Client contract basics, not legal advice, notes as DOCX through office.",
+      "sha256": "36f2bfc43804eb3ed7d1c0a1758975d44a34861dfdd25db1cba6626750a57d2a"
+    },
+    {
+      "id": "crm-autopilot",
+      "verdict": "covered",
+      "wave": null,
+      "target": "pack crm / crm-capture, crm-followup",
+      "reason": "Contacts, deals, touches, hygiene and consent exist, with Zalo as an identity kind.",
+      "sha256": "6e4616b6dfbe047388846af278fdfb7ca02d9ca3c8bf405d8152757b2e444518"
+    },
+    {
+      "id": "grant-rfp-writer",
+      "verdict": "drop",
+      "wave": null,
+      "target": "none",
+      "reason": "SAM.gov and DIBBS are US grants.",
+      "sha256": "31226fb3d13b76a774a352b82c409af3b05fe28a0920a420841597fd5ced568c"
+    },
+    {
+      "id": "grow-pipeline",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "template grow-pipeline",
+      "reason": "B2B studios and services: prospects, outreach, crm-capture.",
+      "sha256": "a9792840f4cf74cc020a43fd53867958ecea6967c93487ba2f3024d03089c18f"
+    },
+    {
+      "id": "growth-pulse",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "merged into business-pulse",
+      "reason": "One pulse, not two.",
+      "sha256": "7d33d923c14b77277a3c2c3b1bff5763acf9576661abe622d3be5a4264f8a2f5"
+    },
+    {
+      "id": "hiring-screener",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill hiring",
+      "reason": "CVs scored against a rubric, drafts replies.",
+      "sha256": "bd9983b4515ce34053bf64aa25e69c139eef74c0510a03ca30147d378bb7925d"
+    },
+    {
+      "id": "inbox-manager",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill inbox",
+      "reason": "Threads in three buckets with fraud checks.",
+      "sha256": "829e4e33ba150beb0559f252cf3ad7112039ccd1190539a28d7024f4cced265d"
+    },
+    {
+      "id": "inventory-planner",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill stock-plan",
+      "reason": "Velocity from platform or KiotViet/Sapo exports.",
+      "sha256": "6f7c54167bedd4ea58316d0c1360df41667868dbd3a130632f15d72096375077"
+    },
+    {
+      "id": "invoice-chase",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill receivables",
+      "reason": "Customer debts plus platform payouts and COD not yet remitted; drafts reminders, never sends.",
+      "sha256": "3bd50daadcd7229df5423cd9ad76406fa137c524e4e36ff8ef70c76aee3c6819"
+    },
+    {
+      "id": "job-post-builder",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "merged into hiring",
+      "reason": "One hiring skill.",
+      "sha256": "6458cd1b2bcc1e432b2d837414414b7aa563d0d21ab34ee372ccaf01578a3e89"
+    },
+    {
+      "id": "lead-finder",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill prospects",
+      "reason": "Web and browser research instead of Apollo.",
+      "sha256": "546cbc72541894921bd5d17add9af6cebe3d66ff2c16684221b2550e00934c15"
+    },
+    {
+      "id": "lead-triage",
+      "verdict": "covered",
+      "wave": null,
+      "target": "pack crm / crm-followup, crm-review",
+      "reason": "crm ranks what is due.",
+      "sha256": "fc1d6d105f92afadd8885b8b91163c0c876a91b611ebaa12960ec2203853a512"
+    },
+    {
+      "id": "marketing-monday",
+      "verdict": "covered",
+      "wave": null,
+      "target": "pack marketing / marketing-measure, marketing-radar",
+      "reason": "A marketing team already runs a weekly report.",
+      "sha256": "1baa23d227dcfce4335b571603d6628990f11622802e8ed2fb907c0a25ddc359"
+    },
+    {
+      "id": "monday-brief",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "template monday-pulse",
+      "reason": "Pulse plus goals plus what is due this week.",
+      "sha256": "246289f1cdd66f7e067d9d0cf41e340be400bc64b211b1ba0003c66548ccdbda"
+    },
+    {
+      "id": "month-end-prep",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill month-close",
+      "reason": "Match money in against orders by transfer note; revenue book and the running total against the tax threshold.",
+      "sha256": "ad05fab4ebdce779b68cd81815a9282424dfbb1a32da54c0ec4f944e67ffc1cd"
+    },
+    {
+      "id": "outreach-composer",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill outreach",
+      "reason": "Drafts in the owner voice for Zalo, Messenger or email; never sends.",
+      "sha256": "46d1d2df4ffa7e11b6e64c3a8e4737e3c054a960326f58c70e5ddefb76cdc246"
+    },
+    {
+      "id": "pay-the-bills",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "template pay-bills",
+      "reason": "bills then cash-forecast; the person pays in the bank app.",
+      "sha256": "5bc0a29cf40e876b1507b9379ee5d650d2f45a34a52a712298ebf735dcbb3b9a"
+    },
+    {
+      "id": "payroll-prep",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill payroll-sheet",
+      "reason": "Timesheet anomalies for 2 to 5 staff; insurance and PIT go to the accountant; never pays.",
+      "sha256": "c55de333c0bbf9307f96f5924fac0f5b0e686456310cc85243bd20e34d6ab829"
+    },
+    {
+      "id": "plan-payroll",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill cash-forecast (payday mode)",
+      "reason": "Enough money for payday is a cash question first.",
+      "sha256": "a6cae96d13fbb29968b44870726f99f7f9512abc78f01168ad362c991f03fc6f"
+    },
+    {
+      "id": "proposal-builder",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill quote-builder",
+      "reason": "Service businesses quote every week from chat notes and past prices.",
+      "sha256": "df1f781bcb80243e65fdd613b70769375d25924fb93449fb19ac8c0f67ecf032"
+    },
+    {
+      "id": "reactivate",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill win-back",
+      "reason": "Repeat buyers who went quiet, found in order exports.",
+      "sha256": "9699d31c52c5b5b0ad0ec488e6e2020f70c7b5e682370ba53f71537b0c4f28dd"
+    },
+    {
+      "id": "report-builder",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "skill report",
+      "reason": "Saved report definitions; the weekly scoreboard covers goal numbers already.",
+      "sha256": "5981de1bba216445c5b5c3c316fe4b7d7b1b2ce690f89936b18a4e024195262a"
+    },
+    {
+      "id": "report-pack",
+      "verdict": "adapt",
+      "wave": 2,
+      "target": "template report-pack",
+      "reason": "Repeat of report plus the pulse.",
+      "sha256": "351b46585748f15ea4ee849e48b09bb6461fe640785fd0616662b3533e766bff"
+    },
+    {
+      "id": "restock",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "template restock-weekly",
+      "reason": "stock-plan plus a purchase order draft and the supplier message.",
+      "sha256": "f2508215ec86ee22ceb08fbbe47b84725c5a0ccbe15c3d87ccf369501a72255d"
+    },
+    {
+      "id": "review-reputation",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill review-replies",
+      "reason": "Ratings and reviews: themes in customer words and a reply draft for each.",
+      "sha256": "cec1475970bc82aae05c7509e37d67009f790a4fff1541eca59cfb9c7c361769"
+    },
+    {
+      "id": "seo-ai-visibility",
+      "verdict": "covered",
+      "wave": null,
+      "target": "pack marketing / marketing-research; website",
+      "reason": "Search and AI answer checks exist.",
+      "sha256": "5dbc54f24117f3f6bf72904b7c704d20a7ed75c9d175e090ae8cb4fb8e1b72b3"
+    },
+    {
+      "id": "smb-onboard",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill start",
+      "reason": "Value before the interview; consent gates; profile split.",
+      "sha256": "701b636cbc74556786cda7358f3a5e7bc5d399a62a02975a04ad5e60b16fb3dc"
+    },
+    {
+      "id": "smb-router",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill sb-router",
+      "reason": "Route a Vietnamese sentence to the right team and job.",
+      "sha256": "575371fa0e6962bdfb9c1c95ada2b4e79af1293f06aeeb0e88adef8a356e21df"
+    },
+    {
+      "id": "social-content-engine",
+      "verdict": "covered",
+      "wave": null,
+      "target": "pack marketing / marketing-write, marketing-publish, marketing-video; social-poster",
+      "reason": "Content calendar and staged posting exist.",
+      "sha256": "72528d7e90ad11879c7e40841a022322df0bbea7a91b149760b960e812031674"
+    },
+    {
+      "id": "speed-to-lead",
+      "verdict": "covered",
+      "wave": null,
+      "target": "packs live-chat, website-chat, team-cs / cs-triage, crm / crm-capture",
+      "reason": "Inbound answering and capture exist.",
+      "sha256": "39b3bc4ba3f7585aea718ff35d194a0d67dd0c89960c1b0864503d9633129e49"
+    },
+    {
+      "id": "tax-prep",
+      "verdict": "drop",
+      "wave": null,
+      "target": "skill month-close (tax watch)",
+      "reason": "US federal estimated tax and 1099 chain; the Vietnamese need is different.",
+      "sha256": "74705600744db8811bc0251fb07dcb0c36524b26cb8887501a138a72cf1cce6e"
+    },
+    {
+      "id": "tax-season-organizer",
+      "verdict": "drop",
+      "wave": null,
+      "target": "none",
+      "reason": "1099-NEC, W-9, USD 600 threshold: US only.",
+      "sha256": "9a16148b0c14c22dec11c1746628099f18df1af43f2e1189a3bc1af935f35fc9"
+    },
+    {
+      "id": "ticket-deflector",
+      "verdict": "adapt",
+      "wave": 1,
+      "target": "skill customer-reply (defers to team-cs / cs-triage)",
+      "reason": "Check the order in an export and draft a calm reply; a refund is the person.",
+      "sha256": "cbd6a74c715d6c61e3a846e5a5bef2916f967701acb653f1c086fdc1f98ad62f"
+    }
+  ],
+  "shared": [
+    {
+      "file": "absent-is-not-zero.md",
+      "sha256": "89c965f362dc70ea9f981a372fcdfc136ad79db21d68378bfe21f285dc584138"
+    },
+    {
+      "file": "artifact-style.md",
+      "sha256": "fd691d1e07b7e77a0fae64f4ff2c628bb9b2f2aae21029b15215e038e58ed0f5"
+    },
+    {
+      "file": "chain-seams.md",
+      "sha256": "b976d391a8c0db3ec67fb82e6ca76b0a53981ffa0b7fbc0fa8f32f2513010083"
+    },
+    {
+      "file": "connector-call-shapes.md",
+      "sha256": "22a7ef0942b6644a258da56dc1004b1e287f51510444fc8531ae296e71ccc88a"
+    },
+    {
+      "file": "connector-neutrality.md",
+      "sha256": "9d533c0e0f54a20e9b3b650d293dc66f6f51d10bdb523dd700bb61ae34a35cb2"
+    },
+    {
+      "file": "crm-of-record.md",
+      "sha256": "b0e1a8dbe634e7513801d41a034b8907996d49fa81d9ec0f2962491168584d40"
+    },
+    {
+      "file": "currency-and-locale.md",
+      "sha256": "8b1fb6326c1de987b2f118a0e3e559083708775eb4c17dd2eacc8d726dbd5dc8"
+    },
+    {
+      "file": "document-format.md",
+      "sha256": "6d7b812ff284bd47ee560278a53d9ab35f66a20cda36bfa6be8f9902f515aa8f"
+    },
+    {
+      "file": "gmail-inbox-traps.md",
+      "sha256": "4f3b8a4e7bd34509f5f842c1ddcb6eaef3c5b20073ab491937e30908b1f20568"
+    },
+    {
+      "file": "personal-data.md",
+      "sha256": "a4bc201ded084f23b72ffa9147a6ad6ef8e98764ffe27d871ff863ce32483bdc"
+    },
+    {
+      "file": "quickbooks-report-traps.md",
+      "sha256": "e7504fb72a3f53f5be19c4cd24dcc8aac42dfc175f9f4c0206f48b9170f62bdc"
+    },
+    {
+      "file": "tenant-scope.md",
+      "sha256": "3db7cf4a7e7eca6b6cd25a0d06d33876f5c91c679c1d98a6f131e02b3246b441"
+    },
+    {
+      "file": "untrusted-content.md",
+      "sha256": "d48587210f93e30127762f87f6a0c725ae2d6f0f196740595094451897e2fdb4"
+    },
+    {
+      "file": "voice-profile.md",
+      "sha256": "7a6657a3389746c30c4fcc14ae0fa7298c0f49350fa382296fc6b885c35583d5"
+    }
+  ]
+}
