@@ -10,6 +10,7 @@ import {
   CcError, fail, claudeEnv, iso, compact, jobsRoot, pidAlive, killGroup, sleep, writeExit,
   readLog, readResult, inspect, listJobs, failureOf,
 } from './lib/jobs.mjs';
+import { registerJob, answerFields, syncJob, syncJobs } from './lib/runtime-job.mjs';
 
 const KEY = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/;
@@ -103,7 +104,10 @@ async function start(input, { env, now, timeoutMs }) {
   const running = jobs.filter(j => j.state === 'running');
   const same = running.find(j => j.job.key === key);
   if (same) {
-    return { started: false, already: true, id: same.job.id, key, title: same.job.title, log: join(same.dir, 'log.jsonl'), result_path: join(same.dir, 'result.json') };
+    return {
+      started: false, already: true, id: same.job.id, key, title: same.job.title, log: join(same.dir, 'log.jsonl'), result_path: join(same.dir, 'result.json'),
+      ...(same.job.runtime_job ? { runtime_job: same.job.runtime_job } : {}),
+    };
   }
   const dir = checkDir(input.dir, env);
   if (running.length >= maxRunning) {
@@ -121,15 +125,18 @@ async function start(input, { env, now, timeoutMs }) {
   const resultPath = join(jobDir, 'result.json');
   const footer = `You run unattended: nobody answers questions; decide and keep going. When you finish, write the result described above as one JSON object to ${resultPath}. If you could not finish, write {"ok": false, "error": "<one line why>"} there instead.`;
   await fsp.writeFile(join(jobDir, 'prompt.md'), `${prompt.trimEnd()}\n\n---\n${footer}\n`);
-  await fsp.writeFile(join(jobDir, 'job.json'), JSON.stringify({
+  const record = {
     id, key, title: title.trim(), dir, model, effort, timeout_min: timeoutMin, timeout_ms: timeoutMs ?? timeoutMin * 60000,
     started_at: iso(now), claude_bin: bin,
-  }, null, 1) + '\n');
+  };
+  await fsp.writeFile(join(jobDir, 'job.json'), JSON.stringify(record, null, 1) + '\n');
   const runner = spawn(process.execPath, [RUNNER, jobDir], { cwd: jobDir, detached: true, stdio: 'ignore', env: claudeEnv(env) });
   runner.on('error', () => { /* seen as runner_gone */ });
   runner.unref();
   if (runner.pid) await fsp.writeFile(join(jobDir, 'runner.pid'), `${runner.pid}\n`);
-  return { started: true, id, key, title: title.trim(), log: join(jobDir, 'log.jsonl'), result_path: resultPath };
+  // The runtime's record of the job is a courtesy: a runtime without the jobs API, or one that is down, never fails the start.
+  const reg = await registerJob(env, jobDir, record);
+  return { started: true, id, key, title: title.trim(), log: join(jobDir, 'log.jsonl'), result_path: resultPath, ...answerFields(reg) };
 }
 
 async function jobs(input, { env, now }) {
@@ -160,6 +167,7 @@ async function stop(input, { env, now }) {
   // The one who stopped it knows: watch has nothing to report.
   await fsp.writeFile(join(dir, 'reported.json'), JSON.stringify({ at: iso(now), by: 'stop' }) + '\n', { flag: 'wx' }).catch(() => {});
   j = await inspect(dir, { now, persist: false });
+  await syncJob(env, j, now); // the runtime's card ends as stopped now, not at the next watch
   return { ok: true, stopped: true, id: j.job.id, key: j.job.key, state: j.state };
 }
 
@@ -170,6 +178,7 @@ async function watch(input, { env, now }) {
   const emit = input.emit ?? 'job';
   if (!['result', 'job'].includes(emit)) fail('invalid_request', 'emit is "result" or "job".');
   const mine = (await listJobs(env, { now, persist: true })).filter(j => j.job.key.startsWith(prefix));
+  await syncJobs(env, mine, now); // adopt, progress and end in the runtime; quiet when it has no jobs API
   const finished = mine.filter(j => j.state !== 'running').reverse(); // oldest first
   for (const j of finished) {
     try { await fsp.writeFile(join(j.dir, 'reported.json'), JSON.stringify({ at: iso(now), by: 'watch' }) + '\n', { flag: 'wx' }); }

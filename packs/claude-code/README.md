@@ -6,7 +6,8 @@ tool-only schedule watches it, and the result chains into the next tool with no 
 marketing video with the 2build `marketing-video` skill.
 
 The pack runs `claude -p --output-format stream-json --verbose --dangerously-skip-permissions` in a folder you allow,
-unattended, in a detached process. Nothing here talks to a network or holds a credential.
+unattended, in a detached process. Nothing here holds a credential; the only thing it talks to is the Soot runtime on this
+machine (see "Background jobs in Nest").
 
 ## Setup (on the machine that runs the session)
 
@@ -70,6 +71,24 @@ or the complete `start` input `{key, title, dir, prompt}`):
 
 Put the day in `key` (`video-2026-11-24`) so each day is its own session and a repeated run is answered, never doubled.
 A busy answer (`waiting: "busy"`) reaches `video_job`, which frees the brief's slot so the next fire tries again.
+
+## Background jobs in Nest
+
+The pack declares `needs.runtime: ["jobs.write"]`. Once the host grants it (`soot grant claude-code`, Nest **Cấp quyền**),
+the runtime gives each `start`, `stop` and `watch` call `SOOT_RUNTIME_URL` and `SOOT_RUNTIME_TOKEN`, and the job shows
+as a card in the chat that started it (a tool-only schedule's job lands in that schedule's conversation):
+
+- `start` registers the job after it spawns it (keyed by the job's id, so a repeat is the same card) and answers
+  `runtime_job: {id, conversation_id}`. `watch` registers a running job the runtime has not seen (one started before the
+  grant, or while the runtime was down), sends one line of the session's last words (at most 200 characters) when it
+  changed, and sends the end once: `done` (with the `result.json` path), or `failed` / `timed_out` / `stopped` with a
+  reason (`exit_nonzero`, `timed_out`, `runner_gone`, `no_result`, `result_invalid`, `reported_failure`, `stopped`) and the
+  one-line reason. `stop` ends the card at once.
+- It is a courtesy and never part of the job. With no grant, an old runtime, a refused scope or a runtime that is down, the
+  job runs and reports exactly as before: `start` answers `runtime_job_error: <code>` (`unreachable`, `timeout`,
+  `not_supported`, `scope_denied`) and nothing else changes. An end the runtime could not take is sent by a later `watch`
+  for up to a day. The runtime token is the call's own: it is never written to the job folder or passed to the session.
+- `runtime-end.json` and `runtime-progress.json` in a job's folder say what the runtime already has.
 
 ## Files and limits
 

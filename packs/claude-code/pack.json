@@ -223,6 +223,9 @@
       "LC_ALL",
       "TMPDIR",
       "TERM"
+    ],
+    "runtime": [
+      "jobs.write"
     ]
   }
 }

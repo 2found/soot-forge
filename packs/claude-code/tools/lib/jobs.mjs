@@ -4,6 +4,7 @@
 //   log.jsonl     claude's stream-json stdout              stderr.log  claude's stderr
 //   result.json   written by the Claude Code session       exit.json   {code, signal, timed_out, ended_at, ...}
 //   reported.json written once by `watch` (or `stop`): the job's end has been handed on
+//   runtime-end.json / runtime-progress.json  the runtime's record has the end / the last progress line (tools/lib/runtime-job.mjs)
 // The presence of exit.json IS "finished". Nothing here talks to the network or reads a credential.
 import { promises as fsp, openSync, readSync, fstatSync, closeSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

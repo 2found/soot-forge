@@ -7,6 +7,8 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFil
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:http';
+import { appendFileSync } from 'node:fs';
 import { run } from '../tools/cc.mjs';
 import { pidAlive } from '../tools/lib/jobs.mjs';
 
@@ -341,4 +343,196 @@ test('start and watch delete job folders that ended more than 14 days ago; a run
   assert.ok(existsSync(join(jobs, recent.id)), 'a job that ended today is kept');
   assert.ok(existsSync(join(jobs, live.id)), 'a running job is kept');
   await finished(sb, live.id);
+});
+
+// ---------- the runtime's background-job API (POST/PATCH /v1/runtime/jobs) ----------
+const TOKEN = 'rt-good-token';
+/** A fake runtime: bearer-checked, registration idempotent on key, a second end is 409 job_ended. */
+async function fakeRuntime({ status } = {}) {
+  const calls = [], jobs = new Map();
+  const server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', c => { raw += c; });
+    req.on('end', () => {
+      const body = raw ? JSON.parse(raw) : {};
+      const send = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+      calls.push({ method: req.method, path: req.url, body, auth: req.headers.authorization });
+      if (status) return send(status, status === 403 ? { code: 'scope_denied', error: 'no' } : { error: 'nope' });
+      if (req.headers.authorization !== `Bearer ${TOKEN}`) return send(403, { code: 'scope_denied', error: 'no' });
+      if (req.method === 'POST' && req.url === '/v1/runtime/jobs') {
+        const had = jobs.get(body.key);
+        if (had) return send(200, { job: had });
+        const job = { id: `bj_${jobs.size + 1}`, key: body.key, conversation_id: 'c-1', state: body.state, ended: false };
+        jobs.set(body.key, job);
+        return send(201, { job });
+      }
+      const m = /^\/v1\/runtime\/jobs\/([^/]+)$/.exec(req.url);
+      const job = m && [...jobs.values()].find(j => j.id === m[1]);
+      if (req.method !== 'PATCH' || !job) return send(404, { code: 'not_found', error: 'no such background job' });
+      if (job.ended) return send(409, { code: 'job_ended', error: 'the job already ended' });
+      if (['done', 'failed', 'timed_out', 'stopped'].includes(body.state)) job.ended = true;
+      return send(200, { job });
+    });
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  after(() => server.close());
+  return { url, calls, jobs, patches: () => calls.filter(c => c.method === 'PATCH'), posts: () => calls.filter(c => c.method === 'POST') };
+}
+const wired = (sb, rt) => { sb.env.SOOT_RUNTIME_URL = rt.url; sb.env.SOOT_RUNTIME_TOKEN = TOKEN; return sb; };
+const jobJson = (sb, id) => JSON.parse(readFileSync(join(sb.state, 'jobs', id, 'job.json'), 'utf8'));
+
+test('runtime: start registers the job after the spawn and keeps the runtime job in job.json and the answer', async () => {
+  const rt = await fakeRuntime();
+  const sb = wired(sandbox(), rt);
+  const out = await call(sb, 'start', { ...brief(), dir: sb.work }, { timeoutMs: 600000 });
+  assert.equal(out.started, true);
+  assert.deepEqual(out.runtime_job, { id: 'bj_1', conversation_id: 'c-1' });
+  assert.equal(out.runtime_job_error, undefined);
+  assert.deepEqual(jobJson(sb, out.id).runtime_job, out.runtime_job);
+  const [post] = rt.posts();
+  assert.equal(post.auth, `Bearer ${TOKEN}`);
+  assert.deepEqual(post.body, { key: out.id, title: 'Make the video', timeout_s: 600, state: 'running', started_at: jobJson(sb, out.id).started_at });
+  await finished(sb, out.id);
+  // the token is the tool's: never on disk in the job folder, never in the session's environment
+  const { readdirSync } = await import('node:fs');
+  for (const f of readdirSync(join(sb.state, 'jobs', out.id))) assert.ok(!readFileSync(join(sb.state, 'jobs', out.id, f), 'utf8').includes(TOKEN), f);
+  assert.ok(!Object.keys(sb.dump().env).some(k => k.startsWith('SOOT_')));
+});
+
+test('runtime: a job already registered is adopted, not duplicated; a job the runtime never saw is registered by watch', async () => {
+  const down = sandbox({ SOOT_RUNTIME_URL: 'http://127.0.0.1:1', SOOT_RUNTIME_TOKEN: TOKEN });
+  const out = await call(down, 'start', { ...brief('FAKE:sleep=1200'), dir: down.work });
+  assert.equal(out.started, true, 'a runtime that is down never fails the start');
+  assert.equal(out.runtime_job_error, 'unreachable');
+  assert.equal(jobJson(down, out.id).runtime_job, undefined);
+  const rt = await fakeRuntime();
+  wired(down, rt);
+  assert.deepEqual(await call(down, 'watch', {}), { done: true, running: 1 });
+  assert.deepEqual(jobJson(down, out.id).runtime_job, { id: 'bj_1', conversation_id: 'c-1' });
+  // the same job registered again (a lost job.json, a second host call) is the same runtime job
+  const j = jobJson(down, out.id); delete j.runtime_job;
+  writeFileSync(join(down.state, 'jobs', out.id, 'job.json'), JSON.stringify(j));
+  await call(down, 'watch', {});
+  assert.deepEqual(jobJson(down, out.id).runtime_job, { id: 'bj_1', conversation_id: 'c-1' });
+  assert.equal(rt.jobs.size, 1);
+  await finished(down, out.id);
+});
+
+test('runtime: progress is one line of the last words, at most 200 characters, sent only when it changed', async () => {
+  const rt = await fakeRuntime();
+  const sb = wired(sandbox(), rt);
+  const out = await call(sb, 'start', { ...brief('FAKE:hang'), dir: sb.work });
+  const log = join(sb.state, 'jobs', out.id, 'log.jsonl');
+  await until(() => existsSync(log) && readFileSync(log, 'utf8').includes('still going'));
+  await call(sb, 'watch', {});
+  assert.deepEqual(rt.patches().map(p => p.body), [{ progress: 'still going' }]);
+  await call(sb, 'watch', {});
+  assert.equal(rt.patches().length, 1, 'unchanged words are not sent again');
+  const long = `Rendering the scenes now.\n\n${'word '.repeat(80)}`;
+  appendFileSync(log, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: long }] } }) + '\n');
+  await call(sb, 'watch', {});
+  const sent = rt.patches().at(-1).body.progress;
+  assert.equal(rt.patches().length, 2);
+  assert.ok([...sent].length <= 200 && !/\n/.test(sent) && sent.startsWith('Rendering the scenes now. word'), sent);
+  await call(sb, 'watch', {});
+  assert.equal(rt.patches().length, 2);
+  // stop ends the runtime job at once, as stopped, and watch has nothing more to say
+  await call(sb, 'stop', { id: out.id });
+  assert.deepEqual(rt.patches().at(-1).body, { state: 'stopped', reason: 'stopped' });
+  await call(sb, 'watch', {});
+  assert.equal(rt.patches().length, 3);
+});
+
+test('runtime: a finished job ends once, with its reason, however many times watch fires', async () => {
+  const rt = await fakeRuntime();
+  const sb = wired(sandbox(), rt);
+  const out = await call(sb, 'start', { ...brief('RESULT: {"file":"a.mp4"}'), dir: sb.work });
+  await finished(sb, out.id);
+  const w = await call(sb, 'watch', { emit: 'result' });
+  assert.deepEqual(w, { file: 'a.mp4' });
+  assert.deepEqual(rt.patches().map(p => p.body), [{ state: 'done', result_ref: `jobs/${out.id}/result.json` }]);
+  assert.ok(existsSync(join(sb.state, 'jobs', out.id, 'runtime-end.json')));
+  await call(sb, 'watch', {}); await call(sb, 'watch', {});
+  await Promise.all([call(sb, 'watch', {}), call(sb, 'watch', {})]);
+  assert.equal(rt.patches().length, 1);
+  assert.equal(rt.posts().length, 1);
+  // a marker lost, the runtime still refuses a second end: it counts as ended
+  rmSync(join(sb.state, 'jobs', out.id, 'runtime-end.json'));
+  await call(sb, 'watch', {});
+  assert.equal(rt.patches().length, 2);
+  assert.equal(JSON.parse(readFileSync(join(sb.state, 'jobs', out.id, 'runtime-end.json'), 'utf8')).already, true);
+});
+
+test('runtime: every way a job fails ends with its own reason and the one-line detail', async () => {
+  const rt = await fakeRuntime();
+  const sb = wired(sandbox(), rt);
+  const reasons = {};
+  for (const [mode, reason] of [['fail', 'exit_nonzero'], ['nores', 'no_result'], ['bad', 'result_invalid'], ['okfalse', 'reported_failure']]) {
+    const out = await call(sb, 'start', { ...brief(`FAKE:${mode}`), key: mode, dir: sb.work });
+    await finished(sb, out.id);
+    await call(sb, 'watch', { key_prefix: mode });
+    const end = rt.patches().at(-1).body;
+    assert.deepEqual([end.state, end.reason], ['failed', reason], mode);
+    assert.ok(end.detail && end.detail.length <= 300 && !/\n/.test(end.detail), mode);
+    reasons[mode] = end.detail;
+  }
+  assert.match(reasons.fail, /exited with code 3: boom/);
+  assert.equal(reasons.okfalse, 'no footage');
+  const slow = await call(sb, 'start', { ...brief('FAKE:hang'), key: 'slow', dir: sb.work }, { timeoutMs: 600 });
+  await finished(sb, slow.id);
+  await call(sb, 'watch', { key_prefix: 'slow' });
+  assert.deepEqual([rt.patches().at(-1).body.state, rt.patches().at(-1).body.reason], ['timed_out', 'timed_out']);
+  // The state says why; a sentence in the pack's words would only repeat it.
+  assert.equal(rt.patches().at(-1).body.detail, undefined);
+});
+
+test('runtime: a runner that vanished ends as runner_gone', async () => {
+  const rt = await fakeRuntime();
+  const sb = wired(sandbox(), rt);
+  const out = await call(sb, 'start', { ...brief('FAKE:hang'), dir: sb.work });
+  const dir = join(sb.state, 'jobs', out.id);
+  await until(() => existsSync(join(dir, 'child.pid')));
+  writeFileSync(join(dir, 'runner.pid'), '999999\n');
+  await call(sb, 'watch', {});
+  assert.deepEqual(rt.patches().at(-1).body.reason, 'runner_gone');
+});
+
+test('runtime: a runtime without the jobs API, or without the grant, never fails or changes the job', async () => {
+  const none = sandbox(); // no URL: nothing to report to, so the answer has no runtime fields at all
+  const a = await call(none, 'start', { ...brief(), dir: none.work });
+  assert.equal(a.started, true); assert.equal('runtime_job_error' in a || 'runtime_job' in a, false);
+  await finished(none, a.id);
+  assert.deepEqual(await call(none, 'watch', { emit: 'result' }), { done: true });
+  for (const [status, code] of [[404, 'not_supported'], [403, 'scope_denied'], [500, 'http_500']]) {
+    const rt = await fakeRuntime({ status });
+    const sb = wired(sandbox(), rt);
+    const out = await call(sb, 'start', { ...brief('RESULT: {"ok":true}'), dir: sb.work });
+    assert.equal(out.started, true); assert.equal(out.runtime_job_error, code);
+    await finished(sb, out.id);
+    assert.deepEqual(await call(sb, 'watch', { emit: 'result' }), { ok: true }, 'the job still reports');
+    assert.equal(existsSync(join(sb.state, 'jobs', out.id, 'runtime-end.json')), false, 'an end the runtime did not take is tried again');
+  }
+  // a hanging runtime costs one short wait, not the start
+  const hung = createServer(() => {});
+  await new Promise(r => hung.listen(0, '127.0.0.1', r)); after(() => hung.closeAllConnections?.() ?? hung.close());
+  const sb = sandbox({ SOOT_RUNTIME_URL: `http://127.0.0.1:${hung.address().port}`, SOOT_RUNTIME_TOKEN: TOKEN });
+  const t0 = Date.now();
+  const out = await call(sb, 'start', { ...brief(), dir: sb.work });
+  assert.equal(out.started, true); assert.equal(out.runtime_job_error, 'timeout');
+  assert.ok(Date.now() - t0 < 6000);
+  await finished(sb, out.id);
+});
+
+test('runtime: an end the runtime could not take is reported by a later watch once it is back', async () => {
+  const sb = sandbox({ SOOT_RUNTIME_URL: 'http://127.0.0.1:1', SOOT_RUNTIME_TOKEN: TOKEN });
+  const out = await call(sb, 'start', { ...brief('RESULT: {"n":1}'), dir: sb.work });
+  await finished(sb, out.id);
+  assert.deepEqual(await call(sb, 'watch', { emit: 'result' }), { n: 1 });
+  const rt = await fakeRuntime();
+  wired(sb, rt);
+  assert.deepEqual(await call(sb, 'watch', {}), { done: true, running: 0 });
+  assert.deepEqual(rt.patches().map(p => p.body.state), ['done']);
+  assert.deepEqual(await call(sb, 'watch', {}), { done: true, running: 0 });
+  assert.equal(rt.patches().length, 1);
 });
