@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { fail, eq } from './store.mjs';
 import { setSetting } from './ops.mjs';
 import { fold } from './guard.mjs';
+import { productRadar, syncProductSources } from './radar-products.mjs';
 
 const HOUR = 3_600_000;
 const iso = ms => new Date(ms).toISOString();
@@ -97,22 +98,25 @@ export function relevance(item, { keywords = [], lang = 'any' } = {}) {
  * `max_items` (15) of the best new signals; the surplus is dismissed with a note. When no feed is left on the answer says
  * `starving: true` with the reason, and a scheduled read raises it once (notify) until a feed is on again.
  */
-export async function radar_read(input, { store, now, fetch }) {
-  const seeds = Array.isArray(input.sources) ? input.sources : [];
-  if (seeds.length > 40) fail('invalid_request', 'At most 40 sources.');
+export async function radar_read(input, { store, now, fetch, env }) {
+  // The library's <product>/radar.json sources join the schedule's own, each tagged with its product (radar-products.mjs).
+  const lib = await productRadar(env);
+  const seeds = [...(Array.isArray(input.sources) ? input.sources : []), ...lib.seeds];
+  if (Array.isArray(input.sources) && input.sources.length > 40) fail('invalid_request', 'At most 40 sources.');
   const keywords = (Array.isArray(input.keywords) ? input.keywords : []).map(k => String(k).trim()).filter(Boolean).slice(0, 60);
   const lang = input.lang === 'vi' ? 'vi' : 'any';
   const known = new Set((await store.query('sources', [], { limit: 200 })).map(r => r.key));
   for (const s of seeds) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(s?.key)) || !publicHttps(s.url)) fail('invalid_request', 'A source needs a lowercase key and a public https url.');
-    if (!known.has(s.key)) await store.insert('sources', { key: s.key, kind: s.kind ?? 'feed', url: s.url });
+    if (!known.has(s.key)) await store.insert('sources', { key: s.key, kind: s.kind ?? 'feed', url: s.url, ...(s.product ? { product: s.product } : {}) });
   }
+  const rearmed = await syncProductSources(store, lib.seeds);
   // Retired sources (dead, answering 429, or the wrong language) are switched off for good (fails 0: no retry); their rows
-  // and signals stay. A source already off by failures can be retired too, which ends its retries.
+  // and signals stay. A source already off (by failures or the network) can be retired too, which ends its retries.
   const retired = [];
-  for (const key of Array.isArray(input.retire) ? input.retire.slice(0, 40) : []) {
+  for (const key of [...(Array.isArray(input.retire) ? input.retire.slice(0, 40) : []), ...lib.retire.filter(k => !lib.seeds.some(x => x.key === k))]) {
     const row = await store.one('sources', [eq('key', String(key))]);
-    if (row && isFeed(row) && (!row.disabled_at || offByFailures(row))) { await store.update('sources', [eq('key', row.key)], { disabled_at: row.disabled_at ?? iso(now), fails: 0, retry_after: null, last_error: row.last_error ?? 'retired' }); retired.push(row.key); }
+    if (row && isFeed(row) && row.last_error !== 'retired') { await store.update('sources', [eq('key', row.key)], { disabled_at: row.disabled_at ?? iso(now), fails: 0, retry_after: null, last_error: 'retired' }); retired.push(row.key); }
   }
   const perCall = Math.min(Math.max(Number(input.per_call) || 2, 1), 5);
   const minMs = (Number(input.min_hours) || 6) * HOUR;
@@ -139,8 +143,8 @@ export async function radar_read(input, { store, now, fetch }) {
     let fresh = 0, off = 0;
     for (const it of items.slice(0, 40)) {
       if (await store.one('signals', [eq('url', it.url)])) continue;
-      const score = relevance(it, { keywords, lang });
-      await store.insert('signals', { ref: 'RS-' + keyOf(it.url), source: src.key, title: it.title, url: it.url, summary: it.summary, state: score ? 'new' : 'dismissed', score, ...(score ? {} : { note: 'tự bỏ: ngoài chủ đề' }), found_at: iso(now) });
+      const score = relevance(it, lib.per[src.product] ?? { keywords, lang });
+      await store.insert('signals', { ref: 'RS-' + keyOf(it.url), source: src.key, ...(src.product ? { product: src.product } : {}), title: it.title, url: it.url, summary: it.summary, state: score ? 'new' : 'dismissed', score, ...(score ? {} : { note: 'tự bỏ: ngoài chủ đề' }), found_at: iso(now) });
       if (score) fresh++; else off++;
     }
     // A network error (no status) and a 429 rest the source and count nothing; any other error is a failure.
@@ -152,7 +156,7 @@ export async function radar_read(input, { store, now, fetch }) {
     // another RETRY_OFF; a network error on the retry says nothing about the source: it rests and is retried after.
     const off_now = retrying ? (!error ? false : status ? true : null) : !!(counted && fails >= MAX_FAILS);
     const disabled_at = off_now === true ? iso(now) : off_now === false ? null : src.disabled_at ?? null;
-    await store.update('sources', [eq('key', src.key)], { last_read_at: iso(now), last_error: error, fails, retry_after: rest ? iso(now + rest) : null, disabled_at });
+    await store.update('sources', [eq('key', src.key)], { last_read_at: iso(now), last_error: retrying && off_now === null ? src.last_error : error, fails, retry_after: rest ? iso(now + rest) : null, disabled_at });
     read.push({ source: src.key, new: fresh, ...(off ? { off_topic: off } : {}), ...(error ? { error } : {}), ...(retrying ? { retried: true } : {}), ...(off_now === true ? { disabled: true } : retrying && off_now === false ? { enabled: true } : {}) });
     if (off_now === true) skipped.push({ source: src.key, why: `${retrying ? 'vẫn tắt, thử lại lần nữa' : `tắt sau ${fails} lần lỗi`}: ${error}; thử lại từ ${iso(now + RETRY_OFF).slice(0, 10)}` });
     else if (retrying && error) skipped.push({ source: src.key, why: `vẫn tắt, nghỉ đến ${iso(now + rest).slice(0, 16)}: ${error}` });
@@ -183,7 +187,7 @@ export async function radar_read(input, { store, now, fetch }) {
     for (const s of ranked.slice(cap)) { await store.update('signals', [eq('ref', s.ref)], { state: 'dismissed', note: 'tự bỏ: vượt giới hạn mỗi lần' }); dropped++; }
     waiting = ranked.slice(0, cap);
   }
-  return { read, new_total: read.reduce((n, r) => n + r.new, 0), waiting: waiting.length, ...(retired.length ? { retired } : {}), ...(skipped.length ? { skipped } : {}), ...(dropped ? { dropped } : {}),
+  return { read, new_total: read.reduce((n, r) => n + r.new, 0), waiting: waiting.length, ...(retired.length ? { retired } : {}), ...(rearmed.length ? { rearmed } : {}), ...(lib.problems.length ? { config_problems: lib.problems } : {}), ...(skipped.length ? { skipped } : {}), ...(dropped ? { dropped } : {}),
     ...(starving ? { starving: true, starving_reason: starving.reason, message: starving.message, ...(starving.retry_from ? { retry_from: starving.retry_from } : {}) } : { starving: false }),
     ...(raiseNow ? { summary: `${starving.message} Raise ONE report_blocker saying so to the founder (which sources are off and why: radar_read skipped); do not raise it again, the radar raises it once until a source is on again.` } : {}),
     notify: wake || raiseNow, wake, ...(wake ? { wake_items: waiting.length } : {}) };
@@ -196,34 +200,55 @@ async function answeredWake(store) {
 }
 
 /** signals_list is a read tool (the host gives it a read-only storage token): it never answers the wake;
- * signals_mark, which the triage Soot calls on every batch, does. */
-export async function signals_list(input, { store }) {
+ * signals_mark, which the triage Soot calls on every batch, does. `product` keeps that product's signals; without
+ * it a run about one product (the envelope's project) sees that product's signals and the ones of no product. */
+export async function signals_list(input, { store, project = null }) {
   const state = SIGNAL_STATES.includes(input.state) ? input.state : 'new';
-  const rows = await store.query('signals', [eq('state', state)], { order: 'found_at', desc: true, limit: Math.min(Number(input.limit) || (state === 'new' ? MAX_WAKE_ITEMS : 20), state === 'new' ? MAX_WAKE_ITEMS : 40) });
-  return { state, signals: rows.map(r => ({ ref: r.ref, source: r.source, title: r.title, url: r.url, summary: short(r.summary, 220), ...(r.note ? { note: r.note } : {}) })), more: Math.max(0, (await store.query('signals', [eq('state', state)], { limit: 500 })).length - rows.length) };
+  const asked = PRODUCT.test(String(input.product ?? '')) ? input.product : null;
+  const run = !asked && PRODUCT.test(String(project ?? '')) ? project : null;
+  const where = [eq('state', state), ...(asked ? [eq('product', asked)] : [])];
+  const limit = Math.min(Number(input.limit) || (state === 'new' ? MAX_WAKE_ITEMS : 20), state === 'new' ? MAX_WAKE_ITEMS : 40);
+  const all = (await store.query('signals', where, { order: 'found_at', desc: true, limit: 500 })).filter(r => !run || !r.product || r.product === run);
+  const rows = all.slice(0, limit);
+  // A new signal's score is the radar's keyword relevance, used only to rank the wake; a triaged one's is the 0–3 grade.
+  return { state, ...(asked || run ? { product: asked || run } : {}), signals: rows.map(r => ({ ref: r.ref, source: r.source, title: r.title, url: r.url, summary: short(r.summary, 220), ...(r.product ? { product: r.product } : {}), ...(r.note ? { note: r.note } : {}),
+    ...(state !== 'new' && r.action ? { score: r.score, action: r.action } : {}) })), more: Math.max(0, all.length - rows.length) };
 }
 
-/** signals_mark {items:[{ref, state, note?}]}: all or nothing, so one wrong ref changes none. */
+const PRODUCT = /^[a-z0-9][a-z0-9-]{0,31}$/;
+export const SIGNAL_ACTIONS = ['blog', 'video', 'social', 'seo', 'watch', 'none'];
+const MAKES_A_PIECE = new Set(['blog', 'video', 'social', 'seo']);
+
+/** signals_mark {items:[{ref, state, note?, score?, action?}]}: all or nothing, so one wrong ref changes none.
+ * score (0–3) and action come together: the weekly review grades what the daily triage kept. */
 export async function signals_mark(input, { store }) {
   const items = Array.isArray(input.items) ? input.items : [];
-  if (!items.length || items.length > 40) fail('invalid_request', 'items is 1–40 {ref, state, note}.');
+  if (!items.length || items.length > 40) fail('invalid_request', 'items is 1–40 {ref, state, note, score, action}.');
   const seen = new Set();
   const rows = [];
   for (const it of items) {
     if (!['kept', 'dismissed', 'used'].includes(it?.state) || seen.has(it.ref)) fail('invalid_request', 'Each ref once, with state kept, dismissed or used.');
     if (it.state === 'kept' && !String(it.note ?? '').trim()) fail('invalid_request', 'A kept signal needs a one-line note: the angle and why now.');
+    const graded = it.score !== undefined || it.action !== undefined;
+    if (graded) {
+      if (!Number.isInteger(it.score) || it.score < 0 || it.score > 3 || !SIGNAL_ACTIONS.includes(it.action)) fail('invalid_request', `${it.ref}: score (0–3) and action (${SIGNAL_ACTIONS.join(', ')}) go together.`);
+      if (MAKES_A_PIECE.has(it.action) && it.score < 2) fail('invalid_request', `${it.ref}: action ${it.action} makes a piece, which needs score 2 or 3; a weaker signal is watch or none.`);
+    }
     seen.add(it.ref);
     const row = await store.one('signals', [eq('ref', it.ref)]);
     if (!row) fail('not_found', `No signal ${it.ref}.`);
     rows.push([row, it]);
   }
-  for (const [row, it] of rows) await store.update('signals', [eq('ref', row.ref)], { state: it.state, note: short(it.note, 300) || row.note || null });
+  for (const [row, it] of rows) {
+    const grade = it.action !== undefined ? { score: it.score, action: it.action } : {};
+    await store.update('signals', [eq('ref', row.ref)], { state: it.state, note: short(it.note, 300) || row.note || null, ...grade });
+  }
   await answeredWake(store);
-  return { marked: rows.length };
+  return { marked: rows.length, ...(rows.some(([, it]) => it.action !== undefined) ? { graded: rows.filter(([, it]) => it.action !== undefined).length } : {}) };
 }
 
 /** The kept signals a writer may use: newest first, unused. */
 export async function keptSignals(store, n = 3) {
   const rows = await store.query('signals', [eq('state', 'kept')], { order: 'found_at', desc: true, limit: n });
-  return rows.map(r => ({ ref: r.ref, title: short(r.title, 100), angle: short(r.note, 160), url: r.url }));
+  return rows.map(r => ({ ref: r.ref, title: short(r.title, 100), angle: short(r.note, 160), url: r.url, ...(r.action ? { score: r.score, action: r.action } : {}) }));
 }

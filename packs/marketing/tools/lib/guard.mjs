@@ -138,10 +138,13 @@ export function checkPersonal(text, { replyTarget } = {}) {
 
 const BAIT = /(like nếu|share nếu|tag (?:một )?người|bình luận "?\d|comment "?\d|like if|share if|tag a friend)/i;
 
-export function checkPlatform(post, channel) {
+/** `claim`: the claim-time run, which leaves out the copy rules a post queued before they existed would trip (link_in_caption). */
+export function checkPlatform(post, channel, { claim = false } = {}) {
   const rules = channel?.rules ?? {};
   const text = String(post.body ?? '');
   if (rules.video_required && post.kind !== 'video') return { rule: 'platform', ok: false, code: 'video_required', detail: 'Kênh này chỉ đăng video; bài này không phải video.' };
+  // A TikTok caption carries no link (it is not clickable): the link rides in `link` and the Poster posts it as a comment.
+  if (!claim && platformOf(channel?.key) === 'tiktok' && /https?:\/\/\S/.test(text)) return { rule: 'platform', ok: false, code: 'link_in_caption', detail: 'Chú thích TikTok không để liên kết (bấm vào không mở được). Bỏ liên kết khỏi chú thích; Soot đăng nó thành bình luận ghim sau khi lên.' };
   if (rules.max_chars) {
     const urls = text.match(/https?:\/\/\S+/g) ?? [];
     // X shortens every link to a fixed length; TikTok counts a link as the characters it is.
@@ -195,13 +198,13 @@ export function checkVideo(post, assets) {
   if (post.brief?.hold) return { rule: 'video', ok: false, code: post.brief.hold, detail: post.reason || HOLD_LABEL[post.brief.hold] };
   if (!v?.path || !v.meta?.sha256) return { rule: 'video', ok: false, code: 'render_failed', detail: 'Chưa có tệp video đã dựng; vẫn là nháp.' };
   if (!v.pretest?.passed) return { rule: 'video', ok: false, code: 'weak_hook', detail: v.pretest?.reason || 'Câu mở đầu chưa qua thử nghiệm; vẫn là nháp.' };
-  return { rule: 'video', ok: true, detail: `Video ${v.meta.duration_s ?? '?'} giây · câu mở đầu ${v.pretest.hooks?.find(h => h.chosen)?.score ?? '?'}% (cần ≥ ${v.pretest.bar}%)` };
+  return { rule: 'video', ok: true, detail: `Video ${v.meta.duration_s ?? '?'} giây · ${v.pretest.method === 'agent-panel' ? 'câu mở đầu do panel tác tử chọn' : `câu mở đầu ${v.pretest.hooks?.find(h => h.chosen)?.score ?? '?'}% (cần ≥ ${v.pretest.bar}%)`}` };
 }
 
 /** The automatic rules 1, 2, 3 and 5, and for a video `video_ready`. */
-export function autoChecks(post, { channel, facts, log, now, assets }) {
+export function autoChecks(post, { channel, facts, log, now, assets, claim = false }) {
   const text = [post.brief?.title, post.brief?.meta, post.body].filter(Boolean).join('\n');
-  const out = [checkFacts(text, facts, now), checkPersonal(text, { replyTarget: post.kind === 'reply' ? post.brief?.reply_to ?? undefined : undefined }), checkPlatform(post, channel), checkDuplicate(post, log, now)];
+  const out = [checkFacts(text, facts, now), checkPersonal(text, { replyTarget: post.kind === 'reply' ? post.brief?.reply_to ?? undefined : undefined }), checkPlatform(post, channel, { claim }), checkDuplicate(post, log, now)];
   if (post.kind === 'video') out.push(checkVideo(post, assets));
   return out;
 }

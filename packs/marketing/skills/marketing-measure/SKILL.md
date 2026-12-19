@@ -1,6 +1,6 @@
 ---
 name: marketing-measure
-description: "Read what the team shipped and what it led to, and keep the lessons in team memory."
+description: "Read what the team shipped and what it led to (the measure tool, Search Console, campaigns, videos), report missing inputs as data and keep the lessons in team memory."
 ---
 # Measuring
 
@@ -17,8 +17,13 @@ next cycle uses.
 - Reader numbers come only from a tool the team was given for its product (for
   example a product data pack). Without one, say that reader numbers are not
   connected.
-- With a hub, the `content` and `signals` tables count the pipeline (without one, `marketing_items` and `marketing_report` do): `query` with
-  `group_by status` for drafts in review, held items, signals unused.
+- With a hub, the `content` and `signals` tables count the pipeline: `query` with
+  `group_by status` for drafts in review, held items, signals unused. Without
+  one, `signals_list` and `inputs_health` say what is there.
+- `measure` reads Search Console, the campaigns and the video numbers in one
+  call and answers each part as `{ok, missing}`. A part with no input yet (no
+  Google sign-in, no metrics) is `missing`, data for your report, never an
+  error and never a zero; the run ends normally.
 
 ## A review
 
@@ -33,6 +38,24 @@ next cycle uses.
    propose for the next period. A change to the budget, the schedule or the
    team is the person's decision: propose it, do not make it.
 
+## Weekly SEO lists
+
+Once a week per product, after `gsc_sync`, `seo_brief` gives the queries and
+the posts' numbers. Turn them into three short lists in team memory (the SEO
+brief for that product), five lines at most each, every line with its numbers:
+
+1. **Seen, not clicked**: queries with impressions and a click-through under
+   1 %. The fix is the title and meta of the page that shows.
+2. **Losing**: posts whose clicks fell week on week for two weeks. The fix is
+   a refresh of the post: facts, title and links, same slug.
+3. **Almost there**: queries at position 11-20. One internal link from a
+   strong page of the same cluster, or one section that answers the query,
+   can lift them.
+
+Search Console reports with a delay of two or three days and rounds small
+numbers: compare weeks, never days, and treat a change under ten clicks as
+noise.
+
 ## Without a hub
 
 `marketing_seo_brief` gives the published posts' 14-day Search Console
@@ -43,10 +66,9 @@ sign-in must be renewed in Nest.
 
 ## On the Marketing desk: Tuần này và tuần sau
 
-Hôm nay's learning block (`page_view {view: "today"}`, `learn`) is built from
-the same inputs: Search Console rows (`gsc_sync`), campaign clicks
-(`campaign_report`) and the plan's next topic. Read it before a review:
-`top` are the week's best posts by clicks, `queries` the searches worth a post
+Hôm nay's learning block is built from the same inputs: Search Console rows
+(`gsc_sync`), campaign clicks (`campaign_report`) and the plan's next topic.
+The Editor reads it on the desk; you feed it. Its fields: `top` are the week's best posts by clicks, `queries` the searches worth a post
 (`covered: false` means no item answers it yet), `next` what the plan writes
 next. `inputs` names what is missing, at most two, most useful first:
 
@@ -72,10 +94,10 @@ numbers fresh.
 
 ## Campaigns
 
-A campaign (`marketing_campaign_save {name, goal{metric,target}, channels,
-starts, ends, token_budget}`, or the Chiến dịch page) has one UTM short link
-per channel, made through the product api with the operator's
-`PRODUCT_AGENT_KEY`. Saving it again fills a link that failed.
+A campaign (saved by the Editor or on the Chiến dịch page, with its goal,
+channels, dates and token budget) has one UTM short link per channel, made
+through the product api with the operator's `PRODUCT_AGENT_KEY`. Saving it
+again fills a link that failed.
 
 When `marketing_campaign_report` wakes you (a daily schedule):
 

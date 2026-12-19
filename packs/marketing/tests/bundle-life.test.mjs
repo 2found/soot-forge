@@ -5,8 +5,11 @@
 // and an approval Nest granted that the Editor has not run yet.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN, H, world, saved, bundleOf, XPOST } from './desk-world.mjs';
-import { localDay } from '../tools/lib/time.mjs';
+import { MIN, H, world, saved, bundleOf, approve, hubX, XPOST } from './desk-world.mjs';
+import { BLOG } from './desk-world.mjs';
+
+/** The blog-only bundle input: social parts are not bundled any more. */
+const blogOf = async (w, ref) => { const b = await bundleOf(w, ref); return { ...b, posts: [b.posts[0]] }; };
 
 const TZ = 'Asia/Ho_Chi_Minh';
 const releases = (w) => w.store.data.releases.map(r => [r.channel, r.state]);
@@ -15,7 +18,7 @@ const pre = (w, b) => w.call('publish_bundle', b, { hook: 'tool.preflight' });
 test('a set approved again after its slot was missed is re-armed at a new slot and goes out; the reply says what will happen', async () => {
   const w = await world();
   const s = await saved(w);
-  const b = await bundleOf(w, s.ref);
+  const b = await blogOf(w, s.ref);
   await w.call('publish_bundle', b);
   w.now = Date.parse(w.store.data.releases[0].slot_at) + 361 * MIN;
   await w.call('release_due', {});
@@ -27,9 +30,9 @@ test('a set approved again after its slot was missed is re-armed at a new slot a
   assert.equal(again.ok, true, JSON.stringify(again));
   assert.equal(again.rearmed, true);
   assert.equal(again.replayed, undefined);
-  assert.match(again.next, /2 post\(s\) scheduled/);
-  assert.deepEqual(releases(w), [['blog', 'scheduled'], ['x', 'scheduled']]);
-  assert.equal(w.store.data.releases.length, 2, 'the same rows, re-armed, not new ones');
+  assert.match(again.next, /1 post\(s\) scheduled/);
+  assert.deepEqual(releases(w), [['blog', 'scheduled']]);
+  assert.equal(w.store.data.releases.length, 1, 'the same rows, re-armed, not new ones');
   assert.ok(Date.parse(w.store.data.releases[0].slot_at) >= w.now, 'the new slot is ahead');
   w.now = Date.parse(w.store.data.releases[0].slot_at) + MIN;
   await w.call('release_due', {});
@@ -39,7 +42,7 @@ test('a set approved again after its slot was missed is re-armed at a new slot a
 test('preflight of a set already approved and on schedule refuses already_scheduled, so Nest files no second card', async () => {
   const w = await world();
   const s = await saved(w);
-  const b = await bundleOf(w, s.ref);
+  const b = await blogOf(w, s.ref);
   await w.call('publish_bundle', b);
   const dup = await pre(w, b);
   assert.equal(dup.error?.code, 'already_scheduled', JSON.stringify(dup));
@@ -47,46 +50,51 @@ test('preflight of a set already approved and on schedule refuses already_schedu
   assert.equal((await w.call('publish_bundle', b)).replayed, true);
 });
 
-test('a bundle split in two (blog first, social later) keeps the blog scheduled under its own approval', async () => {
+test('a bundle takes no social part: the blog is approved alone, the X part is refused with where social posts go, and no hub post is queued', async () => {
   const w = await world();
   const s = await saved(w);
   const b = await bundleOf(w, s.ref);
+  const queued = [...w.hub.social.keys()].length;
+  const refused = await w.call('publish_bundle', { ...b, posts: [b.posts[1]] });
+  assert.equal(refused.error.code, 'retired');
+  assert.match(refused.error.message, /draft_save/);
   await w.call('publish_bundle', { ...b, posts: [b.posts[0]] });
-  await w.call('publish_bundle', { ...b, posts: [b.posts[1]] });
-  assert.deepEqual(releases(w).sort(), [['blog', 'scheduled'], ['x', 'scheduled']]);
-  assert.deepEqual(w.store.data.bundles.map(x => x.state), ['approved', 'approved']);
+  assert.deepEqual(releases(w), [['blog', 'scheduled']]);
+  assert.deepEqual(w.store.data.bundles.map(x => x.state), ['approved']);
+  assert.equal([...w.hub.social.keys()].length, queued, 'no SP- row is added');
 });
 
-test('a newer set replaces the older one: the old X row is superseded, its slot is free again, and an old bundle with a waiting blog stays approved', async () => {
+test('a newer set replaces the older one: the old blog row is superseded and an old bundle keeps its other rows approved', async () => {
   const w = await world();
-  await w.store.insert('settings', { key: 'desk_rules', value: { 'acme:x': { cap_per_day: 1, spacing_min: 90, quiet: { from: '23:00', to: '07:00' } } } });
   const s = await saved(w);
-  const b = await bundleOf(w, s.ref);
+  const b = await blogOf(w, s.ref);
   await w.call('publish_bundle', b);
-  const oldX = w.store.data.releases.find(r => r.channel === 'x');
-  // The founder asks for a shorter X post; the Writer saves it, the Editor sends only the X post again.
-  await saved(w, { posts: [{ ...XPOST, text: 'Chín bộ tiên hiệp, đọc ngay.' }] });
-  const b2 = await bundleOf(w, s.ref);
-  assert.notEqual(b2.posts[1].revision, b.posts[1].revision);
-  const preview = await pre(w, { ...b2, posts: [b2.posts[1]] });
-  assert.ok(preview.preview, JSON.stringify(preview));
-  const out = await w.call('publish_bundle', { ...b2, posts: [b2.posts[1]] });
+  const old = w.store.data.releases.find(r => r.channel === 'blog');
+  await saved(w, { langs: [{ ...BLOG, body: BLOG.body + '\n\nBản sửa.' }] });
+  const b2 = await blogOf(w, s.ref);
+  assert.notEqual(b2.posts[0].revision, b.posts[0].revision);
+  const out = await w.call('publish_bundle', b2);
   assert.equal(out.superseded, 1, JSON.stringify(out));
-  const xs = w.store.data.releases.filter(r => r.channel === 'x');
-  assert.deepEqual(xs.map(r => r.state).sort(), ['scheduled', 'superseded']);
-  const fresh = xs.find(r => r.state === 'scheduled');
-  assert.equal(localDay(Date.parse(fresh.slot_at), TZ), localDay(Date.parse(oldX.slot_at), TZ), 'the replaced row does not hold the day of a cap-1 channel');
-  const first = w.store.data.bundles.find(x => x.key === oldX.bundle);
-  assert.equal(first.state, 'approved', 'its blog still waits, so the first bundle is not superseded');
-  assert.equal(w.store.data.releases.find(r => r.channel === 'blog').state, 'scheduled');
+  assert.deepEqual(w.store.data.releases.filter(r => r.channel === 'blog').map(r => r.state).sort(), ['scheduled', 'superseded']);
+  assert.equal(w.store.data.releases.find(r => r.key === old.key).state, 'superseded');
 });
 
 test('the preview limit counts bytes, as the host does: Vietnamese text under 3900 characters can still be too long', async () => {
   const w = await world();
-  const fb = (text) => ({ ref: 'MK-AAAAAA', product: 'acme', posts: [{ channel: 'facebook', lang: 'vi', id: 'SP-0000000A', revision: 1, text }] });
-  const ascii = await pre(w, fb('e'.repeat(1400)));
+  // A launch pack: two blogs and a Show HN part, whose titles and clipped body decide the size of the card.
+  const pack = async (ch, slug) => {
+    const t = ch.repeat(190), body = ch.repeat(900);
+    const langs = ['vi', 'en'].map(lang => ({ lang, title: t, summary: 's', body: 'Nội dung.', slug: `${slug}-${lang}` }));
+    const s = await w.call('item_save', { product: 'acme', slug, format: 'launch', langs, community: { target: { kind: 'other', name: 'Diễn đàn' }, title: ch.repeat(290), body } });
+    assert.equal(s.ok, true, JSON.stringify(s));
+    return { ref: s.ref, product: 'acme', posts: [
+      ...langs.map(l => ({ channel: 'blog', lang: l.lang, site: 'acme', slug: l.slug, revision: s.blog.find(b => b.lang === l.lang).revision, title: t })),
+      { channel: 'community', lang: s.community.lang, revision: s.community.revision, title: ch.repeat(290), body },
+    ] };
+  };
+  const ascii = await pre(w, await pack('e', 'ra-mat-a'));
   assert.ok(ascii.preview, JSON.stringify(ascii));
-  const vi = await pre(w, fb('ế'.repeat(1400)));
+  const vi = await pre(w, await pack('ế', 'ra-mat-b'));
   assert.equal(vi.error?.code, 'too_long');
   assert.match(vi.error.message, /bytes/);
 });
@@ -94,7 +102,7 @@ test('the preview limit counts bytes, as the host does: Vietnamese text under 39
 test('a blog looked up after a lost answer never records the signed preview link as its public url', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   w.now = Date.parse(w.store.data.releases[0].slot_at) + MIN;
   w.hub.lose.add('cms_publish');
   await w.call('release_due', {});
@@ -109,7 +117,7 @@ test('a blog looked up after a lost answer never records the signed preview link
 test('pausing takes back an X post the hub already queued for the Poster; resuming sends it again through the checks', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   const [blog, x] = w.store.data.releases;
   w.now = Date.parse(blog.slot_at) + MIN;
   await w.call('release_due', {});
@@ -137,7 +145,7 @@ test('pausing takes back an X post the hub already queued for the Poster; resumi
 test('one pause: the pack\'s older pause-everything holds the desk, and the desk\'s holds the older chain', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   await w.call('pause', { paused: true });
   w.now = Date.parse(w.store.data.releases[0].slot_at) + MIN;
   const out = await w.call('release_due', {});
@@ -161,7 +169,7 @@ test('one pause: the pack\'s older pause-everything holds the desk, and the desk
 test('an X post pushed past the hub\'s newest 50 is still found by its status; one the hub no longer lists is named, not waited on', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   const [blog, x] = w.store.data.releases;
   w.now = Date.parse(blog.slot_at) + MIN;
   await w.call('release_due', {});
@@ -179,7 +187,7 @@ test('an X post pushed past the hub\'s newest 50 is still found by its status; o
   // A second item whose approved X post the hub drops entirely.
   const w2 = await world();
   const s2 = await saved(w2);
-  await w2.call('publish_bundle', await bundleOf(w2, s2.ref));
+  await approve(w2, await bundleOf(w2, s2.ref));
   const [b2, x2] = w2.store.data.releases;
   w2.now = Date.parse(b2.slot_at) + MIN;
   await w2.call('release_due', {});
@@ -206,6 +214,6 @@ test('an approval Nest granted that the Editor has not run yet reads "approved, 
   const summary = await w.view({ view: 'summary', approvals: granted });
   assert.equal(summary.tiles.find(t => t.id === 'approval').value, 0);
   // Once the Editor runs the call, the item is scheduled.
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   assert.equal((await w.view({ view: 'item', ref: s.ref, approvals: granted })).state, 'scheduled');
 });

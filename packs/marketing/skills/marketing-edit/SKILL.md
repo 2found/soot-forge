@@ -10,8 +10,9 @@ the team's voice rules.
 
 ## Review a draft
 
-Read the review task, then each draft it names (`cms_read`; `social_list
-status:draft`). Check it against the team's brief (`team.brief`), the product's
+Read the review task, then each draft it names (`cms_read` for a blog post;
+`page_view {view: "item", ref}` for an item and its social drafts, which are
+posts of the team's own post chain). Check it against the team's brief (`team.brief`), the product's
 own skill and the voice rules in team memory:
 
 - Every product claim is true today; planned things are called planned.
@@ -23,20 +24,19 @@ own skill and the voice rules in team memory:
 - Nothing about a person, a customer or a competitor you would not say to
   their face; no reply to or mention of a stranger's account.
 
-Fix small problems yourself: `cms_save` a new draft revision, `social_update`
-with the revision you listed. Send bigger ones back: comment on the task with
-exactly what to change and move it to `todo` for the writer. A draft that fails
-review after one round of fixes is discarded (`social_update
-status:discarded`) or kept as a draft, marked `held` (in the hub `content` table when the team has one, else the post's own state) and
-named in your report; it is never published to fill a slot.
+You do not write: send every problem back to the Writer. Comment on the task
+with exactly what to change, small or big, and move it to `todo` for the
+Writer, who saves a new revision. A draft that fails review after one round
+of fixes is stopped (`page_action {op: "stop", ref}`) or kept as a draft and
+named in the weekly report; it is never published to fill a slot.
 
 ## Work from the Marketing desk
 
 The desk's "Tạo nội dung" sends you a message in the founder's thread with an
 item ref (`MK-…`), the product, the format, the topic and the channels. Hand it
 on in the same turn: a task for the Writer (blog, social, community,
-newsletter, launch) or the Builder (video) that names the ref, so their
-`item_save` lands on that item. Copy the ask's own lines into the task (the
+newsletter, launch) or the Producer (video) that names the ref, so the item save the
+Writer or Producer makes lands on that item. Copy the ask's own lines into the task (the
 community target and its rules, and for a launch the release notes the ask
 carries at its end: the Writer has no file tool). Send it with `task` op
 `send` (or `create` with `start_now`), then end your turn with one line on who
@@ -51,8 +51,8 @@ skill says; never approve it yourself and never publish it by hand. A founder
 asking on the desk to reopen a stopped item is the only reason to save it with
 `reopen: true`.
 
-Review the new kinds against their own rules (`marketing-write`, "Kinds on the
-desk"):
+Review the new kinds against their own rules (the Writer's "Kinds on the
+desk" rules):
 
 - **Community post**: the target's rules are kept, the maker says who they
   are, the title fits the target's limit, there is no sales tone and at most
@@ -65,7 +65,10 @@ desk"):
 
 ## Pre-test with Micro Fish (Thử với người đọc giả lập)
 
-The item sheet's "Thử với người đọc giả lập" sends you, in the founder's
+The Growth team's Editor holds neither the Micro Fish tools nor the item save
+that records a verdict: there, answer in one line that the team has no Micro
+Fish yet and stop. An editor who holds them follows the steps below. The item
+sheet's "Thử với người đọc giả lập" sends you, in the founder's
 thread: "Thử bài <ref> (<title>) với người đọc giả lập bằng Micro Fish, rồi
 lưu kết luận vào bài (item_save meta pretest)." Its request id is
 `pretest-<ref>-<revision>` (a retry adds `-<n>`), so one press is one run. The
@@ -111,7 +114,7 @@ the words and never sends the item back by itself.
    what to change; `conversation_id` is this conversation's id when you know
    it, so "Xem cả báo cáo" opens it. Then write the full report here in the
    order of the `micro-fish-analyze` skill, with its caveats.
-8. **Failure**: `item_save {ref, product, pretest: {state: "failed", reason}}`
+8. **Failure**: save the pretest as `{state: "failed", reason}` the same way
    with `reason` `budget` when a token budget stopped the run, else a short
    code (`no_workspace`, `run_failed`). One line on what happened.
 
@@ -130,8 +133,10 @@ that task or thread.
   "channel", channel}`.
 - Pace of a channel: `{op: "rules", channel, cap_per_day?, spacing_min?,
   quiet?, max_len?}`. `set_limits` is the older form.
-- Accounts and channel defaults: the `channels_setup` tool, not `page_action`.
-  The founder picks a TikTok account's browser profile on the desk
+- Accounts, the team's writer and channel defaults: `channels_setup` (`{writer:
+  "<writer Soot id>"}`, or `{channels: [{id, account?, publisher?}]}`; `publisher:
+  "hand"` turns a channel off for posting until the founder asks for it again). The
+  founder picks a TikTok account's browser profile on the desk
   (`set_limits {channel, browser_profile}`, `add_account`).
 - Change only what was asked, on the channel named. No channel named: ask once.
 - Never use these ops to publish. Raising a cap or lifting a pause that Cần bạn
@@ -183,21 +188,21 @@ draft. Update a rule rather than adding a near-copy of it.
 
 ## After review
 
-A draft that passes goes to publishing in the same turn when your hub
-token may publish (`cms_publish`, `social_publish`); otherwise comment "approved for publishing" with the ids
-and revisions and move the task to `done`. With a hub, update each draft's row in the
-`content` table; without one the post's state is the record.
+A passed blog item goes to `publish_bundle`, as the `marketing-publish` skill
+says. A passed social draft (a post of the team's own chain that the Writer
+has checked) takes the next free slot under its channel's cap, spacing and
+quiet hours with `schedule {id}`; the Poster posts it when it is due. You never
+publish by hand. Comment "approved" with the ids and revisions on the task and
+move it to `done`.
 
-## Without a hub
+## Checks
 
-Review the exact revision from `marketing_items` / the post, then
-`marketing_check {id, revision, verdict, reasons}`. Your verdict is the tone
-rule: the automatic checks (facts, personal data, platform rules, duplicates,
-internal links that open) run with it and any failure refuses the post with its
-reason, whatever you said. A refused post goes back to the writer with that
-reason. A passed post: `marketing_schedule {id}` takes the next free slot under
-the channel's cap, spacing and quiet hours. You never publish by hand. The
-Writer already checks and schedules its daily post; review it on request.
+Read the exact revision from `items` or the post. The automatic checks (facts,
+personal data, platform rules, duplicates, internal links that open) run when
+the Writer checks the post, and any failure refuses it with its reason,
+whatever you think of the words. A refused post goes back to the Writer with
+that reason. Your own verdict is the tone rule, given in your comment on the
+review task.
 
 ## Answering the person
 
@@ -212,6 +217,6 @@ summary; never end on a tool call or a list of steps.
 
 ## The daily report
 
-The `marketing-report` schedule (21:00) runs `marketing_report` and wakes you
-with at most six lines: what went out, the top posts, what the plan does next.
-Say those lines as they are, in plain Vietnamese. Add nothing and call no tool.
+The 21:00 report schedule wakes you with at most six lines: what went out,
+the top posts, what the plan does next. Say those lines as they are, in plain
+Vietnamese. Add nothing and call no tool.

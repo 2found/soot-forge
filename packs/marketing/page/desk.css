@@ -532,3 +532,216 @@ svg.i.s16 { width: 16px; height: 16px; }
 @media (max-width: 500px) {
   .mk-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* cover thumbnail: replaces the 28px icon tile on a video row (9:16 crop, duration on the cover) */
+.mk-thumb { width: 32px; height: 44px; border-radius: 6px; flex: none; position: relative; overflow: hidden; background: var(--kit-well); display: grid; place-items: center; color: var(--kit-muted); }
+.mk-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-thumb .d { position: absolute; left: 2px; right: 2px; bottom: 2px; font-size: 9px; font-weight: 700; line-height: 12px; text-align: center; color: var(--mk-on-media, #fff); background: rgba(0, 0, 0, .55); border-radius: 3px; font-variant-numeric: tabular-nums; }
+.mk-row.v { padding-top: 7px; padding-bottom: 7px; }
+
+/* a running job's tile: the tile, plus one neutral breathing ring (running is never red) */
+.mk-sq.job { position: relative; color: var(--kit-fg); }
+.mk-sq.job::after { content: ""; position: absolute; inset: -3px; border-radius: 10px; border: 2px solid var(--kit-fg); opacity: .5; animation: mk-breathe 2.4s ease-in-out infinite; }
+.mk-sq.job.stale::after { border-color: var(--kit-warning); animation: none; opacity: .8; }
+@keyframes mk-breathe { 0%, 100% { opacity: .2; } 50% { opacity: .65; } }
+.mk-row .el { font-size: 12px; color: var(--kit-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mk-row .end button.quiet { min-height: 28px; padding: 0 8px; font-size: 12.5px; color: var(--kit-fg); }
+
+/* preview sheet: player beside the post as it will go out */
+.mk-pvstate { display: flex; align-items: center; gap: 6px; font-size: 13px; min-width: 0; }
+.mk-pvstate b { font-weight: 600; }
+.mk-pvstate .muted { color: var(--kit-muted); }
+.mk-pvstate.wait > svg { color: var(--kit-warning); } .mk-pvstate.err > svg { color: var(--kit-error); } .mk-pvstate.ok > svg { color: var(--kit-success); }
+.mk-pv { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 16px; align-items: start; }
+.mk-player { position: relative; aspect-ratio: 9 / 16; width: 100%; border-radius: 12px; overflow: hidden; background: var(--mk-media, #000); color: var(--mk-on-media, #fff); isolation: isolate; }
+.mk-player img, .mk-player video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-player .big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; min-height: 0; border-radius: 50%; border: 0; padding: 0; background: rgba(255, 255, 255, .92); color: var(--mk-on-light, #111); display: grid; place-items: center; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
+.mk-player .big:hover { background: var(--mk-on-media, #fff); }
+.mk-player .big svg { width: 22px; height: 22px; fill: currentColor; stroke: none; margin-left: 3px; }
+.mk-player .load { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.mk-player .ring { width: 56px; height: 56px; transform: rotate(-90deg); }
+.mk-player .ring circle { fill: none; stroke-width: 4; }
+.mk-player .ring .trk { stroke: rgba(255, 255, 255, .25); }
+.mk-player .ring .val { stroke: var(--mk-on-media, #fff); stroke-linecap: round; }
+.mk-player .bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 2px; padding: 22px 6px 6px; background: linear-gradient(transparent, rgba(0, 0, 0, .65)); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.mk-player .bar button { width: 30px; min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--mk-on-media, #fff); border-radius: 6px; }
+.mk-player .bar button:hover { background: rgba(255, 255, 255, .16); }
+.mk-player .bar button[aria-pressed="true"] { background: rgba(255, 255, 255, .24); }
+.mk-player .bar .t { flex: 1; padding: 0 4px; }
+.mk-player .seek { position: absolute; left: 8px; right: 8px; bottom: 38px; width: calc(100% - 16px); height: 14px; margin: 0; accent-color: var(--mk-on-media, #fff); background: transparent; }
+.mk-player .cue { position: absolute; left: 10px; right: 10px; bottom: 54px; text-align: center; font-size: 13px; font-weight: 700; text-shadow: 0 1px 3px var(--mk-media, var(--mk-media, #000)), 0 0 2px var(--mk-media, var(--mk-media, #000)); }
+/* a frame with no playable video: the cover dimmed when there is one, the reason on top, one way out */
+.mk-player.off img { filter: grayscale(.5) brightness(.28) blur(2px); transform: scale(1.04); }
+.mk-player .why { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 16px; font-size: 12.5px; line-height: 1.45; }
+.mk-player .why svg { width: 24px; height: 24px; }
+.mk-player .why b { font-size: 13.5px; }
+.mk-player .why span { color: rgba(255, 255, 255, .78); }
+.mk-player .why button { margin-top: 6px; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .28); color: var(--mk-on-media, #fff); }
+.mk-player .why button:hover { background: rgba(255, 255, 255, .24); }
+.mk-player.making { background: var(--kit-well); color: var(--kit-fg); }
+.mk-player.making .why span { color: var(--kit-muted); }
+.mk-player.making .why button { background: var(--kit-card); border-color: var(--kit-line-strong); color: var(--kit-fg); }
+.mk-player.making .stripe { position: absolute; inset: 0; background: repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--kit-fg) 4%, transparent) 14px 28px); }
+.mk-vfacts { font-size: 12px; color: var(--kit-muted); margin-top: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* the post as it will be published */
+.mk-post { border: 1px solid var(--kit-line); border-radius: 12px; background: var(--kit-card); }
+.mk-post .ph { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; }
+.mk-post .av { width: 28px; height: 28px; border-radius: 50%; background: var(--kit-fg); color: var(--kit-bg); font-size: 10px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.mk-post .ph .t { flex: 1; min-width: 0; line-height: 1.25; }
+.mk-post .ph b { display: block; font-size: 13px; font-weight: 650; }
+.mk-post .ph span { font-size: 11.5px; color: var(--kit-muted); }
+.mk-post .cap { padding: 8px 12px 0; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mk-post .cap .tag { font-weight: 650; }
+.mk-post .ln { margin: 8px 12px 0; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--kit-link); min-width: 0; }
+.mk-post .ln span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-post .pf { display: flex; align-items: center; gap: 8px; padding: 8px 6px 6px 12px; font-size: 11.5px; color: var(--kit-muted); font-variant-numeric: tabular-nums; }
+.mk-post .pf .sp { flex: 1; }
+.mk-post .pf button { min-height: 28px; font-size: 12px; }
+.mk-pvside { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mk-pvside .mk-kv { margin: 0; grid-template-columns: 92px minmax(0, 1fr); }
+.mk-pvside .mk-kv dd { display: flex; align-items: flex-start; gap: 5px; }
+.mk-pvside .mk-kv dd svg { margin-top: 2px; }
+
+/* pretest: one row per opening line, the bar the team set drawn on every row */
+.mk-hooks { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.mk-hooks li { display: grid; grid-template-columns: 28px minmax(0, 1fr) 44px; gap: 4px 8px; align-items: center; font-size: 12.5px; }
+.mk-hooks .id { font-weight: 700; font-size: 11.5px; color: var(--kit-muted); }
+.mk-hooks .tx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-hooks .sc { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mk-hooks .m { grid-column: 2 / 4; width: 100%; height: 10px; display: block; }
+.mk-hooks .m .bg { fill: var(--kit-well); }
+.mk-hooks .m .fill { fill: var(--kit-muted); }
+.mk-hooks .m .thr { fill: var(--kit-fg); opacity: .55; }
+.mk-hooks li.on .id, .mk-hooks li.on .sc { color: var(--kit-success); }
+.mk-hooks li.on .m .fill { fill: var(--kit-success); }
+.mk-disc { border-top: 1px solid var(--kit-line); padding-top: 10px; }
+.mk-disc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--kit-muted); }
+.mk-disc > summary::-webkit-details-marker { display: none; }
+.mk-disc[open] > summary svg { transform: rotate(90deg); }
+.mk-disc > div { padding-top: 8px; }
+
+.mk-root .sup { border-top: 0; padding-top: 0; }
+.mk-root .sup code { display: block; font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--kit-muted); overflow-wrap: anywhere; user-select: all; }
+
+/* Gửi lại sửa: the note takes the sheet foot's place, nothing else moves */
+.mk-sheet .sf .mk-notefoot { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mk-sheet .sf textarea { min-height: 64px; }
+.mk-sheet .sf .row2 { display: flex; gap: 8px; align-items: center; }
+.mk-sheet .sf .row2 .note { flex: 1; }
+
+/* a job row: its elapsed time beside Mở phiên; a read that failed fills its row */
+.mk-jobend { display: inline-flex; align-items: center; gap: 8px; }
+.mk-row > .mk-partial { flex: 1; border-radius: 10px; }
+.mk-vfacts:empty { display: none; }
+.mk-root .p.err { color: var(--kit-error); }
+
+/* where the team's data lives (Thư viện, under the tree) */
+.mk-root { margin: 8px 4px 4px; padding: 10px; border: 1px solid var(--kit-line); border-radius: 10px; background: var(--kit-card); display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.mk-root .h { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12.5px; }
+.mk-root .h svg { color: var(--kit-muted); }
+.mk-root .p { color: var(--kit-muted); font-size: 11.5px; line-height: 1.4; }
+.mk-root .a { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.mk-root .a button.link { font-size: 12px; }
+
+@media (max-width: 780px) {
+  .mk-pv { grid-template-columns: minmax(0, 1fr); }
+  .mk-pv .mk-pvmedia { width: min(260px, 100%); margin: 0 auto; }
+}
+@media (max-width: 700px) {
+  .mk-player .bar button { width: 44px; min-height: 44px; }
+  .mk-row .end button.quiet { min-height: 44px; }
+}
+
+/* The review window of a scheduled post (edit.js, settings-ui.js). Appended to desk.css when built; kit and desk
+   tokens only, no hex outside a var() fallback. */
+
+/* rows: the quiet lock line in Sắp lên */
+.mk-lock { display: inline-flex; align-items: center; gap: 4px; color: var(--kit-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mk-lock.wait { color: var(--kit-warning); }
+.mk-lock.err { color: var(--kit-error); }
+.mk-lock svg { flex: none; }
+
+/* the post card while its caption is edited in place */
+.mk-post .ph button.link { font-size: 12px; color: var(--kit-muted); gap: 4px; }
+.mk-post .ph button.link:hover { color: var(--kit-fg); }
+.mk-post .cap.click { cursor: text; border-radius: 8px; margin: 0 6px; padding: 8px 6px 0; }
+.mk-post .cap.click:hover { background: var(--mk-hover); }
+.mk-post.editing { border-color: var(--kit-line-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--kit-ring) 14%, transparent); }
+.mk-post .cap.edit { padding: 8px 8px 0; white-space: normal; }
+.mk-post .cap.edit textarea { width: 100%; min-height: 148px; resize: vertical; font: inherit; font-size: 13px; line-height: 1.55; padding: 8px 10px; border-radius: 8px; }
+.mk-post .cap.edit textarea[aria-invalid="true"] { border-color: var(--kit-error); }
+.mk-post .cap.edit .why { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 12px; line-height: 1.45; }
+.mk-post .cap.edit .why:empty { display: none; }
+.mk-post .cap.edit .why > span { display: flex; gap: 6px; align-items: flex-start; }
+.mk-post .cap.edit .why > span svg { margin-top: 2px; }
+.mk-post .cap.edit .why b { font-weight: 600; }
+.mk-post .pf .num.err { color: var(--kit-error); font-weight: 600; }
+.mk-post .ln { flex-wrap: wrap; row-gap: 2px; }
+.mk-post .ln > span:not(.muted) { flex: none; max-width: calc(100% - 22px); }
+.mk-post .ln .muted { color: var(--kit-muted); white-space: normal; }
+
+/* the cover strip under the player */
+.mk-covers { margin-top: 10px; }
+.mk-covers h3 { font-size: 12px; font-weight: 600; color: var(--kit-muted); margin: 0 0 6px; }
+.mk-covers .grid, .mk-own .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mk-cover { position: relative; aspect-ratio: 9 / 16; min-height: 0; width: 100%; padding: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--kit-line); background: var(--kit-well); color: var(--kit-muted); display: grid; place-items: center; }
+.mk-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-cover:hover { border-color: var(--kit-line-strong); }
+.mk-cover[aria-pressed="true"] { border-color: var(--kit-fg); box-shadow: 0 0 0 2px var(--kit-fg); }
+.mk-cover .d { position: absolute; left: 3px; right: 3px; bottom: 3px; font-size: 9.5px; font-weight: 700; line-height: 13px; text-align: center; color: var(--mk-on-media, #fff); background: rgba(0, 0, 0, .55); border-radius: 4px; }
+.mk-cover .ck { position: absolute; top: 4px; right: 4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--kit-fg); color: var(--kit-bg); }
+.mk-cover.add { white-space: normal; border-style: dashed; border-color: var(--kit-line-strong); background: transparent; display: flex; flex-direction: column; gap: 4px; padding: 4px; font-size: 10.5px; line-height: 1.2; font-weight: 600; text-align: center; }
+.mk-cover.add:hover { background: var(--mk-hover); color: var(--kit-fg); }
+.mk-cover.add[aria-pressed="true"] { border-style: solid; color: var(--kit-fg); box-shadow: none; border-color: var(--kit-fg); }
+
+/* "Ảnh của bạn": images in the post's folder, or a path */
+.mk-own { border: 1px solid var(--kit-line); border-radius: 12px; background: var(--kit-card); padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.mk-own .hd { display: flex; align-items: center; gap: 6px; margin: -2px -6px -4px 0; }
+.mk-own .hd h3 { font-size: 12.5px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 6px; }
+.mk-own .hd .sp { flex: 1; }
+.mk-own .grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); max-width: 420px; }
+.mk-own .cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mk-own .nm { font-size: 10.5px; color: var(--kit-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-own .mk-field .row { display: flex; gap: 8px; }
+.mk-own .mk-field .row input { flex: 1; min-width: 0; font-family: var(--kit-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; }
+.mk-own .mk-field input[aria-invalid="true"] { border-color: var(--kit-error); }
+.mk-own > .row { display: flex; gap: 14px; flex-wrap: wrap; }
+.mk-own > .row button.link { font-size: 12px; }
+
+/* Nhạc and Lịch đăng in the facts beside the card */
+.mk-pvside .mk-kv dd > .mk-music, .mk-pvside .mk-kv dd > .mk-when.open { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.mk-music input { width: 100%; max-width: 260px; }
+.mk-music input[aria-invalid="true"] { border-color: var(--kit-error); }
+.mk-music .hint, .mk-music .err-hint, .mk-when .err-hint { font-size: 12px; line-height: 1.4; color: var(--kit-muted); }
+.mk-music .err-hint, .mk-when .err-hint { color: var(--kit-error); }
+.mk-when { display: inline-flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.mk-when button.link { font-size: 12px; text-decoration: underline; text-decoration-color: var(--kit-line-strong); text-underline-offset: 2px; }
+.mk-when .muted { color: var(--kit-muted); }
+.mk-when input[type="datetime-local"] { max-width: 220px; }
+.mk-sec > .mk-kv dd > .mk-when.open { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+/* Trước giờ đăng on Kênh đăng */
+.mk-wbody { padding: 4px 14px 12px; }
+.mk-wbody .mk-kv { margin: 6px 0 0; }
+.mk-wbody .mk-fine { display: flex; gap: 6px; align-items: flex-start; }
+.mk-wbody .mk-rules { margin-top: 0; padding: 4px 0 0; max-width: 420px; }
+.mk-wbody .mk-field .row { display: flex; align-items: center; gap: 8px; }
+.mk-wbody .mk-field input { width: 96px; }
+.mk-wbody .mk-field input[aria-invalid="true"] { border-color: var(--kit-error); }
+.mk-wbody .err-hint, .mk-wbody .hint { font-size: 12px; color: var(--kit-muted); }
+.mk-wbody .err-hint { color: var(--kit-error); }
+
+@media (max-width: 780px) {
+  .mk-covers .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .mk-cover.add { min-height: 0; }
+  .mk-music input, .mk-when input[type="datetime-local"] { max-width: none; }
+}
+
+/* spacing inside a single post's section, and an icon beside its words in the facts */
+.mk-sec > .mk-pvstate { margin-bottom: 8px; }
+.mk-sec > .mk-partial, .mk-sec > .mk-notice { margin-bottom: 8px; }
+.mk-sec > .mk-post { margin-bottom: 10px; }
+.mk-pvside .mk-kv dd > span:has(> svg) { display: inline-flex; align-items: flex-start; gap: 5px; }

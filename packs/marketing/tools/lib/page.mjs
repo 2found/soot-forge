@@ -11,6 +11,7 @@ import { campaignView, campaign_save, readReport, noKey } from './campaign.mjs';
 import { deskView } from './desk.mjs';
 import { deskAction, isDeskOp } from './actions.mjs';
 import { bindProfile } from './accounts.mjs';
+import { edit, review_window } from './review-window.mjs';
 
 const DAY = 86_400_000;
 export const TABS = {
@@ -254,9 +255,13 @@ export async function page_action(input, deps) {
       return { id: p.ref, state: 'pulled' };
     }
     case 'restore': return { ...(await schedule({ id: input.id }, deps)), state: 'scheduled' };
+    // The review window: the owner's edit of a post waiting to go out, and the window setting (review-window.mjs).
+    case 'edit': return edit(input, deps);
+    case 'review_window': return review_window(input, deps);
+    // Only the desk itself skips the review lead (a piece call); an agent's reschedule or post_now still gets too_soon.
     case 'reschedule': {
       if (typeof input.scheduled_at !== 'string') fail('invalid_request', 'scheduled_at is required.');
-      return { ...(await schedule({ id: input.id, scheduled_at: input.scheduled_at }, deps)), state: 'scheduled' };
+      return { ...(await schedule({ id: input.id, scheduled_at: input.scheduled_at }, deps, { owner: !!deps.page })), state: 'scheduled' };
     }
     case 'unpublish': {
       const p = await get();
@@ -269,7 +274,7 @@ export async function page_action(input, deps) {
     case 'post_now': {
       const p = await get();
       if (p.state === 'uncertain') fail('conflict', 'Bài chưa rõ đã lên chưa; chọn "Đã lên" hoặc "Chưa lên" trước.');
-      const out = await schedule({ id: p.ref, scheduled_at: new Date(deps.now).toISOString() }, deps);
+      const out = await schedule({ id: p.ref, scheduled_at: new Date(deps.now).toISOString() }, deps, { owner: !!deps.page });
       return { ...out, state: 'scheduled' };
     }
     case 'drop': {
@@ -353,7 +358,7 @@ export async function page_action(input, deps) {
       return { id: c.key, read: { ok: report.ok, error: report.error ?? null } };
     }
   }
-  fail('invalid_request', 'op is pull, restore, unpublish, set_limits, reschedule, post_now, drop, confirm_posted, confirm_not_posted, pause, resume, campaign_save or campaign_refresh.');
+  fail('invalid_request', 'op is pull, restore, unpublish, set_limits, reschedule, post_now, drop, confirm_posted, confirm_not_posted, pause, resume, campaign_save, campaign_refresh, edit or review_window.');
 }
 
 /** The person's pick on a Cần bạn item from `due.ask` (its key and one of its options), applied as

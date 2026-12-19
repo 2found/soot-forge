@@ -177,14 +177,17 @@ test('the Lohi recipe: one video path, the Video Soot runs 2build mvf and the Ed
   assert.deepEqual(video.packs, ['marketing', '2build', 'toolbox'], 'mvf runs through bash; no second video pack');
   assert.ok(catalog.packs.some(p => p.id === '2build' && p.source.kind === 'github' && /^[0-9a-f]{40}$/.test(p.source.ref)), '2build is the pinned external pack');
   assert.ok(host.soots.includes('soots/lohi-video/soot.json'));
-  // FILE_ROOT is the workspace; both Soots must see the same folder, or the Editor uploads nothing.
+  // The video is made and imported under MARKETING_ROOT (the team's one data root, an operator credential), not the workspace:
+  // marketing declares no FILE_ROOT. The browser pack still uploads from its FILE_ROOT, the workspace both Soots share.
   assert.deepEqual(host.tool_hosts['lohi-video'], host.tool_hosts['lohi-editor']);
   assert.ok(host.tool_hosts['lohi-video'].workspace);
-  for (const id of ['marketing', 'browser-use']) {
-    const pack = await json(`packs/${id}/pack.json`);
-    assert.equal(pack.needs.credentials.FILE_ROOT.from, 'workspace', id);
-    assert.equal(host.grants.packs[id].credentials.FILE_ROOT, 'workspace', id);
-  }
+  const marketing = await json('packs/marketing/pack.json');
+  assert.equal(marketing.needs.credentials.FILE_ROOT, undefined, 'one data root: no second FILE_ROOT');
+  assert.equal(marketing.needs.credentials.MARKETING_ROOT.from, 'operator');
+  assert.equal(host.grants.packs.marketing.credentials?.FILE_ROOT, undefined);
+  const browser = await json('packs/browser-use/pack.json');
+  assert.equal(browser.needs.credentials.FILE_ROOT.from, 'workspace');
+  assert.equal(host.grants.packs['browser-use'].credentials.FILE_ROOT, 'workspace');
   const mission = await missionOf('lohi-video');
   assert.match(mission, /marketing-video/);
   assert.match(mission, /marketing_video_import/);

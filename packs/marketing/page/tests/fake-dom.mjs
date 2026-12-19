@@ -99,6 +99,7 @@ export function mount(script, handler) {
   doc.createElementNS = (_ns, t) => new Element(doc, t);
   doc.createTextNode = (t) => new Text(doc, t);
   doc.getElementById = (id) => doc.documentElement.querySelector(`#${id}`);
+  doc.querySelector = (sel) => doc.documentElement.querySelector(sel);
   doc.addEventListener = (t, fn) => { (doc.listeners[t] ||= []).push(fn); };
   const calls = [], opened = [], timers = [];
   const pending = new Set();
@@ -130,14 +131,19 @@ export function mount(script, handler) {
       return track(Promise.resolve().then(() => handler({ mode: 'ask', input, opts }))).then((r) => { opts?.onState?.({ state: 'done', reply: r }); return r; });
     },
     open: (link) => opened.push(link),
+    // The kit's level-3 file read: the handler answers {blob, type, size} or throws an Error with a code; it may call
+    // opts.onprogress itself.
+    media: (path, opts) => { calls.push({ mode: 'media', path, opts }); return track(Promise.resolve().then(() => handler({ mode: 'media', path, opts }))); },
     live: (fn) => { live = fn; Promise.resolve().then(() => fn({ lists: [] })); return () => {}; },
   };
-  const ctx = { document: doc, soot, crypto: globalThis.crypto, CSS: { escape: (s) => String(s).replace(/["\\]/g, '\\$&') }, setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout: () => {}, console };
+  const blobs = { made: [], revoked: [] };
+  const URL = { createObjectURL: (b) => { const u = `blob:fake/${blobs.made.length + 1}`; blobs.made.push({ url: u, blob: b }); return u; }, revokeObjectURL: (u) => blobs.revoked.push(u) };
+  const ctx = { document: doc, soot, URL, crypto: globalThis.crypto, CSS: { escape: (s) => String(s).replace(/["\\]/g, '\\$&') }, setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout: () => {}, console };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(script, ctx);
   return {
-    doc, app, calls, opened, timers,
+    doc, app, calls, opened, timers, blobs,
     /** Let every pending promise settle. */
     flush: async () => {
       for (let i = 0; i < 200; i++) {

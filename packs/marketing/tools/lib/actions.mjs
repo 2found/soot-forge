@@ -13,6 +13,7 @@ import { setPause, setRules, deskState, rulesFor, stopReleases, holdApproved, LO
 import { gather, cellFor, isoWeek } from './desk.mjs';
 import { pause } from './ops.mjs';
 import { addAccount } from './accounts.mjs';
+import { pullPending, POST_REF } from './review-window.mjs';
 import { localDay } from './time.mjs';
 import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, sep, dirname, basename, join } from 'node:path';
@@ -88,7 +89,13 @@ export async function deskAction(input, deps) {
 
 async function stop(input, deps) {
   const { store, env, now, fetch: fetchImpl, soot } = deps;
-  if (!ITEM_REF.test(input.ref ?? '')) fail('invalid_request', 'ref is an item ref, MK-XXXXXX.');
+  // A post of the pack's own chain (P-…) is pulled from the queue; an item's posts waiting to go out are pulled with it.
+  if (POST_REF.test(input.ref ?? '')) {
+    const { pulled, kept } = await pullPending(store, input.ref, now);
+    if (!pulled.length && !kept.length) fail('conflict', `Bài ${input.ref} không chờ đăng nên chưa dừng được.`);
+    return { ok: true, op: 'stop', ref: input.ref, stage: 'making', state: 'stopped', stopped: 0, withdrawn: 0, pulled, ...(kept.length ? { kept } : {}) };
+  }
+  if (!ITEM_REF.test(input.ref ?? '')) fail('invalid_request', 'ref is an item ref, MK-XXXXXX, or a post, P-XXXXXXXXXX.');
   const row = await itemRow(store, input.ref);
   const rel = await stopReleases(store, input.ref, { env, fetchImpl, soot, now });
   const stamp = new Date(now).toISOString();
@@ -110,7 +117,8 @@ async function stop(input, deps) {
         meta: { ref: input.ref, product: it.product, format: it.format, title: it.title, state: 'stopped', stopped_at: stamp, planned: true, hub_only: true, langs: it.langs.map(({ hub, ...l }) => l), posts: it.posts.map(({ hub, ...p }) => p) } });
     } catch (e) { if (e.code !== 'conflict') throw e; }
   }
-  return { ok: true, op: 'stop', ref: input.ref, stage: 'making', state: 'stopped', stopped: rel.stopped, withdrawn: rel.withdrawn, ...(rel.kept ? { kept: rel.kept } : {}) };
+  const posts = await pullPending(store, input.ref, now);
+  return { ok: true, op: 'stop', ref: input.ref, stage: 'making', state: 'stopped', stopped: rel.stopped, withdrawn: rel.withdrawn, ...(rel.kept ? { kept: rel.kept } : {}), ...(posts.pulled.length ? { pulled: posts.pulled } : {}) };
 }
 
 // ---------- rules ----------
@@ -139,7 +147,7 @@ async function confirm(input, deps) {
   if (!ITEM_REF.test(input.ref ?? '')) fail('invalid_request', 'ref is an item ref, MK-XXXXXX.');
   if (!['posted', 'not_posted', 'sent'].includes(input.outcome)) fail('invalid_request', 'outcome is posted, not_posted or sent (a newsletter).');
   let video = await store.one('library', [eq('ref', input.ref), eq('kind', 'campaign')]);
-  // A campaign the Builder made since the last scan: index the library once, then look again.
+  // A campaign the Producer made since the last scan: index the library once, then look again.
   if (!video && !(await itemRow(store, input.ref))) {
     const lr = await libraryRoot(env);
     if (lr.ok) { await refreshIndex(store, lr.root, now); video = await store.one('library', [eq('ref', input.ref), eq('kind', 'campaign')]); }
@@ -483,7 +491,7 @@ async function create(input, { store, env, now }) {
   const day = localDay(now, TZ);
   // Keyed on what was asked: the same product, format and topic on the same day is one item.
   const ref = refFor(`create:${product}:${input.format}:${fold(topic)}:${day}`);
-  const to = input.format === 'video' ? 'builder' : 'writer';
+  const to = input.format === 'video' ? 'producer' : 'writer';
   const title = topic.split(/\n|:\s/)[0].trim().slice(0, 120);
   let row = await itemRow(store, ref);
   const replayed = !!row;

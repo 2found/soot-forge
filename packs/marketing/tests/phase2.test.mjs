@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { T0, MIN, H, DAY, world, BLOG, XPOST, saved, bundleOf } from './desk-world.mjs';
+import { T0, MIN, H, DAY, world, BLOG, XPOST, saved, bundleOf, approve, hubX } from './desk-world.mjs';
 
 const iso = (ms) => new Date(ms).toISOString();
 const FB = { channel: 'facebook', lang: 'vi', text: 'Chín bộ tiên hiệp, đọc trên Acme.' };
@@ -19,13 +19,11 @@ const plan = (it, ch) => it.plan.find(p => p.channel === ch);
 const itemOf = async (w, ref, extra = {}) => w.view({ view: 'item', ref, ...extra });
 const rows = (w, t) => w.store.data[t] ?? [];
 
-/** A hubless item: blog + X + Facebook, saved as files only, and its bundle (no hub ids, the item's revision). */
+/** A hubless item: a blog saved as files only, and its bundle (no hub ids, the item's revision). Social parts are P- drafts. */
 async function hublessBundle(w) {
   const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST, FB] });
   return { s, b: { ref: s.ref, product: 'acme', posts: [
     { channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: s.revision, title: BLOG.title },
-    { channel: 'x', lang: 'vi', revision: s.revision, text: XPOST.text, link: XPOST.link },
-    { channel: 'facebook', lang: 'vi', revision: s.revision, text: FB.text },
   ] } };
 }
 
@@ -89,24 +87,20 @@ test('setup non-happy: a blog folder outside the library is bad_dir; no library 
 
 // ---------- hubless: the site folder and hand-offs ----------
 
-test('hubless: one approval writes the blog into the site folder at its slot, Facebook becomes a hand-off, X with no account is left out', async () => {
+test('hubless: one approval writes the blog into the site folder at its slot; the social parts saved with it are files, not part of the bundle', async () => {
   const w = await world({ hub: false });
   const { s, b } = await hublessBundle(w);
   assert.equal(s.revision, 1);
   assert.deepEqual(s.blog.map(l => l.local), [true]);
+  assert.deepEqual(s.social.map(p => [p.channel, p.id, p.local]), [['x', null, true], ['facebook', null, true]], 'no channel row: the parts stay files');
   const pre = await w.call('publish_bundle', b, { hook: 'tool.preflight' }, { env: {} });
   assert.match(pre.preview, /ghi vào thư mục site/);
-  assert.match(pre.preview, /Facebook tiếng Việt · \d+ ký tự · bạn đăng tay/);
   const done = await w.call('publish_bundle', b);
   assert.equal(done.ok, true, JSON.stringify(done));
-  assert.deepEqual(done.skipped, [{ channel: 'x', lang: 'vi', reason: 'no_account' }]);
-  assert.deepEqual(rows(w, 'releases').map(r => [r.channel, r.state, r.outcome?.via]), [['blog', 'scheduled', 'folder'], ['facebook', 'handoff', 'hand']]);
-  assert.deepEqual(rows(w, 'bundles')[0].posts.map(p => p.channel), ['blog', 'facebook'], 'the bundle holds only what goes out');
+  assert.deepEqual(rows(w, 'releases').map(r => [r.channel, r.state, r.outcome?.via]), [['blog', 'scheduled', 'folder']]);
+  assert.deepEqual(rows(w, 'bundles')[0].posts.map(p => p.channel), ['blog']);
   const before = (await w.view({ view: 'channels' })).rows.find(r => r.product === 'acme').cells.blog;
   assert.deepEqual([before.dir, before.dir_ok], ['acme/site/posts', 'new'], 'a folder not made yet is made at the first write, not an error');
-  let it = await itemOf(w, s.ref);
-  assert.equal(plan(it, 'x').state, 'no_account');
-  assert.deepEqual([plan(it, 'facebook').state, plan(it, 'facebook').via], ['handoff', 'hand']);
   // At its slot release_due writes the post with front matter; written counts as live.
   w.now = Date.parse(rows(w, 'releases')[0].slot_at) + MIN;
   const due = await w.call('release_due', {});
@@ -115,28 +109,16 @@ test('hubless: one approval writes the blog into the site folder at its slot, Fa
   assert.match(md, /^---\ntitle: "Chín bộ tiên hiệp nên đọc"\ndescription: "Chín bộ đáng đọc, mỗi bộ một lý do\."\nslug: tien-hiep\nlang: vi\ndate: 2026-11-24\nref: MK-[0-9A-Z]{6}\n---\n\nBài viết về chín bộ tiên hiệp\./);
   const replay = await w.call('release_due', {});
   assert.equal(replay.released?.length ?? 0, 0, 'written once: nothing is left to write');
-  it = await itemOf(w, s.ref);
-  assert.deepEqual([plan(it, 'blog').state, it.stage, it.state], ['written', 'scheduled', 'handoff']);
-  const today = await w.view({ view: 'today' });
-  const b1 = today.blockers.find(x => x.kind === 'handoff_social');
-  assert.deepEqual([b1.id, b1.title_args.n, b1.title_args.channel, b1.do.label_code], ['handoff_social:acme:facebook', 1, 'facebook', 'post_by_hand']);
+  const it = await itemOf(w, s.ref);
+  assert.deepEqual([plan(it, 'blog').state, it.stage, it.state], ['written', 'live', 'written']);
   const ch = await w.view({ view: 'channels' });
   const acme = ch.rows.find(r => r.product === 'acme');
   assert.deepEqual([acme.cells.blog.state, acme.cells.blog.posted_7d, acme.cells.blog.dir_ok], ['folder', 1, true]);
   // X was not chosen at setup (no account in products.json): the desk says Không dùng, not a missing account.
-  assert.deepEqual([acme.cells.facebook.state, acme.cells.facebook.waiting, acme.cells.x.state, acme.cells.x.why], ['by_hand', 1, 'off', 'not_chosen']);
-  // The founder posts it by hand and pastes the link; a link that is not Facebook is refused.
-  const wrong = await w.act({ op: 'confirm', ref: s.ref, channel: 'facebook', outcome: 'posted', url: 'https://example.com/p/1' });
-  assert.equal(wrong.error.code, 'bad_url');
-  const ok = await w.act({ op: 'confirm', ref: s.ref, channel: 'facebook', outcome: 'posted', url: 'https://www.facebook.com/acme/posts/123' });
-  assert.deepEqual([ok.state, ok.url], ['posted', 'https://www.facebook.com/acme/posts/123']);
-  it = await itemOf(w, s.ref);
-  assert.deepEqual([it.stage, it.state], ['live', 'posted']);
-  const sum = await w.view({ view: 'summary', approvals: [] });
-  assert.deepEqual([tile(sum, 'published').value, tile(sum, 'published').sub_code, tile(sum, 'published').sub_args], [1, 'published_posts', { posts: 2, channels: 2 }]);
+  assert.deepEqual([acme.cells.x.state, acme.cells.x.why], ['off', 'not_chosen']);
 });
 
-test('hubless non-happy: a blog changed after Duyệt is held, not written; a hub id needs the hub; nothing to post is no_channel', async () => {
+test('hubless non-happy: a blog changed after Duyệt is held, not written; a social part is retired', async () => {
   const w = await world({ hub: false });
   const { s, b } = await hublessBundle(w);
   await w.call('publish_bundle', b);
@@ -155,14 +137,10 @@ test('hubless non-happy: a blog changed after Duyệt is held, not written; a hu
   const late = await w2.call('release_due', {});
   assert.equal(late.held[0].reason, 'missed');
   assert.equal(rows(w2, 'releases')[0].state, 'missed');
-  // A hub post id with no hub, and a bundle whose every post is left out.
-  const hubId = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'x', lang: 'vi', id: 'SP-0000000A', revision: 1, text: 'x' }] });
-  assert.equal(hubId.error.code, 'needs_credential');
+  // A bundle of social parts only is refused as retired, hub or no hub: it never becomes no_channel rows.
   const x = await w.call('item_save', { product: 'acme', slug: 'chi-x', format: 'social', posts: [XPOST] });
   const none = await w.call('publish_bundle', { ref: x.ref, product: 'acme', posts: [{ channel: 'x', lang: 'vi', revision: x.revision, text: XPOST.text, link: XPOST.link }] });
-  assert.equal(none.error.code, 'no_channel');
-  const moved = await w.call('publish_bundle', { ref: x.ref, product: 'acme', posts: [{ channel: 'x', lang: 'vi', revision: x.revision, text: 'chữ khác', link: XPOST.link }] });
-  assert.equal(moved.error.code, 'moved');
+  assert.equal(none.error.code, 'retired');
   // Paused: due rows wait, nothing is written.
   const w3 = await world({ hub: false });
   const h3 = await hublessBundle(w3);
@@ -176,19 +154,17 @@ test('hubless non-happy: a blog changed after Duyệt is held, not written; a hu
 
 // ---------- P2-7: a channel the product cannot post to ----------
 
-test('hub: a Facebook post for a product whose page is not connected is left out of the bundle and reads channel_not_connected', async () => {
+test('hub: a Facebook part of an item whose page is not connected stays a file, the bundle is the blog alone, and the desk reads the channel as not connected', async () => {
   const w = await world();
-  const s = await saved(w, { posts: [XPOST, FB] });
-  const b = await bundleOf(w, s.ref);
-  const fb = [...w.hub.social.values()].find(p => p.channel === 'facebook');
-  b.posts.push({ channel: 'facebook', lang: 'vi', id: fb.id, revision: fb.revision, text: fb.text, link: null });
-  const done = await w.call('publish_bundle', b);
+  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST, FB] });
+  assert.deepEqual(s.social.map(p => [p.channel, p.local]), [['x', true], ['facebook', true]]);
+  assert.ok(s.notes.some(n => /no facebook channel for acme/.test(n)));
+  const b = await bundleOf(w, s.ref).catch(() => null);
+  const blog = w.hub.cms.get('acme/tien-hiep');
+  const done = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: blog.revision, title: blog.title }] });
   assert.equal(done.ok, true, JSON.stringify(done));
-  assert.deepEqual(done.skipped, [{ channel: 'facebook', lang: 'vi', reason: 'channel_not_connected' }]);
-  assert.deepEqual(rows(w, 'releases').map(r => r.channel), ['blog', 'x']);
-  const it = await itemOf(w, s.ref);
-  assert.equal(plan(it, 'facebook').state, 'channel_not_connected');
-  assert.equal(it.stage, 'scheduled');
+  assert.deepEqual(rows(w, 'releases').map(r => r.channel), ['blog']);
+  assert.equal(b, null, 'no X post was queued at the hub for the Editor to bundle');
 });
 
 // ---------- community ----------
@@ -330,16 +306,17 @@ test('launch: blog + X + Show HN in one approval; after Duyệt the Show HN is i
   const s = await w.call('item_save', { product: 'acme', slug: 'ra-mat', format: 'launch', langs: [BLOG], posts: [XPOST], community: show });
   assert.deepEqual([s.format, s.community.target.kind, s.community.lang], ['launch', 'hn', 'en']);
   const blog = w.hub.cms.get('acme/ra-mat');
+  await hubX(w, s.ref);
   const x = [...w.hub.social.values()][0];
   const b = { ref: s.ref, product: 'acme', posts: [
     { channel: 'blog', lang: 'vi', site: 'acme', slug: 'ra-mat', revision: blog.revision, title: blog.title },
     { channel: 'x', lang: 'vi', id: x.id, revision: x.revision, text: x.text, link: x.link },
     { channel: 'community', lang: 'en', revision: s.revision, ...show },
   ] };
-  const done = await w.call('publish_bundle', b);
+  const done = await approve(w, b);
   assert.equal(done.ok, true, JSON.stringify(done));
   assert.match(done.split, /^MK-[0-9A-Z]{6}$/);
-  const again = await w.call('publish_bundle', b);
+  const again = await w.call('publish_bundle', { ...b, posts: b.posts.filter(p => p.channel !== 'x') });
   assert.equal(again.replayed, true);
   assert.equal(rows(w, 'library').filter(r => r.meta?.parent === s.ref).length, 1, 'one Show HN item, however often it is replayed');
   const parent = await itemOf(w, s.ref);
@@ -385,7 +362,7 @@ test('launch and create non-happy: a launch with no changelog to read, an unknow
 
 // ---------- TikTok ----------
 
-test('TikTok confirm fills the Builder\'s row in videos.csv; the item says where it is in the queue; a wrong link is bad_url', async () => {
+test('TikTok confirm fills the Producer\'s row in videos.csv; the item says where it is in the queue; a wrong link is bad_url', async () => {
   const w = await world();
   await writeFile(join(w.root, 'channels/acme-video/metrics/videos.csv'), 'posted,series,slug,script,platform,url,duration_s,views_48h,views_7d\n,hay,ep-1,ep-1-final.mp4,tiktok,,42,,\n');
   await w.call('library_scan', { hub: false });
@@ -537,12 +514,13 @@ test('hub mode with a site-folder blog: the blog never goes to the hub, release_
   const s = await saved(w);
   assert.equal(w.hub.calls.filter(c => c[0] === 'cms_save').length, 0, 'the folder blog stays off the hub');
   assert.equal(s.blog[0].local, true);
+  await hubX(w, s.ref);
   const x = [...w.hub.social.values()][0];
   const b = { ref: s.ref, product: 'acme', posts: [
     { channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: s.revision, title: BLOG.title },
     { channel: 'x', lang: 'vi', id: x.id, revision: x.revision, text: x.text, link: x.link },
   ] };
-  const done = await w.call('publish_bundle', b);
+  const done = await approve(w, b);
   assert.equal(done.ok, true, JSON.stringify(done));
   assert.deepEqual(rows(w, 'releases').map(r => [r.channel, r.state, r.outcome?.via ?? null]), [['blog', 'scheduled', 'folder'], ['x', 'scheduled', null]]);
   w.now = Date.parse(rows(w, 'releases')[0].slot_at) + MIN;
@@ -570,10 +548,8 @@ test('a re-approved launch: the blog stays at the hub once products are indexed;
   const show = { title: 'Show HN: Acme, a reader for long novels', body: 'Hi HN, we built Acme.' };
   const s = await w.call('item_save', { product: 'acme', slug: 'ra-mat', format: 'launch', langs: [BLOG], posts: [XPOST], community: show });
   const blog = w.hub.cms.get('acme/ra-mat');
-  const x = [...w.hub.social.values()][0];
   const parts = (c, rev) => ({ ref: s.ref, product: 'acme', posts: [
     { channel: 'blog', lang: 'vi', site: 'acme', slug: 'ra-mat', revision: blog.revision, title: blog.title },
-    { channel: 'x', lang: 'vi', id: x.id, revision: x.revision, text: x.text, link: x.link },
     { channel: 'community', lang: 'en', revision: rev, ...c },
   ] });
   const first = await w.call('publish_bundle', parts(show, s.revision));
@@ -590,23 +566,7 @@ test('a re-approved launch: the blog stays at the hub once products are indexed;
   assert.deepEqual(hn.map(r => r.state).sort(), ['handoff', 'superseded'], 'the old words are no longer the founder\'s to post');
 });
 
-test('confirm by hand: a replay keeps its answer, Hacker News keeps only the id, a replayed not_posted is not an error', async () => {
-  const w = await world({ hub: false });
-  await products(w, [{ ...ACME, accounts: { facebook: 'Trang Acme', x: '@acme' } }]);
-  const { s, b } = await hublessBundle(w);
-  const done = await w.call('publish_bundle', b);
-  assert.equal(done.ok, true, JSON.stringify(done));
-  const url = 'https://x.com/acme/status/1234567890';
-  const one = await w.act({ op: 'confirm', ref: s.ref, channel: 'x', outcome: 'posted', url });
-  assert.deepEqual([one.channel, one.state], ['x', 'posted']);
-  const again = await w.act({ op: 'confirm', ref: s.ref, outcome: 'posted', url: `${url}?s=20` });
-  assert.deepEqual([again.channel, again.already], ['x', true], 'the replay is not recorded on the Facebook row');
-  assert.equal(rows(w, 'releases').find(r => r.channel === 'facebook').state, 'handoff');
-  const back = await w.act({ op: 'confirm', ref: s.ref, channel: 'facebook', outcome: 'not_posted' });
-  assert.equal(back.state, 'draft');
-  const replay = await w.act({ op: 'confirm', ref: s.ref, channel: 'facebook', outcome: 'not_posted' });
-  assert.deepEqual([replay.state, replay.already], ['draft', true]);
-
+test('confirm by hand: Hacker News keeps only the id, and a hand-off confirmed twice keeps its first answer', async () => {
   const h = await world();
   await products(h, [WITH_TARGETS]);
   const c = await h.call('item_save', { product: 'acme', slug: 'show', format: 'community', community: { target: 'hn', title: 'Show HN: Acme', body: 'Hi HN.', lang: 'en' } });
@@ -615,6 +575,10 @@ test('confirm by hand: a replay keeps its answer, Hacker News keeps only the id,
   assert.equal(r.ok, true, JSON.stringify(r));
   const ok = await h.act({ op: 'confirm', ref: c.ref, outcome: 'posted', url: 'https://news.ycombinator.com/item?id=4242&utm_source=x' });
   assert.equal(ok.url, 'https://news.ycombinator.com/item?id=4242');
+  const replay = await h.act({ op: 'confirm', ref: c.ref, outcome: 'posted', url: 'https://news.ycombinator.com/item?id=4242&utm_source=y' });
+  assert.deepEqual([replay.already, replay.url], [true, 'https://news.ycombinator.com/item?id=4242']);
+  const back = await h.act({ op: 'confirm', ref: c.ref, outcome: 'not_posted' });
+  assert.equal(back.error.code, 'conflict', 'a posted hand-off cannot be taken back');
 });
 
 test('item_save by ref needs no slug; a heading right above its text still exports as a heading', async () => {

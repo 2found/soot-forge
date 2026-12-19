@@ -330,28 +330,17 @@ test('community hand-off: four steps, a wrong link is refused before a call, a t
   assert.equal(w.publishes(), 0);
 });
 
-test('hubless: a Facebook hand-off on an item whose blog still waits for its slot opens the steps and Lưu link', async () => {
+test('hubless: a Facebook part is no bundle part now; the blog approves alone and the desk offers no Facebook hand-off', async () => {
   const w = await world({ hub: false });
   const FB = { channel: 'facebook', lang: 'vi', text: 'Chín bộ tiên hiệp, đọc trên Acme.' };
   const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [{ lang: 'vi', title: 'Chín bộ tiên hiệp nên đọc', summary: 'x', body: 'y' }], posts: [FB] });
-  const done = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [
-    { channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: s.revision, title: 'Chín bộ tiên hiệp nên đọc' },
-    { channel: 'facebook', lang: 'vi', revision: s.revision, text: FB.text },
-  ] });
+  const blog = { channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: s.revision, title: 'Chín bộ tiên hiệp nên đọc' };
+  const refused = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [blog, { channel: 'facebook', lang: 'vi', revision: s.revision, text: FB.text }] });
+  assert.equal(refused.error.code, 'retired');
+  const done = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [blog] });
   assert.equal(done.ok, true, JSON.stringify(done));
   const d = await desk(w);
   assert.doesNotMatch(main(d), /Chưa nối marketing hub/);
-  const row = d.all('.mk-row').find(r => /bài Facebook chờ bạn đăng tay/.test(text(r)));
-  assert.ok(row, main(d));
-  await press(d, row.querySelectorAll('button')[0]);
-  assert.match(sheet(d), /Đăng tay lên Facebook/);
-  type(d.find('#f-url'), 'https://evil.example/x');
-  await press(d, d.find('[data-k="save-hand"]'));
-  assert.equal(acts(d, 'confirm').length, 0, 'a wrong link is caught before a call');
-  type(d.find('#f-url'), 'https://www.facebook.com/acme/posts/123456');
-  await press(d, d.find('[data-k="save-hand"]'));
-  const c = acts(d, 'confirm');
-  assert.equal(c.length, 1);
-  assert.deepEqual([c[0].input.channel, c[0].input.lang, c[0].input.outcome], ['facebook', 'vi', 'posted']);
+  assert.equal(d.all('.mk-row').find(r => /bài Facebook chờ bạn đăng tay/.test(text(r))), undefined);
   assert.equal(w.publishes(), 0);
 });

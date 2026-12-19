@@ -214,6 +214,16 @@ Tests: `node --test packs/marketing/tests/*.test.mjs packs/marketing/page/tests/
   platform: "tiktok"}` is the next due publish across every live `tiktok-*`
   account (one posting chain for all of them; `channel: "tiktok-<handle>"`
   still names one).
+- **Review window.** A post in the pack's own chain (X, Facebook and TikTok
+  video, hubless text) is lined up at least `lead_h` hours (default 12) ahead
+  and shows under Sắp lên. Until `lock_min` minutes (default 15) before the slot
+  the owner edits it on the desk (`page_action edit`: caption, cover, TikTok
+  sound, time, or pull); a save is the owner's approval of the new revision and
+  the publish guard still runs on it. An agent never calls `edit`: it uses
+  `draft_save` and `check`. The claim carries `revision`, `cover` (re-hashed;
+  a changed file holds the post), `music` (TikTok) and `link_as` (`comment`
+  for TikTok, `caption` elsewhere). `record {result}` reports the sound, cover
+  and link comment the Poster used. Settings: `page_action review_window`.
 - **Accounts and profiles on the desk.** The TikTok cell's Tài khoản lines
   pick their Nest browser profile (Đổi hồ sơ: `page_action set_limits
   {channel, browser_profile}`, null unbinds) and add an account (Thêm tài
@@ -234,11 +244,22 @@ Tests: `node --test packs/marketing/tests/*.test.mjs packs/marketing/page/tests/
   missing `MARKETING_ROOT` or skill is a thrown `not_configured`, an unknown
   product or folder `not_found`, so the chain fails loudly; nothing to do is
   `{done: true, reason}`. Set `MVF_SKILL` to the 2build marketing-video
-  `SKILL.md` when it is not at `<repo>/2build/skills/marketing-video/SKILL.md`.
+  `SKILL.md` when it is not at `2build/skills/marketing-video/SKILL.md` beside the
+  marketing folder. The brief's `dir` is `MARKETING_ROOT` itself, the team's one data
+  root (the team folder unless the operator chose another in Kho khóa; there is no
+  second FILE_ROOT): mvf runs with `MVF_MARKETING_DIR=<root> MVF_LIBRARY=<root>/.mvf-library`,
+  the campaign lands in `channels/<channel>/campaigns/<slug>/`, and `marketing_video_import`
+  reads `campaign` relative to the root and mvf's `08-delivery/<script>-<canvas>/delivery.json`
+  (older `08-delivery/<script>/<canvas>/` layouts too). `claude-code`'s CLAUDE_CODE_DIRS must
+  hold the root.
   The two chains, run by the video Soot (`claude-code` and
   `marketing:tools=video_brief,video_job,video_import`):
   - a few times a day `marketing_video_brief {product}` → `claude-code_start`
     → `marketing_video_job` (each `input_from: "previous"`). `video_job`
+    keeps the `runtime_job` (`{id, conversation_id}`) start answered, so Hôm nay
+    can read the job through the runtime (`jobs.read`: step, chat to open; a
+    failed job is a blocker; an unreachable runtime leaves the ledger row and
+    sets `partial: true`), and
     writes the Claude Code ledger (`settings.video_jobs`): running with its id,
     log and start time; a busy machine (`waiting: "busy"`) is waiting and frees
     the brief's slot so the next fire briefs again;

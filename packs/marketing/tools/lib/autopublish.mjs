@@ -1,6 +1,10 @@
-// cms_autopublish: cms_publish for the sites the founder lets go live with no approval. A host's approval policy is per
-// tool and cannot read the input, so the site list lives in the pack setting MARKETING_AUTOPUBLISH_SITES and this tool
-// refuses every other site before the hub is called; the host leaves this tool auto and keeps cms_publish operator.
+// cms_autopublish: cms_publish for the sites the founder lets go live with no approval. The tool's level is ask
+// (run.approval operator), and the founder's standing rule decides which calls skip the ask:
+//   grants.rules: [{op: marketing_cms_autopublish, when: {product: <product>, site: <site>}}]
+// The runtime matches the rule against the run's product and this call's `site` before the tool starts, so a call
+// that reaches the tool either carries a person's approval (ctx.approval) or was let through by a rule (or by a host
+// level the founder set). One release of fallback: while MARKETING_AUTOPUBLISH_SITES is set, an unasked call must also
+// name a listed site, so a host still on the old setup (level auto + the env list) keeps its limit.
 // The hub call is cms_publish's own (marketing_cms_publish through the MARKETING_HUB binding, hub.mjs).
 import { fail } from './store.mjs';
 import { hubCall, WRITE_TIMEOUT_MS } from './hub.mjs';
@@ -13,15 +17,22 @@ export function autopublishSites(env) {
   return new Set(String(env?.[AUTOPUBLISH_ENV] ?? '').split(',').map(s => s.trim().toLowerCase()).filter(s => SITE.test(s) && s.length <= 64));
 }
 
-export async function cms_autopublish(input, { env, fetch: fetchImpl, soot }) {
+export async function cms_autopublish(input, { env, fetch: fetchImpl, soot, approval, project }) {
   const site = String(input?.site ?? '');
   const status = input?.status ?? 'published';
   if (!SITE.test(site) || site.length > 64) fail('invalid_request', 'site is a hub site id (lowercase words joined by hyphens).');
   if (!SITE.test(String(input?.slug ?? '')) || !Number.isInteger(input?.revision) || input.revision < 1 || typeof input?.title !== 'string') fail('invalid_request', 'slug, revision and title are copied from cms_read of the revision you reviewed.');
   if (!['published', 'archived'].includes(status)) fail('invalid_request', 'status is published or archived.');
-  const sites = autopublishSites(env);
-  if (!sites.has(site)) {
-    fail('site_not_autopublish', `Site "${site}" does not go live without approval (${AUTOPUBLISH_ENV}: ${sites.size ? [...sites].join(', ') : 'none set'}). Nothing was published. Send it for approval with publish_bundle instead.`);
+  // A person approved this very call: it goes, whatever the site.
+  if (!approval?.id) {
+    const sites = autopublishSites(env);
+    if (sites.size && !sites.has(site)) {
+      fail('site_not_autopublish', `Site "${site}" does not go live without approval (${AUTOPUBLISH_ENV}: ${[...sites].join(', ')}). Nothing was published. Send it for approval with publish_bundle instead.`);
+    }
+    // Unasked, with no env list: a standing rule let it through, and a rule that frees a publish names the product.
+    if (!sites.size && !project) {
+      fail('site_not_autopublish', `Site "${site}" went to autopublish from a run with no product, and no standing rule frees that. Nothing was published. Send it for approval with publish_bundle instead.`);
+    }
   }
   const res = await hubCall(env, 'cms_publish', { site, slug: input.slug, revision: input.revision, title: input.title, status }, { fetchImpl, timeoutMs: WRITE_TIMEOUT_MS, ...(soot ? { soot } : {}) });
   if (res.ok) return res.data;

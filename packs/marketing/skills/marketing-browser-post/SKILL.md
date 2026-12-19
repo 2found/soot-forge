@@ -23,10 +23,27 @@ in a chat.
 
 Every action starts from a signed claim from `marketing_claim`. The claim
 carries `platform`, `account`, `profile`, `body`, `title`, `link`, `subreddit`, for
-a reply `reply_url`, and for a video `assets` (the file to upload).
-Type its text exactly: never reword it, add tags or
-mention anyone. Act at human pace: one claim at a time, with no rapid
+a reply `reply_url`, and for a video `assets` (the file to upload), `revision`,
+`cover`, `link_as` and, on TikTok, `music`. Post exactly the claim's revision:
+the text, cover and sound choice in it are what the owner approved, and the
+owner may have edited them until 15 minutes before the slot. Type its text
+exactly: never reword it, add tags or mention anyone. Act at human pace: one claim at a time, with no rapid
 retries. Never like, follow, vote or message.
+
+## One sign-in card per profile set
+
+A team has one owner of its browser profiles: the Soot that posts. Signing in
+is the person's job, and they should be asked once.
+
+- `due` groups every signed-out channel by its browser profile and files ONE
+  card for the set ("Đăng nhập X, Facebook"), each account named once. Never
+  raise your own card for a sign-in: no `report_blocker`, no `ask` about it,
+  not from another schedule or another chat.
+- A card for the same set is already open until the person answers it; a
+  second ask from any of your tasks joins that card instead of filing a new
+  one.
+- While a channel is signed out, post on the others and leave its claims for
+  later; the card's Đã đăng nhập pick resumes it.
 
 ## The rule that keeps one post one post
 
@@ -99,9 +116,9 @@ post of the week; a rule against the post is `fail failed` with the rule.
    preview and the post button is enabled.
 5. Open the find page and look for a post that begins with the claim's first
    60 characters (Reddit: the title). Read its URL.
-6. `marketing_record {intent_id, url, platform_id}`, then report the
-   `post_published` outcome it returns. If the post is not found, follow the
-   one-post rule above.
+6. `marketing_record {intent_id, url, platform_id}` (a video adds `result`,
+   see "What `result` holds"), then report the `post_published` outcome it
+   returns. If the post is not found, follow the one-post rule above.
 
 ## Upload a video (X, Facebook)
 
@@ -109,24 +126,34 @@ post of the week; a rule against the post is `fail failed` with the rule.
    "Add photos or video" / `input[type=file]` in the toolbar; Facebook: the
    "Photo/video" / "Ảnh/video" button, then the dialog's file input).
 2. `browser-use_control {action:"upload", selector, path: assets[0].path,
-   sha256: assets[0].sha256}`. The tool refuses a changed file or a path
-   outside the workspace: that is `marketing_fail {status:"failed",
+   sha256: assets[0].sha256, root: assets[0].root}` (pass `root` only when the
+   asset has one: today `"MARKETING_ROOT"`, the team's marketing folder the
+   video lives in; the path is relative to it). The tool refuses a changed
+   file, a path outside that folder or a root it was not given: that is `marketing_fail {status:"failed",
    reason:"upload: <the tool's message>"}`, nothing was posted.
 3. Wait for the upload: snapshot every ~5 s, up to 2 minutes, until the video
    preview shows and the post button is enabled. A platform error (too long,
    too large, unsupported) is `fail failed` with its words. No preview after
    2 minutes is `fail needs_person` with `reason:"layout_changed"`.
-   `assets[0].ai_label` true: on Facebook switch on the AI-content label in the
-   upload dialog before posting; no switch found is `fail needs_person`.
-4. Never upload twice for one claim: a second file input after an upload is
+   The AI-content label is off by default (owner, 2026-12-13): if the upload
+   dialog shows it on, switch it off. Turn it on only when the owner asked
+   for it on this post. A label the platform put on by itself and will not
+   let you remove stays; say so in the result's note.
+4. Cover: only where the composer offers a thumbnail or cover choice
+   (Facebook's video "Thumbnail"; X rarely does). Set `claim.cover` as in
+   "Cover" below; no such choice means `cover:"not_offered"`.
+5. Never upload twice for one claim: a second file input after an upload is
    the same claim's composer, not a new post.
 
 ## Upload a video (TikTok)
 
 A TikTok claim is `kind:"video"` with `platform:"tiktok"`, the `account`
-(`@handle`), often a `profile`, `body` (the caption, hashtags included) and
+(`@handle`), often a `profile`, `body` (the caption: hook and hashtags, no
+link), `link` (empty or a URL), `link_as:"comment"`, `cover`, `music` and
 `assets[0]` = `{path, sha256}`. Drive TikTok Studio's upload page; the account
 is whatever the claim's profile is signed in to. Never switch account.
+Order: upload video, wait for the preview, sound, cover, caption, AI label,
+post, find, link comment, record with `result`.
 
 1. Open `https://www.tiktok.com/tiktokstudio/upload` (the page the person
    signed in on). Classify it as above: a login page or a "Log in" / "Đăng
@@ -136,27 +163,95 @@ is whatever the claim's profile is signed in to. Never switch account.
    saw in the note) and nothing is uploaded.
 2. Snapshot, find the file input ("Select video" / "Chọn video",
    `input[type=file]`) and run `browser-use_control {action:"upload",
-   selector, path: assets[0].path, sha256: assets[0].sha256}`. A refused or
-   changed file is `fail failed` with `reason:"upload: <the tool's message>"`.
+   selector, path: assets[0].path, sha256: assets[0].sha256, root:
+   assets[0].root}` (`root` as above, only when the asset has one). A refused
+   or changed file is `fail failed` with `reason:"upload: <the tool's message>"`.
 3. Wait for the upload: snapshot every ~5 s, up to 3 minutes, until the
    preview shows and the post button is enabled. A platform error (too long,
    too large, unsupported, a copyright or "can't be posted" notice) is
    `fail failed` with its words. No preview after 3 minutes is `fail
    needs_person` with `reason:"layout_changed"`.
-4. Click into the caption box and replace its default text (usually the file
+4. **Sound**, by `music.mode`:
+   - `original`: keep the original sound; do not open Sounds.
+   - `auto`: open the editor ("Edit video" / "Chỉnh sửa video") and its Sounds
+     ("Âm thanh"). Pick a currently trending track (the "Trending" /
+     "Thịnh hành" list first) whose mood and language fit the video: read the
+     caption and topic. Keep any voiceover intelligible: set the added
+     sound's volume low (roughly 10-25%) and the original's up. When nothing
+     fits, keep the original sound. The choice is yours; no other limits.
+   - `track`: search `music.track` in Sounds and use it when found (volume as
+     above). Not found: keep the original and report `found:false`.
+
+   An editor that breaks or is missing is not a failure: keep the original
+   sound and say so in the note. Never fail the post for music. Close the
+   editor with the choice saved, then snapshot that the preview is still there.
+5. **Cover** (see "Cover"): in "Edit cover" / "Chỉnh ảnh bìa", the "Upload" /
+   "Tải lên" tab takes the image; confirm. Null `cover`: skip.
+6. Click into the caption box and replace its default text (usually the file
    name) with `body`, exactly. Snapshot and check it holds that text.
-5. Under "AI-generated content" / "Nội dung do AI tạo": when
-   `assets[0].ai_label` is true switch it on; no switch found is `fail
-   needs_person` with `reason:"layout_changed"`. Leave every other setting
-   (visibility, comments, duet, stitch, music) as it is.
-6. Press "Post" / "Đăng" once. If a "Continue to post?" / "Tiếp tục đăng?"
+   TikTok Studio's caption box is a Draft.js editor, and these all fail
+   there: `fill`; pasting a multi-line block at once (it keeps only the last
+   lines); `keyboard type` (it corrupts Vietnamese diacritics); select-all
+   then Delete (it crashes the composer with "Something went wrong"). The
+   box's `innerText` is not proof: on 2026-12-13 a caption written with
+   `execCommand('insertText')` read back complete (317/317 characters), yet
+   the live post kept only its last line (the link). Draft.js keeps its own
+   state, and only input it handles as real typing or a real paste reaches
+   it. No method is proven yet. Try in this order: `keyboard inserttext` one
+   line at a time with `press Enter` between lines (`press Escape` after a
+   hashtag line); if that fails, stop with `fail needs_person` and
+   `reason:"caption_editor"`. Before posting, read `innerText` back and
+   compare it with `body`; a difference is one retry, then
+   `fail needs_person` with `reason:"layout_changed"`. If the composer shows
+   "Something went wrong", reload the upload page once and stop: that is
+   `fail needs_person`, never a second upload. Put no link in the caption.
+7. "AI-generated content" / "Nội dung do AI tạo" is off by default (owner,
+   2026-12-13): if it shows on (TikTok may keep the last post's choice),
+   switch it off; turn it on only when the owner asked for it on this post.
+   A label TikTok applied by itself and will not let you remove stays; say
+   so in the result's note. Leave every other setting (visibility,
+   comments, duet, stitch) as it is.
+8. Press "Post" / "Đăng" once. If a "Continue to post?" / "Tiếp tục đăng?"
    dialog appears, press "Post now" / "Đăng ngay" once. Never press it twice
    for one claim. TikTok may show a short "uploaded" screen with no link.
-7. Find (below): `https://www.tiktok.com/@<handle>`, the newest video whose
+9. Find (below): `https://www.tiktok.com/@<handle>`, the newest video whose
    caption begins with the claim's first 60 characters. Its URL is
-   `/@<handle>/video/<id>`: `marketing_record {intent_id, url, platform_id:
-   <id>}`. A new video can take up to a minute to appear: wait and reload
-   twice before calling it not found, then follow the one-post rule above.
+   `/@<handle>/video/<id>`. A new video can take up to a minute to appear:
+   wait and reload twice before calling it not found, then follow the
+   one-post rule above.
+10. **Link comment.** `link_as:"comment"` and `link` set: open the found post,
+    comment `link` once and, when TikTok offers "Pin" / "Ghim" in the
+    comment's menu, pin it. `link_comment` is `pinned`, `comment` (posted, not
+    pinned) or `failed`. A failed comment never re-posts the video and never
+    fails the claim. No `link`: skip, and leave `link_comment` out.
+11. `marketing_record {intent_id, url, platform_id: <id>, result}`. The record
+    is once per claim, so it comes after step 10 to carry `link_comment`.
+
+## Cover
+
+`claim.cover` is `{root, path, sha256}` or null (null: leave the platform's
+default, `cover:"default"`). Upload it with `browser-use_control
+{action:"upload", selector, path: cover.path, sha256: cover.sha256, root:
+cover.root}` into the cover chooser's file input. A refused upload (the tool
+names a changed file, or the page rejects the image) is not a failure: keep
+the default cover, `cover:"default"` and say why in the note. A composer with
+no cover choice is `cover:"not_offered"`. Set means `cover:"set"`.
+
+## What `result` holds
+
+`marketing_record {..., result}` on a video publish, the report the desk
+shows. All keys are optional and a malformed result never fails the record:
+- `mode`: the claim's `music.mode` (TikTok).
+- `track`, `artist`: the sound you added, as TikTok names it; null for the
+  original sound.
+- `wanted`: `music.track` when mode is `track`.
+- `found`: true when you added a track, false when the original stayed
+  (named track missing, nothing fitted, editor broken).
+- `link_comment`: `pinned`, `comment` or `failed`.
+- `cover`: `set`, `default` or `not_offered`.
+- `note`: one short line (300 characters at most) for anything the owner
+  should know: a broken editor, a refused cover, a label you could not
+  remove.
 
 ## Find (crash recovery)
 

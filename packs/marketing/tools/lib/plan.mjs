@@ -157,8 +157,10 @@ async function slotVerdict(store, ch, settings, now, depth) {
   const refused = posts.filter(p => p.state === 'refused' && now - Date.parse(p.updated_at) < 36 * HOUR);
   if (refused.length >= 2) return { code: 'refused_streak', reason: `${refused.length} bài vừa bị từ chối (${refused[0].ref}: ${short(refused[0].reason, 80)}); dừng viết tới khi có người xem.` };
   const quiet = settings.quiet_hours ?? DEFAULT_QUIET;
-  const at = nextSlot({ from: now, taken: times, cap: ch.cap_per_day ?? 1, spacingMin: ch.spacing_min ?? 0, quiet, horizonDays: 3 });
-  if (at == null || at - now > 26 * HOUR) return { code: 'no_slot', reason: 'Kênh đã đủ bài; chưa có khung giờ trống trong 26 giờ tới.' };
+  // A post is lined up `lead_h` hours ahead (the review window), so the slot is searched from there.
+  const from = now + settings.review_window.lead_h * HOUR;
+  const at = nextSlot({ from, taken: times, cap: ch.cap_per_day ?? 1, spacingMin: ch.spacing_min ?? 0, quiet, horizonDays: 3 + Math.ceil(settings.review_window.lead_h / 24) });
+  if (at == null || at - from > 26 * HOUR) return { code: 'no_slot', reason: 'Kênh đã đủ bài; chưa có khung giờ trống trong 26 giờ tới.' };
   return null;
 }
 

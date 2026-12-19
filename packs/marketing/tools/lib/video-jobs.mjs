@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import { fail, eq } from './store.mjs';
 import { setSetting } from './ops.mjs';
+import { countFailure } from './brief-sources.mjs';
 
 const DAY = 86_400_000;
 /** A job that ended is kept this long (the claude-code pack deletes its folder after 14 days too). */
@@ -20,6 +21,10 @@ export const JOB_STATES = ['running', 'waiting', 'done', 'failed'];
 
 /** video_brief's request id for a key: what the session writes into its result, so an import finds its job. */
 export const requestIdOf = (key) => `vb-${createHash('sha256').update(key).digest('hex').slice(0, 12)}`;
+
+const CONV = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+/** The runtime's record of the job, as claude-code_start answered it ({id, conversation_id}); null when it gave none. */
+const runtimeJobOf = (v) => (v && typeof v === 'object' && typeof v.id === 'string' && ID.test(v.id) ? { id: v.id, ...(typeof v.conversation_id === 'string' && CONV.test(v.conversation_id) ? { conversation_id: v.conversation_id } : {}) } : null);
 
 const line = (s, max) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : null) || null;
 const iso = (ms) => new Date(ms).toISOString();
@@ -69,8 +74,12 @@ export async function video_job(input, { store, now }) {
   if (input.started !== true && input.already !== true) fail('invalid_request', 'video_job takes claude-code_start\'s answer: {started, id, key, title, log, result_path}, {already: true, …} or {waiting: "busy", …}.');
   if (typeof input.id !== 'string' || !ID.test(input.id)) fail('invalid_request', 'id is the job id claude-code_start answered.');
   const was = jobs.find(j => j.key === key && j.id === input.id);
+  // The runtime's job (what Nest shows in the chat that started it) is the start's own answer; a start without one (no
+  // grant, an old runtime) keeps what an earlier answer for the same job held, and `runtime_job_error` says why none came.
+  const runtime_job = runtimeJobOf(input.runtime_job) ?? was?.runtime_job ?? null;
   const entry = { ...(was ?? {}), id: input.id, key, title, product, state: was?.state === 'done' || was?.state === 'failed' ? was.state : 'running',
-    at: was?.at ?? iso(now), started_at: was?.started_at ?? iso(now), log: line(input.log, 1024), request_id: requestIdOf(key) };
+    at: was?.at ?? iso(now), started_at: was?.started_at ?? iso(now), log: line(input.log, 1024), request_id: requestIdOf(key),
+    ...(runtime_job ? { runtime_job } : {}), ...(!runtime_job && line(input.runtime_job_error, 40) ? { runtime_job_error: line(input.runtime_job_error, 40) } : {}) };
   await writeJobs(store, [entry, ...others], now);
   return { ok: true, state: entry.state, id: entry.id, key, notify: false };
 }
@@ -105,6 +114,11 @@ export async function recordEnd(store, now, { job, request_id, state, error, pos
     ...(state === 'failed' ? { error: line(error, 300) ?? 'failed', log_tail: line(job?.last_text, 400), job_state: line(job?.state, 16) } : { error: null, log_tail: null }),
     ...(posts?.length ? { posts: posts.slice(0, 4) } : {}) };
   await writeJobs(store, [entry, ...jobs.filter((_, n) => n !== i)], now);
+  // One retry: the first failure frees the brief so the next fire makes the video again; the second leaves its source alone.
+  if (state === 'failed' && was.key) {
+    const f = await countFailure(store, was.key);
+    if (f?.retry) { await freeBrief(store, was.key); entry.retry = true; } else if (f) entry.gave_up = true;
+  }
   return entry;
 }
 
@@ -116,7 +130,7 @@ export function jobsView(jobs, { now, product = null }) {
   const rows = mine.slice(0, 8).map(j => ({
     id: j.id ?? null, key: j.key, title: j.title, product: j.product ?? null, state: j.state, at: j.at, started_at: j.started_at ?? null, ended_at: j.ended_at ?? null,
     minutes: j.state === 'running' && j.started_at ? Math.max(0, Math.round((now - Date.parse(j.started_at)) / 60000)) : null,
-    error: j.error ?? null, log_tail: j.log_tail ?? null, posts: j.posts ?? [], running: j.running ?? [],
+    conversation_id: j.runtime_job?.conversation_id ?? null, error: j.error ?? null, log_tail: j.log_tail ?? null, posts: j.posts ?? [], running: j.running ?? [],
   }));
   return { counts, rows };
 }

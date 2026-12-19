@@ -20,7 +20,7 @@ export const grantLink = soot => (soot ? `nest://soot/${encodeURIComponent(soot)
 const TIMEOUT_MS = 5000;
 
 /** One runtime call: {ok, data} or {ok: false, why}; why is no_grant, unreachable or the runtime's error code. */
-async function call(env, fetchImpl, method, path, body) {
+export async function call(env, fetchImpl, method, path, body) {
   const base = env?.SOOT_RUNTIME_URL, token = env?.SOOT_RUNTIME_TOKEN;
   if (!base || !token || typeof fetchImpl !== 'function') return { ok: false, why: 'no_grant' };
   let res;

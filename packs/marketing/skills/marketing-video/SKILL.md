@@ -11,11 +11,13 @@ stages. Do not write your own script, hook or pretest steps; this skill only
 says where a team run differs and how the files reach the desk.
 
 ## 1. Start
-- Pick the source: `marketing_items {state:"published"}`; its id is `parent`.
-  Read the post from its URL. Prices, limits and "free" come only from the
+- Pick the source: `marketing_items {state:"published"}`, or a video the
+  Editor asked you for in the plan (an `MK-…` item, `to: producer`); its ref is
+  `parent`. Read the post from its URL. Prices, limits and "free" come only from the
   served sources (the `facts` the Editor checks); never from memory.
-- One video at a time. Campaign folder: `marketing/campaigns/<slug>/` in the
-  workspace, made with `mvf init <slug> --product <product>`.
+- One video at a time. Campaign folder: `channels/<channel>/campaigns/<slug>/`
+  under MARKETING_ROOT (the team's one data root), made with `MVF_MARKETING_DIR=<root>
+  MVF_LIBRARY=<root>/.mvf-library mvf init <slug> --product <product>`.
 
 ## 2. Run mvf without waiting on the founder
 mvf names three owner touchpoints. Here:
@@ -24,13 +26,19 @@ mvf names three owner touchpoints. Here:
 - **Script approval:** after the Micro Fish pretest (`mvf judge scripts`) has
   written `decision.json`, run
   `mvf approve <sid> --verdict delegated --note "publish guard + Micro Fish pretest; founder previews on the Marketing desk"`.
-  The publish guard (`marketing_check`, again at `marketing_claim`) judges the
-  words that go out. When the deployment keeps `publish_approval: required`,
-  the claim's approval in Cần bạn is the founder's word; never wait here.
+  The publish guard (the check at the Writer's save and again at the claim)
+  judges the words that go out. When the deployment keeps
+  `publish_approval: required`, the claim's approval in Cần bạn is the
+  founder's word; never wait here.
 - **The cut:** the founder previews it on the Marketing desk (Nội dung) and
   may stop it. Do not ask.
-Loop on `mvf next` until `08-delivery/` has the files. A FAIL you cannot fix
-in two tries ends the run (step 3 with `error`).
+Loop on `mvf next` until `08-delivery/` has the files. Retry a failed stage
+once; a second FAIL ends the run (step 3 with `error`).
+
+Two rules from the delivery stage (`08-delivery`): the TikTok caption carries
+no link (the link goes in the pinned comment the Poster adds), and
+`ai_disclosure` in `delivery.json` is the owner's call: report what it says,
+never turn it on or off yourself.
 
 ## 3. Queue
 `marketing_video_import {request_id, campaign:"marketing/campaigns/<slug>",
@@ -41,25 +49,62 @@ captions, poster and copy, and saves one video draft per channel.
 - A hook under the pretest bar, or no Micro Fish round: the drafts stay drafts
   with "Câu mở đầu yếu". Nothing is queued; do not lower the bar or re-run
   the panel until it agrees.
-- Otherwise the Editor runs `marketing_check {id, revision, verdict}` on each
-  draft and `marketing_schedule {id}`; caps, spacing and quiet hours apply as
-  for any post. The Publisher uploads it (marketing-browser-post).
+- Otherwise the Writer's or the Poster's check judges each draft and the
+  Editor gives it a slot; caps, spacing and quiet hours apply as for any post.
+  The Poster uploads it (its own browser skill). You hold none of those
+  steps: your part ends at the import.
+- Review window: a queued video is lined up at least 12 hours before its slot
+  (`review_window`, a desk setting) and the owner may edit its caption, cover,
+  TikTok sound and time until 15 minutes before. You never edit through the
+  desk's `edit` action (person only, `owner_only` for you); to change words, ask
+  the Writer or the Poster to save the draft again.
+- The import keeps `cover.jpg` and the spot frames as the owner's cover
+  choices. A TikTok caption's link is moved out of the caption into `link`;
+  the Publisher posts it as a pinned comment.
 Re-importing the same campaign after a fix updates the same drafts.
 
 TikTok is a normal queued channel: a `tiktok-<handle>` channel is posted by
-the Publisher from its own named browser profile (marketing-browser-post,
+the Publisher from its own named browser profile (its browser skill,
 "Upload a video (TikTok)"), once the person has signed that account in. Make
 one video per account (its own video channel folder) and pass that one
 `tiktok-<handle>` in `channels`; the draft carries the running campaign's
-TikTok link. Only a channel the founder set to `hand` is posted by the
+TikTok link in `link`, never in the caption. Only a channel the founder set to `hand` is posted by the
 founder: on Hôm nay the finished video waits as a hand-off and the founder
-pastes the link (**Dán link đã đăng**), which records it. Never `social_record`
-a TikTok link yourself; a link the founder sends in the chat goes through
-`page_action {op: "confirm", ref, outcome: "posted", url}`.
+pastes the link (**Dán link đã đăng**), which records it. Never record a
+TikTok link yourself; a link the founder sends in the chat goes to the Editor,
+who confirms it on the desk.
+
+The Poster reports the sound, cover and link comment it used when it records
+the post; the desk shows them on the posted video.
 
 A schedule can run this without a person: `marketing_video_brief` picks the
 next source and answers the input of a Claude Code session that makes the
 video with mvf, and `marketing_video_import` queues what it delivers.
+
+## What every brief carries
+
+Short video is judged in its first seconds and mostly watched without sound.
+Each brief (and the hand-off to Claude Code) names:
+
+- **hook_3s**: what is on screen and what is said in the first three seconds.
+  The promise or the surprise comes first; no logo, no greeting, no slow open.
+- **captions**: burned-in captions for every spoken line, readable on a phone
+  (the platform's safe zone, never under its buttons).
+- **one render per platform**: TikTok gets its own 9x16 cut with its own
+  caption and sound; never a cross-posted file with another platform's
+  watermark or frame.
+- **ai_disclosure**: what in the video is AI-made, stated in the hand-off. The
+  platform's AI label is the owner's call: report it, never set it.
+
+The weekly plan is three videos a week per signed-in channel at most; a week
+with no strong source makes fewer, never filler.
+
+## When a render fails
+
+A failed session or a refused import wakes you with its output. Say the cause
+in one line. Re-run once when a re-run can fix it (a timeout, a missing file
+the session can make); a weak hook or a failed pretest is not re-run, it stays
+a draft with its reason.
 
 ## Report
 One line per draft: channel, id, state, and the reason when held.

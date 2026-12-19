@@ -48,10 +48,7 @@
           "YT_DLP_BIN",
           "PATH",
           "HOME"
-        ],
-        "credentials": {
-          "FILE_ROOT": "workspace"
-        }
+        ]
       },
       "company-loop": {
         "env": [

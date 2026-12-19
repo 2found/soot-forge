@@ -42,7 +42,7 @@ export const TABS = [
 ];
 export const FORMAT = { blog: 'Bài blog', social: 'Bài mạng xã hội', video: 'Tập video', community: 'Bài cộng đồng', newsletter: 'Bản tin', launch: 'Gói ra mắt' };
 // Plain words (glossary, spec §G): the founder reads roles, never internal names.
-export const WHO = { writer: 'Người viết', editor: 'Biên tập', poster: 'Máy đăng', builder: 'Người dựng video', desk: 'Bàn Marketing', founder: 'Bạn' };
+export const WHO = { writer: 'Người viết', editor: 'Biên tập', poster: 'Máy đăng', builder: 'Người dựng video', producer: 'Người dựng video', desk: 'Bàn Marketing', founder: 'Bạn' };
 /** Who a new item goes to, as the button says it. */
 export const MAKER = { blog: 'Người viết', social: 'Người viết', community: 'Người viết', newsletter: 'Người viết', launch: 'Người viết', video: 'Người dựng video' };
 export const LANG = { vi: 'Tiếng Việt', en: 'English' };
@@ -117,7 +117,7 @@ export function compactApprovals(out) {
     return row;
   });
 }
-const VIEW_KEYS = ['product', 'stage', 'cursor', 'ref', 'key', 'node', 'week', 'live', 'with_summary', 'cards'];
+const VIEW_KEYS = ['product', 'stage', 'cursor', 'ref', 'key', 'node', 'week', 'live', 'with_summary', 'cards', 'with_path'];
 /** A page_view body: the view, its own keys when set, and the approvals when they were read. */
 export function viewBody(view, opts = {}, approvals = null) {
   /** @type {Record<string, any>} */
@@ -516,22 +516,6 @@ export function accountText(a) {
   if (a.state === 'ok') return { label: 'Đang chạy', tone: 'ok', action: { id: 'pause', label: 'Tạm dừng' } };
   if (a.state === 'signed_out') return { label: 'Đã đăng xuất', tone: 'err', action: { id: 'sign_in', label: 'Đăng nhập' } };
   return { label: a.paused_reason === 'signed_in' ? 'Đã đăng nhập, chờ bật lại' : 'Bạn tạm dừng', tone: 'wait', action: { id: 'resume', label: 'Bật lại' } };
-}
-/** A Claude Code job of the desk's Nội dung (marketing video ledger) in a person's words. A running job's log is the
- *  session's own; its last words are only readable once it ends. */
-export function jobText(j, now) {
-  const clip = (/** @type {any} */ s, n) => (typeof s === 'string' ? (s.length > n ? `${s.slice(0, n - 1)}…` : s) : '');
-  switch (j.state) {
-    case 'running': return { tone: 'wait', icon: 'hourglass', tag: 'Đang chạy',
-      sub: `${j.minutes === null || j.minutes === undefined ? 'Đang làm video' : `Đã chạy ${num(j.minutes)} phút`}. Xem được nhật ký khi phiên kết thúc.` };
-    case 'waiting': return { tone: 'idle', icon: 'clock', tag: 'Chờ máy rảnh',
-      sub: `Máy đang bận${j.running?.length ? ` với ${j.running.map((/** @type {any} */ r) => r.title || r.key).filter(Boolean).slice(0, 2).join(', ')}` : ''}, nên chưa bắt đầu. Lượt sau tự làm lại.` };
-    case 'done': return { tone: 'ok', icon: 'check_circle', tag: 'Xong',
-      sub: `${j.ended_at ? `Xong ${when(j.ended_at, now)}. ` : ''}${j.posts?.length ? 'Video đã thành nháp, chờ bạn duyệt.' : 'Không có nháp mới.'}` };
-    case 'failed': return { tone: 'err', icon: 'x_circle', tag: 'Lỗi',
-      sub: `${j.ended_at ? `Dừng ${when(j.ended_at, now)}: ` : 'Dừng: '}${clip(j.error, 160) || 'phiên báo lỗi'}.${j.log_tail ? ` Lời cuối: “${clip(j.log_tail, 200)}”` : ''}` };
-  }
-  return { tone: 'idle', icon: 'info', tag: '', sub: '' };
 }
 /** What a channel sheet says first about its state. */
 export function cellWhat(c, productName) {

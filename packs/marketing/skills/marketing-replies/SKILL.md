@@ -15,7 +15,7 @@ do:
 The watched Reddit threads include every community post the founder posted
 from the Marketing desk: pasting its Reddit link there (`confirm`) adds the
 thread to the watch. A thread is read only when the pack's Reddit channel has
-the account it posts as (`channels_setup`, or Kênh đăng on the desk), so the
+the account it posts as (set in Kênh đăng on the desk, or by the Lead's channel setup tool), so the
 founder's own comments are not counted as readers'. Without that account
 nothing is read: say so once in your report.
 
@@ -55,25 +55,30 @@ items.
 2. `marketing_draft_save {kind:"reply", channel, parent:"R-…", body,
    request_id}`. The tool takes the target from the saved reply. It refuses
    a reply that is not `safe`.
-3. `marketing_check` (the Editor's verdict), then `marketing_schedule`. The
+3. `marketing_check` on the draft; then the Editor, who holds the schedule
+   tool, gives it a slot (a team with one Soot schedules it itself). The
    reply goes out through `marketing_claim {action:"reply"}` and
    `marketing-browser-post` under the channel's reply cap and spacing, like
    any post.
 
 An `account` reply already has its pointer draft (`drafts` in the answer):
-check and schedule it as it is; never change its text.
+check it as it is, and the Editor schedules it; never change its text.
 
 ## Raise the rest
 
 `marketing_due` lists every `complaint`, `money`, `account` and `flagged`
 reply in `needs`, and its `ask` is the next one as a ready Cần bạn item: the
 class label and the reply's text, the platform, why Soot does not answer, and
-"Mở bình luận: <link>". Call `marketing_raised {keys: ask.keys}`, then, as the
-last call of your turn (it stops the turn), `report_blocker` with `summary`,
-`missing` and `options` copied exactly from `ask`. One comment per item; the
-next one comes after the person's answer (`marketing_answer {key, option}`,
-then `marketing_due` again). Never answer these yourself and never pass a
-reader's details to another Soot.
+"Mở bình luận: <link>". You do not hold the tools that mark a need raised or
+take the person's answer (raised and answer); the Editor does. End your report
+with one line per item copied from `ask` (class, the reply's text, the platform
+and the comment link) and name the `ask.keys`, so the Editor raises ONE Cần bạn
+item with `report_blocker` and marks those keys raised. A team with one Soot
+that holds both tools does it itself: it marks `ask.keys` raised first, then,
+as the last call of the turn (it stops the turn), `report_blocker` with
+`summary`, `missing` and `options` copied exactly from `ask`. One comment per
+item; the next one comes after the person's answer. Never answer these
+yourself and never pass a reader's details to another Soot.
 
 On the Marketing desk the same replies show on Hôm nay under **Cần trả lời**,
 with the drafted safe replies folded below them. When the founder answers one

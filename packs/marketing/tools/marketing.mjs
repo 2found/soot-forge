@@ -18,6 +18,9 @@ import { inputs_health } from './lib/health.mjs';
 import { library_scan, item_save, file_read } from './lib/library.mjs';
 import { publish_bundle, release_due } from './lib/bundle.mjs';
 import { cms_autopublish } from './lib/autopublish.mjs';
+import { measure } from './lib/measure.mjs';
+import { geo_record } from './lib/geo.mjs';
+import { retired } from './lib/item-social.mjs';
 
 export const TOOLS = {
   draft_save: ops.draft_save, items: ops.items, check: ops.check, schedule: ops.schedule, due: ops.due,
@@ -26,7 +29,9 @@ export const TOOLS = {
   channels_setup: ops.channels_setup, raised: ops.raised, answer, replies_sync: ops.replies_sync, reply_save: ops.reply_save,
   video_import, video_brief, video_job, campaign_save, campaign_report, campaign_verify, plan, channels_probe, report,
   radar_read, signals_list, signals_mark, video_stats, inputs_health,
-  library_scan, item_save, file_read, publish_bundle, release_due, cms_autopublish,
+  library_scan, item_save, file_read, publish_bundle, release_due, cms_autopublish, measure, geo_record,
+  // The hub social queue takes no new posts: the refusal says where social posts go (item-social.mjs).
+  social_queue: async () => retired('social_queue'),
 };
 
 const REPAIRS = new Set(['page_action', 'release_due']);
@@ -41,6 +46,8 @@ export async function run(name, ctx, { env = process.env, store, now = Date.now(
   // schedule; due and channels_setup run it themselves. A preflight never writes.
   if (REPAIRS.has(name) && ctx?.hook !== 'tool.preflight') await ops.retireLegacyTiktok(deps.store, { env, now });
   return tool(input, { store: deps.store, now, env, fetch: fetchImpl, apiTimeoutMs, exec, soot: ctx?.soot ?? ctx?.piece?.soot ?? ctx?.page?.soot ?? null, page: ctx?.piece?.piece ?? ctx?.page?.page ?? null, request_id: ctx?.request_id ?? input.request_id, hook: ctx?.hook ?? 'tool.call', viewer: ctx?.viewer ?? null,
+    // The host's envelope: the run's product and, on a call a person approved, that approval's id.
+    project: typeof ctx?.project === 'string' && ctx.project ? ctx.project : null, approval: ctx?.approval?.id ? { id: String(ctx.approval.id) } : null,
     // The team the piece belongs to and the packs that team has (Micro Fish, email): the host passes them on the piece.
     teams: Array.isArray(ctx?.piece?.teams) ? ctx.piece.teams : null, packs: Array.isArray(ctx?.piece?.packs) ? ctx.piece.packs : null });
 }

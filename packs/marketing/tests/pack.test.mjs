@@ -15,15 +15,15 @@ const accepts = (tool, input) => ajv.compile(tools[tool].parameters)(input);
 
 // The hub contract (2found.dev api, POST /api/hub/v1/tool) routes on these
 // tool names; the browser poster's tools live in its own pack.
-const HUB = ['cms_list', 'cms_read', 'cms_save', 'cms_publish', 'social_channels', 'social_queue', 'social_list', 'social_update', 'social_publish', 'social_record', 'radar_feeds', 'radar_scan', 'radar_items', 'radar_mark', 'content_stats'];
+const HUB = ['cms_list', 'cms_read', 'cms_save', 'cms_publish', 'social_channels', 'social_list', 'social_update', 'social_publish', 'social_record', 'radar_feeds', 'radar_scan', 'radar_items', 'radar_mark', 'content_stats'];
 const READS = ['cms_list', 'cms_read', 'social_channels', 'social_list', 'radar_feeds', 'radar_items', 'content_stats'];
 
 // Hubless mode adds the pack's own tools (tests/hubless.test.mjs); the hub
 // tools stay exactly as they were.
-const OWN = ['draft_save', 'check', 'schedule', 'due', 'claim', 'record', 'fail', 'pause', 'items', 'facts_sync', 'gsc_sync', 'seo_brief', 'page_view', 'page_action', 'channels_setup', 'raised', 'answer', 'replies_sync', 'reply_save', 'video_import', 'video_brief', 'video_job', 'campaign_save', 'campaign_report', 'campaign_verify', 'plan', 'channels_probe', 'report', 'radar_read', 'signals_list', 'signals_mark', 'video_stats', 'inputs_health', 'library_scan', 'item_save', 'file_read', 'publish_bundle', 'release_due', 'cms_autopublish'];
+const OWN = ['draft_save', 'check', 'schedule', 'due', 'claim', 'record', 'fail', 'pause', 'items', 'facts_sync', 'gsc_sync', 'seo_brief', 'page_view', 'page_action', 'channels_setup', 'raised', 'answer', 'replies_sync', 'reply_save', 'video_import', 'video_brief', 'video_job', 'campaign_save', 'campaign_report', 'campaign_verify', 'plan', 'channels_probe', 'report', 'radar_read', 'signals_list', 'signals_mark', 'video_stats', 'inputs_health', 'library_scan', 'item_save', 'file_read', 'publish_bundle', 'release_due', 'cms_autopublish', 'social_queue', 'measure', 'geo_record'];
 
 test('the pack is one flat set: five role skills, three social skills, the video glue, the team setup, every hub tool once and the hubless tools', () => {
-  assert.deepEqual(skills.map(s => s.name).sort(), ['marketing-browser-post', 'marketing-dispatch', 'marketing-edit', 'marketing-measure', 'marketing-publish', 'marketing-radar', 'marketing-replies', 'marketing-setup', 'marketing-video', 'marketing-write']);
+  assert.deepEqual(skills.map(s => s.name).sort(), ['marketing-browser-post', 'marketing-dispatch', 'marketing-edit', 'marketing-measure', 'marketing-publish', 'marketing-radar', 'marketing-replies', 'marketing-research', 'marketing-setup', 'marketing-video', 'marketing-write']);
   assert.deepEqual(pack.tools.map(t => t.name).sort(), [...HUB, ...OWN].sort());
   assert.equal(new Set(pack.tools.map(t => t.name)).size, HUB.length + OWN.length);
   assert.equal(pack.capabilities, undefined);
@@ -97,4 +97,10 @@ test('restart safety: re-runnable bookkeeping tools are listed, real effects sta
   // claim is the one that needs the operator and its key; nothing in the re-runnable list may take a claim key.
   for (const n of RERUNNABLE) assert.ok(!tools[n].run.secret_env?.MARKETING_CLAIM_KEY, n);
   assert.equal(tools.claim.run.approval, 'operator');
+});
+
+test('every tool that reads the library gets MARKETING_ROOT from the operator', () => {
+  // A tool without it falls back to no root in production while tests inject env directly (radar_read read no radar.json).
+  for (const name of ['radar_read', 'measure', 'item_save', 'video_brief', 'gsc_sync', 'library_scan', 'file_read'])
+    assert.equal(tools[name].run.secret_env?.MARKETING_ROOT, '{{cred:MARKETING_ROOT}}', name);
 });

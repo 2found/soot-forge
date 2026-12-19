@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { run } from '../tools/marketing.mjs';
 import { wrap } from '../tools/lib/store.mjs';
 import { refFor } from '../tools/lib/library.mjs';
-import { T0, MIN, H, DAY, PUBLISH, library, world, BLOG, XPOST, saved, bundleOf } from './desk-world.mjs';
+import { T0, MIN, H, DAY, PUBLISH, library, world, BLOG, XPOST, saved, bundleOf, approve, hubX } from './desk-world.mjs';
 
 const readOnly = (store) => wrap(async (t, op, body) => {
   if (!['query', 'get', 'search'].includes(op)) throw Object.assign(new Error('read-only storage'), { code: 'read_only' });
@@ -44,9 +44,12 @@ test('a MARKETING_ROOT escape is refused: a symlink out of the library, a relati
   await rm(outside, { recursive: true, force: true });
 });
 
-test('item_save writes the files and the hub drafts once; the same text again changes nothing', async () => {
+test('item_save writes the files, the blog draft at the hub and each social part as a P- draft; the same text again changes nothing, a new text edits the draft', async () => {
   const w = await world();
-  const s = await saved(w);
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: '@acme', rules: { product: 'acme' } }] });
+  const save = (extra = {}) => w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST], ...extra });
+  const posts = () => w.store.data.posts.filter(p => p.kind === 'social');
+  const s = await save();
   assert.equal(s.ok, true, JSON.stringify(s));
   assert.match(s.ref, /^MK-[0-9A-Z]{6}$/);
   assert.equal(s.ref, refFor('item:acme:tien-hiep'));
@@ -54,17 +57,38 @@ test('item_save writes the files and the hub drafts once; the same text again ch
   assert.equal(meta.ref, s.ref);
   assert.match(await readFile(join(w.root, s.dir, 'vi.md'), 'utf8'), /^---\ntitle: "Chín bộ tiên hiệp nên đọc"/);
   assert.equal(await readFile(join(w.root, s.dir, 'x.vi.txt'), 'utf8'), `${XPOST.text}\n\n${XPOST.link}\n`);
-  assert.deepEqual(w.hub.calls.map(c => c[0]), ['cms_save', 'social_queue']);
+  assert.deepEqual(w.hub.calls.map(c => c[0]), ['cms_save'], 'the hub gets the blog only; its social queue is retired');
   assert.deepEqual(s.blog.map(b => [b.slug, b.revision]), [['tien-hiep', 1]]);
+  assert.match(s.social[0].id, /^P-/);
+  assert.deepEqual([s.social[0].revision, s.social[0].status, s.social[0].local], [1, 'draft', undefined]);
+  assert.deepEqual(posts().map(p => [p.channel, p.request_id, p.body, p.link]), [['x-acme', `${s.ref}:x`, XPOST.text, XPOST.link]]);
   w.hub.calls.length = 0;
-  const again = await saved(w);
+  const again = await save();
   assert.equal(again.ref, s.ref);
   assert.equal(w.hub.calls.length, 0, 'unchanged text makes no hub call');
-  // A changed post moves its hub revision (an approval in waiting no longer covers it).
-  const edit = await saved(w, { posts: [{ ...XPOST, text: XPOST.text + ' Đọc ngay.' }] });
-  assert.deepEqual(w.hub.calls.map(c => c[0]), ['social_update']);
-  assert.equal(edit.social[0].revision, 2);
+  assert.equal(posts().length, 1, 'the same words again are the draft already there');
+  assert.equal(again.social[0].id, s.social[0].id);
+  // A changed post is a new revision of the same draft, never a second post.
+  const edit = await save({ posts: [{ ...XPOST, text: XPOST.text + ' Đọc ngay.' }] });
+  assert.deepEqual([edit.social[0].id, edit.social[0].revision], [s.social[0].id, 2]);
+  assert.equal(posts().length, 1);
+  // A post already out is not rewritten under its reader: the words stay and the answer says so.
+  await w.store.update('posts', [{ column: 'ref', op: 'eq', value: s.social[0].id }], { state: 'published' });
+  const late = await save({ posts: [{ ...XPOST, text: 'Chữ khác hẳn.' }] });
+  assert.match(late.notes.join(' '), /published; the new words were not applied/);
+  assert.equal(posts()[0].body, XPOST.text + ' Đọc ngay.');
   assert.equal(w.publishes(), 0);
+});
+
+test('item_save with no channel for the platform keeps the part as a file and says why; TikTok and Reddit stay files too', async () => {
+  const w = await world();
+  const s = await w.call('item_save', { product: 'acme', slug: 'khong-kenh', format: 'social', posts: [XPOST, { channel: 'tiktok', lang: 'vi', text: 'Lời dẫn.' }, { channel: 'reddit', lang: 'en', text: 'Hi.' }] });
+  assert.equal(s.ok, true, JSON.stringify(s));
+  assert.deepEqual(s.social.map(p => [p.channel, p.id, p.local]), [['x', null, true], ['tiktok', null, true], ['reddit', null, true]]);
+  assert.equal(s.notes.length, 3);
+  assert.match(s.notes[0], /no x channel for acme/);
+  assert.equal(w.store.data.posts.length, 0, 'no draft without a channel');
+  assert.equal(w.hub.calls.filter(c => c[0].startsWith('social')).length, 0);
 });
 
 test('counts agree across the desk: Sắp lên counts hand-off videos, Bài viết counts hub-only posts', async () => {
@@ -113,16 +137,16 @@ test('publish_bundle preflight refuses a revision or a text that moved since the
   const s = await saved(w);
   const b = await bundleOf(w, s.ref);
   const pre = (input) => w.call('publish_bundle', input, { hook: 'tool.preflight' }, { store: readOnly(w.store), env: {} });
-  const moved = await pre({ ...b, posts: [{ ...b.posts[0], revision: b.posts[0].revision + 1 }, b.posts[1]] });
+  const moved = await pre({ ...b, posts: [{ ...b.posts[0], revision: b.posts[0].revision + 1 }] });
   assert.equal(moved.error.code, 'moved');
-  const text = await pre({ ...b, posts: [b.posts[0], { ...b.posts[1], text: b.posts[1].text + '!' }] });
-  assert.equal(text.error.code, 'moved');
-  const ok = await pre(b);
+  // Social parts are drafts of the posts chain now: a bundle takes none, however it is worded.
+  const social = await pre(b);
+  assert.equal(social.error.code, 'retired');
+  assert.match(social.error.message, /draft_save/);
+  const ok = await pre({ ...b, posts: [b.posts[0]] });
   assert.ok(ok.preview, JSON.stringify(ok));
   assert.match(ok.preview, /^Gói đăng MK-[0-9A-Z]{6} \(acme\): Chín bộ tiên hiệp nên đọc/);
   assert.match(ok.preview, /• Blog tiếng Việt · acme\/tien-hiep · bản 1 · \d\d:\d\d \d\d\/\d\d/);
-  assert.match(ok.preview, /• X tiếng Việt · \d+ ký tự · khoảng \d\d:\d\d/);
-  assert.ok(ok.preview.includes(XPOST.text), 'the card shows every word of every post');
   assert.equal(w.hub.calls.length, 0, 'preflight never calls the hub');
   assert.equal(w.store.data.bundles.length, 0);
 });
@@ -142,29 +166,26 @@ test('publish_bundle after Duyệt re-reads the hub and only records rows; a dra
   const w = await world();
   const s = await saved(w);
   const b = await bundleOf(w, s.ref);
-  // Someone edits the X draft at the hub itself while the card waits: the library still says revision 1.
-  Object.assign([...w.hub.social.values()][0], { text: 'Đổi chữ trên hub.', revision: 2 });
+  // Someone edits the blog draft at the hub itself while the card waits: the library still says revision 1.
+  await w.hub.fetch('http://127.0.0.1:18999/api/hub/v1/tool', { headers: { Authorization: `Bearer ${'t'.repeat(40)}` }, body: JSON.stringify({ operation: 'marketing_cms_save', input: { site: 'acme', slug: 'tien-hiep', request_id: 'edit-at-hub', expected_revision: 1, title: b.posts[0].title, summary: 's', body_markdown: 'Đổi chữ trên hub.', language: 'vi', status: 'draft' } }) });
   w.hub.calls.length = 0;
-  const moved = await w.call('publish_bundle', b);
+  const moved = await w.call('publish_bundle', { ...b, posts: [b.posts[0]] });
   assert.equal(moved.error.code, 'moved');
-  assert.match(moved.error.message, /Changed at the hub/);
   assert.equal(w.store.data.bundles.length + w.store.data.releases.length, 0);
   // Back to the approved text (a new revision): the old bundle still does not match it.
   const w2 = await world();
   const s2 = await saved(w2);
   const b2 = await bundleOf(w2, s2.ref);
-  const done = await w2.call('publish_bundle', b2);
+  const blogOnly = { ...b2, posts: [b2.posts[0]] };
+  const done = await w2.call('publish_bundle', blogOnly);
   assert.equal(done.ok, true, JSON.stringify(done));
-  // Reads only: the drafts again, and the channels (a post for a channel the product cannot post to is left out, P2-7).
-  assert.deepEqual(w2.hub.calls.map(c => c[0]).sort(), ['cms_read', 'social_channels', 'social_list']);
-  assert.deepEqual(releases(w2), [['blog', 'scheduled'], ['x', 'scheduled']]);
-  const [blog, x] = w2.store.data.releases;
-  assert.ok(Date.parse(x.slot_at) >= Date.parse(blog.slot_at) + 15 * MIN, 'social goes after its blog');
-  assert.equal(done.releases.find(r => r.channel === 'x').about, true);
+  // Reads only: the blog draft again (no social part, so no social_list or channels read).
+  assert.deepEqual(w2.hub.calls.map(c => c[0]).sort(), ['cms_read']);
+  assert.deepEqual(releases(w2), [['blog', 'scheduled']]);
   // The same approved set again (a retried call) writes nothing new.
-  const replay = await w2.call('publish_bundle', b2);
+  const replay = await w2.call('publish_bundle', blogOnly);
   assert.equal(replay.replayed, true);
-  assert.equal(w2.store.data.releases.length, 2);
+  assert.equal(w2.store.data.releases.length, 1);
   assert.equal(w2.publishes(), 0);
 });
 
@@ -182,7 +203,7 @@ test('release_due refuses a row no executed bundle wrote: held, nothing sent', a
 test('release_due holds a post whose revision moved after approval, raises one Cần bạn line, and says so once', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   await saved(w, { langs: [{ ...BLOG, body: BLOG.body + '\n\nSửa sau khi duyệt.' }] });
   w.now = Date.parse(w.store.data.releases[0].slot_at) + MIN;
   w.hub.calls.length = 0;
@@ -202,7 +223,7 @@ test('release_due holds a post whose revision moved after approval, raises one C
 test('release_due holds a slot missed by more than late_grace_min (6 h) instead of posting it late', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   w.now = Date.parse(w.store.data.releases[0].slot_at) + 361 * MIN;
   const out = await w.call('release_due', {});
   assert.equal(w.store.data.releases[0].state, 'missed');
@@ -215,7 +236,7 @@ test('release_due holds a slot missed by more than late_grace_min (6 h) instead 
 test('a crash after the hub call is looked up on the next run, never sent again', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   w.now = Date.parse(w.store.data.releases[0].slot_at) + MIN;
   w.hub.lose.add('cms_publish');
   const first = await w.call('release_due', {});
@@ -233,7 +254,7 @@ test('a crash after the hub call is looked up on the next run, never sent again'
 test('the full run: blog at its slot, X after it through the Poster, the item goes live', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   const [blog, x] = w.store.data.releases;
   w.now = Date.parse(blog.slot_at) + MIN;
   await w.call('release_due', {});
@@ -256,7 +277,7 @@ test('the full run: blog at its slot, X after it through the Poster, the item go
 test('a paused desk holds every due post; resuming lets them go', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   assert.equal((await w.act({ op: 'pause', scope: 'all' })).paused, true);
   const first = await w.act({ op: 'pause', scope: 'all' });
   w.now = Date.parse(w.store.data.releases[0].slot_at) + MIN;
@@ -275,7 +296,7 @@ test('a paused desk holds every due post; resuming lets them go', async () => {
 test('stop before release touches no hub, and nothing it stopped goes out later', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   w.hub.calls.length = 0;
   const stop = await w.act({ op: 'stop', ref: s.ref });
   assert.deepEqual([stop.ok, stop.state, stop.stopped, stop.withdrawn], [true, 'stopped', 2, 0], JSON.stringify(stop));
@@ -290,14 +311,14 @@ test('stop before release touches no hub, and nothing it stopped goes out later'
   // Only the Editor reopens it: the Writer's plain save is refused, a bundle for it too.
   assert.equal((await saved(w, { langs: [{ ...BLOG, body: 'mới' }] })).error.code, 'stopped');
   const b = await bundleOf(w, s.ref);
-  assert.equal((await w.call('publish_bundle', b, { hook: 'tool.preflight' })).error.code, 'stopped');
+  assert.equal((await w.call('publish_bundle', { ...b, posts: [b.posts[0]] }, { hook: 'tool.preflight' })).error.code, 'stopped');
   assert.equal((await w.view({ view: 'item', ref: s.ref })).state, 'stopped');
 });
 
 test('stop after the hub approved an X post withdraws it to draft; that is the only hub write stop makes', async () => {
   const w = await world();
   const s = await saved(w);
-  await w.call('publish_bundle', await bundleOf(w, s.ref));
+  await approve(w, await bundleOf(w, s.ref));
   const [, x] = w.store.data.releases;
   w.now = Date.parse(w.store.data.releases[0].slot_at) + MIN;
   await w.call('release_due', {});
@@ -364,14 +385,14 @@ test('create is keyed on product, format, topic and day: the same ask twice is o
   assert.equal(row.state, 'asked');
   w.now += DAY;
   assert.notEqual((await w.act({ op: 'create', product: 'acme', format: 'social', topic: 'Bộ mới tuần này' })).ref, a.ref, 'another day is another item');
-  assert.equal((await w.act({ op: 'create', product: 'acme', format: 'video', topic: 'Tập mới' })).to, 'builder');
+  assert.equal((await w.act({ op: 'create', product: 'acme', format: 'video', topic: 'Tập mới' })).to, 'producer');
 });
 
 test('confirm settles an uncertain X post: posted records the link, not posted sends it back to draft', async () => {
   for (const outcome of ['posted', 'not_posted']) {
     const w = await world();
     const s = await saved(w);
-    await w.call('publish_bundle', await bundleOf(w, s.ref));
+    await approve(w, await bundleOf(w, s.ref));
     const [blog, x] = w.store.data.releases;
     w.now = Date.parse(blog.slot_at) + MIN; await w.call('release_due', {});
     w.now = Date.parse(x.slot_at) + MIN; await w.call('release_due', {});

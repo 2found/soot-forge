@@ -1,5 +1,6 @@
-// cms_autopublish: cms_publish for the sites listed in MARKETING_AUTOPUBLISH_SITES, so a host can leave it auto while
-// cms_publish keeps its operator approval. Every other site is refused before the hub is called.
+// cms_autopublish: cms_publish whose level is ask, freed by the founder's standing rule {product, site} that the runtime
+// matches before the tool starts. A call a person approved always goes. For one release, while
+// MARKETING_AUTOPUBLISH_SITES is set, an unasked call must also name a listed site.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,10 +8,10 @@ import { run } from '../tools/marketing.mjs';
 import { fakeHub, hubEnv, HUB_TOKEN } from './fake-hub.mjs';
 import { fakeStore } from './fake-store.mjs';
 
-const world = (sites) => {
+const world = (sites, envelope = { project: 'acme' }) => {
   const hub = fakeHub({ sites: ['acme', 'beta'] });
   const env = { ...hubEnv(), ...(sites === undefined ? {} : { MARKETING_AUTOPUBLISH_SITES: sites }) };
-  const call = (tool, input) => run(tool, { input, soot: 'editor' }, { env, store: fakeStore(), fetchImpl: hub.fetch });
+  const call = (tool, input, extra = envelope) => run(tool, { input, soot: 'editor', ...extra }, { env, store: fakeStore(), fetchImpl: hub.fetch });
   return { hub, env, call };
 };
 // cms_save is forwarded by `soot tool-forward`, not a node tool: the Writer's draft is saved at the hub directly.
@@ -31,18 +32,28 @@ test('cms_autopublish takes a reviewed revision live on a listed site, through t
   assert.equal(w.hub.count('cms_publish'), 2);
 });
 
-test('cms_autopublish refuses a site that is not listed, and every site when the setting is empty or unset; the hub is never called', async () => {
+test('the old setup (env list set): an unasked call on a site not listed is refused and the hub is never called', async () => {
   const w = world('acme');
   const revision = await draft(w, 'beta');
   await assert.rejects(w.call('cms_autopublish', { site: 'beta', slug: 'trend-post', revision, title: 'Xu hướng tuần này' }),
     e => e.code === 'site_not_autopublish' && /"beta" does not go live without approval \(MARKETING_AUTOPUBLISH_SITES: acme\)/.test(e.message) && /publish_bundle/.test(e.message));
+  assert.equal(w.hub.count('cms_publish'), 0);
+  // A person approved this very call: the env list does not stop it.
+  const ok = await w.call('cms_autopublish', { site: 'beta', slug: 'trend-post', revision, title: 'Xu hướng tuần này' }, { project: 'acme', approval: { id: 'apr-1' } });
+  assert.equal(ok.status, 'published');
+});
+
+test('the new setup (no env list): the runtime let the call through by the standing rule, so it publishes; with no product it does not', async () => {
   for (const sites of ['', ' , ', undefined]) {
     const v = world(sites);
-    await assert.rejects(v.call('cms_autopublish', { site: 'acme', slug: 'trend-post', revision: 1, title: 'x', status: 'archived' }),
-      e => e.code === 'site_not_autopublish' && /none set/.test(e.message), JSON.stringify(sites));
-    assert.equal(v.hub.count('cms_publish'), 0);
+    const revision = await draft(v, 'beta');
+    const out = await v.call('cms_autopublish', { site: 'beta', slug: 'trend-post', revision, title: 'Xu hướng tuần này' });
+    assert.equal(out.status, 'published', JSON.stringify(sites));
+    // A run with no product cannot have been freed by a rule that names one.
+    await assert.rejects(v.call('cms_autopublish', { site: 'beta', slug: 'trend-post', revision: out.revision, title: 'x', status: 'archived' }, {}),
+      e => e.code === 'site_not_autopublish' && /no product/.test(e.message), JSON.stringify(sites));
+    assert.equal(v.hub.count('cms_publish'), 1);
   }
-  assert.equal(w.hub.count('cms_publish'), 0);
 });
 
 test('cms_autopublish non-happy: the hub\'s refusal, no answer and no binding come back as plain codes, never a second send', async () => {
@@ -56,10 +67,11 @@ test('cms_autopublish non-happy: the hub\'s refusal, no answer and no binding co
   await assert.rejects(unbound, e => e.code === 'not_configured');
 });
 
-test('the manifest: cms_autopublish is a write on the hub resource, declares its setting, and says it only works for the listed sites', () => {
+test('the manifest: cms_autopublish is a write on the hub resource at level ask, says the standing rule frees it, and keeps the env for one release', () => {
   const pack = JSON.parse(readFileSync(new URL('../pack.json', import.meta.url), 'utf8'));
   const t = pack.tools.find(x => x.name === 'cms_autopublish');
-  assert.deepEqual([t.run.mode, t.run.resource, t.run.approval, t.run.secret_env], ['write', 'marketing_hub', undefined, { MARKETING_HUB: '{{cred:MARKETING_HUB}}' }]);
+  assert.deepEqual([t.run.mode, t.run.resource, t.run.approval, t.run.secret_env], ['write', 'marketing_hub', 'operator', { MARKETING_HUB: '{{cred:MARKETING_HUB}}' }]);
+  assert.match(t.description, /grants\.rules \{op: marketing_cms_autopublish, when: \{product, site\}\}/);
   assert.match(t.description, /MARKETING_AUTOPUBLISH_SITES/);
   assert.match(t.description, /site_not_autopublish/);
   assert.deepEqual(Object.keys(t.parameters.properties), Object.keys(pack.tools.find(x => x.name === 'cms_publish').parameters.properties), 'the same input as cms_publish');

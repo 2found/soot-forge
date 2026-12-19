@@ -8,7 +8,9 @@ import { wrap, MarketingError } from '../tools/lib/store.mjs';
 const pack = JSON.parse(readFileSync(new URL('../pack.json', import.meta.url), 'utf8'));
 const fold = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
-export function fakeStore({ clock = () => Date.now() } = {}) {
+// `window`: the review window every fixture starts with. Lead 0 means no make-ahead, so a suite that is not about the
+// window keeps scheduling at the first free slot; the window tests pass `window: null` for the default (12 h / 15 min).
+export function fakeStore({ clock = () => Date.now(), window = { lead_h: 0, lock_min: 15 } } = {}) {
   const decl = Object.fromEntries(pack.storage.tables.map(t => [t.name, t]));
   const data = Object.fromEntries(pack.storage.tables.map(t => [t.name, []]));
   let seq = 0, tick = 0;
@@ -88,5 +90,8 @@ export function fakeStore({ clock = () => Date.now() } = {}) {
     }
     return no('not_found', op);
   }
-  return Object.assign(wrap(call), { data });
+  const store = Object.assign(wrap(call), { data });
+  // Written straight into the table: the clock may not exist yet when a suite builds its world around the store.
+  if (window) { const at = new Date(0).toISOString(); data.settings.push({ ...Object.fromEntries(decl.settings.columns.map(c => [c.name, null])), key: 'review_window', value: window, id: `r_${++seq}`, created_at: at, updated_at: at }); }
+  return store;
 }

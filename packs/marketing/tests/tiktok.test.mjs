@@ -38,7 +38,7 @@ function repo({ skill = true, products = PRODUCTS } = {}) {
 function world(root, extraEnv = {}) {
   const w = { now: T0 };
   w.store = fakeStore({ clock: () => w.now });
-  w.env = { MARKETING_CLAIM_KEY: KEY, FILE_ROOT: dirname(root), MARKETING_ROOT: root, ...extraEnv };
+  w.env = { MARKETING_CLAIM_KEY: KEY, MARKETING_ROOT: root, ...extraEnv };
   w.call = (name, input, extra = {}) => run(name, { input, ...extra }, { store: w.store, now: w.now, env: w.env, fetchImpl: async () => { throw new Error('no network'); } });
   w.page = (op, input = {}) => w.call('page_action', { op, request_id: `r-${Math.random()}`, ...input }, { page: { page: 'queue' } });
   w.row = key => w.store.one('channels', [eq('key', key)]);
@@ -438,9 +438,9 @@ test('video_brief answers the exact claude-code_start input for the newest publi
     assert.match(out.key, /^[a-z0-9][a-z0-9._-]{0,63}$/);
     assert.match(out.key, /^video-lohi-dia-nguc-cam-noi-doi-1124$/);
     assert.ok(out.title.length <= 120 && out.title.includes('Địa ngục cấm nói đời'));
-    assert.equal(out.dir, dir, 'the repository that holds MARKETING_ROOT');
+    assert.equal(out.dir, root, 'mvf runs in MARKETING_ROOT itself');
     assert.ok(out.prompt.length <= 20000);
-    for (const must of [join(dir, '2build/skills/marketing-video/SKILL.md'), 'mvf init dia-nguc-cam-noi-doi-1124 --product "lohi" --channel lohi-truyen', 'mvf approve <sid> --verdict delegated', 'mvf next', '08-delivery', 'NEVER post', 'P-000000000B', '"ok": false', '"channels": ["tiktok-lohi"]', 'marketing/channels/lohi-truyen/campaigns/dia-nguc-cam-noi-doi-1124'])
+    for (const must of [join(dir, '2build/skills/marketing-video/SKILL.md'), 'mvf approve <sid> --verdict delegated', 'mvf next', '08-delivery', 'NEVER post', 'P-000000000B', '"ok": false', '"channels": ["tiktok-lohi"]', `MVF_MARKETING_DIR=${root} MVF_LIBRARY=${root}/.mvf-library mvf init`, 'channels/lohi-truyen/campaigns/dia-nguc-cam-noi-doi-1124'])
       assert.ok(out.prompt.includes(must), must);
     assert.ok(!out.prompt.includes('Bản nháp chưa đăng'), 'a draft is no source');
     // The request id the prompt names fits video_import, which takes exactly {request_id, campaign, channels, parent}.

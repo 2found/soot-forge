@@ -8,7 +8,7 @@
 // (`not_configured`, `not_found`), so a chain fails loudly instead of handing `start` half an input. It never reads the
 // post's page, runs nothing and writes only that one setting.
 import { stat } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { fail, eq, MarketingError } from './store.mjs';
 import { platformOf, fold } from './guard.mjs';
 import { setSetting, getSettings } from './ops.mjs';
@@ -17,7 +17,10 @@ import { libraryRoot, readText, exists } from './root.mjs';
 import { loadProducts, tiktokChannelId, SLUG } from './library.mjs';
 import { runningTiktok, localDay } from './campaign.mjs';
 import { requestIdOf } from './video-jobs.mjs';
+import { videoSources, MAX_FAILS } from './brief-sources.mjs';
 
+/** A path as one shell word (quoted only when it needs it: a team folder can sit under a name with spaces). */
+const shq = (s) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
 const DAY = 86_400_000;
 const KEEP_MS = 14 * DAY;
 /** A brief whose video never came back (no draft carries the source) is offered again after this long. */
@@ -35,7 +38,8 @@ const productOfPost = (p, project) => /^(?:blog|x|facebook|reddit|tiktok)-([a-z0
 
 async function fileExists(path) { try { return (await stat(path)).isFile(); } catch { return false; } }
 
-/** The mvf skill's absolute path: MVF_SKILL, else <dir>/2build/skills/marketing-video/SKILL.md, or an error sentence. */
+/** The mvf skill's absolute path: MVF_SKILL, else 2build/skills/marketing-video/SKILL.md beside `dir` (the folder that
+ *  holds MARKETING_ROOT, where an old repository layout keeps it), or an error sentence. */
 async function skillPath(env, dir) {
   const given = typeof env?.MVF_SKILL === 'string' ? env.MVF_SKILL.trim() : '';
   if (given) {
@@ -83,7 +87,7 @@ export async function video_brief(input, { store, now, env }) {
   if (!['published', 'scheduled', 'ready'].includes(sourceState)) fail('invalid_request', 'source_state is published, scheduled or ready.');
 
   const lr = await libraryRoot(env ?? {});
-  if (!lr.ok) fail('not_configured', `MARKETING_ROOT is ${lr.error === 'not_configured' ? 'not set' : lr.error}: the video is made in the repository that holds the marketing folder.`);
+  if (!lr.ok) fail('not_configured', `MARKETING_ROOT is ${lr.error === 'not_configured' ? 'not set' : lr.error}: the video is made in the team's marketing folder (MARKETING_ROOT).`);
   const root = lr.root;
   const skill = await skillPath(env, dirname(root));
   if (skill.error) fail('not_configured', skill.error);
@@ -118,14 +122,14 @@ export async function video_brief(input, { store, now, env }) {
 
 /** The brief for one set of channels (at most one TikTok account), or {done: true, reason}. */
 async function briefFor(channels, { store, now, root, skill, prod, every, sourceState, memo }) {
-  const product = prod.id, dir = dirname(root), rootName = basename(root);
+  const product = prod.id, dir = root;
   const tiktok = channels.filter(c => platformOf(c) === 'tiktok');
   // The video channel folder: the TikTok account's own, else the product's first.
   const chRow = tiktok.length ? await store.one('channels', [eq('key', tiktok[0])]) : null;
   const acct = tiktok.length ? (prod.tiktok_accounts ?? []).find(a => tiktokChannelId(a.handle) === tiktok[0]) : null;
   const vc = chRow?.rules?.video_channel ?? acct?.video_channel ?? prod.video_channels[0] ?? null;
   if (!vc || !SLUG.test(vc)) fail('not_configured', `${product} names no video channel folder for ${channels.join(', ')} (products.json video_channels, or the TikTok channel's rules.video_channel).`);
-  if (!(await exists(root, `channels/${vc}`))) fail('not_found', `The video channel folder ${rootName}/channels/${vc} does not exist.`);
+  if (!(await exists(root, `channels/${vc}`))) fail('not_found', `The video channel folder channels/${vc} does not exist under MARKETING_ROOT.`);
 
   // One brief per every_days for each product and video channel.
   const last = memo.last ?? {};
@@ -135,12 +139,12 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
 
   // The newest published article of the product with no video yet on these channels (and not briefed in the last days).
   const settings = await getSettings(store);
-  const sources = (await store.query('posts', [eq('state', sourceState)], { order: 'updated_at', limit: 100 }))
-    .filter(p => p.kind === 'article' && (sourceState !== 'published' || p.url) && productOfPost(p, settings.project) === product);
+  const sources = await videoSources(store, { product, sourceState,
+    articles: rows => rows.filter(p => p.kind === 'article' && (sourceState !== 'published' || p.url) && productOfPost(p, settings.project) === product) });
   const made = new Set((await store.query('posts', [eq('kind', 'video')], { order: 'updated_at', limit: 500 }))
     .filter(v => v.parent && channels.includes(v.channel) && v.state !== 'removed').map(v => v.parent));
   const briefed = memo.parents ?? {};
-  const source = sources.find(p => !made.has(p.ref) && !(now - Date.parse(briefed[`${p.ref}|${vc}`] ?? '') < RETRY_MS));
+  const source = sources.find(p => !made.has(p.ref) && !(now - Date.parse(briefed[`${p.ref}|${vc}`] ?? '') < RETRY_MS) && (memo.failed?.[`${p.ref}|${vc}`] ?? 0) < MAX_FAILS);
   if (!source) return { done: true, reason: sources.length ? 'all_sources_have_videos' : 'no_source' };
 
   const title = String(source.brief?.title ?? source.title ?? source.ref).replace(/\s+/g, ' ').trim();
@@ -154,42 +158,46 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
   const request_id = requestIdOf(key);
   const about = await aboutOf(root, product);
   const running = tiktok.length ? await runningTiktok(store, now) : null;
-  const where = `${rootName}/channels/${vc}/campaigns/${slug}`;
+  const where = `channels/${vc}/campaigns/${slug}`;
+  // mvf reads where to work from these two: the marketing folder and its reusable library (the root holds both).
+  const mvfEnv = `MVF_MARKETING_DIR=${shq(root)} MVF_LIBRARY=${shq(`${root}/.mvf-library`)}`;
   const platforms = [...new Set(channels.map(c => PLATFORM_NAME[platformOf(c)]))];
   const excerpt = String(source.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 1500);
 
   const prompt = [
     `Make ONE short vertical Vietnamese video (9x16) for ${prod.name} from the source below, with the 2build marketing-video skill. Run unattended: nobody answers questions, so decide from this brief and the channel's own docs. The video itself is in Vietnamese.`,
     '',
-    'SOURCE (a published post of the product)',
+    'SOURCE (a published post of the product, or a video the plan asked for)',
     `- Title: ${title}`,
     ...(source.url ? [`- URL: ${source.url}`] : []),
     `- Product: ${prod.name} (${product})${prod.site ? `, ${prod.site}` : ''}`,
     ...about.lines.map(l => `- Product goal: ${l}`),
-    '- Goal of the video: make people who like stories want to LISTEN to audio stories on the product, so the viewer opens the app or site and starts an audio story.',
-    `- Source post ref (parent): ${source.ref}`,
+    ...(source.plan ? ['- Source: a video the editor asked for in the weekly plan (not yet a published post): work from the title and the product goal above.'] : []),
+    `- Source ref (parent): ${source.ref}`,
     ...(excerpt ? [`- Start of the post: ${excerpt}`] : []),
     ...(about.brand ? ['', `BRAND PAGE (${product}/brand.md, start):`, about.brand] : []),
-    ...(running ? ['', `RUNNING CAMPAIGN: "${running.campaign.name}". The TikTok caption (caption.txt) ends with this link on its own last line, and nowhere else: ${running.link}`] : []),
+    ...(running ? ['', `RUNNING CAMPAIGN: "${running.campaign.name}". The TikTok caption (caption.txt) carries NO link, because a link in a TikTok caption does not click. Keep it out of the caption; the Poster pins this link as a comment after posting: ${running.link}`] : []),
     '',
     'HOW TO RUN',
     `1. Read the skill first, by this absolute path, and follow its stages: ${skill.path}`,
-    `2. You start in ${dir}, the repository that holds the marketing folder "${rootName}/". Read ${rootName}/channels/${vc}/AGENTS.md and its docs/ first: they answer the brief before you decide anything.`,
-    `3. Open the episode: mvf init ${slug} --product "${product}" --channel ${vc} (add --series <name> when the channel's AGENTS.md says which series fits). Expected campaign folder: ${where}/. Work only inside it (and mvf's own library).`,
-    `4. The brief answers itself from the source: platforms ${platforms.join(', ')}, language vi, canvas 9x16. State no price, quota, discount or "miễn phí" (the publish guard refuses them), and never invent a chapter number or quote: every fact comes from the source or the channel's docs.`,
-    '5. After the Micro Fish pretest has written its decision.json, approve the script yourself: mvf approve <sid> --verdict delegated --note "publish guard + Micro Fish pretest; founder previews on the Marketing desk". Never wait for a person.',
-    '6. Loop `mvf next` until 08-delivery/ has the files for every platform above. A FAIL you cannot fix in two tries ends the run.',
-    '7. NEVER post, upload, log in or message anything, and never commit or push. Do not change files outside the campaign folder, apart from what mvf itself writes.',
+    `2. You start in ${dir}, the team's marketing folder (MARKETING_ROOT): products.json, brand pages, channels/<channel>/, each campaign under channels/<channel>/campaigns/<slug>/ with 00-material … 08-delivery. Read channels/${vc}/AGENTS.md and its docs/ first: they answer the brief before you decide anything.`,
+    `3. Put this in front of EVERY mvf command, so its files and its reusable library stay under this folder: ${mvfEnv} mvf …`,
+    `4. Open the episode: ${mvfEnv} mvf init ${slug} --product "${product}" --channel ${vc} (add --series <name> when the channel's AGENTS.md says which series fits). Expected campaign folder: ${where}/. Work only inside it (and mvf's own library, ${root}/.mvf-library).`,
+    `5. The brief answers itself from the source: platforms ${platforms.join(', ')}, language vi, canvas 9x16. State no price, quota, discount or "miễn phí" (the publish guard refuses them), and never invent a chapter number or quote: every fact comes from the source or the channel's docs.`,
+    '6. After the pretest has written its decision.json, approve the script yourself: mvf approve <sid> --verdict delegated --note "publish guard + Micro Fish pretest; founder previews on the Marketing desk". Never wait for a person.',
+    '7. Loop `mvf next` until 08-delivery/<script>-9x16/ has the files for every platform above. Retry a failed stage ONCE; a second FAIL ends the run (write the error result below).',
+    '7b. `ai_disclosure` in delivery.json is the owner\'s call: let mvf write what it finds, report it, and never turn it on (or off) yourself to suit a platform.',
+    '8. NEVER post, upload, log in or message anything, and never commit or push. Do not change files outside the campaign folder, apart from what mvf itself writes.',
     '',
     'RESULT',
     'When it is done write ONE JSON object to the result file (the path comes at the end of this message), with exactly these keys and no others:',
-    `{"request_id": "${request_id}", "campaign": "<the folder that holds campaign.json, relative to ${dir}: find it with ls, do not guess; expected ${where}>", "channels": ${JSON.stringify(channels)}, "parent": "${source.ref}"}`,
+    `{"request_id": "${request_id}", "campaign": "<the folder that holds campaign.json, relative to ${dir} (MARKETING_ROOT): find it with ls, do not guess; expected ${where}>", "channels": ${JSON.stringify(channels)}, "parent": "${source.ref}"}`,
     'If the video could not be made, write instead {"ok": false, "error": "<mvf\'s FAIL line, or one sentence on what stopped you>"} and stop.',
   ].join('\n');
 
   // Remember it only now that there is a brief: a rerun the same day (or inside every_days) answers done.
   const cut = now - KEEP_MS;
   const parents = Object.fromEntries(Object.entries({ ...briefed, [`${source.ref}|${vc}`]: new Date(now).toISOString() }).filter(([, at]) => Date.parse(at) >= cut));
-  await setSetting(store, 'video_brief', { last: { ...last, [slot]: { day: today, at: new Date(now).toISOString(), parent: source.ref, key, channel: channels[0] } }, parents });
+  await setSetting(store, 'video_brief', { ...(memo.failed ? { failed: memo.failed } : {}), last: { ...last, [slot]: { day: today, at: new Date(now).toISOString(), parent: source.ref, key, channel: channels[0] } }, parents });
   return { key, title: `Video: ${title}`.slice(0, 120), dir, prompt };
 }

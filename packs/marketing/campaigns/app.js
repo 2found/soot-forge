@@ -150,7 +150,7 @@ function strings(locale) {
     unpublishHelp: (/** @type {string} */ title) => `Bài và lượt thích, trả lời của nó sẽ mất trên ${title.replace(/^Gỡ bài trên |\?$/g, '')}. Bài vẫn còn trong Bài viết để đăng lại.`,
     perDay: (/** @type {number} */ n, /** @type {number} */ h) => `${n} bài/ngày, cách nhau ít nhất ${h} giờ`, quiet: (/** @type {string} */ f, /** @type {string} */ t) => `giờ yên ${f}–${t}`,
     unknown: 'Chưa rõ kết quả — tải lại để xem bài đã đổi chưa.', done: 'Đã lưu.', reread: 'Đã đọc lại số.', failed: 'Không làm được: ',
-    watch: 'Xem video', pullQueue: 'Kéo khỏi hàng đợi', hooks: 'Câu mở đầu', keepWatching: 'Muốn xem tiếp', chosen: 'chọn',
+    pullQueue: 'Kéo khỏi hàng đợi', hooks: 'Câu mở đầu', keepWatching: 'Muốn xem tiếp', chosen: 'chọn',
     videoNote: 'Không có gì chờ bạn xem: video tự đăng đúng giờ sau kiểm tra. Bạn có thể xem và kéo ra bất cứ lúc nào.',
     panel: (/** @type {number | null} */ n) => `Micro Fish${n ? `, ${n} người đọc mô phỏng` : ''}`,
     videoLine: (/** @type {number | null} */ s, /** @type {boolean} */ captions) => `Video${s ? ` ${Math.round(s)} giây` : ''}${captions ? ' · phụ đề tiếng Việt' : ''}`,
@@ -667,8 +667,7 @@ function postDetail(d) {
     const v = d.video, hooks = M.hookRows(v.pretest);
     left.append(h('h3', {}, t.videoLine(v.duration_s ?? null, !!v.captions?.length)), h('div', { class: 'line top' },
       v.poster ? h('img', { class: 'poster', src: v.poster, alt: '' }) : null,
-      h('div', { class: 'stack' }, ...hooks.map(r => h('span', {}, `${r.score} · ${r.text}${r.chosen ? ` (${t.chosen})` : ''}`)),
-        v.open_link ? button(t.watch, () => bridge.open(v.open_link), 'btn sm') : null)));
+      h('div', { class: 'stack' }, ...hooks.map(r => h('span', {}, `${r.score} · ${r.text}${r.chosen ? ` (${t.chosen})` : ''}`)))));
   }
   // A published post shows its link first: where it lives is the answer the person came for.
   const link = live && h('div', { class: 'card pad stack' }, h('h3', {}, 'Liên kết bài đã đăng'),
@@ -794,7 +793,7 @@ function rescheduleButton(/** @type {any} */ q) {
     button(t.cancel, () => { S.editing = ''; render(); }));
 }
 
-/** A queued video (#p4-video-queue): poster, what it is, the hook scores, Xem video and Kéo khỏi hàng đợi. */
+/** A queued video (#p4-video-queue): poster, what it is, the hook scores and Kéo khỏi hàng đợi (the Marketing page previews it). */
 function videoRow(/** @type {any} */ t, /** @type {any} */ q, /** @type {any} */ d) {
   const v = q.video ?? {};
   const { failed, badge: stateBadge, actions } = queueStatus(d, q, t.pullQueue);
@@ -808,7 +807,7 @@ function videoRow(/** @type {any} */ t, /** @type {any} */ q, /** @type {any} */
       hooks.length ? h('table', { class: 'table hooks' },
         h('thead', {}, h('tr', {}, h('th', {}, `${t.hooks} (${t.panel(v.pretest?.n ?? null)})`), h('th', { class: 'num' }, t.keepWatching))),
         h('tbody', {}, ...hooks.map(r => h('tr', {}, h('td', {}, r.chosen ? h('b', {}, r.text) : r.text, r.chosen ? ' ' : null, r.chosen ? h('span', { class: 'badge ok' }, t.chosen) : null), h('td', { class: 'num' }, r.score))))) : null,
-      h('span', { class: 'line' }, v.open_link && button(t.watch, () => bridge.open(v.open_link), 'btn sm'), ...actions)),
+      h('span', { class: 'line' }, ...actions)),
     stateBadge);
 }
 

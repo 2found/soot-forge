@@ -1,9 +1,5 @@
-// The Marketing desk's views (spec §5): page_view {view, ...}. Codes and
-// arguments only, never prose: the frame owns every word, in the viewer's
-// language. A number the desk cannot know is null with a `why` code, never 0.
-// Every view says which sources answered (`sources[]`), so the frame draws a
-// partial failure without guessing. Approvals come from the frame, which read
-// them through the piece's approval query (I2) and passes them as `approvals`.
+// The Marketing desk's views (spec §5): page_view {view, ...}. Codes and arguments only, never prose: the frame owns every word, in the viewer's language. A number the desk cannot know is null with a `why` code, never 0.
+// Every view says which sources answered (`sources[]`), so the frame draws a partial failure without guessing. Approvals come from the frame, which read them through the piece's approval query (I2) and passes them as `approvals`.
 //
 // One item = one source and everything made from it (spec ItemRow/Item):
 //   library items       content/<product>/<day>-<slug>/meta.json (item_save, create)
@@ -15,13 +11,17 @@ import { join } from 'node:path';
 import { fail, eq, gte } from './store.mjs';
 import { hubCall, hubBinding, hubSource } from './hub.mjs';
 import { libraryRoot, rootKind, readText, exists } from './root.mjs';
-import { platformOf } from './guard.mjs';
-import { PLATFORM_HOST, signInLink, grantLink, readProfiles, siteState } from './profiles.mjs';
-import { loadProducts, tiktokChannelId, libraryTree, libraryDetail, refFor, videoRows, askText, localId, blogMode, targetLabel, subscriberCount, changelogVersion, blogDirOf, TITLE_MAX, TZ, ITEM_REF } from './library.mjs';
+import { PLATFORM_HOST, signInLink, readProfiles } from './profiles.mjs';
+import { loadProducts, libraryTree, libraryDetail, refFor, videoRows, askText, localId, tiktokChannelId, blogMode, targetLabel, subscriberCount, changelogVersion, blogDirOf, TITLE_MAX, TZ, ITEM_REF } from './library.mjs';
 import { deskState, rulesFor, pausedFor, markHubOk, releaseKeyOf, DESK_CHANNELS } from './bundle.mjs';
 import { localDay, localDayStart } from './time.mjs';
-import { readJobs, jobsView } from './video-jobs.mjs';
 import { profileChoices } from './accounts.mjs';
+import { withJobs, contentJobs } from './jobs-view.mjs';
+import { rootBlock, videoMedia } from './desk-media.mjs';
+import { tiktokRows, socialRows, signInOf, browserCell } from './desk-channels.mjs';
+import { firstLine, hublessItem, madeFrom, videoAccount, deriveVideo, socialRow } from './desk-posts.mjs';
+import { attachReview, rowReview, rowPoster, addReview } from './desk-review.mjs';
+import { readWindow } from './review-window.mjs';
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 export const VIEWS = ['summary', 'today', 'content', 'item', 'channels', 'channel', 'library', 'numbers'];
@@ -59,13 +59,14 @@ export function approvalsIn(list) {
 /** Read everything a view needs once: store rows, the library root, and (when asked) the hub. */
 export async function gather({ store, env, now, fetch: fetchImpl, soot, teams = null, packs = null }, { hub = true, approvals = null, remember = false, profiles = true } = {}) {
   const lr = await libraryRoot(env);
-  const [state, lib, releases, bundles] = await Promise.all([
+  const [state, lib, releases, bundles, queue, window] = await Promise.all([
     deskState(store),
     store.query('library', [], { order: 'path', desc: false, limit: 500 }),
     store.query('releases', [gte('slot_at', iso(now - 30 * DAY))], { order: 'slot_at', desc: true, limit: 500 }),
     store.query('bundles', [], { order: 'approved_at', desc: true, limit: 200 }),
+    store.query('queue', [], { order: 'scheduled_at', limit: 500 }), readWindow(store),
   ]);
-  const W = { now, state, root: lr.ok ? lr.root : null, rootError: lr.ok ? null : lr.error, rootKind: rootKind(env), lib, releases, bundles, approvals, hub: { bound: hubBinding(env).ok, ok: false, results: [], channels: null, social: [], cms: new Map() } };
+  const W = { now, state, queue, window, root: lr.ok ? lr.root : null, rootError: lr.ok ? null : lr.error, rootKind: rootKind(env), lib, releases, bundles, approvals, hub: { bound: hubBinding(env).ok, ok: false, results: [], channels: null, social: [], cms: new Map() } };
   const campaignProducts = lib.filter(r => r.kind === 'campaign').map(r => r.product);
   if (hub && W.hub.bound) {
     const opts = { fetchImpl, soot };
@@ -83,7 +84,7 @@ export async function gather({ store, env, now, fetch: fetchImpl, soot, teams = 
   } else {
     W.products = await loadProducts({ root: W.root, campaignProducts });
   }
-  if (!W.hub.bound) W.hubless = (await store.query('posts', [], { order: 'updated_at', desc: true, limit: 200 })).filter(p => p.kind !== 'reply');
+  W.hubless = (await store.query('posts', [], { order: 'updated_at', desc: true, limit: 200 })).filter(p => p.kind !== 'reply');
   // The pack's own channels (a TikTok account is one) and the videos it posts, so a delivered mvf campaign shows what became of it.
   W.channels = await store.query('channels', [], { limit: 50 });
   // The profiles' sign-in state is Nest's (browser.profiles.read): read once, only when a channel names a profile and
@@ -91,7 +92,7 @@ export async function gather({ store, env, now, fetch: fetchImpl, soot, teams = 
   W.soot = soot ?? null;
   W.profiles = profiles && W.channels.some(c => typeof c.rules?.profile === 'string') || W.hub.channels?.channels?.some(c => (c.accounts ?? []).some(a => a.profile))
     ? await readProfiles(env, fetchImpl) : null;
-  W.videoPosts = W.hubless ? W.hubless.filter(p => p.kind === 'video') : await store.query('posts', [eq('kind', 'video')], { order: 'updated_at', desc: true, limit: 200 });
+  W.videoPosts = W.hubless.filter(p => p.kind === 'video');
   W.mode = W.hub.bound ? 'hub' : 'hubless';
   W.teams = Array.isArray(teams) ? teams : null;
   W.abilities = abilitiesOf(packs);
@@ -134,38 +135,6 @@ function accountsFor(W, product, channel) {
   const site = W.products.find(p => p.id === product)?.hub_site ?? product;
   return (entry.accounts ?? []).filter(a => !a.sites || a.sites.includes(site));
 }
-/** The product a TikTok account row posts for: its rules.product when the desk knows that product, else the product
- *  that lists the account or owns its video channel folder (a folder is never a product of its own). */
-function tiktokOwner(W, c) {
-  const named = c.rules?.product ?? null;
-  if (named && W.products.some(p => p.id === named)) return named;
-  const listed = W.products.find(p => (p.tiktok_accounts ?? []).some(a => tiktokChannelId(a.handle) === c.key));
-  if (listed) return listed.id;
-  const dir = c.rules?.video_channel;
-  return (dir && W.products.find(p => (p.video_channels ?? []).includes(dir))?.id) || named;
-}
-/** A product's live TikTok account rows; the retired legacy `tiktok` row is not one. */
-export const tiktokRows = (W, product) => (W.channels ?? []).filter(c => platformOf(c.key) === 'tiktok' && c.key !== 'tiktok' && c.publisher === 'browser' && c.paused_reason !== 'retired' && tiktokOwner(W, c) === product)
-  .sort((a, b) => String(a.key).localeCompare(String(b.key)));
-/**
- * A profile's sign-in on a platform as the desk shows it, from Nest's own state: {state: signed_in | signed_out | never,
- * at}, or {state: null, why, grant?} when it cannot be read (no_grant carries the link that grants it). Null without a
- * profile. `href` opens the profile's sign-in on that site.
- */
-function signInOf(W, profile, platform) {
-  if (!profile) return null;
-  const host = PLATFORM_HOST[platform] ?? null;
-  const s = siteState(W.profiles, profile, host);
-  return { ...s, host, href: signInLink(profile, host), ...(s.why === 'no_grant' ? { grant: grantLink(W.soot) } : {}) };
-}
-/** One account line of a TikTok cell: running, signed out, or paused (by a person, or waiting for its resume after a sign-in). */
-const accountLine = (W, c) => {
-  const profile = typeof c.rules?.profile === 'string' ? c.rules.profile : null;
-  return { channel: c.key, account: c.account ?? null, profile, video_channel: c.rules?.video_channel ?? null,
-    paused: !!c.paused, paused_reason: c.paused_reason ?? null, state: !c.paused ? 'ok' : c.paused_reason === 'signed_out' ? 'signed_out' : 'paused',
-    sign_in: signInOf(W, profile, 'tiktok') };
-};
-
 /** Product × channel state (spec Cell). */
 export function cellFor(W, product, channel) {
   const key = `${product}:${channel}`;
@@ -196,6 +165,11 @@ export function cellFor(W, product, channel) {
       return { ...base, state: paused ? 'paused' : 'folder', via: 'folder', dir: blogDirOf(prod), dir_ok: W.dirOk?.get(product) ?? null, account: prod.site ?? null, posted_7d: written };
     }
   }
+  if (['x', 'facebook'].includes(channel)) {
+    // The pack's own channel row (posts chain) and its profile's sign-in, ahead of the retired hub queue's account.
+    const own = browserCell(W, base, socialRows(W, product, channel));
+    if (own) return own;
+  }
   if (!W.hub.bound && ['x', 'facebook'].includes(channel)) {
     const declared = prod?.accounts?.[channel] ?? null;
     const hand = W.releases.filter(r => r.product === product && r.channel === channel && r.state === 'handoff').length;
@@ -205,12 +179,8 @@ export function cellFor(W, product, channel) {
   if (channel === 'tiktok') {
     // One line per TikTok account the Publisher drives (channel tiktok-<handle>, publisher browser), each with its own
     // state; the row is what due and claim read, so the desk's pause (settings.desk_pause) has no say here, only pause-all.
-    const lines = tiktokRows(W, product).map(c => accountLine(W, c));
-    if (lines.length) {
-      const state = W.state.pause.all ? 'paused' : lines.some(l => l.state === 'signed_out') ? 'signed_out' : lines.some(l => l.state === 'ok') ? 'ok' : 'paused';
-      const first = lines.find(l => l.state === 'signed_out') ?? lines.find(l => l.state === 'ok') ?? lines[0];
-      return { ...base, state, via: 'browser', account: lines.map(l => l.account ?? l.channel).join(', '), profile: first.profile, sign_in: first.sign_in, accounts: lines };
-    }
+    const own = browserCell(W, base, tiktokRows(W, product));
+    if (own) return own;
     const hand = (W.items ?? []).filter(i => i.product === product && i.format === 'video'); // W.items is still being built while items derive
     // The handle the founder named at setup (accounts.tiktok) is the account; video_channels are only library folders.
     const declared = prod?.accounts?.tiktok ?? null;
@@ -294,22 +264,15 @@ function buildItems(W) {
     const m = r.meta ?? {};
     // videos.csv names a posted video by its campaign (slug) or by its delivered file (script).
     const link = [r.campaign, ...(m.delivery ?? [])].map(k => posted.get(`${r.channel}/${k}`)).find(Boolean) ?? null;
-    add({ ref: r.ref, product: r.product ?? null, format: 'video', title: r.title, by: 'builder', source: null, dir: r.path.replace(/\/campaign\.json$/, ''), files: true, hub_only: false, meta: {}, langs: [], posts: [], channel_dir: r.channel, series: r.series, created_at: r.created_at, updated_at: m.delivered_at ?? r.updated_at,
+    add({ ref: r.ref, product: r.product ?? null, format: 'video', title: r.title, by: 'producer', source: null, dir: r.path.replace(/\/campaign\.json$/, ''), files: true, hub_only: false, meta: {}, langs: [], posts: [], channel_dir: r.channel, series: r.series, created_at: r.created_at, updated_at: m.delivered_at ?? r.updated_at,
       video: { stages: m.stages ?? [], delivered: (m.delivery ?? []).length > 0, delivery: m.delivery ?? [], owner: m.owner ?? null, ai_label: m.ai_label ?? null, platforms: m.platforms ?? [], url: link?.url ?? null, posted: link?.posted ?? null, tiktok: m.tiktok ?? null } });
   }
   // Hubless (G1): the pack's own posts.
   const campaigns = [...items.values()].filter(i => i.format === 'video' && i.dir);
-  for (const p of W.hubless ?? []) { if (p.kind === 'video' && campaigns.some(i => madeFrom(p, i))) continue; add(hublessItem(p)); }
-  for (const it of items.values()) derive(W, it);
+  for (const p of W.hubless ?? []) { if (claimed.has(p.ref) || (p.kind === 'video' && campaigns.some(i => madeFrom(p, i)))) continue; add(hublessItem(W, p)); }
+  for (const it of items.values()) { derive(W, it); attachReview(W, it); }
   return [...items.values()];
 }
-const firstLine = (s) => String(s ?? '').replace(/https?:\/\/\S+/g, '').split('\n').map(x => x.trim()).find(Boolean)?.slice(0, 120) ?? '';
-const HUBLESS = { draft: ['making', 'drafting'], checking: ['making', 'drafting'], refused: ['making', 'revising'], ready: ['scheduled', 'scheduled'], scheduled: ['scheduled', 'scheduled'], publishing: ['scheduled', 'scheduled'], unpublishing: ['scheduled', 'scheduled'], failed: ['scheduled', 'held'], uncertain: ['scheduled', 'uncertain'], published: ['live', 'posted'], pulled: ['making', 'stopped'], removed: ['making', 'stopped'] };
-function hublessItem(p) {
-  const [stage, state] = HUBLESS[p.state] ?? ['making', 'drafting'];
-  return { ref: p.ref, product: null, format: p.kind === 'article' ? 'blog' : p.kind === 'video' ? 'video' : 'social', title: p.brief?.title || p.title || firstLine(p.body) || p.ref, by: p.author_soot ?? null, hubless: true, langs: [], posts: [], meta: {}, files: false, stage, state, channels: [p.channel].filter(Boolean), at: p.state === 'published' ? p.updated_at : null, url: p.url ?? null, created_at: p.created_at, updated_at: p.updated_at };
-}
-
 /** Stage, state, plan and approval of one item, from its releases, the approvals and the hub. */
 function derive(W, it) {
   if (it.hubless) return;
@@ -335,7 +298,7 @@ function derive(W, it) {
     const r = relOf(`${p.channel}:${p.id ?? lid}`);
     const c = cell(p.channel);
     const via = !p.id && p.channel !== 'tiktok' ? 'hand' : null;
-    plan.push(planRow(W, { channel: p.channel, lang: p.lang, account: c?.account ?? null, r, hub: p.hub, cell: c, hash: p.hash, skipped: skip(p.channel, p.lang), via }));
+    plan.push(socialRow(W, p, r) ?? planRow(W, { channel: p.channel, lang: p.lang, account: c?.account ?? null, r, hub: p.hub, cell: c, hash: p.hash, skipped: skip(p.channel, p.lang), via }));
   }
   if (m.community) {
     // A launch pack's Show HN went to its own item after Duyệt: its row is followed there, not counted here.
@@ -419,45 +382,14 @@ function planRow(W, { channel, lang, account, r, hub, cell, hash = null, skipped
   return row;
 }
 
-/** A video post of the pack was made from this library campaign folder (its `brief.campaign_dir` is workspace-relative, the item's `dir` library-relative). */
-const madeFrom = (p, it) => typeof p.brief?.campaign_dir === 'string' && !!it.dir && (p.brief.campaign_dir === it.dir || p.brief.campaign_dir.endsWith(`/${it.dir}`));
-/** The one TikTok account a video item posts on: the account row whose video_channel is the item's folder, else the
- *  product's only account; null when none or more than one could. */
-function videoAccount(W, it) {
-  const rows = tiktokRows(W, it.product);
-  const byDir = rows.filter(c => c.rules?.video_channel && c.rules.video_channel === it.channel_dir);
-  const one = byDir.length ? (byDir.length === 1 ? byDir[0] : null) : rows.length === 1 ? rows[0] : null;
-  if (one) return { channel: one.key, account: one.account ?? null };
-  const prod = W.products.find(p => p.id === it.product);
-  const accts = (prod?.tiktok_accounts ?? []).filter(a => a.video_channel === it.channel_dir);
-  const a = accts.length === 1 ? accts[0] : (prod?.tiktok_accounts ?? []).length === 1 ? prod.tiktok_accounts[0] : null;
-  return a ? { channel: tiktokChannelId(a.handle), account: `@${a.handle}` } : null;
-}
-const VIDEO_PLAN = { published: 'posted', scheduled: 'scheduled', publishing: 'scheduled', failed: 'held', uncertain: 'uncertain' };
-
-function deriveVideo(W, it) {
-  const v = it.video;
-  // A TikTok account the Publisher posts (channel tiktok-<handle>) takes the video from the founder's hand-off: its post says
-  // where it stands. A post still a draft, or on a channel set to hand, changes nothing.
-  const own = (W.videoPosts ?? []).filter(p => platformOf(p.channel) === 'tiktok' && madeFrom(p, it) && VIDEO_PLAN[p.state]);
-  const out = own.find(p => p.state === 'published' && p.url) ?? own.find(p => p.state !== 'published') ?? null;
-  it.plan = [{ channel: 'tiktok', lang: 'vi', account: videoAccount(W, it)?.account ?? it.channel_dir, at: v.posted ?? null, state: v.url ? 'posted' : out ? VIDEO_PLAN[out.state] : v.delivered ? 'handoff' : 'after_approval', ...(v.url ? { url: v.url } : out?.url ? { url: out.url } : {}) }];
-  it.channels = ['tiktok'];
-  if (!v.url && out) {
-    const at = out.state === 'published' ? iso(t(out.updated_at)) : null;
-    if (out.state === 'published') Object.assign(it, { stage: 'live', state: 'posted', at, url: out.url });
-    else Object.assign(it, { stage: 'scheduled', state: out.state === 'failed' ? 'held' : out.state === 'uncertain' ? 'uncertain' : 'scheduled', at: null });
-  } else if (v.url) Object.assign(it, { stage: 'live', state: 'posted', at: v.posted ? iso(Date.parse(v.posted)) : null });
-  else if (v.delivered) Object.assign(it, { stage: 'scheduled', state: 'handoff', at: null, waiting_since: it.updated_at });
-  else Object.assign(it, { stage: 'making', state: 'drafting', at: null });
-}
-
 /** The list form of an item (spec ItemRow). */
 export function itemRow(it) {
   const row = { ref: it.ref, product: it.product, format: it.format, stage: it.stage, state: it.state, title: String(it.title ?? '').slice(0, 200), by: it.by ?? null, channels: it.channels ?? [] };
   for (const k of ['at', 'waiting_since', 'note', 'returns_at', 'expires_at', 'url']) if (it[k]) row[k] = it[k];
   if (it.hub_only) row.files = false;
   if (it.hubless) row.hubless = true;
+  if (rowReview(it)) row.review = rowReview(it);
+  if (rowPoster(it)) row.poster = rowPoster(it);
   if (it.approval?.id && it.state === 'approval') row.approval = { id: it.approval.id, created_at: it.approval.created_at, expires_at: it.approval.expires_at };
   if (it.format === 'video') { row.series = it.series ?? null; row.channel_dir = it.channel_dir ?? null; }
   if (it.plan?.length) row.plan = it.plan.map(p => ({ channel: p.channel, lang: p.lang, state: p.state, ...(p.at ? { at: p.at } : {}), ...(p.reason ? { reason: p.reason } : {}), ...(p.about ? { about: true } : {}), ...(p.via ? { via: p.via, account: p.account ?? null } : {}), ...(p.subscribers !== undefined ? { subscribers: p.subscribers } : {}), ...(p.split ? { split: p.split } : {}) }));
@@ -633,7 +565,7 @@ async function todayView(W, input, store) {
   const timeline = [];
   for (const i of items) for (const p of i.plan ?? []) {
     if (!p.at || t(p.at) < start || t(p.at) >= end) continue;
-    timeline.push({ at: p.at, kind: 'post', product: i.product, channel: p.channel, lang: p.lang, ref: i.ref, title: i.title, state: p.state, ...(p.reason ? { reason: p.reason } : {}), ...(p.about ? { about: true } : {}) });
+    timeline.push({ at: p.at, kind: 'post', product: i.product, channel: p.channel, lang: p.lang, ref: i.ref, title: i.title, state: p.state, ...(p.reason ? { reason: p.reason } : {}), ...(p.about ? { about: true } : {}), ...(rowReview(i) ? { review: rowReview(i) } : {}) });
   }
   timeline.sort((a, b) => a.at.localeCompare(b.at));
   const making = items.filter(i => i.stage === 'making' && i.state !== 'stopped').sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
@@ -742,12 +674,12 @@ function contentView(W, input) {
 }
 
 const FRONT = /^---\n[\s\S]*?\n---\n?/;
-async function itemView(W, input, { env, fetchImpl, soot }) {
+async function itemView(W, input, { env, fetchImpl, soot, store }) {
   if (typeof input.ref !== 'string' || !/^(MK-[0-9A-Z]{6}|P-[0-9A-F]{10})$/.test(input.ref)) fail('invalid_request', 'ref is an item ref.');
   const it = W.items.find(i => i.ref === input.ref);
   if (!it) fail('not_found', `No item ${input.ref} on the desk.`);
-  const out = { view: 'item', ...itemRow(it), source: it.source ?? null, files: it.dir ?? null, has_files: !!it.files, approval: it.approval ?? null, langs: [], posts: [], sources: W.sources };
-  if (it.hubless) return { ...out, body: null };
+  const out = { view: 'item', ...itemRow(it), source: it.source ?? null, files: it.dir ?? null, has_files: !!it.files, approval: it.approval ?? null, langs: [], posts: [], sources: W.sources, root: rootBlock(W, input) };
+  if (it.hubless) return addReview({ ...out, body: null }, W, it, store);
   for (const l of it.langs) {
     let body = null, from = null;
     if (W.root && it.files && l.file) { try { body = (await readText(W.root, `${it.dir}/${l.file}`)).replace(FRONT, '').trim(); from = 'file'; } catch { body = null; } }
@@ -788,7 +720,7 @@ async function itemView(W, input, { env, fetchImpl, soot }) {
     const tk = it.video.tiktok;
     const acct = videoAccount(W, it);
     out.video = { ...it.video, dir: it.dir, channel: it.channel_dir, account: acct?.account ?? (acct ? null : prod?.accounts?.tiktok ?? null), ...(acct ? { channel_key: acct.channel } : {}),
-      tiktok: tk ? { file: tk.file, path: W.root ? join(W.root, ...tk.file.split('/')) : null, caption: tk.caption ?? null } : null };
+      tiktok: tk ? { file: tk.file, path: W.root ? join(W.root, ...tk.file.split('/')) : null, caption: tk.caption ?? null } : null, ...(await videoMedia(W, it)) };
   }
   if (it.topic) out.topic = it.topic;
   if (it.to) out.to = it.to;
@@ -797,7 +729,7 @@ async function itemView(W, input, { env, fetchImpl, soot }) {
     const prod = W.products.find(p => p.id === it.product);
     out.ask_text = askText({ ref: it.ref, to: it.to ?? 'writer', format: it.format, product: prod?.name ?? it.product, topic: it.topic, channels: it.channels_wanted ?? [], tiktok: (prod?.tiktok_accounts ?? []).map(a => tiktokChannelId(a.handle)), series: it.series ?? null, target: it.meta?.target ?? null, source: it.meta?.source_kind ?? null, changelog: it.meta?.version ?? null, notes: it.meta?.changelog ?? null });
   }
-  return out;
+  return addReview(out, W, it, store);
 }
 
 function channelsView(W, input) {
@@ -809,6 +741,7 @@ function channelsView(W, input) {
       hub: { ok: W.sources[0].ok, host: W.sources[0].host, error: W.sources[0].error ?? null, sites: W.hub.channels?.sites ?? null },
       poster: xEntry?.accounts?.some(a => a.kind === 'browser') ? { seen_at: xEntry.poster_seen_at ?? null, paused: !!W.state.pause.all, budget_stop: null, skipped_7d: null, browser_installed: null, why: 'not_read_yet' } : null,
       paused: W.state.pause.all ? { since: W.state.pause.all.since } : null,
+      window: W.window,
     },
     rows: products.map(p => ({ product: p.id, name: p.name, cadence: Object.fromEntries(['blog', 'x', 'facebook'].map(ch => [ch, rulesFor(W.state, `${p.id}:${ch}`)])), cells: Object.fromEntries(DESK_CHANNELS.map(ch => [ch, cellFor(W, p.id, ch)])) })),
     sources: W.sources,
@@ -938,13 +871,13 @@ export async function deskView(input, deps) {
 function viewOf(view, W, input, deps) {
   switch (view) {
     case 'summary': return summaryView(W, input, deps.store);
-    case 'today': return todayView(W, input, deps.store);
+    case 'today': return todayView(W, input, deps.store).then(v => withJobs(v, W, input, deps));
     // The Claude Code jobs that make videos (the ledger video_job and video_import keep), with the first page only.
-    case 'content': return readJobs(deps.store).then(jobs => ({ ...contentView(W, input), claude_code: input.cursor === undefined ? jobsView(jobs, { now: W.now, product: input.product ?? null }) : null }));
-    case 'item': return itemView(W, input, { env: deps.env, fetchImpl: deps.fetch, soot: deps.soot });
+    case 'content': return (input.cursor === undefined ? contentJobs(deps, W.now, input.product ?? null) : Promise.resolve(null)).then(claude_code => ({ ...contentView(W, input), claude_code }));
+    case 'item': return itemView(W, input, { env: deps.env, fetchImpl: deps.fetch, soot: deps.soot, store: deps.store });
     case 'channels': return channelsView(W, input);
     case 'channel': return channelView(W, input);
-    case 'library': return libraryView(W, input);
+    case 'library': return libraryView(W, input).then(v => ({ ...v, root: rootBlock(W, input) }));
     case 'numbers': return numbersView(W, input, deps.store);
   }
 }

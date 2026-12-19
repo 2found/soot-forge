@@ -12,6 +12,7 @@
 // and words first, writes an intent before each hub call, looks an unknown
 // outcome up instead of sending again, and holds a slot it missed by more than
 // late_grace_min. stop and pause only prevent output.
+import { retired } from './item-social.mjs';
 import { fail, eq, gte, inList, skippedFor, MarketingError } from './store.mjs';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { nextSlot, localDay } from './time.mjs';
@@ -130,17 +131,7 @@ export function bundleInput(input) {
       const preheader = typeof p.preheader === 'string' && p.preheader.trim() ? p.preheader.trim() : null;
       if (!subject || subject.length > 200 || !body || body.length > 40000) fail('invalid_request', `posts[${i}] (newsletter) needs subject and body, exactly as item_save saved them.`);
       c = { channel: 'newsletter', id: localId(input.ref, p.lang), lang: p.lang, revision: p.revision, subject, preheader, body };
-    } else {
-      // A post saved with no hub has no SP- id: it goes by its item and language and becomes the founder's hand-off.
-      const id = p.id === undefined || p.id === null ? localId(input.ref, p.lang) : p.id;
-      if (!SOCIAL_ID.test(id) && id !== localId(input.ref, p.lang)) fail('invalid_request', `posts[${i}].id is the hub's SP- id of the ${p.channel} post (leave it out for a post saved with no hub).`);
-      p = { ...p, id };
-      const text = typeof p.text === 'string' ? p.text : '';
-      if (!text.trim() || text.length > 10000) fail('invalid_request', `posts[${i}].text is the queued text, exactly as social_list returned it.`);
-      const link = p.link === undefined || p.link === null || p.link === '' ? null : String(p.link);
-      if (link && (!/^https:\/\//.test(link) || link.length > 500)) fail('invalid_request', `posts[${i}].link is an https:// link or null.`);
-      c = { channel: p.channel, id: p.id, lang: p.lang, revision: p.revision, text, link };
-    }
+    } else retired(`posts[${i}] (${p.channel}): publish_bundle's social parts`);
     if (notBefore !== null) c.not_before = new Date(notBefore).toISOString();
     const k = keyOf(c);
     if (seen.has(k)) fail('invalid_request', `posts[${i}] repeats ${k}.`);

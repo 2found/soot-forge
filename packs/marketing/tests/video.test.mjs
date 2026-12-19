@@ -53,7 +53,7 @@ function campaign({ h1 = 28, h2 = 46, method = 'simulated-panel', winner = 's1/H
 function world(root) {
   const w = { now: T0 };
   w.store = fakeStore({ clock: () => w.now });
-  w.env = { MARKETING_CLAIM_KEY: KEY, FILE_ROOT: root };
+  w.env = { MARKETING_CLAIM_KEY: KEY, MARKETING_ROOT: root };
   w.call = (name, input, extra = {}) => run(name, { input, ...extra }, { store: w.store, now: w.now, env: w.env, fetchImpl: async () => { throw new Error('no network'); } });
   w.page = (op, input = {}) => w.call('page_action', { op, request_id: `r-${Math.random()}`, ...input }, { page: { page: 'queue' } });
   w.import = (over = {}) => w.call('video_import', { request_id: 'v-1', campaign: CAMP, channels: ['x-lohi', 'facebook-lohi'], ...over });
@@ -85,7 +85,7 @@ test('an mvf campaign becomes one video draft per channel with its video, captio
     assert.equal(fb.body, 'Tối nay đọc gì? Chín bộ tiên hiệp, mỗi bộ một lý do riêng.');
     assert.equal(w.store.data.assets.find(a => a.post === fb.ref && a.kind === 'video').meta.ai_label, true, 'mvf says Facebook needs its AI label');
     const assets = w.store.data.assets.filter(a => a.post === x.ref);
-    assert.deepEqual(assets.map(a => a.kind).sort(), ['captions', 'poster', 'video']);
+    assert.deepEqual(assets.map(a => a.kind).sort(), ['captions', 'cover', 'poster', 'video']);
     const video = assets.find(a => a.kind === 'video');
     assert.equal(video.path, `${DIR}/x/s1-H2-x.mp4`);
     assert.equal(video.meta.sha256, 'sha256:' + createHash('sha256').update(MP4).digest('hex'));
@@ -106,7 +106,10 @@ test('an mvf campaign becomes one video draft per channel with its video, captio
     const item = JSON.stringify(view).includes(x.ref) && findItem(view, x.ref);
     assert.equal(item.kind, 'video');
     assert.equal(item.video.poster, poster);
-    assert.equal(item.video.open_link, `nest://data/files/${DIR}/x/s1-H2-x.mp4`);
+    assert.deepEqual(item.video.media, { root: 'MARKETING_ROOT', path: `${DIR}/x/s1-H2-x.mp4`, size: MP4.length }, 'a path under the team root, never an absolute one');
+    assert.equal(item.video.method, 'simulated-panel');
+    assert.deepEqual(item.video.hooks.map(h => h.id), ['H2', 'H1']);
+    assert.equal(item.video.open_link, undefined, 'the piece streams it; no workspace link');
     assert.deepEqual(item.video.captions.map(c => c.text), ['Đọc chín bộ tiên hiệp', 'mỗi bộ một lý do']);
     assert.deepEqual(item.video.pretest.hooks.map(h => [h.id, h.score, h.chosen]), [['H2', 46, true], ['H1', 28, false]]);
     assert.equal(item.video.pretest.hooks[0].text, 'Chín bộ tiên hiệp, một tối là mê');
@@ -114,7 +117,7 @@ test('an mvf campaign becomes one video draft per channel with its video, captio
     const { claim } = await w.call('claim', { id: x.ref, action: 'publish' });
     assert.equal(verifyClaim(claim, KEY, w.now), null);
     assert.equal(claim.kind, 'video');
-    assert.deepEqual(claim.assets, [{ kind: 'video', path: video.path, sha256: video.meta.sha256, bytes: MP4.length }], 'X needs no AI label here');
+    assert.deepEqual(claim.assets, [{ kind: 'video', root: 'MARKETING_ROOT', path: video.path, sha256: video.meta.sha256, bytes: MP4.length }], 'X needs no AI label here');
     assert.equal(video.meta.ai_label, undefined);
     const tampered = { ...claim, assets: [{ ...claim.assets[0], path: 'other.mp4' }] };
     assert.notEqual(verifyClaim(tampered, KEY, w.now), null, 'the uploaded file is signed');
@@ -230,11 +233,11 @@ test('re-importing is idempotent, and a fixed campaign updates the same drafts',
     const c = await w.import({ request_id: 'v-3' });
     assert.deepEqual(c.posts.map(p => [p.id, p.revision, p.hold]), a.posts.map(p => [p.id, 2, null]));
     assert.equal(w.store.data.posts.length, 2);
-    assert.equal(w.store.data.assets.length, 6, 'old assets replaced');
+    assert.equal(w.store.data.assets.length, 8, 'old assets replaced (video, captions, poster and the cover candidate, for two posts)');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test('only X, Facebook and TikTok channels take a video, and the import reads only inside FILE_ROOT', async () => {
+test('only X, Facebook and TikTok channels take a video, and the import reads only inside MARKETING_ROOT', async () => {
   const root = campaign();
   try {
     const w = await seeded(root);
@@ -243,11 +246,11 @@ test('only X, Facebook and TikTok channels take a video, and the import reads on
     for (const campaign of ['../x', '/etc', 'a/.hidden', 'a//b']) await assert.rejects(w.import({ campaign }), { code: 'invalid_request' }, campaign);
     const link = mkdtempSync(join(tmpdir(), 'mvf-link-'));
     symlinkSync(join(root, 'marketing'), join(link, 'marketing'));
-    w.env.FILE_ROOT = link;
+    w.env.MARKETING_ROOT = link;
     await assert.rejects(w.import(), /liên kết tượng trưng/);
     rmSync(link, { recursive: true, force: true });
-    delete w.env.FILE_ROOT;
-    await assert.rejects(w.import(), { code: 'no_workspace' });
+    delete w.env.MARKETING_ROOT;
+    await assert.rejects(w.import(), { code: 'not_configured' });
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

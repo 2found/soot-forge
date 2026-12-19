@@ -10,6 +10,12 @@
 import * as M from './model.js';
 import { icon } from './icons.js';
 import * as T from './text.js';
+import * as J from './jobs-ui.js';
+import * as R from './root-ui.js';
+import * as P from './preview.js';
+import { createMedia } from './media.js';
+import * as E from './edit.js';
+import * as G from './settings-ui.js';
 
 const soot = /** @type {any} */ (window).soot;
 const h = soot.el;
@@ -92,6 +98,8 @@ async function readCards() {
   try { return M.cardCount(await soot.view('team_waits')); } catch { return null; }
 }
 const read = (view, opts = {}) => soot.view(M.viewBody(view, { product: S.product ?? undefined, cards: S.cards ?? undefined, ...opts }, S.approvals)).then(M.output);
+/** The desk's small parts, for the modules that build the jobs, root and preview parts (they never reach into this file). */
+const U = { soot, h, ic, btn, row, sq, pm, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet() };
 function tabOpts(tab) {
   if (tab === 'content') return { stage: S.stage ?? undefined, ...(S.stage === 'live' && S.olderLive ? { live: 'all' } : {}) };
   if (tab === 'numbers') return { week: S.week ?? undefined };
@@ -386,9 +394,10 @@ function renderMain() {
 
 const WEEKDAY = ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'];
 function blockerRow(b) {
-  const x = M.blockerText(b, ctx());
+  const x = J.blockerText(b) ?? M.blockerText(b, ctx());
   const press = () => {
     if (b.do?.sheet) openSheet(b.do.sheet.kind, b.do.sheet.key);
+    else if (b.title_code === 'job_failed') J.openJob(U, b.do?.conversation_id);
     else if (b.do?.action?.name === 'resume') pauseAll(false, button);
   };
   const button = btn(x.label, press, { k: `do:${b.id}` }), stale = T.staleHandoff(b, Date.now());
@@ -399,16 +408,17 @@ function blockerRow(b) {
 function itemRowEl(it) {
   const st = M.itemState(it, Date.now());
   const chans = (it.channels ?? []).length ? it.channels : it.format === 'blog' ? ['blog'] : [];
+  const th = P.thumb(it, U);
   return row({
-    lead: sq(st.tone === 'idle' ? '' : st.tone, st.icon),
+    lead: th ?? sq(st.tone === 'idle' ? '' : st.tone, st.icon), cls: th ? 'v' : '',
     title: T.plainTitle(it.title) || it.ref,
-    sub: [pm(it.product), ...chans.map(c => cm(c)), h('span', null, M.itemSub(it, ctx()))],
+    sub: [pm(it.product), ...chans.map(c => cm(c)), E.rowLine(it, U) ?? h('span', null, M.itemSub(it, ctx()))],
     end: tag(st.tag, st.tone),
     onClick: () => openSheet('item', it.ref),
   });
 }
 const TL = {
-  scheduled: (t) => [t.about ? 'khoảng giờ này' : 'đã lên lịch', 'idle', 'cal', ''],
+  scheduled: (t) => E.tlLabel(t) ?? [t.about ? 'khoảng giờ này' : 'đã lên lịch', 'idle', 'cal', ''],
   publishing: () => ['đang đăng', 'run', 'send', 'run'],
   posted: () => ['đã lên', 'ok', 'check_circle', 'ok'],
   held: (t) => [t.reason === 'missed' ? 'lỡ giờ, không đăng trễ' : t.reason === 'signed_out' ? 'đứng: tài khoản đăng xuất' : t.reason === 'paused' ? 'bạn tạm dừng' : 'đang đứng', 'wait', 'hourglass', 'wait'],
@@ -431,6 +441,7 @@ function timelineRow(t) {
 function viewToday(v) {
   if (S.summary?.status?.code === 'empty') return emptyState();
   const bl = v.blockers ?? [];
+  const jobs = J.todayRows(v, U, { loading: !!S.busy.jobs, retry: async () => { S.busy.jobs = true; renderMain(); await load({ quiet: true }); S.busy.jobs = false; renderMain(); } });
   const shown = S.more.blockers ? bl : bl.slice(0, 5);
   const left = [
     card('Vì sao bài chưa lên', bl.length ? h('span', { class: 'muted' }, 'gấp nhất ở trên') : null,
@@ -438,7 +449,7 @@ function viewToday(v) {
       bl.length > 5 ? h('div', { class: 'mk-more' }, btn(S.more.blockers ? 'Thu gọn' : `Xem thêm ${bl.length - 5} việc`, () => { S.more.blockers = !S.more.blockers; renderMain(); }, { cls: 'link', k: 'more:blockers' })) : null),
     repliesCard(v.replies),
     card('Đang làm', v.making_total > v.making.length ? btn(`Xem tất cả ${v.making_total}`, () => go('content', 'making'), { cls: 'link', icon: 'right', k: 'all:making' }) : null,
-      ...(v.making.length ? v.making.map(itemRowEl) : [emptyRow('Không có bài nào đang làm.')])),
+      ...jobs, ...(v.making.length ? v.making.map(itemRowEl) : jobs.length ? [] : [emptyRow('Không có bài nào đang làm.')])),
   ];
   const d = M.local(Date.now());
   const wd = d ? WEEKDAY[new Date(Date.UTC(d.y, d.m - 1, d.d)).getUTCDay()] : '';
@@ -550,7 +561,7 @@ function stageSub(id, s) {
 }
 function viewContent(v) {
   // A video being made is news before the first item exists.
-  if (S.summary?.status?.code === 'empty') return [emptyState(), claudeCodeCard(v.claude_code)];
+  if (S.summary?.status?.code === 'empty') return [emptyState(), J.jobsCard(v.claude_code, U)];
   const strip = h('div', { class: 'mk-stages', role: 'group', 'aria-label': 'Giai đoạn' }, ...M.STAGES.map(s => {
     const st = v.stages?.[s.id];
     const warn = (s.id === 'approval' && st?.count) || (s.id === 'scheduled' && st?.sub?.held);
@@ -559,10 +570,10 @@ function viewContent(v) {
   }));
   const groups = [];
   for (const s of M.STAGES.slice().sort((a, b) => ORDER[a.id] - ORDER[b.id])) {
-    const list = v.items.filter(i => i.stage === s.id);
-    if (!list.length && (S.stage ? S.stage !== s.id : true)) continue;
+    const list = v.items.filter(i => i.stage === s.id), jobs = s.id === 'making' ? J.contentRows(v.claude_code, U) : [];
+    if (!list.length && !jobs.length && (S.stage ? S.stage !== s.id : true)) continue;
     groups.push(h('div', { class: 'mk-group' }, ic(s.icon, 's12'), `${s.label} · ${v.stages?.[s.id]?.count ?? list.length}`));
-    groups.push(...(list.length ? list.map(itemRowEl) : [emptyRow(s.id === 'approval' ? 'Không có bài nào chờ bạn duyệt.' : 'Trống.')]));
+    groups.push(...jobs, ...(list.length ? list.map(itemRowEl) : jobs.length ? [] : [emptyRow(s.id === 'approval' ? 'Không có bài nào chờ bạn duyệt.' : 'Trống.')]));
   }
   if (!groups.length) groups.push(emptyRow('Chưa có bài nào.'));
   // P2: bài lên trước 7 ngày are not counted in Đã lên; they are one press away, never hidden.
@@ -572,21 +583,9 @@ function viewContent(v) {
     v.next_cursor && (S.stage || older) ? h('span', { class: 'mk-dot' }, '·') : null,
     older, older && S.stage ? h('span', { class: 'mk-dot' }, '·') : null,
     S.stage ? btn('Mọi giai đoạn', () => { S.stage = null; S.olderLive = false; loadTab(); }, { cls: 'link', icon: 'left', k: 'stage:all' }) : null);
-  return [strip, h('section', { class: 'mk-card' }, ...groups, v.next_cursor || S.stage ? foot : null), claudeCodeCard(v.claude_code)];
+  return [strip, h('section', { class: 'mk-card' }, ...groups, v.next_cursor || S.stage ? foot : null)];
 }
 const ORDER = { approval: 0, scheduled: 1, making: 2, idea: 3, live: 4 };
-/** The Claude Code jobs that make videos: running, waiting for a free machine, done (opens its draft) and failed (why). */
-function claudeCodeCard(cc) {
-  if (!cc?.rows?.length) return null;
-  const c = cc.counts ?? {};
-  const head = [c.running ? `${M.num(c.running)} đang chạy` : '', c.waiting ? `${M.num(c.waiting)} chờ` : '', c.failed ? `${M.num(c.failed)} lỗi` : ''].filter(Boolean).join(' · ');
-  return card('Claude Code', head ? h('span', { class: 'sub' }, head) : null, ...cc.rows.map(j => {
-    const x = M.jobText(j, Date.now());
-    const draft = j.state === 'done' && j.posts?.length ? j.posts[0] : null;
-    return h('div', { 'data-k': `cc:${j.key}` }, row({ lead: sq(x.tone === 'idle' ? '' : x.tone, x.icon), title: T.plainTitle(j.title) || j.key, sub: [pm(j.product), h('span', null, x.sub)], end: tag(x.tag, x.tone), wrap: true,
-      onClick: draft ? () => openSheet('item', draft) : undefined }));
-  }));
-}
 async function more(v, b) {
   b.disabled = true;
   try {
@@ -633,7 +632,7 @@ function viewChannels(v) {
       return [row({ lead: cm(c), title: M.CH[c], sub: x.l2, end: tag(x.l1, x.tone === 'none' || x.tone === '' ? 'idle' : x.tone), onClick: open })];
     }))));
   const add = h('div', { class: 'mk-more flat start' }, btn('Thêm sản phẩm', () => openSheet('setup', null), { cls: 'link', icon: 'plus', k: 'setup:add' }));
-  return [top, v.rows.length ? h('section', { class: 'mk-card mk-wrap' }, table) : emptyRow('Chưa có sản phẩm nào.'), cards, add,
+  return [top, G.windowCard(v, { ...U, redraw: renderMain }), v.rows.length ? h('section', { class: 'mk-card mk-wrap' }, table) : emptyRow('Chưa có sản phẩm nào.'), cards, add,
     h('p', { class: 'mk-foot' }, hubless ? 'Chưa có máy chủ đăng bài nên không có giờ đăng: bài duyệt xong được ghi vào site, hoặc chờ bạn đăng tay ở Hôm nay.' : 'Hồ sơ trình duyệt của máy đăng nằm ở Kho khóa › Đăng nhập trình duyệt. Giờ đăng X và Facebook là giờ khoảng chừng: máy đăng nhận bài theo lượt.')];
 }
 
@@ -669,7 +668,7 @@ function viewLibrary(v) {
     S.lib.detail = null;
     loadTab();
   }, { cls: 'link', icon: 'refresh', k: 'lib:scan' });
-  tree.append(h('div', { class: 'tl gap' }, 'Trên máy'), h('div', { class: 'note' }, 'Mọi bài và video đều là file trong thư mục marketing bạn chọn ở Kho khóa.'), h('div', { class: 'note' }, scan));
+  tree.append(h('div', { class: 'tl gap' }, 'Nơi lưu'), R.rootBlock(v.root, U), h('div', { class: 'note' }, scan));
   const detail = h('div', { class: 'mk-libd' },
     h('button', { type: 'button', class: 'mk-back quiet', onclick: () => { S.lib.pane = 'list'; renderMain(); } }, ic('left'), 'Thư viện'),
     libDetail());
@@ -701,7 +700,7 @@ function libCampaign(d) {
   return [hd('clapper', d.title, [d.series ? `Series ${d.series}` : null, d.channel, (d.platforms ?? []).join(', ')].filter(Boolean).join(' · '), post),
     h('div', { class: 'bd' },
       d.stages.length ? h('div', { class: 'mk-steps' }, ...d.stages.map(s => h('div', { class: 'mk-step done' }, h('i'), h('b', null, M.stageLabel(s))))) : null,
-      kv([['Thư mục', d.path], ['Nền tảng', platforms(d.platforms)], ['Nhãn AI', d.ai_label === null || d.ai_label === undefined ? '—' : d.ai_label ? 'Bật khi đăng' : 'Không'],
+      kv([['Thư mục', d.path], ['Nền tảng', platforms(d.platforms)], ['Nhãn AI', d.ai_label === null || d.ai_label === undefined ? '—' : d.ai_label ? 'Nên gắn · bạn quyết' : 'Không'],
         ['Kịch bản', d.owner ? `${d.owner.approved ? 'Bạn đã duyệt' : 'Chưa duyệt'}${d.owner.note ? `: “${d.owner.note}”` : ''}` : 'Chưa ghi ai duyệt'],
         ['Trạng thái', d.delivered ? 'Đã xuất file, chờ bạn đăng rồi dán link' : 'Người dựng video đang làm']]))];
 }
@@ -803,10 +802,10 @@ function openSheet(kind, key, form = {}) {
  */
 function requestClose() {
   const s = S.sheet;
-  if (s?.kind === 'setup' && s.form.dirty && !s.form.saved && !s.form.askClose) {
+  if ((s?.kind === 'setup' || s?.form.edit) && s.form.dirty && !s.form.saved && !s.form.askClose) {
     s.form.askClose = true;
     renderSheet();
-    /** @type {HTMLElement | null} */ (sheetHost.querySelector('[data-k="su:drop"]'))?.focus();
+    /** @type {HTMLElement | null} */ (sheetHost.querySelector('[data-k="su:drop"], [data-k="ed:drop"]'))?.focus();
     return;
   }
   closeSheet();
@@ -835,13 +834,13 @@ async function fetchSheet() {
 /** A live refresh redraws an open sheet only while nothing in it is being typed. */
 async function refreshSheet() {
   const s = S.sheet;
-  if (!s || s.kind === 'create' || s.kind === 'setup' || s.form.dirty || s.form.editing) return;
+  if (!s || s.kind === 'create' || s.kind === 'setup' || s.form.dirty || s.form.editing || P.playing()) return;
   if (sheetHost.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) return;
   await fetchSheet();
 }
 function renderSheet(focus = false) {
-  const s = S.sheet;
-  if (!s) { sheetHost.replaceChildren(); return; }
+  const s = S.sheet, had = sheetHost.contains(document.activeElement) ? document.activeElement : null;
+  if (!s) { P.release(U); sheetHost.replaceChildren(); return; }
   const parts = s.error ? sheetFailed(s) : !s.data ? sheetLoading(s) : SHEET[s.kind](s);
   const aside = h('aside', { class: `mk-sheet ${parts.w ?? ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' },
     h('div', { class: 'sh' }, h('div', { class: 't' }, h('h2', { id: 'sheet-title', tabindex: '-1' }, parts.title), parts.sub ? h('p', null, ...parts.sub) : null),
@@ -849,7 +848,7 @@ function renderSheet(focus = false) {
     h('div', { class: 'sb' }, ...parts.body),
     parts.foot ? h('div', { class: 'sf' }, ...parts.foot) : null);
   sheetHost.replaceChildren(h('div', { class: 'mk-scrim', onclick: requestClose }), aside);
-  if (focus) /** @type {HTMLElement} */ (aside.querySelector('#sheet-title'))?.focus();
+  /** @type {HTMLElement|null} */ (focus ? aside.querySelector('#sheet-title') : E.refocus(had, aside))?.focus();
 }
 const sheetLoading = (s) => ({ title: s.kind === 'create' ? 'Tạo nội dung' : s.kind === 'setup' ? (S.summary?.products?.length ? 'Thêm sản phẩm' : 'Bắt đầu marketing') : 'Đang mở…', sub: null, body: [skRow(), skRow(), skRow()], foot: null, w: s.kind === 'setup' ? 'w480' : s.kind === 'create' ? 'w520' : '' });
 const sheetFailed = (s) => ({ title: 'Không mở được', sub: null, body: [notice('partial', 'x_circle', 'Chưa đọc được mục này', M.errorText(s.error), btn('Thử lại', () => { s.error = null; renderSheet(); fetchSheet(); }))], foot: null });
@@ -886,15 +885,6 @@ function groupList(bl) {
     out.push(b.kind === 'h' ? h('h4', null, b.text) : h('p', null, b.text));
   }
   return out;
-}
-function postsBlock(d) {
-  if (!d.posts.length) return null;
-  return h('div', { class: 'mk-sec' }, h('h3', null, ic('file', 's12'), d.posts.length > 1 ? 'Nguyên văn từng kênh' : 'Nguyên văn'),
-    h('div', { class: d.posts.length > 1 ? 'mk-langs' : 'mk-langs one' }, ...d.posts.map(p => h('div', { class: 'mk-lang' },
-      h('div', { class: 'lh' }, cm(p.channel), h('b', null, String(p.lang ?? '').toUpperCase()), M.CH[p.channel] ?? p.channel),
-      h('div', { class: 'body' }, p.text ?? 'Chưa đọc được nội dung.'),
-      p.note ? h('div', { class: 'cnt' }, p.note) : null,
-      p.len !== null ? h('div', { class: 'cnt' }, `${M.num(p.len)}${p.max ? `/${M.num(p.max)}` : ''} ký tự`) : null))));
 }
 function urlField(s, channel, account, extra) {
   const input = h('input', { id: 'f-url', type: 'url', inputmode: 'url', autocomplete: 'off', placeholder: channel === 'tiktok' ? 'https://www.tiktok.com/@…/video/…' : channel === 'x' ? 'https://x.com/…/status/…' : 'https://…', 'aria-describedby': 'f-url-hint', value: s.form.url ?? '' });
@@ -964,7 +954,7 @@ function pretestBlock(s, d, where) {
           x.reasons.length ? h('ul', null, ...x.reasons.map(r => h('li', null, r))) : null,
           x.stale ? h('span', { class: 'mk-fine' }, 'Bài đã sửa sau lần thử này.') : null,
           // P2: the desk cannot reject; say where a fix starts when the verdict asks for one.
-          x.tone !== 'ok' && d.state === 'approval' ? h('span', { class: 'mk-fine' }, 'Muốn sửa: bấm Duyệt… rồi Từ chối trên thẻ duyệt, dán lý do làm ghi chú. Người viết sửa rồi bài về đây.') : null,
+          x.tone !== 'ok' && d.state === 'approval' ? h('span', { class: 'mk-fine' }, 'Muốn sửa: bấm Gửi lại sửa, ghi điều cần sửa. Người viết sửa rồi bài về đây.') : null,
           h('div', { class: 'row' }, report, x.reasons.length && d.state === 'approval' ? copyBtn(x.reasons.join('\n'), 'Chép lý do', 'pretest:copy', 'link') : null, run('Thử lại', 'link'))));
     }
   }
@@ -1100,18 +1090,19 @@ function sheetItem(s) {
   const by = d.by ? M.WHO[d.by] ?? d.by : null;
   const body = [];
   const foot = [];
-  const canStop = M.ITEM_REF.test(d.ref);
+  // A hubless post in its review window is a P- ref; stop pulls it from the queue.
+  const canStop = M.ITEM_REF.test(d.ref) || (/^P-[0-9A-F]{10}$/.test(d.ref) && E.owns(d));
   // Spec §5.1: verdict, state notice, content, hand-off, pre-test offer, plan, technical details.
   const pt = pretestBlock(s, d, 'top');
   if (pt) body.push(pt);
   const skipped = d.state === 'approval' ? (d.plan ?? []).filter(p => ['no_account', 'channel_not_connected'].includes(p.state)) : [];
   if (skipped.length) body.push(skipWarning(d, skipped));
-  else if (d.state === 'approval') body.push(notice('plain', 'info', null, 'Đây là nguyên văn sẽ lên. Bấm Duyệt… để mở thẻ duyệt của Nest; ở đó bạn duyệt, hoặc từ chối kèm ghi chú để Người viết viết lại.'));
+  else if (d.state === 'approval') body.push(notice('plain', 'info', null, 'Đây là nguyên văn sẽ lên. Bấm Duyệt… để mở thẻ duyệt của Nest; muốn sửa thì bấm Gửi lại sửa, ghi điều cần sửa.'));
   if (d.state === 'granted') body.push(notice('plain', 'check_circle', 'Bạn đã duyệt', 'Biên tập đang xếp lịch cho từng bài. Xong thì bài hiện ở Sắp lên.'));
   if (d.state === 'revising') body.push(notice('plain', 'pen', 'Đã gửi lại cho Người viết', `${d.note ? `Ghi chú của bạn: “${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Bản mới về đây và chờ bạn duyệt lại.`));
   if (d.state === 'stopped') body.push(notice('plain', 'stop', 'Bạn đã dừng bài này', 'Bài không lên kênh nào. Muốn làm tiếp thì nhờ Biên tập mở lại.'));
   if (d.state === 'waiting') body.push(notice('warn', 'message', 'Đội đang chờ bạn trả lời', `${d.note ? `“${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Câu hỏi nằm trong Cần bạn; bạn trả lời ở đó thì Người viết làm tiếp.`, btn('Mở Cần bạn', () => soot.open('nest://needs'), { icon: 'right', k: 'wait:needs' })));
-  if (d.state === 'asked') body.push(notice('plain', 'activity', `Đã giao cho ${d.to === 'builder' ? 'Người dựng video' : 'Người viết'}`, 'Bài về đây khi xong, rồi Biên tập xin bạn duyệt một lần.'));
+  if (d.state === 'asked') body.push(notice('plain', 'activity', `Đã giao cho ${M.WHO[d.to] ?? M.WHO.writer}`, 'Bài về đây khi xong, rồi Biên tập xin bạn duyệt một lần.'));
   if (d.state === 'drafting' && d.note === 'approval_expired') body.push(notice('plain', 'hourglass', 'Thẻ duyệt cũ đã hết hạn', 'Biên tập gửi lại khi bài sẵn sàng.'));
   if (d.state === 'no_channel') body.push(notice('plain', 'alert', 'Chưa có kênh để đăng', 'Tạo hoặc nối tài khoản cho sản phẩm này thì Biên tập gửi bài đi duyệt. Hoặc dừng bài.'));
   if (d.state === 'written') body.push(notice('plain', 'check_circle', 'Đã ghi vào thư mục site', `Bài nằm trong thư mục blog của ${ctx().products[d.product]?.name ?? 'sản phẩm'}. Trang lên khi bạn đưa site lên; dán link bài lúc đó để bàn đọc số Google.`));
@@ -1127,18 +1118,11 @@ function sheetItem(s) {
   if (d.format === 'community') body.push(communityBlock(d, s));
   for (const l of d.langs) body.push(langBlock(l));
   if (d.newsletter) body.push(newsBlock(d));
-  const posts = d.format === 'community' || hand ? null : postsBlock(d);
+  const posts = d.format === 'community' || hand ? null : P.postsBlock(d, U);
   if (posts) body.push(posts);
   // A launch pack carries its community post (Show HN …) for the same one approval; after approval it becomes its own community handoff.
   if (d.format === 'launch' && d.community) body.push(communityBlock(d, s));
-  if (d.video) {
-    body.push(notice('plain', 'info', null, d.state === 'handoff' ? 'Video này chờ bạn đăng TikTok. Đăng xong dán link vào đây, Soot đọc lượt xem 48 giờ và 7 ngày.' : 'Máy đăng đưa video này lên TikTok qua trình duyệt; link hiện ở đây khi video đã lên.'));
-    body.push(h('div', { class: 'mk-sec' }, h('h3', null, ic('video', 's12'), 'File đã xuất'),
-      // The desk takes a TikTok link only, so that is the one platform it names. "Kênh" is a posting channel only
-      // (bs-3l8s9cav AC5.2): the video names the account it posts as and the folder its files sit in.
-      kv([['Tài khoản', d.video.account], ['Thư mục video', d.video.channel], ['File', (d.video.delivery ?? []).join(', ') || 'Chưa xuất'], ['Nền tảng', platforms((d.video.platforms ?? []).includes('tiktok') || !(d.video.platforms ?? []).length ? ['tiktok'] : [])], ['Nhãn AI', d.video.ai_label === null || d.video.ai_label === undefined ? '—' : d.video.ai_label ? 'Bật nhãn nội dung AI khi đăng' : 'Không'],
-        ['Đã đăng', M.safeLink(d.video.url) ? link('Mở video', d.video.url) : 'Chưa ghi link']])));
-  }
+  if (d.video) body.unshift(...P.videoTop(d, U));
   // Hand-off: what the founder does next, after the words it is about.
   if (['handoff', 'exported', 'sending'].includes(d.state) && d.format === 'newsletter') body.push(...sendBlock(s, d));
   if (hand) body.push(handSocialBlock(s, d, hand));
@@ -1154,7 +1138,7 @@ function sheetItem(s) {
         h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở trang đăng'), h('span', null, submit ? `Trang đăng bài của ${where}, bằng tài khoản của bạn.` : `Mở ${where} và đăng bằng tài khoản của bạn.`), submit ? h('div', null, link('Mở trang đăng', submit, { cls: '', k: 'cm:open' })) : null)),
         h('li', null, h('div', { class: 'grow' }, h('b', null, 'Dán link bài đã đăng'), urlField(s, M.communityKind(t), null, t?.kind === 'reddit' ? 'Có link thì Soot theo dõi bình luận.' : null))))));
   }
-  if (d.video && d.state === 'handoff') body.push(handTiktokBlock(s, d));
+  if (d.video && (d.state === 'handoff' || P.problemOf(d) === 'big')) body.push(handTiktokBlock(s, d));
   if (d.state === 'written') body.push(h('div', { class: 'mk-sec' }, h('h3', null, ic('link', 's12'), 'Trang đã lên?'), urlField(s, 'blog', null)));
   const ptb = pretestBlock(s, d, 'bottom');
   if (ptb && (d.state === 'approval' || (d.stage === 'making' && (d.langs.length || d.posts.length || d.community || d.newsletter)))) body.push(ptb);
@@ -1214,7 +1198,7 @@ function sheetItem(s) {
     foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Người viết đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Biên tập chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref));
   } else if (d.state === 'posted') foot.push(h('span', { class: 'note' }, d.format === 'newsletter' ? 'Đã gửi.' : 'Đã lên.'));
   const wide = d.posts.length > 1 && !hand && d.format !== 'community';
-  return { title: T.plainTitle(d.title) || d.ref, sub: productSub(d.product, d.format === 'community' ? `${M.FORMAT.community} · ${M.targetText(d.community?.target)}` : M.FORMAT[d.format] ?? d.format, by), body, foot: foot.length ? foot.flat() : null, w: wide ? 'w640' : '' };
+  return { title: T.plainTitle(d.title) || d.ref, sub: productSub(d.product, d.format === 'community' ? `${M.FORMAT.community} · ${M.targetText(d.community?.target)}` : M.FORMAT[d.format] ?? d.format, by), body, foot: P.footFor(s, d, foot.flat(), U), w: wide || d.video ? 'w640' : '' };
 }
 
 function sheetUncertain(s) {
@@ -1240,48 +1224,6 @@ function sheetUncertain(s) {
   };
 }
 
-function rulesBlock(s, d) {
-  const r = d.rules;
-  const ch = d.cell.channel ?? String(d.key).split(':')[1];
-  if (!r || !['blog', 'x', 'facebook'].includes(ch)) return null;
-  const f = s.form;
-  if (!f.editing) {
-    return h('div', { class: 'mk-sec' }, h('h3', null, 'Nhịp đăng', h('span', { class: 'sp' }), btn('Sửa', () => { f.editing = true; f.rules = { cap: r.cap_per_day, gap: r.spacing_min, quiet: r.quiet ? { ...r.quiet } : null, max: r.max_len ?? null }; renderSheet(); }, { cls: 'link', k: 'rules:edit' })),
-      kv([['Tối đa mỗi ngày', `${r.cap_per_day} bài`], ['Cách nhau', r.spacing_min ? `Ít nhất ${r.spacing_min} phút` : 'Không giới hạn'], ['Giờ nghỉ', r.quiet ? `${r.quiet.from}–${r.quiet.to}` : 'Không nghỉ'], ['Độ dài', r.max_len ? `Tối đa ${M.num(r.max_len)} ký tự` : null], ['Nguồn', r.default ? 'Mặc định của pack' : 'Bạn đặt']]));
-  }
-  const x = f.rules;
-  const numIn = (id, label, value, min, max, set) => {
-    const i = h('input', { id, type: 'number', class: 'short', min: String(min), max: String(max), step: '1', value: value === null ? '' : String(value) });
-    i.addEventListener('input', () => { set(/** @type {HTMLInputElement} */ (i).value); f.dirty = true; });
-    return h('div', { class: 'mk-field' }, h('label', { for: id }, label), i);
-  };
-  const quietOn = h('input', { id: 'r-quiet', type: 'checkbox', checked: !!x.quiet });
-  quietOn.addEventListener('change', () => { x.quiet = /** @type {HTMLInputElement} */ (quietOn).checked ? x.quiet ?? { from: '23:00', to: '07:00' } : null; f.dirty = true; renderSheet(); });
-  const time = (key) => {
-    const i = h('input', { type: 'time', value: x.quiet?.[key] ?? '', 'aria-label': key === 'from' ? 'Nghỉ từ' : 'Nghỉ tới' });
-    i.addEventListener('input', () => { if (x.quiet) x.quiet[key] = /** @type {HTMLInputElement} */ (i).value; f.dirty = true; });
-    return i;
-  };
-  const save = btn('Lưu nhịp', async () => {
-    const cap = Number.parseInt(String(x.cap), 10), gap = Number.parseInt(String(x.gap), 10), max = x.max === null || x.max === '' ? undefined : Number.parseInt(String(x.max), 10);
-    const okQuiet = !x.quiet || (/^\d\d:\d\d$/.test(x.quiet.from) && /^\d\d:\d\d$/.test(x.quiet.to));
-    if (!(cap >= 0 && cap <= 50) || !(gap >= 0 && gap <= 1440) || (max !== undefined && !(max >= 1 && max <= 5000)) || !okQuiet) { toast('Kiểm lại: tối đa 0–50 bài, cách nhau 0–1440 phút, độ dài 1–5000 ký tự.', 'err'); return; }
-    const out = await act('rules', { channel: d.key, cap_per_day: cap, spacing_min: gap, quiet: x.quiet ? { from: x.quiet.from, to: x.quiet.to } : null, ...(max !== undefined ? { max_len: max } : {}) }, save);
-    if (!out) return;
-    d.rules = out.rules;
-    s.form = {};
-    renderSheet();
-    toast('Đã lưu nhịp đăng. Lượt đăng tới theo nhịp mới.');
-    load({ quiet: true });
-  }, { cls: 'primary', k: 'rules:save' });
-  return h('div', { class: 'mk-sec' }, h('h3', null, 'Nhịp đăng'),
-    h('div', { class: 'mk-card mk-rules' },
-      numIn('r-cap', 'Tối đa mỗi ngày (bài)', x.cap, 0, 50, (v) => { x.cap = v; }),
-      numIn('r-gap', 'Cách nhau ít nhất (phút)', x.gap, 0, 1440, (v) => { x.gap = v; }),
-      h('div', { class: 'mk-field' }, h('span', { class: 'lb' }, 'Giờ nghỉ'), h('label', { class: 'mk-quiet-q' }, quietOn, 'Không đăng trong giờ nghỉ'), x.quiet ? h('div', { class: 'mk-quiet-q' }, time('from'), h('span', null, 'tới'), time('to')) : null),
-      ch !== 'blog' ? numIn('r-max', 'Độ dài tối đa (ký tự)', x.max, 1, 5000, (v) => { x.max = v; }) : null,
-      h('div', { class: 'row' }, btn('Huỷ', () => { s.form = {}; renderSheet(); }, { cls: 'quiet', k: 'rules:cancel' }), save)));
-}
 // ---------- Tài khoản: an account's browser profile (T3) ----------
 
 const focusIn = (sel) => /** @type {HTMLElement | null} */ (sheetHost.querySelector(sel))?.focus();
@@ -1396,7 +1338,7 @@ function sheetChannel(s) {
       return h('li', { class: st.done ? 'done' : '' }, h('div', { class: 'grow' }, h('b', null, t.title), h('span', null, t.hint), action ? h('div', null, action) : null));
     }))));
   }
-  const rules = ['ok', 'paused', 'signed_out'].includes(c.state) ? rulesBlock(s, d) : null;
+  const rules = ['ok', 'paused', 'signed_out'].includes(c.state) ? G.rulesBlock(s, d, U) : null;
   if (rules) body.push(rules);
   if (d.waiting?.length) body.push(h('div', { class: 'mk-sec' }, h('h3', null, 'Bài đang chờ trên kênh này'), h('div', { class: 'mk-plan' }, ...d.waiting.map(itemRowEl))));
   if (c.state === 'folder') body.push(h('div', { class: 'mk-sec' }, h('h3', null, 'Thư mục'), kv([['Ghi vào', c.dir_label ?? 'Thư mục blog của sản phẩm'], ['Mỗi bài', 'Một file Markdown có front matter (title, date, slug, lang)'], ['Đã ghi, 7 ngày', `${M.num(c.posted_7d ?? 0)} bài`]])));
@@ -1544,7 +1486,7 @@ function sheetCreate(s) {
  */
 function sendAsk(f) {
   const out = f.sent;
-  const who = out.to === 'builder' ? 'Người dựng video' : 'Người viết';
+  const who = M.WHO[out.to] ?? M.WHO.writer;
   ask(out.ask_text, `Đã giao cho ${who}. Bài nằm ở Đang làm.`, {
     request_id: `ask-${out.ref}`,
     started: () => { if (S.sheet?.form === f) { closeSheet(); S.tab = 'content'; S.stage = 'making'; load({ quiet: true }); } },

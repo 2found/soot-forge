@@ -4,66 +4,21 @@
 // them into `assets` rows and one `kind:"video"` draft per channel. A render
 // failure or a hook under the pretest bar stays a draft with the reason; the
 // guard rule below keeps it out of the queue at check and claim.
-import { createHash, randomBytes } from 'node:crypto';
-import { lstat, readFile, readdir, realpath, open } from 'node:fs/promises';
-import { join, dirname, basename } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { dirname, basename } from 'node:path';
 import { fail, eq, isNull } from './store.mjs';
 import { platformOf } from './guard.mjs';
 import { postChannel, getSettings, hashOf, postAssets, STATE_LABEL } from './ops.mjs';
 import { runningTiktok } from './campaign.mjs';
 import { recordEnd } from './video-jobs.mjs';
+import { readCovers } from './video-covers.mjs';
+import { clean, rootReader, campaignIn, deliveries, pickDelivery } from './video-root.mjs';
 
 export const VIDEO_PLATFORMS = ['x', 'facebook', 'tiktok'];
 export const POSTER_MAX = 200 * 1024; // the data URI, not the file
 export const DEFAULT_BAR = 35; // % of the simulated panel that would keep watching
+/** Panels that score a hook with simulated readers; a Micro Fish round also needs its judge numbers. */
 const PANELS = ['simulated-panel', 'micro-fish'];
-
-// ---------- the workspace, read-only ----------
-
-function clean(rel, what) {
-  if (typeof rel !== 'string' || !rel || rel.length > 512 || rel.startsWith('/') || rel.includes('\\') || rel.includes('\0')) fail('invalid_request', `${what} is a workspace-relative path.`);
-  const parts = rel.split('/');
-  if (parts.some(p => !p || p === '.' || p === '..' || p.startsWith('.'))) fail('invalid_request', `${what} has an empty, hidden or parent part.`);
-  return parts;
-}
-
-/** A reader confined to FILE_ROOT: no absolute path, parent, hidden part or symlink. */
-export async function workspace(fileRoot) {
-  if (typeof fileRoot !== 'string' || !fileRoot.startsWith('/')) fail('no_workspace', 'Soot chưa được cấp thư mục làm việc (FILE_ROOT) để đọc tệp video.');
-  const root = await realpath(fileRoot).catch(() => fail('no_workspace', 'Thư mục làm việc không tồn tại.'));
-  const at = async (rel, what = 'path') => {
-    let p = root;
-    for (const part of clean(rel, what)) {
-      p = join(p, part);
-      const st = await lstat(p).catch(() => null);
-      if (!st) return null;
-      if (st.isSymbolicLink()) fail('invalid_request', `${rel} đi qua một liên kết tượng trưng; không đọc.`);
-    }
-    return p;
-  };
-  return {
-    async stat(rel) { const p = await at(rel); return p ? lstat(p) : null; },
-    async text(rel, max = 256 * 1024) {
-      const p = await at(rel);
-      if (!p) return null;
-      const st = await lstat(p);
-      if (!st.isFile() || st.size > max) return null;
-      return readFile(p, 'utf8');
-    },
-    async json(rel) { const t = await this.text(rel, 2 * 1024 * 1024); if (t == null) return null; try { return JSON.parse(t); } catch { return null; } },
-    async bytes(rel, max) { const p = await at(rel); if (!p) return null; const st = await lstat(p); return st.isFile() && st.size <= max ? readFile(p) : null; },
-    async dirs(rel) { const p = await at(rel); if (!p) return []; return (await readdir(p, { withFileTypes: true })).filter(d => d.isDirectory() && !d.name.startsWith('.')).map(d => d.name).sort(); },
-    async sha256(rel) {
-      const p = await at(rel);
-      if (!p) return null;
-      const st = await lstat(p);
-      if (!st.isFile()) return null;
-      const hash = createHash('sha256'), fh = await open(p, 'r');
-      try { for await (const chunk of fh.createReadStream()) hash.update(chunk); } finally { await fh.close().catch(() => {}); }
-      return { sha256: 'sha256:' + hash.digest('hex'), bytes: st.size };
-    },
-  };
-}
 
 // ---------- mvf's artifacts ----------
 
@@ -72,6 +27,18 @@ const hookText = (script, id) => {
   if (id === 'H1') { const b = (script.beats ?? []).find(x => x.role === 'hook') ?? script.beats?.[0]; return (b?.onscreen || b?.vo || '').trim() || null; }
   const v = (script.variants ?? []).find(x => x.id === id);
   return (v?.onscreen || v?.vo || '').trim() || null;
+};
+
+/** Micro Fish's judged candidates of a script: each hook with the share that would keep watching. */
+const judgedHooks = (judge, sid, script) => Object.values(judge?.stimuli ?? {}).filter(x => x?.kind === 'candidate' && String(x.id).startsWith(`${sid}/`)).map(x => {
+  const id = String(x.id).split('/')[1];
+  return { id, text: hookText(script, id), score: typeof (x.watch_pct ?? x.watch_through) === 'number' ? Math.round(x.watch_pct ?? x.watch_through) : null, intent_top2: x.intent_top2 ?? null, n: x.n ?? null };
+});
+/** An agent panel's candidates of a script, in the order its first reader ranked them (no score, only a rank). */
+const rankedHooks = (decision, sid, script) => {
+  const ranks = Object.values(decision.feed?.ranks ?? {}).find(Array.isArray) ?? [];
+  const ids = [...new Set([...ranks, decision.winner].filter(x => typeof x === 'string' && x.startsWith(`${sid}/`)).map(x => x.split('/')[1]))];
+  return ids.map((id, i) => ({ id, text: hookText(script, id), score: null, rank: i + 1, intent_top2: null, n: Object.keys(decision.feed?.ranks ?? {}).length || null }));
 };
 
 /** The latest pretest round: its decision and, when Micro Fish ran, the judged numbers per hook. */
@@ -88,14 +55,14 @@ export async function readPretest(ws, dir, sid, script, bar) {
   const { decision, round } = best;
   const judge = await ws.json(`${dir}/06-pretest/${round}/microfish/judge.json`);
   const winner = typeof decision.winner === 'string' && decision.winner.includes('/') ? decision.winner : null;
-  const hooks = Object.values(judge?.stimuli ?? {}).filter(x => x?.kind === 'candidate' && String(x.id).startsWith(`${sid}/`)).map(x => {
-    const id = String(x.id).split('/')[1];
-    return { id, text: hookText(script, id), score: typeof (x.watch_pct ?? x.watch_through) === 'number' ? Math.round(x.watch_pct ?? x.watch_through) : null, intent_top2: x.intent_top2 ?? null, n: x.n ?? null };
-  }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  const agent = decision.method === 'agent-panel';
+  const hooks = (agent ? rankedHooks(decision, sid, script) : judgedHooks(judge, sid, script)).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
   const chosen = winner?.startsWith(`${sid}/`) ? winner.split('/')[1] : null;
   for (const h of hooks) h.chosen = h.id === chosen;
   const top = hooks.find(h => h.chosen) ?? null;
   const out = { round, method: decision.method ?? null, sim: judge?.sim ?? decision.sim ?? null, n: hooks.find(h => h.n)?.n ?? null, bar, chosen, hooks, caveat: judge?.caveat ?? decision.caveat ?? null };
+  // A fresh-context agent panel has no watch-through number: its winner and evidence are the pretest (mvf's own gate for a run without Micro Fish).
+  if (agent) return chosen ? { ...out, passed: true, reason: null } : { ...out, passed: false, reason: winner ? `Panel chọn kịch bản khác (${winner}); video này vẫn là nháp.` : 'Panel chưa chọn câu mở đầu; vẫn là nháp.' };
   if (!PANELS.includes(decision.method) || !judge) return { ...out, passed: false, reason: 'Chưa thử câu mở đầu với Micro Fish (cần một vòng panel mô phỏng); vẫn là nháp.' };
   if (!chosen) return { ...out, passed: false, reason: winner ? `Micro Fish chọn kịch bản khác (${winner}); video này vẫn là nháp.` : 'Micro Fish không tách được câu mở đầu khỏi bản đối chứng; vẫn là nháp.' };
   if (top?.score == null || top.score < bar) {
@@ -128,7 +95,8 @@ async function readPlatform(ws, dir, delivery, platform) {
   // X's post.txt carries the thread as "[reply n]" paragraphs; the post is the first one.
   const copy = (await ws.text(`${folder}/post.txt`, 16 * 1024))?.split(/\n\n\[reply \d+\]/)[0] ?? (await ws.text(`${folder}/caption.txt`, 16 * 1024));
   const ai = delivery.ai_disclosure?.[platform] ?? (delivery.ai_disclosure?.photoreal ? 'ON' : 'off');
-  return { video, ...sum, captions, poster, copy: copy?.trim() || null, duration_s: durationOf(f.qa), ai_label: ai === 'ON' };
+  const covers = await readCovers(ws, dir, folder, f);
+  return { video, ...sum, captions, poster, covers, copy: copy?.trim() || null, duration_s: durationOf(f.qa), ai_label: ai === 'ON' };
 }
 
 // ---------- the tool ----------
@@ -194,10 +162,10 @@ async function importOrRecord(input, deps, job) {
 /** The mvf campaign at `campaign` → assets + one video draft per channel. */
 async function importVideo(input, deps) {
   const { store, env, soot, now } = deps;
-  const { request_id, campaign, channels, parent, error } = input;
+  const { request_id, channels, parent, error } = input;
   // Each channel's draft is keyed `<request_id>:<channel>`, which must fit 64 characters.
   if (typeof request_id !== 'string' || !request_id || request_id.length > 31) fail('invalid_request', 'request_id is 1–31 characters.');
-  clean(campaign, 'campaign');
+  clean(input.campaign, 'campaign');
   if (!Array.isArray(channels) || !channels.length || channels.length > 4) fail('invalid_request', 'channels lists 1–4 channels.');
   const chans = [];
   for (const key of channels) {
@@ -206,13 +174,14 @@ async function importVideo(input, deps) {
     if (!VIDEO_PLATFORMS.includes(platform)) fail('invalid_request', `Video đăng tự động trên X, Facebook và TikTok (kênh tiktok-<tài khoản>); ${key} là kênh khác.`);
     chans.push({ ch, platform });
   }
-  const ws = await workspace(env.FILE_ROOT);
+  const ws = await rootReader(env);
+  const campaign = await campaignIn(ws, input.campaign);
   const camp = await ws.json(`${campaign}/campaign.json`);
-  if (!camp) fail('not_found', `Không thấy ${campaign}/campaign.json (thư mục chiến dịch mvf).`);
+  if (!camp) fail('not_found', `Không thấy ${campaign}/campaign.json (thư mục chiến dịch mvf, tính từ MARKETING_ROOT).`);
   const settings = await getSettings(store);
   const bar = Number.isFinite(settings.video_pretest_bar) ? settings.video_pretest_bar : DEFAULT_BAR;
-  // The script and hook: the caller's, else the pretest winner, else the script's own `hook`.
-  const scripts = (await ws.dirs(`${campaign}/08-delivery`));
+  // The script and hook: the caller's, else the pretest winner, else the first script mvf delivered.
+  const made = await deliveries(ws, campaign);
   let sid = input.script ?? null;
   if (!sid) {
     for (const r of (await ws.dirs(`${campaign}/06-pretest`)).reverse()) {
@@ -220,19 +189,19 @@ async function importVideo(input, deps) {
       if (typeof d?.winner === 'string' && d.winner.includes('/')) { sid = d.winner.split('/')[0]; break; }
     }
   }
-  sid ??= scripts[0] ?? null;
+  sid ??= made[0]?.script ?? null;
   if (!sid || !/^[A-Za-z0-9_-]{1,80}$/.test(sid)) fail('invalid_request', 'Không xác định được kịch bản (script); truyền script.');
   const script = await ws.json(`${campaign}/05-scripts/${sid}.json`);
   const pretest = await readPretest(ws, campaign, sid, script, bar);
   const canvas = input.canvas ?? '9x16';
   if (!/^[0-9]{1,2}x[0-9]{1,2}$/.test(canvas)) fail('invalid_request', 'canvas is like 9x16.');
-  // mvf renders one video per script: 08-delivery/<sid>/<canvas>/, its hook in delivery.json
-  // (v1.119 nested the hook: 08-delivery/<sid>/<hook>/<canvas>/).
+  // mvf renders one video per script and canvas: 08-delivery/<sid>-<canvas>/delivery.json names its script, hook and canvas
+  // (older runs: 08-delivery/<sid>/<canvas>/ and, from v1.119, 08-delivery/<sid>/<hook>/<canvas>/).
   let hook = input.hook ?? pretest.chosen ?? script?.hook ?? 'H1';
   if (!/^H[0-9]{1,2}$/.test(hook)) fail('invalid_request', 'hook is H1, H2, …');
-  let delivery = await ws.json(`${campaign}/08-delivery/${sid}/${canvas}/delivery.json`);
-  if (delivery && /^H[0-9]{1,2}$/.test(delivery.hook ?? '')) hook = delivery.hook;
-  delivery ??= await ws.json(`${campaign}/08-delivery/${sid}/${hook}/${canvas}/delivery.json`);
+  const found = pickDelivery(made, { script: sid, canvas, hook });
+  const delivery = found?.delivery ?? null;
+  if (/^H[0-9]{1,2}$/.test(delivery?.hook ?? '')) hook = delivery.hook;
   // The pretest judged the hook mvf rendered; a different one has no score.
   if (pretest.passed && pretest.chosen !== hook) Object.assign(pretest, { passed: false, reason: `Video dựng câu mở đầu ${hook}, nhưng Micro Fish chọn ${pretest.chosen}; vẫn là nháp.` });
   const title = String(input.title ?? script?.spine?.question ?? camp.product ?? sid).slice(0, 200);
@@ -251,28 +220,47 @@ async function importVideo(input, deps) {
     }
     if (!hold && !pretest.passed) { hold = 'weak_hook'; reason = pretest.reason; }
     const copy = files?.copy ?? String(script?.platforms?.[platform]?.post ?? script?.platforms?.[platform]?.caption ?? '').trim();
-    const body = copy || `Video "${title}"`;
+    // A TikTok caption holds no link (the guard's link_in_caption): a URL in mvf's caption moves to `link`, which the Poster pins as a comment.
+    const urls = platform === 'tiktok' ? copy.match(/https?:\/\/\S+/g) ?? [] : [];
+    const text = urls.length ? copy.replace(/[ \t]*https?:\/\/\S+/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : copy;
+    const body = text || `Video "${title}"`;
     const brief = { title, video_key: key, script: sid, hook, canvas, campaign_dir: campaign, ...(hold ? { hold } : {}) };
     const tk = platform === 'tiktok' ? tiktok : null;
-    const fields = { kind: 'video', channel: ch.key, campaign: tk?.campaign.key ?? null, parent: typeof parent === 'string' && /^P-[0-9A-F]{10}$/.test(parent) ? parent : null, brief, title, body, link: tk && !body.includes(tk.link) ? tk.link : null };
+    const fields = { kind: 'video', channel: ch.key, campaign: tk?.campaign.key ?? null, parent: typeof parent === 'string' && /^(?:P-[0-9A-F]{10}|MK-[0-9A-Z]{6})$/.test(parent) ? parent : null, brief, title, body, link: tk ? tk.link : urls[0]?.replace(/[.,;)]+$/, '') ?? null };
     const hash = hashOf(fields);
     const mine = (await store.query('posts', [eq('kind', 'video'), eq('channel', ch.key)], { limit: 200 })).find(p => p.brief?.video_key === key && !['removed'].includes(p.state));
     const assetsNow = files ? [
       { kind: 'video', path: files.video, meta: { sha256: files.sha256, bytes: files.bytes, duration_s: files.duration_s, platform, canvas, ...(files.ai_label ? { ai_label: true } : {}) }, pretest },
       ...(files.captions ? [{ kind: 'captions', path: `${dirname(files.video)}/captions.srt`, meta: { text: files.captions } }] : []),
       ...(files.poster ? [{ kind: 'poster', path: files.poster.path, meta: { data_uri: files.poster.data_uri } }] : []),
+      ...files.covers.map(c => ({ kind: 'cover', path: c.path, meta: { sha256: c.sha256, at_s: c.at_s, kind: c.kind } })),
     ] : [{ kind: 'video', path: null, meta: { platform, canvas, error: reason }, pretest }];
     if (mine) {
       if (['publishing', 'published', 'unpublishing', 'uncertain'].includes(mine.state)) { out.push({ id: mine.ref, channel: ch.key, state: mine.state, label: STATE_LABEL[mine.state], unchanged: true }); continue; }
       const old = await postAssets(store, mine);
-      const same = mine.content_hash === hash && (mine.reason ?? null) === reason && JSON.stringify(old.map(a => [a.kind, a.path, a.meta?.sha256 ?? null]).sort()) === JSON.stringify(assetsNow.map(a => [a.kind, a.path, a.meta?.sha256 ?? null]).sort())
+      // Cover candidates are not the post's content: a change in them alone never bumps the revision or unqueues the post.
+      const core = list => JSON.stringify(list.filter(a => a.kind !== 'cover').map(a => [a.kind, a.path, a.meta?.sha256 ?? null]).sort());
+      const covers = list => JSON.stringify(list.filter(a => a.kind === 'cover').map(a => [a.path, a.meta?.sha256 ?? null, a.meta?.at_s ?? null]).sort());
+      // The owner's save on the desk owns the caption, cover and music: a re-import keeps them and changes only mvf's files.
+      const own = mine.brief?.review?.edited ? { ...fields, body: mine.body, brief: { ...fields.brief, review: mine.brief.review } } : fields;
+      const ownHash = own === fields ? hash : hashOf(own);
+      const same = mine.content_hash === ownHash && (mine.reason ?? null) === reason && core(old) === core(assetsNow)
         && JSON.stringify(old.find(a => a.kind === 'video')?.pretest ?? null) === JSON.stringify(pretest);
-      if (same) { out.push({ id: mine.ref, channel: ch.key, revision: mine.revision, state: mine.state, hold, reason, unchanged: true }); continue; }
+      if (same) {
+        if (covers(old) !== covers(assetsNow)) {
+          await store.remove('assets', [eq('post', mine.ref), eq('kind', 'cover')]);
+          const ids = old.filter(a => a.kind !== 'cover').map(a => a.ref);
+          for (const a of assetsNow.filter(x => x.kind === 'cover')) { const ref = assetRef(); await store.insert('assets', { ref, post: mine.ref, ...a, pretest: null }); ids.push(ref); }
+          await store.update('posts', [eq('ref', mine.ref)], { asset_ids: ids });
+        }
+        out.push({ id: mine.ref, channel: ch.key, revision: mine.revision, state: mine.state, hold, reason, unchanged: true });
+        continue;
+      }
       await store.remove('assets', [eq('post', mine.ref)]);
       const ids = [];
       for (const a of assetsNow) { const ref = assetRef(); await store.insert('assets', { ref, post: mine.ref, ...a, pretest: a.pretest ?? null }); ids.push(ref); }
       const revision = mine.revision + 1;
-      await store.update('posts', [eq('ref', mine.ref)], { ...fields, asset_ids: ids, content_hash: hash, state: 'draft', reason, revision });
+      await store.update('posts', [eq('ref', mine.ref)], { ...own, asset_ids: ids, content_hash: ownHash, state: 'draft', reason, revision });
       await store.remove('queue', [eq('post', mine.ref), isNull('intent_id')]);
       out.push({ id: mine.ref, channel: ch.key, revision, state: 'draft', hold, reason, assets: ids });
       continue;
@@ -293,21 +281,30 @@ async function importVideo(input, deps) {
   };
 }
 
-/** The signed claim's media: what the browser uploads, with its hash. */
-export const claimAssets = assets => (assets ?? []).filter(a => a.kind === 'video' && a.path && a.meta?.sha256)
-  .map(a => ({ kind: 'video', path: a.path, sha256: a.meta.sha256, bytes: a.meta.bytes ?? null, ...(a.meta.ai_label ? { ai_label: true } : {}) }));
+/** A stored asset path as MARKETING_ROOT-relative: a draft imported before the root moved to the team folder kept the
+ * old layout's leading `marketing/` (relative to the repo that held the marketing folder). */
+export const rootPath = p => typeof p === 'string' && /^marketing\/channels\//.test(p) ? p.slice('marketing/'.length) : p;
 
-/** The page's video block (Hàng đợi, Bài viết detail). */
+/** The signed claim's media: what the browser uploads, with its hash. `root` says what `path` is relative to. */
+export const claimAssets = assets => (assets ?? []).filter(a => a.kind === 'video' && a.path && a.meta?.sha256)
+  .map(a => ({ kind: 'video', root: 'MARKETING_ROOT', path: rootPath(a.path), sha256: a.meta.sha256, bytes: a.meta.bytes ?? null }));
+
+/**
+ * The page's video block (Hàng đợi, Bài viết detail). `media` is what a piece asks the host to stream
+ * (`soot.media`: a path under MARKETING_ROOT and its size, never an absolute path); `poster` is a small data URI; `hooks`
+ * and `method` are the pretest's, flat for the card (the full `pretest` stays).
+ */
 export function videoView(assets) {
   const v = (assets ?? []).find(a => a.kind === 'video');
   if (!v) return null;
   const poster = assets.find(a => a.kind === 'poster')?.meta?.data_uri ?? null;
   const captions = assets.find(a => a.kind === 'captions')?.meta?.text ?? null;
   const p = v.pretest ?? {};
+  const hooks = (p.hooks ?? []).map(h => ({ id: h.id, text: h.text, score: h.score, chosen: !!h.chosen, ...(h.rank ? { rank: h.rank } : {}) }));
   return {
-    path: v.path, open_link: v.path ? `nest://data/files/${v.path.split('/').map(encodeURIComponent).join('/')}` : null,
+    path: v.path, media: v.path ? { root: 'MARKETING_ROOT', path: rootPath(v.path), size: v.meta?.bytes ?? null } : null,
     duration_s: v.meta?.duration_s ?? null, platform: v.meta?.platform ?? null, poster, captions: captions ? srtCues(captions) : [],
-    pretest: { method: p.method ?? null, n: p.n ?? null, bar: p.bar ?? DEFAULT_BAR, passed: !!p.passed, caveat: p.caveat ?? null,
-      hooks: (p.hooks ?? []).map(h => ({ id: h.id, text: h.text, score: h.score, chosen: !!h.chosen })) },
+    method: p.method ?? null, hooks,
+    pretest: { method: p.method ?? null, n: p.n ?? null, bar: p.bar ?? DEFAULT_BAR, passed: !!p.passed, caveat: p.caveat ?? null, hooks },
   };
 }

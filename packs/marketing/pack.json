@@ -418,8 +418,8 @@
     },
     {
       "name": "social_queue",
-      "title": "Tạo bản nháp mạng xã hội",
-      "description": "Queue a social post draft for one channel. Length is checked as the platform counts it (X: 280, link 23, accented letters 2). TikTok is a video: text is the caption and media_note the shot list and voice-over script.",
+      "title": "Hàng đợi mạng xã hội của hub (đã nghỉ)",
+      "description": "RETIRED. The hub social queue takes no new posts and answers {error:{code:\"retired\"}}. Save a social post as a draft of the posts chain instead (draft_save, or item_save for an item), then check and schedule it; the Poster posts it. Rows the hub already holds are still drained by release_due.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -488,21 +488,15 @@
         "additionalProperties": false
       },
       "run": {
-        "program": "soot",
+        "program": "node",
         "args": [
-          "tool-forward",
-          "--binding-env",
-          "MARKETING_HUB"
+          "tools/marketing.mjs",
+          "social_queue"
         ],
         "stdin": "context",
         "mode": "write",
-        "resource": "marketing_hub",
         "timeout": "20s",
-        "max_output_bytes": 131072,
-        "secret_env": {
-          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
-        },
-        "max_input_bytes": 32768
+        "max_output_bytes": 16384
       }
     },
     {
@@ -691,7 +685,7 @@
     {
       "name": "cms_autopublish",
       "title": "Đăng blog không cần duyệt (trang được phép)",
-      "description": "Like cms_publish, for the sites the founder lets go live with no approval: take one reviewed CMS revision live (status published) or take a live post down (archived), at once and public. Only works for the site ids listed in the pack setting MARKETING_AUTOPUBLISH_SITES; any other site (or every site, when the setting is empty) is refused with site_not_autopublish and nothing is published, so send those through publish_bundle. Copy site, slug, revision and title from cms_read of that same revision; the hub refuses anything else.",
+      "description": "Like cms_publish, for the sites the founder lets go live with no approval: take one reviewed CMS revision live (status published) or take a live post down (archived), at once and public. It asks a person unless the founder's standing rule covers this call: grants.rules {op: marketing_cms_autopublish, when: {product, site}} matches the run's product and this site. So call it only for a site the team's rules free; every other site goes in the weekly publish_bundle. While MARKETING_AUTOPUBLISH_SITES is still set (the old setup, one release), an unasked call must also name a listed site, or it is refused with site_not_autopublish and nothing is published. Copy site, slug, revision and title from cms_read of that same revision; the hub refuses anything else.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -747,7 +741,8 @@
         "max_output_bytes": 131072,
         "secret_env": {
           "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
-        }
+        },
+        "approval": "operator"
       }
     },
     {
@@ -1287,6 +1282,10 @@
           "status": {
             "type": "string",
             "maxLength": 16
+          },
+          "result": {
+            "type": "object",
+            "description": "The Poster's report: mode, track, artist, wanted, found, link_comment, cover, note."
           }
         },
         "required": [
@@ -1489,81 +1488,22 @@
           "approvals": {
             "type": "array",
             "maxItems": 100,
-            "description": "The piece's approvals query answer, passed back.",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "maxLength": 64
-                },
-                "state": {
-                  "type": "string",
-                  "enum": [
-                    "pending",
-                    "approved",
-                    "used",
-                    "rejected",
-                    "expired"
-                  ]
-                },
-                "tool": {
-                  "type": "string",
-                  "maxLength": 64
-                },
-                "ref": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 64
-                },
-                "created_at": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 40
-                },
-                "decided_at": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 40
-                },
-                "expires_at": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 40
-                },
-                "reason": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "maxLength": 600
-                }
-              },
-              "required": [
-                "id",
-                "state"
-              ],
-              "additionalProperties": false
+              "type": "object"
             }
           },
           "with_summary": {
             "type": "boolean",
-            "description": "Desk: also return the summary view (as summary) from the same read."
+            "description": "Desk: also return `summary`."
+          },
+          "with_path": {
+            "type": "boolean"
           },
           "live": {
             "type": "string",
             "enum": [
               "all"
-            ],
-            "description": "Desk content: every live item, not only this week's."
+            ]
           }
         },
         "required": [],
@@ -1589,7 +1529,7 @@
     {
       "name": "page_action",
       "title": "Đổi bàn Marketing",
-      "description": "Desk actions; never publish. Ops: stop {ref}; pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {product, format, topic, series?, channels?}; scan {}; setup {product}; reply_done {ref}; export {ref} (newsletter); subscribers {product, list} (replace recipients; answers a count). Bind: set_limits {channel, browser_profile|null}; add_account {product, handle, browser_profile}. Older ops: the enum. Needs a request_id.",
+      "description": "Desk actions; never publish. Ops: stop {ref}; pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {product, format, topic, series?, channels?}; scan {}; setup {product}; reply_done {ref}; export {ref} (newsletter); subscribers {product, list} (replace recipients; answers a count). Bind: set_limits {channel, browser_profile|null}; add_account {product, handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}. Older ops: the enum.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1619,7 +1559,9 @@
               "reply_done",
               "export",
               "subscribers",
-              "add_account"
+              "add_account",
+              "edit",
+              "review_window"
             ]
           },
           "campaign": {
@@ -1678,7 +1620,7 @@
           "ref": {
             "type": "string",
             "maxLength": 12,
-            "pattern": "^(MK-[0-9A-Z]{6}|R-[0-9A-F]{10})$"
+            "pattern": "^(MK-[0-9A-Z]{6}|R-[0-9A-F]{10}|P-[0-9A-F]{10})$"
           },
           "outcome": {
             "type": "string",
@@ -1768,11 +1710,11 @@
             "properties": {
               "from": {
                 "type": "string",
-                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                "maxLength": 5
               },
               "to": {
                 "type": "string",
-                "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                "maxLength": 5
               }
             },
             "required": [
@@ -1828,6 +1770,39 @@
               "browser",
               "hand"
             ]
+          },
+          "post": {
+            "type": "string",
+            "maxLength": 12,
+            "pattern": "^P-[0-9A-F]{10}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "cover": {
+            "type": "object"
+          },
+          "music": {
+            "type": "object"
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "lead_h": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 72
+          },
+          "lock_min": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 120
           }
         },
         "required": [
@@ -2177,13 +2152,16 @@
         "stdin": "context",
         "mode": "write",
         "timeout": "90s",
-        "max_output_bytes": 65536
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
       }
     },
     {
       "name": "signals_list",
       "title": "Xem tín hiệu thị trường",
-      "description": "List market signals by state (default new, at most 15 at a time): ref, source, title, url, a short summary. For the radar triage.",
+      "description": "List market signals by state (default new, at most 15 at a time) for one product: ref, source, title, url, a short summary, the note; a triaged signal also shows its score (0–3) and action when scored. Without product, a run about a product lists that product's signals and those of no product. For the radar triage and the weekly review.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2200,6 +2178,11 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 40
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
           }
         },
         "required": [],
@@ -2220,7 +2203,7 @@
     {
       "name": "signals_mark",
       "title": "Phân loại tín hiệu",
-      "description": "Triage signals in one call, all or nothing: kept (with a one-line note: the angle and why now), dismissed or used.",
+      "description": "Triage signals in one call, all or nothing: kept (with a one-line note: the angle and why now), dismissed or used. The weekly review also scores each kept signal: score 0–3 (0 noise, 1 weak, 2 worth a piece, 3 act this week) and action (blog, video, social, seo, watch or none); an action that makes a piece (blog, video, social, seo) needs score 2 or 3.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2246,6 +2229,22 @@
                 "note": {
                   "type": "string",
                   "maxLength": 300
+                },
+                "score": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "blog",
+                    "video",
+                    "social",
+                    "seo",
+                    "watch",
+                    "none"
+                  ]
                 }
               },
               "required": [
@@ -2321,6 +2320,111 @@
         "mode": "write",
         "timeout": "600s",
         "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "geo_record",
+      "title": "Ghi kết quả kiểm tra GEO",
+      "description": "Record one GEO check: a fixed customer question asked to one AI answer engine, whether the product was mentioned and which sources were cited. One row per product, engine, question and day; recording it again the same day updates that row.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          },
+          "engine": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "day": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "mentioned": {
+            "type": "boolean"
+          },
+          "cited": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "excerpt": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "product",
+          "engine",
+          "question",
+          "mentioned"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "geo_record"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "preflight": true,
+        "rerun": "safe",
+        "timeout": "20s",
+        "max_output_bytes": 16384
+      }
+    },
+    {
+      "name": "measure",
+      "title": "Đo kết quả (Search Console, chiến dịch, video)",
+      "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, no campaign key, no yt-dlp) is reported as missing data, never as a failure. Once a week it notifies with what changed, and in the first week of a month it names the products whose GEO check is due (record it with geo_record).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 28
+          },
+          "schedule": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": true
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "measure"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "rerun": "safe",
+        "timeout": "600s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "GSC_GOOGLE": "{{cred:GSC_GOOGLE}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}",
+          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
+        }
       }
     },
     {
@@ -2640,7 +2744,7 @@
     {
       "name": "video_import",
       "title": "Nhận video đã dựng",
-      "description": "Read a finished 2build marketing-video (mvf) folder in the workspace (pretest decision, Micro Fish judge numbers, 08-delivery files, QA, captions, poster, platform copy) and save one kind \"video\" draft per channel (X, Facebook, TikTok: the 9x16 cut with the platform's own caption; a TikTok draft carries the running campaign's TikTok link) with its assets. A render failure or a hook under the pretest bar stays a draft with the reason. Re-import updates the same drafts. Never publishes. Takes the session's result {request_id, campaign, channels, ...} (claude-code_watch emit \"result\"), or watch's emit \"job\" answer {job, result} / {job, notify} and records the job's end in the Claude Code ledger (settings.video_jobs, the desk's Nội dung): done with its drafts, or failed with the reason and the session's last words, answered {ok: false, notify: true, error: \"job_failed: ...\"}.",
+      "description": "Read a finished 2build marketing-video (mvf) campaign folder under MARKETING_ROOT, the team's one data root (pretest decision: Micro Fish judge numbers or an agent-panel round; 08-delivery/<script>-<canvas>/ files, QA, captions, poster, platform copy; older 08-delivery layouts too) and save one kind \"video\" draft per channel (X, Facebook, TikTok: the 9x16 cut with the platform's own caption; a TikTok draft carries the running campaign's TikTok link) with its assets. A render failure or a hook under the pretest bar stays a draft with the reason. Re-import updates the same drafts. Never publishes. Takes the session's result {request_id, campaign, channels, ...} (claude-code_watch emit \"result\"), or watch's emit \"job\" answer {job, result} / {job, notify} and records the job's end in the Claude Code ledger (settings.video_jobs, the desk's Nội dung): done with its drafts, or failed with the reason and the session's last words, answered {ok: false, notify: true, error: \"job_failed: ...\"}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2652,7 +2756,7 @@
           "campaign": {
             "type": "string",
             "maxLength": 512,
-            "description": "Workspace-relative mvf campaign folder (holds campaign.json)."
+            "description": "mvf campaign folder relative to MARKETING_ROOT, e.g. channels/<channel>/campaigns/<slug> (holds campaign.json). A leading \"<root folder name>/\" from an older layout is accepted."
           },
           "script": {
             "type": "string",
@@ -2721,14 +2825,14 @@
         "timeout": "2m",
         "max_output_bytes": 65536,
         "secret_env": {
-          "FILE_ROOT": "{{cred:FILE_ROOT}}"
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         }
       }
     },
     {
       "name": "video_brief",
       "title": "Chọn bài để dựng video",
-      "description": "Tool-only, no model. Picks the next source for a video: the newest published article of the product that has no video yet on these channels, at most one brief per every_days for each product and video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the product, one brief per fire: the account whose turn is next. With work it answers exactly the input of claude-code_start: {key: \"video-<product>-<slug>\", title, dir (the repository that holds MARKETING_ROOT, where mvf runs), prompt}. The prompt tells Claude Code to read the 2build marketing-video skill (MVF_SKILL), make ONE short Vietnamese vertical video unattended (brief answered from the source, script approved as delegated after the Micro Fish pretest, nothing posted or committed) and write the result file {request_id, campaign, channels, parent}, which chains into marketing_video_import; on failure {ok: false, error}. Nothing to do: {done: true, reason}. A missing MARKETING_ROOT or skill is refused as not_configured; an unknown product, a missing video channel folder or a product with no TikTok account as not_found.",
+      "description": "Tool-only, no model. Picks the next source for a video: the newest published article of the product that has no video yet on these channels, at most one brief per every_days for each product and video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the product, one brief per fire: the account whose turn is next. With work it answers exactly the input of claude-code_start: {key: \"video-<product>-<slug>\", title, dir (MARKETING_ROOT itself, where mvf runs), prompt}. The prompt tells Claude Code to read the 2build marketing-video skill (MVF_SKILL), run every mvf command with MVF_MARKETING_DIR=<root> MVF_LIBRARY=<root>/.mvf-library (so the video's files and mvf's reusable library stay under the root), make ONE short Vietnamese vertical video unattended (brief answered from the source, script approved as delegated after the pretest, nothing posted or committed) and write the result file {request_id, campaign (relative to MARKETING_ROOT), channels, parent}, which chains into marketing_video_import; on failure {ok: false, error}. Nothing to do: {done: true, reason}. A missing MARKETING_ROOT or skill is refused as not_configured; an unknown product, a missing video channel folder or a product with no TikTok account as not_found.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2818,6 +2922,26 @@
           "result_path": {
             "type": "string",
             "maxLength": 1024
+          },
+          "runtime_job": {
+            "type": "object",
+            "description": "claude-code_start's runtime_job: the job as Nest shows it ({id, conversation_id}), kept so the desk can open its chat.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 101
+              },
+              "conversation_id": {
+                "type": "string",
+                "maxLength": 128
+              }
+            },
+            "additionalProperties": false
+          },
+          "runtime_job_error": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "claude-code_start's runtime_job_error: why the runtime has no record of the job; ignored when runtime_job is given."
           },
           "waiting": {
             "type": "string",
@@ -3583,7 +3707,8 @@
   "needs": {
     "runtime": [
       "browser.profiles.read",
-      "browser.profiles.report"
+      "browser.profiles.report",
+      "jobs.read"
     ],
     "env": [
       "PRODUCT_API_URL",
@@ -3597,8 +3722,8 @@
     ],
     "env_info": {
       "MARKETING_AUTOPUBLISH_SITES": {
-        "title": "Trang blog được đăng không cần duyệt",
-        "description": "Mã trang (site id) trên Máy chủ đăng bài mà bài blog được lên ngay, không cần bạn duyệt, cách nhau bằng dấu phẩy. Ví dụ: blog-xu-huong. Để trống thì mọi trang đều cần duyệt."
+        "title": "Trang blog được đăng không cần duyệt (cũ)",
+        "description": "Cách cũ, còn một bản phát hành: mã trang (site id) được lên ngay, cách nhau bằng dấu phẩy. Cách mới là quy tắc duyệt sẵn cho công cụ marketing_cms_autopublish với điều kiện {product, site}; khi đã có quy tắc thì để trống biến này."
       },
       "PRODUCT_API_URL": {
         "title": "Địa chỉ API của sản phẩm",
@@ -3610,7 +3735,7 @@
       },
       "MVF_SKILL": {
         "title": "Kỹ năng dựng video (2build marketing-video)",
-        "description": "Đường dẫn tuyệt đối tới SKILL.md của kỹ năng marketing-video (2build) trên máy này, để việc dựng video tự động đọc nó. Để trống thì dùng <thư mục chứa thư mục marketing>/2build/skills/marketing-video/SKILL.md nếu có."
+        "description": "Đường dẫn tuyệt đối tới SKILL.md của kỹ năng marketing-video (2build) trên máy này, để việc dựng video tự động đọc nó. Để trống thì dùng 2build/skills/marketing-video/SKILL.md cạnh thư mục marketing (bố cục kho cũ) nếu có."
       }
     },
     "credentials": {
@@ -3637,12 +3762,6 @@
         "from": "operator",
         "optional": true
       },
-      "FILE_ROOT": {
-        "title": "Thư mục làm việc",
-        "description": "Thư mục làm việc của cuộc trò chuyện, nơi để video đã dựng. Nest cấp tự động; công cụ nhận video chỉ đọc tệp trong thư mục này.",
-        "from": "workspace",
-        "optional": true
-      },
       "GSC_GOOGLE": {
         "title": "Google Search Console",
         "description": "Đăng nhập Google trong Nest để Soot đọc số hiển thị, lượt bấm và vị trí của các bài đã đăng (chỉ quyền đọc Search Console).",
@@ -3662,6 +3781,101 @@
         "optional": true,
         "default": "team_folder"
       }
+    }
+  },
+  "settings": {
+    "MARKETING_HUB": {
+      "type": "string",
+      "sensitive": true,
+      "scope": "nest",
+      "title": "Máy chủ đăng bài",
+      "description": "Kết nối tới Máy chủ đăng bài của bạn (trang, kênh, quyền đăng). Một giá trị cho cả Nest: mọi Soot dùng plugin này đọc cùng một khoá trong Kho khóa. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay."
+    },
+    "MARKETING_CLAIM_KEY": {
+      "type": "string",
+      "sensitive": true,
+      "scope": "nest",
+      "title": "Khoá đăng bài của Máy chủ đăng bài",
+      "description": "Khoá do Máy chủ đăng bài cấp cho đội, để mỗi lượt đăng được ký và chỉ bài bạn đã duyệt được đăng. Một giá trị cho cả Nest, giữ trong Kho khóa."
+    },
+    "PRODUCT_AGENT_KEY": {
+      "type": "string",
+      "sensitive": true,
+      "scope": "product",
+      "title": "Khoá API sản phẩm cho marketing",
+      "description": "Khoá API mà trang quản trị của sản phẩm tạo cho đội marketing, chỉ để tạo liên kết chiến dịch và đọc lượt bấm, đăng ký theo chiến dịch. Mỗi sản phẩm một khoá, giữ trong Kho khóa."
+    }
+  },
+  "roles": {
+    "radar": {
+      "tools": [
+        "radar_read",
+        "radar_feeds",
+        "radar_items",
+        "radar_mark",
+        "signals_list",
+        "signals_mark",
+        "gsc_sync",
+        "seo_brief",
+        "video_stats",
+        "campaign_report",
+        "content_stats",
+        "inputs_health",
+        "file_read",
+        "measure",
+        "geo_record"
+      ],
+      "settings": [
+        "MARKETING_HUB",
+        "PRODUCT_AGENT_KEY"
+      ]
+    },
+    "desk": {
+      "tools": [
+        "page_view",
+        "page_action",
+        "channels_setup",
+        "channels_probe",
+        "items",
+        "file_read",
+        "schedule",
+        "publish_bundle",
+        "release_due",
+        "cms_list",
+        "cms_read",
+        "cms_save",
+        "cms_publish",
+        "cms_autopublish",
+        "social_list",
+        "library_scan",
+        "inputs_health",
+        "content_stats",
+        "signals_list",
+        "answer",
+        "raised",
+        "pause",
+        "item_save",
+        "draft_save",
+        "check",
+        "plan",
+        "seo_brief",
+        "facts_sync",
+        "report",
+        "due",
+        "claim",
+        "record",
+        "fail",
+        "replies_sync",
+        "reply_save",
+        "video_brief",
+        "video_job",
+        "video_import"
+      ],
+      "settings": [
+        "MARKETING_HUB",
+        "MARKETING_CLAIM_KEY",
+        "PRODUCT_AGENT_KEY"
+      ]
     }
   },
   "interface": {
@@ -3719,7 +3933,7 @@
     ]
   },
   "storage": {
-    "version": 8,
+    "version": 10,
     "tables": [
       {
         "name": "settings",
@@ -3826,6 +4040,11 @@
           {
             "name": "disabled_at",
             "type": "timestamp"
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": false
           }
         ]
       },
@@ -3873,6 +4092,16 @@
           },
           {
             "name": "found_at",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "action",
             "type": "text",
             "index": true
           }
@@ -4601,6 +4830,51 @@
           },
           {
             "name": "reason",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "geo_checks",
+        "description": "Kiểm tra GEO hằng tháng: câu hỏi của khách hỏi công cụ trả lời AI, sản phẩm có được nhắc và dẫn nguồn không.",
+        "columns": [
+          {
+            "name": "product",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "engine",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "question",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "day",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "mentioned",
+            "type": "boolean"
+          },
+          {
+            "name": "cited",
+            "type": "json"
+          },
+          {
+            "name": "excerpt",
+            "type": "text"
+          },
+          {
+            "name": "note",
             "type": "text"
           }
         ]

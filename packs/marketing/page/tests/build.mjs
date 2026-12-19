@@ -8,19 +8,21 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const src = new URL('../src/', import.meta.url);
 const out = new URL('../app.js', import.meta.url);
-const order = ['icons', 'text', 'model', 'app'];
+const order = ['icons', 'text', 'model', 'media', 'jobs-ui', 'root-ui', 'review', 'edit', 'preview', 'settings-ui', 'app'];
 
 export async function build() {
   const parts = [];
+  // A module's object is __<name> with a dash read as an underscore (jobs-ui -> __jobs_ui).
+  const id = (/** @type {string} */ n) => n.replace(/\W/g, '_');
   for (const name of order) {
     let code = await readFile(new URL(`${name}.js`, src), 'utf8');
     const exports = [];
     code = code.replace(/^\/\/ @ts-check\n/, '');
-    code = code.replace(/^import \* as (\w+) from '\.\/(\w+)\.js';$/gm, (_, local, mod) => `const ${local} = __${mod};`);
-    code = code.replace(/^import \{([^}]+)\} from '\.\/(\w+)\.js';$/gm, (_, names, mod) => `const {${names}} = __${mod};`);
+    code = code.replace(/^import \* as (\w+) from '\.\/([\w-]+)\.js';$/gm, (_, local, mod) => `const ${local} = __${id(mod)};`);
+    code = code.replace(/^import \{([^}]+)\} from '\.\/([\w-]+)\.js';$/gm, (_, names, mod) => `const {${names}} = __${id(mod)};`);
     code = code.replace(/^export (async function|function|const|let) (\w+)/gm, (_, kind, id) => { exports.push(id); return `${kind} ${id}`; });
     if (/^\s*(import|export)\b/m.test(code)) throw new Error(`${name}.js: an import/export form the page build does not handle`);
-    parts.push(`// ---- src/${name}.js ----\nconst __${name} = (() => {\n${code.trimEnd()}\n${exports.length ? `return { ${exports.join(', ')} };` : ''}\n})();`);
+    parts.push(`// ---- src/${name}.js ----\nconst __${id(name)} = (() => {\n${code.trimEnd()}\n${exports.length ? `return { ${exports.join(', ')} };` : ''}\n})();`);
   }
   return `// Built from src/ by tests/build.mjs; do not edit.\n'use strict';\n(() => {\n${parts.join('\n\n')}\n})();\n`;
 }

@@ -1,23 +1,23 @@
-// Hubless marketing tools (design §3.2). Each op is `(input, deps)` with
-// deps = {store, now, env, fetch, soot}; the entry wires the real ones.
-// The hub-mode tools in pack.json are untouched and still forward when
-// MARKETING_HUB is bound; nothing here reads it.
+// Hubless marketing tools (design §3.2). Each op is `(input, deps)` with deps = {store, now, env, fetch, soot}; the entry
+// wires the real ones. The hub-mode tools in pack.json are untouched and still forward when MARKETING_HUB is bound.
 import { randomBytes, createHash } from 'node:crypto';
-import { fail, eq, gte, isNull, skippedFor } from './store.mjs';
+import { fail, eq, gte, isNull, skippedFor, IN_FLIGHT } from './store.mjs';
 import { setPause } from './bundle.mjs';
 import { autoChecks, briefLint, internalLinks, claimWindow, defaultsFor, platformOf } from './guard.mjs';
 import { nextSlot, inQuiet, DEFAULT_QUIET } from './time.mjs';
-import { contentHash, signClaim, CLAIM_TTL_MS, INTENT_STALE_MS } from './claim.mjs';
+import { contentHash, signClaim, INTENT_STALE_MS } from './claim.mjs';
 import { metricsRows } from './page.mjs';
-import { claimAssets } from './video.mjs';
+import { claimBody, claimCover, storedCover } from './claim-body.mjs';
+import { keepResult } from './video-result.mjs';
+import { windowOf, earliestAuto, vnWhen, noteRefusal } from './review-window.mjs';
 import { campaignExists, draftCampaign } from './campaign.mjs';
 import { libraryRoot } from './root.mjs';
 import { loadProducts, tiktokChannelId } from './library.mjs';
 import { PLATFORM_HOST, signInLink, readProfiles, reportSignedOut, siteState, handleMismatch } from './profiles.mjs';
+import { isOff, uniqueLabels, signInLabel } from './signin-needs.mjs';
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-const iso = ms => new Date(ms).toISOString();
-const ms = s => Date.parse(s ?? '');
+const iso = ms => new Date(ms).toISOString(), ms = s => Date.parse(s ?? '');
 /** A stored ISO moment (rules.signed_out_at), not a blank or a stray value. */
 const validAt = v => typeof v === 'string' && Number.isFinite(Date.parse(v));
 const ref = () => 'P-' + randomBytes(5).toString('hex').toUpperCase();
@@ -36,7 +36,7 @@ export async function getSettings(store) {
   const rows = await store.query('settings', [], { limit: 100 });
   const s = Object.fromEntries(rows.map(r => [r.key, r.value]));
   // The desk's pause-everything (settings.desk_pause.all) holds this chain too: one pause, two readers.
-  return { paused_all: s.paused_all === true || !!(s.desk_pause && typeof s.desk_pause === 'object' && s.desk_pause.all), quiet_hours: s.quiet_hours ?? DEFAULT_QUIET, stale_after_h: s.stale_after_h ?? 6, paused_at: s.paused_at ?? null, gsc: s.gsc ?? null, project: s.project ?? null, writer: s.writer ?? null, video_pretest_bar: Number.isFinite(s.video_pretest_bar) ? s.video_pretest_bar : null };
+  return { paused_all: s.paused_all === true || !!(s.desk_pause && typeof s.desk_pause === 'object' && s.desk_pause.all), quiet_hours: s.quiet_hours ?? DEFAULT_QUIET, stale_after_h: s.stale_after_h ?? 6, paused_at: s.paused_at ?? null, gsc: s.gsc ?? null, project: s.project ?? null, writer: s.writer ?? null, video_pretest_bar: Number.isFinite(s.video_pretest_bar) ? s.video_pretest_bar : null, review_window: windowOf(s.review_window) };
 }
 
 export async function setSetting(store, key, value) {
@@ -179,7 +179,7 @@ export const hashOf = p => contentHash({ title: p.brief?.title ?? '', meta: p.br
 /** A video post's asset rows (its file, captions, poster); none for other kinds. */
 export const postAssets = (store, p) => (p.kind === 'video' ? store.query('assets', [eq('post', p.ref)], { limit: 20 }) : Promise.resolve([]));
 
-async function guardInputs(store, p, now) {
+export async function guardInputs(store, p, now) {
   const [ch, facts, log, assets] = await Promise.all([
     channel(store, p.channel),
     store.query('facts', [], { limit: 500 }),
@@ -225,7 +225,7 @@ export async function draft_save(input, { store, now, soot }) {
     return { id: row.ref, revision: 1, content_hash: row.content_hash, state: 'draft', lint, ...extra };
   }
   const cur = await post(store, id);
-  if (['publishing', 'published', 'unpublishing', 'uncertain'].includes(cur.state)) fail('conflict', 'Bài đang đăng, đã đăng hoặc chưa rõ đã lên chưa; gỡ hoặc xác nhận trước rồi sửa.');
+  if (IN_FLIGHT.includes(cur.state)) fail('conflict', 'Bài đang đăng, đã đăng hoặc chưa rõ đã lên chưa; gỡ hoặc xác nhận trước rồi sửa.');
   // Editing a video's copy keeps what video_import recorded (its files, hold and campaign key).
   if (cur.kind === 'video' && kind === 'video') {
     const { title: t, keyword, meta, slug } = brief ?? {};
@@ -311,7 +311,8 @@ export async function takenTimes(store, chKey, now, own, action = 'publish') {
   return { mine: queued.find(q => q.post === own) ?? null, times };
 }
 
-export async function schedule(input, { store, now }) {
+/** `owner`: a person's own time (reschedule, post now, a saved edit) may be sooner than the review lead; an agent's may not. */
+export async function schedule(input, { store, now }, { owner = false } = {}) {
   const p = await post(store, input.id);
   if (!['ready', 'pulled', 'failed', 'scheduled'].includes(p.state)) fail('not_ready', `Chỉ xếp lịch bài đã kiểm tra; bài đang ${STATE_LABEL[p.state]}.`);
   if (p.state === 'pulled' || p.state === 'failed') {
@@ -328,11 +329,13 @@ export async function schedule(input, { store, now }) {
   if (input.scheduled_at) {
     at = ms(input.scheduled_at);
     if (!Number.isFinite(at)) fail('invalid_request', 'scheduled_at is an RFC 3339 time.');
+    if (!owner && action === 'publish' && settings.review_window.lead_h > 0 && at < earliestAuto(now, settings.review_window)) fail('too_soon', `Bài phải xếp lịch trước giờ đăng ít nhất ${settings.review_window.lead_h} giờ để chủ bàn kịp xem; sớm nhất là ${vnWhen(earliestAuto(now, settings.review_window))}.`);
   } else {
+    const from = action === 'reply' ? now : earliestAuto(now, settings.review_window); // a reply does not wait out the review lead
     const jitter = parseInt(createHash('sha256').update(p.ref).digest('hex').slice(0, 2), 16) % 10;
     at = action === 'reply'
-      ? nextSlot({ from: now, taken: times, cap: ch.reply_cap_per_day ?? 0, spacingMin: ch.rules?.reply_spacing_min ?? 0, quiet: settings.quiet_hours, jitterMin: jitter % 3 })
-      : nextSlot({ from: now, taken: times, cap: ch.cap_per_day ?? 1, spacingMin: ch.spacing_min ?? 0, quiet: settings.quiet_hours, jitterMin: jitter });
+      ? nextSlot({ from, taken: times, cap: ch.reply_cap_per_day ?? 0, spacingMin: ch.rules?.reply_spacing_min ?? 0, quiet: settings.quiet_hours, jitterMin: jitter % 3 })
+      : nextSlot({ from, taken: times, cap: ch.cap_per_day ?? 1, spacingMin: ch.spacing_min ?? 0, quiet: settings.quiet_hours, jitterMin: jitter });
     if (at == null) fail('no_slot', 'Không còn khung giờ trống trong 30 ngày.');
   }
   if (mine) await store.update('queue', [eq('post', p.ref)], { scheduled_at: iso(at), action, wait_reason: null });
@@ -342,8 +345,9 @@ export async function schedule(input, { store, now }) {
   return { id: p.ref, scheduled_at: iso(at) };
 }
 
+/** The newest check row; the later written wins a tie (an owner's save lands in the same minute as the Editor's pass). */
 async function latestCheck(store, p) {
-  return (await store.query('checks', [eq('post', p.ref)], { order: 'at', limit: 1 }))[0] ?? null;
+  return (await store.query('checks', [eq('post', p.ref)], { order: 'at', limit: 10 })).sort((a, b) => String(b.at).localeCompare(String(a.at)) || String(b.created_at).localeCompare(String(a.created_at)))[0] ?? null;
 }
 
 // ---------- the dispatcher's read ----------
@@ -405,10 +409,10 @@ async function needCards(needs, { store, settings, soot, byKey, replies, raised,
     const first = list[0], since = Math.min(...list.map(x => x.at));
     const many = list.length > 1;
     raise.push({
-      id: `${group}@${since}.${createHash('sha256').update(list.map(x => x.n.channel).join(',')).digest('hex').slice(0, 8)}`, group, title: many ? `Đăng nhập ${list.map(x => x.n.platform_label).join(', ')}` : first.n.title,
+      id: `${group}@${since}.${createHash('sha256').update(list.map(x => x.n.channel).join(',')).digest('hex').slice(0, 8)}`, group, title: many ? `Đăng nhập ${uniqueLabels(list.map(x => x.n)).join(', ')}` : first.n.title,
       why: list.map(({ n }) => `${many ? `${n.platform_label}: ` : ''}${n.steps}. Trang đăng nhập: ${n.login_url}`).join('\n'),
       link: first.n.link, link_label: 'Đăng nhập',
-      options: list.slice(0, 4).map(({ n }, i) => ({ id: many ? `signed_in_${i + 1}` : 'signed_in', label: `Đã đăng nhập ${n.platform_label}`, tool: { pack: 'marketing', name: 'pause', input: { channel: n.channel, paused: true, signed_in: true } } })),
+      options: list.slice(0, 4).map(({ n }, i) => ({ id: many ? `signed_in_${i + 1}` : 'signed_in', label: `Đã đăng nhập ${signInLabel(n, list.map(x => x.n))}`, tool: { pack: 'marketing', name: 'pause', input: { channel: n.channel, paused: true, signed_in: true } } })),
       reraise_after_hours: 72,
     });
     // A card an older version raised per channel (group need:<key>) closes: the profile's card says it all. Settling a
@@ -519,6 +523,7 @@ export async function due(input, { store, now, soot, env, fetch: fetchImpl }) {
   const need = n => out.needs.push({ ...n, key: needKey(n), label: n.label ?? NEED_LABEL[n.reason] ?? n.reason, raised: seen.has(needKey(n)), woken: seen.has('woke:' + needKey(n)) });
   for (const c of channels) {
     if (!c.paused || !c.paused_reason || ['person', 'signed_in', 'retired'].includes(c.paused_reason)) continue;
+    if (c.paused_reason === 'signed_out' && isOff(c)) continue; // a channel nobody uses raises no sign-in need
     out.needs_person.push({ id: c.key, channel: c.key, reason: c.paused_reason });
     const platform = c.platform ?? platformOf(c.key);
     // A sign-in names the platform's login page and the Nest link that opens the profile's sign-in on its site.
@@ -560,7 +565,7 @@ export async function due(input, { store, now, soot, env, fetch: fetchImpl }) {
   const order = Object.keys(LOGIN_URL);
   const signIns = out.needs.filter(n => n.login_url).sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform));
   if (signIns.length) {
-    const labels = signIns.map(n => n.platform_label);
+    const labels = uniqueLabels(signIns);
     out.sign_in = {
       summary: `Đăng nhập ${labels.join(', ')}${settings.project ? ` cho ${settings.project}` : ''}`,
       missing: [...signIns.map(n => `${n.platform_label}: ${SIGN_IN_STEPS}`), signIns[0].link].join('\n'),
@@ -674,22 +679,6 @@ export async function raised(input, { store, now }) {
 
 // ---------- claim → publish → record / fail ----------
 
-function claimBody(p, ch, action, intent, now, assets = []) {
-  const b = p.brief ?? {};
-  return {
-    intent_id: intent, post: p.ref, channel: ch.key, publisher: ch.publisher, action, content_hash: p.content_hash,
-    title: b.title ?? '', meta: b.meta ?? '', slug: b.slug ?? '', body: p.body ?? '', link: p.link ?? '',
-    series: b.series ?? ch.rules?.series ?? null, date: new Date(now).toISOString().slice(0, 10),
-    url: action === 'unpublish' ? p.url ?? null : null, expires_at: iso(now + CLAIM_TTL_MS),
-    // Browser publishers: which platform and account to drive, and for a reply its target.
-    // `profile` is the named browser profile whose sign-in this account lives in (null: the Soot's own profile).
-    ...(ch.publisher === 'browser' ? { platform: ch.platform ?? platformOf(ch.key), account: ch.account ?? null, profile: profileOf(ch), subreddit: b.subreddit ?? null } : {}),
-    ...(action === 'reply' ? { reply_url: b.reply_url ?? null, thread_url: b.thread_url ?? null } : {}),
-    // A video post: the file the browser uploads, with the hash it must still have.
-    ...(p.kind === 'video' ? { kind: 'video', ...(action === 'publish' ? { assets: claimAssets(assets) } : {}) } : {}),
-  };
-}
-
 async function refuse(store, p, code, reason, { refusePost = false, state = 'refused' } = {}) {
   if (refusePost) {
     await store.update('posts', [eq('ref', p.ref)], { state, reason });
@@ -712,6 +701,7 @@ async function claimOnce(input, { store, now, env }) {
   const ch = await channel(store, p.channel);
   const settings = await getSettings(store);
   const send = action !== 'unpublish';
+  let cv = { cover: null };
 
   // An open intent: the last attempt may have gone out. Re-issue the same
   // intent and make the publisher look before it acts (crash recovery).
@@ -724,7 +714,7 @@ async function claimOnce(input, { store, now, env }) {
       await store.insert('publish_log', { post: p.ref, channel: ch.key, action, intent_id: q.intent_id, status: 'intent', body: p.body, link: p.link ?? null, url: p.url ?? null, platform_id: null, reason: null, at: iso(q.intent_at ?? now) });
     }
     const media = action === 'publish' ? await postAssets(store, p) : [];
-    return { claim: signClaim(claimBody(p, ch, action, q.intent_id, now, media), key), verify_first: true };
+    return { claim: signClaim(claimBody(p, ch, action, q.intent_id, now, media, storedCover(p)), key), verify_first: true };
   }
 
   if (send) {
@@ -736,8 +726,16 @@ async function claimOnce(input, { store, now, env }) {
     }
     if (p.content_hash !== hashOf(p)) return refuse(store, p, 'hash_mismatch', 'Nội dung đổi sau khi kiểm tra.', { refusePost: true });
     const gi = await guardInputs(store, p, now);
-    const failed = autoChecks(p, gi).filter(a => !a.ok);
-    if (failed.length) return refuse(store, p, failed[0].code, failed.map(a => a.detail).join(' · '), { refusePost: true, state: failed.every(a => a.rule === 'video') ? 'draft' : 'refused' });
+    const failed = autoChecks(p, { ...gi, claim: true }).filter(a => !a.ok);
+    if (failed.length) {
+      const why = failed.map(a => a.detail).join(' · ');
+      await noteRefusal(store, p, failed[0].code, why, now); // the desk shows the post as held until the owner saves a new time
+      return refuse(store, p, failed[0].code, why, { refusePost: true, state: failed.every(a => a.rule === 'video') ? 'draft' : 'refused' });
+    }
+    if (p.kind === 'video' && action === 'publish') { // the owner's chosen cover is re-hashed now; a changed file holds the post
+      cv = await claimCover(store, p, env, now);
+      if (cv.refused) return refuse(store, p, cv.refused.code, cv.refused.reason, { refusePost: true });
+    }
     const last = await latestCheck(store, p);
     if (!last || last.verdict !== 'pass' || last.content_hash !== p.content_hash) return refuse(store, p, 'not_checked', 'Editor chưa duyệt đúng bản này.', { refusePost: true });
     const wait = claimWindow({ settings, channel: ch, log: gi.log.filter(r => r.channel === ch.key), now, action });
@@ -754,7 +752,7 @@ async function claimOnce(input, { store, now, env }) {
   await store.insert('publish_log', { post: p.ref, channel: ch.key, action, intent_id: intent, status: 'intent', body: p.body, link: p.link ?? null, url: p.url ?? null, platform_id: null, reason: null, at: iso(now) });
   await store.update('posts', [eq('ref', p.ref)], { state: send ? 'publishing' : 'unpublishing', reason: null });
   const media = action === 'publish' ? await postAssets(store, p) : [];
-  return { claim: signClaim(claimBody(p, ch, action, intent, now, media), key) };
+  return { claim: signClaim(claimBody(p, ch, action, intent, now, media, cv.cover), key) };
 }
 
 /** A refusal is a normal answer: `done: true` ends a tool chain quietly (the reason is already on the post). */
@@ -781,6 +779,7 @@ export async function record(input, { store, now }) {
   await store.update('publish_log', [eq('intent_id', row.intent_id)], { status: done, url, platform_id: input.platform_id ?? null, at: iso(now) });
   await store.update('posts', [eq('ref', row.post)], done === 'published' ? { state: 'published', url, platform_id: input.platform_id ?? null, reason: null } : { state: 'removed', reason: null });
   await store.remove('queue', [eq('post', row.post), eq('intent_id', row.intent_id)]);
+  if (done === 'published') await keepResult(store, row.post, input.result); // what the Poster chose (cover, sound, link); never fails the record
   await clearAttention(store, 'uncertain', row.post);
   if (row.action === 'reply') {
     const p = await store.one('posts', [eq('ref', row.post)]);

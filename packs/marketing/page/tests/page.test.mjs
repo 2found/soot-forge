@@ -99,7 +99,7 @@ test('links: only https leaves the page; a posted link must be the channel\'s ow
 });
 
 test('every icon the page names exists; markdown is shown as text blocks', async () => {
-  const src = (await readFile(new URL('src/app.js', page), 'utf8')) + (await readFile(new URL('src/model.js', page), 'utf8'));
+  const src = (await Promise.all((await readdir(new URL('src/', page))).filter(n => n !== 'icons.js').map(n => readFile(new URL(`src/${n}`, page), 'utf8')))).join('\n');
   const names = new Set([...src.matchAll(/\b(?:ic|icon)\(\s*'(\w+)'/g), ...src.matchAll(/\bicon: '(\w+)'/g), ...src.matchAll(/\bsq\([^,()]+, '(\w+)'\)/g)].map(m => m[1]));
   for (const n of Object.values(M.NODE_ICON)) names.add(n);
   for (const n of names) assert.ok(ICONS.includes(n), `icon ${n}`);
@@ -110,7 +110,7 @@ test('every icon the page names exists; markdown is shown as text blocks', async
 
 test('the bundle never fetches, sets text only, has no inline script, style attribute, form or anchor, and links the kit', async () => {
   const files = [...(await readdir(page)), ...(await readdir(new URL('src/', page))).map(n => 'src/' + n)].filter(n => /\.(js|html|css)$/.test(n));
-  assert.deepEqual(files.sort(), ['app.js', 'desk.css', 'index.html', 'src/app.js', 'src/icons.js', 'src/model.js', 'src/text.js']);
+  assert.deepEqual(files.sort(), ['app.js', 'desk.css', 'index.html', 'src/app.js', 'src/edit.js', 'src/icons.js', 'src/jobs-ui.js', 'src/media.js', 'src/model.js', 'src/preview.js', 'src/review.js', 'src/root-ui.js', 'src/settings-ui.js', 'src/text.js']);
   for (const name of files) {
     const t = await readFile(new URL(name, page), 'utf8');
     assert.doesNotMatch(t, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|import\s*\(/, name);
@@ -126,7 +126,8 @@ test('the bundle never fetches, sets text only, has no inline script, style attr
   const css = await readFile(new URL('desk.css', page), 'utf8');
   const bare = css.replace(/var\(--[\w-]+, #[0-9a-f]{3,8}\)/gi, '').replace(/#000 85%/g, '');
   assert.deepEqual(bare.match(/#[0-9a-f]{3,8}\b/gi), null, 'colours come from tokens; a hex is only a var() fallback (and the #000 of a mask)');
-  const links = new Set([...(await readFile(new URL('src/app.js', page), 'utf8')).matchAll(/['`](nest:\/\/[^'`$]*)/g)].map(m => m[1]));
+  const srcAll = (await Promise.all((await readdir(new URL('src/', page))).map(n => readFile(new URL(`src/${n}`, page), 'utf8')))).join('\n');
+  const links = new Set([...srcAll.matchAll(/['`](nest:\/\/[^'`$]*)/g)].map(m => m[1]));
   // Phase 2 adds the Lead composer (a draft, never sent), the team's Quyền sheet and a pre-test's report.
   assert.deepEqual([...links].sort(), ['nest://conversation/', 'nest://needs', 'nest://needs/approve/', 'nest://new?text=', 'nest://settings/browser', 'nest://settings/setup?key=MARKETING_HUB', 'nest://settings/setup?key=MARKETING_ROOT', 'nest://team/'].sort());
 });
@@ -338,7 +339,7 @@ test('channels, a channel sheet, the library radar and a video hand-off draw fro
   await press(d, d.find('[data-k="stage:scheduled"]'));
   const video = d.all('.mk-row.click').find(r => /Ep 1/i.test(text(r)));
   await press(d, video);
-  assert.match(sheet(d), /Video này chờ bạn đăng TikTok/);
+  assert.match(sheet(d), /Bạn đăng tay.*Đăng tay lên TikTok/);
   const url = d.find('#f-url');
   url.value = 'https://evil.example/x';
   url.dispatch('input');
@@ -458,15 +459,12 @@ test('Nội dung shows the Claude Code jobs: running says its log is read when i
   await w.call('video_job', { started: false, waiting: 'busy', key: 'video-acme-cho-1124', title: 'Video: Chờ', running: [{ id: 'j-1', key: 'video-acme-chuong-moi-1124', title: 'Video: Chương mới', minutes: 3 }] });
   const d = await desk(w);
   await tab(d, 'content');
-  const cc = (k) => text(d.find(`[data-k="cc:${k}"]`));
-  assert.match(main(d), /Claude Code.*1 đang chạy · 1 chờ · 1 lỗi/);
-  assert.match(cc('video-acme-chuong-moi-1124'), /Video: Chương mới.*Xem được nhật ký khi phiên kết thúc.*Đang chạy/);
-  assert.match(cc('video-acme-loi-1124'), /exit code 1.*mvf FAIL: thiếu giọng đọc.*Lỗi/);
-  assert.match(cc('video-acme-cho-1124'), /Máy đang bận với Video: Chương mới.*Chờ máy rảnh/);
-  assert.doesNotMatch(main(d), BAD_TEXT, main(d).match(BAD_TEXT)?.[0]);
-  assert.deepEqual(Object.keys(M.jobText({ state: 'done', posts: ['P-1'], ended_at: new Date(T0).toISOString() }, T0)), ['tone', 'icon', 'tag', 'sub']);
-  assert.match(M.jobText({ state: 'done', posts: ['P-1'], ended_at: new Date(T0).toISOString() }, T0).sub, /thành nháp/);
-  assert.equal(M.jobText({ state: 'running', minutes: null }, T0).sub, 'Đang làm video. Xem được nhật ký khi phiên kết thúc.');
+  // The jobs that are on head the Đang làm group; a job that failed is a blocker on Hôm nay, never a row here.
+  const group = main(d);
+  assert.match(group, /Video: Chương mới.*Đang dựng video/);
+  assert.match(group, /Video: Chờ.*Chờ máy rảnh/);
+  assert.doesNotMatch(group, /Video: Lỗi|exit code 1/);
+  assert.doesNotMatch(group, BAD_TEXT, group.match(BAD_TEXT)?.[0]);
 });
 
 test('Nội dung without any Claude Code job has no Claude Code card', async () => {

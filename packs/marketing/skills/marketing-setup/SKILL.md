@@ -9,6 +9,31 @@ whenever the Lead or the person asks whether the setup is complete. Never ask fo
 a key or a sign-in in chat: each open item is one `task` assigned to the person
 (`human`), with its link, and nothing else.
 
+## The three inputs that block the work
+
+Three things only the person can do decide whether the team produces anything.
+Check them first and name each one that is open in your report, before the rest
+of the checklist:
+
+1. **Search Console** (`GSC_GOOGLE`, `nest://settings/setup?key=GSC_GOOGLE`):
+   without it the SEO week and the refresh have no numbers.
+2. **X sign-in** on the team's browser profile (`nest://settings/browser`):
+   without it no text post goes out.
+3. **TikTok sign-in** for each `tiktok-<handle>` channel's profile: without it
+   no video goes out.
+
+Each open one is one task for the person with its link. A sign-in that is open
+is also the one sign-in card `due` files; do not add a second.
+
+## Keys are the plugin's, not a Soot's
+
+The posting server (`MARKETING_HUB`), the claim key (`MARKETING_CLAIM_KEY`)
+and the product API key (`PRODUCT_AGENT_KEY`, one per product) are plugin
+settings kept in the vault: one value serves every Soot of the Nest that uses
+the plugin. They are entered once in the plugin's settings (Kho khóa), never
+per Soot and never in chat. A host that held them per Soot moves them with
+`soot migrate adopt` (the runtime stopped).
+
 ## The person's checklist
 
 Read what is already set first; give a task only for what is open.
@@ -53,6 +78,12 @@ Read what is already set first; give a task only for what is open.
 
 ## Repeats the desk needs
 
+The pack's task templates (Deck: Từ mẫu, or `GET /v1/settings/templates`) are
+the team's repeats: `release-due`, `library-scan`, `post-due`, `radar-daily`,
+`measure-daily`, `video-import`, `replies`, and the Monday ones (`radar-week`,
+`seo-week`, `blog-week`, `publish-week`, `video-week`, `week-review`). A
+template marked with a product is one task per product.
+
 The desk only stays current through three tool-only repeats on the editor:
 `release_due` every 5 minutes (sends approved posts when due), `library_scan`
 every 30 minutes, and `gsc_sync` once a day. The `growth` template brings them.
@@ -66,8 +97,8 @@ and never add a second copy.
 Videos are made by Claude Code, not by a Soot's model, when the host has the
 `claude-code` pack. The video Soot needs `claude-code` and
 `marketing:tools=video_brief,video_job,video_import` (a pack change is the
-Lead's or the person's: ask the Lead in one mail), `CLAUDE_CODE_DIRS` set to the
-repo that holds the marketing folder (a task for the person), and two tool-only
+Lead's or the person's: ask the Lead in one mail), `CLAUDE_CODE_DIRS` holding
+the folder MARKETING_ROOT resolves to, the team folder by default (a task for the person), and two tool-only
 repeats on it:
 
 - a few times a day `marketing_video_brief {product}` (no `channels`: it covers
@@ -81,7 +112,9 @@ Needs you and wakes the Soot. A chain step whose input does not fit its tool is
 refused as `chain_input_invalid`: fix the repeat, never the tool. The posting
 Soot needs `marketing:tools=due,claim,record,fail` and one
 `marketing_due {schedule: true, platform: "tiktok"}` repeat (every TikTok
-account) with `wake_when {notify: true}`.
+account) with `wake_when {path: "action", equals: "publish"}`: with `platform`
+or `channel` the answer is `{id, action}` or `{done: true}` and never carries
+`notify`, so `wake_when {notify: true}` would never wake it.
 
 ## The desk's own settings
 

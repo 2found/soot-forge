@@ -5,18 +5,21 @@
 //   content/<product>/<yyyy-mm-dd>-<slug>/meta.json one item: ref, format, langs, posts, hub ids
 //     <lang>.md, <channel>.<lang>.txt                 the words, one file per language and channel
 //   channels/<channel>/pack/series/<series>.json    mvf series overlays
-//   channels/<channel>/campaigns/<campaign>/        campaign.json, 0N-stage folders, delivery
+//   channels/<channel>/campaigns/<campaign>/        campaign.json, 0N-stage folders, delivery (08-delivery/<script>-<canvas>/)
+//   channels/<channel>/<campaign>/                  the same, one level up (library-scan.mjs reads both)
 //   channels/<channel>/radar/<yyyy-mm-dd>.md        a table with an Onboard? column
 //   channels/<channel>/metrics/videos.csv           posted videos and their numbers
 // library_scan refreshes the index; item_save writes an item's files and its
 // hub drafts (write-through). Codes, never prose, go to the page.
 import { createHash } from 'node:crypto';
 import { fail, eq, skippedFor, needsCredential, MarketingError } from './store.mjs';
-import { libraryRoot, list, readText, writeText, exists, segments, mtimeOf, resolveInside } from './root.mjs';
+import { libraryRoot, list, readText, writeText, exists, segments, resolveInside } from './root.mjs';
 import { stat } from 'node:fs/promises';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { localDay } from './time.mjs';
-import { campaignTitle, slugTitle } from './campaign-title.mjs';
+import { slugTitle } from './campaign-title.mjs';
+import { campaignRows } from './library-scan.mjs';
+import { savePart } from './item-social.mjs';
 
 export const TZ = 'Asia/Ho_Chi_Minh';
 export const ITEM_REF = /^MK-[0-9A-Z]{6}$/;
@@ -181,7 +184,6 @@ const fileMeta = async (root, rel) => {
   return { text, sha: sha(text) };
 };
 const parseJSON = (text) => { try { return JSON.parse(text); } catch { return null; } };
-const STAGE_DIR = /^(\d\d)-([a-z0-9-]+)$/;
 
 /** The radar table of a radar file: header, rows [{n, cells}], the Onboard? column index. */
 export function radarTable(text) {
@@ -251,20 +253,6 @@ const num = (v) => (v === undefined || v === null || String(v).trim() === '' ? n
 
 /** Every library file the desk indexes, as rows of the `library` table. Reads only small files. */
 export { slugTitle };
-const VIDEO_FILE = /\.(mp4|mov|m4v|webm)$/i;
-/** The TikTok cut mvf delivered (08-delivery/<cut>/tiktok/): its video file and caption.txt, library-relative. */
-async function tiktokDelivery(root, base) {
-  for (const cut of (await list(root, base)).filter(x => x.dir).slice(0, 8)) {
-    const dir = `${base}/${cut.name}/tiktok`;
-    const files = await list(root, dir).catch(() => []);
-    const video = files.find(f => !f.dir && VIDEO_FILE.test(f.name));
-    if (!video) continue;
-    const caption = files.some(f => f.name === 'caption.txt') ? (await readText(root, `${dir}/caption.txt`, 16 * 1024).catch(() => '')).trim().slice(0, 4000) : '';
-    return { file: `${dir}/${video.name}`, caption: caption || null };
-  }
-  return null;
-}
-
 export async function collect(root) {
   const rows = [];
   const products = await loadProducts({ root });
@@ -291,27 +279,8 @@ export async function collect(root) {
   for (const c of await list(root, 'channels')) {
     if (!c.dir) continue;
     const ch = c.name, base = `channels/${ch}`;
-    const camps = [];
-    for (const e of await list(root, `${base}/campaigns`)) {
-      if (!e.dir) continue;
-      const dir = `${base}/campaigns/${e.name}`;
-      const entries = await list(root, dir);
-      const cj = entries.some(x => x.name === 'campaign.json') ? await fileMeta(root, `${dir}/campaign.json`).catch(() => null) : null;
-      const json = cj ? parseJSON(cj.text) ?? {} : {};
-      const stages = entries.filter(x => x.dir && STAGE_DIR.test(x.name)).map(x => x.name).sort();
-      const delivery = stages.includes('08-delivery') ? (await list(root, `${dir}/08-delivery`)).map(x => x.name).slice(0, 20) : [];
-      // How long a video has waited for its hand-off is the delivery folder's age, not when the desk indexed it.
-      const delivered_at = delivery.length ? await mtimeOf(root, `${dir}/08-delivery`) : null;
-      const tiktok = delivery.length ? await tiktokDelivery(root, `${dir}/08-delivery`) : null;
-      const owner = entries.some(x => x.name === 'owner.json') ? parseJSON(await readText(root, `${dir}/owner.json`, 64 * 1024).catch(() => '')) : null;
-      // A video channel folder is not a product: a campaign.json that names one products.json does not list (mvf writes
-      // the folder name there) belongs to the product that owns the folder.
-      const named = typeof json.product === 'string' && json.product ? json.product : null;
-      const productOf = named && known.has(named) ? named : channelProduct.get(ch) ?? named;
-      camps.push(productOf);
-      rows.push({ path: `${dir}/campaign.json`, kind: 'campaign', product: productOf, channel: ch, series: typeof json.series === 'string' ? json.series : null, campaign: e.name, title: campaignTitle(json, e.name, tiktok?.caption), sha: cj?.sha ?? null, ref: refFor(`video:${ch}/${e.name}`),
-        meta: { platforms: Array.isArray(json.platforms) ? json.platforms.slice(0, 8) : [], delivered_at, goal: json.goal ?? null, languages: json.languages ?? null, stages, delivery, owner: owner && typeof owner === 'object' ? { approved: owner.approved ?? owner.ok ?? null, note: typeof owner.note === 'string' ? owner.note.slice(0, 500) : null, at: owner.at ?? null } : null, ai_label: json.ai_label ?? json.label_ai ?? null, ...(tiktok ? { tiktok } : {}) } });
-    }
+    const { rows: campaigns, camps } = await campaignRows(root, ch, { known, channelProduct });
+    rows.push(...campaigns);
     const product = channelProduct.get(ch) ?? majority(camps);
     for (const r of rows) if (r.channel === ch && r.kind === 'campaign' && !r.product) r.product = product;
     for (const e of await list(root, `${base}/pack/series`)) {
@@ -573,22 +542,13 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
     } else if (!hubBlog) { Object.assign(entry, local(old, l.hash)); hubNotes.push(`${l.lang}: ${hub ? `the ${prod.blog} blog stays off the hub` : 'no hub'}, saved as files only`); }
     meta.langs = [...meta.langs.filter(x => x.lang !== l.lang), entry];
   }
-  const blogFor = (lang) => meta.langs.find(x => x.lang === lang) ?? meta.langs[0];
   for (const p of P) {
     const old = meta.posts.find(x => x.channel === p.channel && x.lang === p.lang) ?? {};
     const entry = { ...old, channel: p.channel, lang: p.lang, file: `${p.channel}.${p.lang}.txt`, hash: p.hash, link: p.link };
-    if (hub && old.hash !== p.hash) {
-      const blog = blogFor(p.lang);
-      const res = old.id
-        ? await hubCall(env, 'social_update', { id: old.id, expected_revision: old.revision, text: p.text, link: p.link ?? null, status: 'draft' }, { fetchImpl, timeoutMs: WRITE_TIMEOUT_MS, soot })
-        : await hubCall(env, 'social_queue', { request_id: uuidFor(`social_queue:${ref}:${p.key}:${p.hash}`), channel: p.channel, language: p.lang, text: p.text, ...(p.link ? { link: p.link } : {}), ...(blog && !blog.local ? { source: { site: blog.site, slug: blog.slug } } : {}) }, { fetchImpl, timeoutMs: WRITE_TIMEOUT_MS, soot });
-      if (!res.ok) fail(res.error === 'refused' ? 'hub_refused' : `hub_${res.error}`, `The hub did not take the ${p.channel} ${p.lang} post: ${res.message ?? res.error}. The files are saved; save again after fixing it.`);
-      const post = res.data.post ?? {};
-      entry.id = post.id ?? old.id;
-      entry.revision = post.revision;
-      entry.status = post.status;
-      delete entry.local;
-    } else if (!hub) Object.assign(entry, local(old, p.hash));
+    // A social part is a P- draft of the posts chain (item-social.mjs); one with no channel to go on stays a file.
+    const saved = await savePart({ store, now, soot }, { ref, product, primary: prod.langs?.[0] ?? 'vi', old, part: p });
+    if (saved.entry) { Object.assign(entry, saved.entry); delete entry.local; } else Object.assign(entry, local(old, p.hash));
+    if (saved.note) hubNotes.push(saved.note);
     meta.posts = [...meta.posts.filter(x => !(x.channel === p.channel && x.lang === p.lang)), entry];
   }
   if (C) meta.community = { ...(prior.community ?? {}), ...C, file: 'community.md', id: prior.community?.id ?? localId(ref, C.lang), ...local(prior.community ?? {}, C.hash) };
@@ -606,7 +566,7 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
   return {
     ok: true, ref, dir, product, format, revision: meta.revision ?? null,
     blog: meta.langs.map(l => ({ lang: l.lang, site: l.site, slug: l.slug, revision: l.revision ?? null, preview_url: l.preview_url ?? null, ...(l.local ? { local: true } : {}) })),
-    social: meta.posts.map(p => ({ channel: p.channel, lang: p.lang, id: p.id ?? null, revision: p.revision ?? null, ...(p.local ? { local: true } : {}) })),
+    social: meta.posts.map(p => ({ channel: p.channel, lang: p.lang, id: p.id ?? null, revision: p.revision ?? null, ...(p.status ? { status: p.status } : {}), ...(p.local ? { local: true } : {}) })),
     ...(meta.community ? { community: { lang: meta.community.lang, target: meta.community.target, revision: meta.community.revision } } : {}),
     ...(meta.newsletter ? { newsletter: { lang: meta.newsletter.lang, revision: meta.newsletter.revision } } : {}),
     ...(meta.waiting ? { waiting: meta.waiting.question } : {}),
@@ -677,7 +637,7 @@ function pretestInput(t) {
 export function askText({ ref, to, format, product, topic, channels = [], series = null, target = null, source = null, changelog = null, notes = null, tiktok = [] }) {
   // TikTok goes out per account: the ask names the product's tiktok-<handle> channels, the ones video_import takes.
   channels = channels.flatMap(c => (c === 'tiktok' && tiktok.length ? tiktok : [c]));
-  const who = to === 'builder' ? 'Builder' : 'Writer';
+  const who = to === 'producer' ? 'Producer' : 'Writer';
   const what = { blog: 'bài blog', social: 'bài mạng xã hội', video: 'video', community: 'bài cộng đồng', newsletter: 'bản tin', launch: 'gói ra mắt (blog, X và Show HN)' }[format];
   return [
     `Giao ${who} làm ${what} cho ${product} (${ref}): ${topic}`,
@@ -686,7 +646,7 @@ export function askText({ ref, to, format, product, topic, channels = [], series
     target ? `Nơi đăng: ${targetLabel(target)}${target.rules ? ` (luật: ${target.rules})` : ''}. Lưu bằng item_save community {target: ${JSON.stringify(target.id ?? target)}, title, body}.` : null,
     format === 'newsletter' ? `Nguồn: ${source === 'topic' ? 'chủ đề trên' : 'những gì đã lên trong tuần'}. Lưu bằng item_save newsletter {subject, preheader, body}.` : null,
     format === 'launch' ? `Nguồn: ${changelog ? `CHANGELOG ${changelog}` : 'ghi chú phát hành'}, chép ở cuối việc này. Chỉ viết điều ghi chú nói. Lưu blog (langs), bài X (posts) và Show HN (community) trong cùng một mục.` : null,
-    to === 'writer' ? `Writer lưu bằng item_save với ref ${ref}, rồi Editor xem và xin duyệt một lần bằng publish_bundle.` : `Builder dựng theo series, để video trong thư mục chiến dịch và nhập bằng video_import vào kênh tiktok-<tài khoản>; máy đăng đăng sau khi duyệt.`,
+    to === 'writer' ? `Writer lưu bằng item_save với ref ${ref}, rồi Editor xem và xin duyệt một lần bằng publish_bundle.` : `Producer dựng theo series, để video trong thư mục chiến dịch và nhập bằng video_import vào kênh tiktok-<tài khoản>; máy đăng đăng sau khi duyệt.`,
     format === 'launch' && notes ? `Ghi chú phát hành:\n${notes}` : null,
   ].filter(Boolean).join('\n');
 }
@@ -805,7 +765,7 @@ export async function appendVideo(root, channel, { slug, script, series, url, po
   if (v.rows.some(r => r._url === url)) return { changed: false, file, row: 'same' };
   const header = v.header.length ? v.header : ['posted', 'series', 'slug', 'script', 'platform', 'url'];
   const value = (h) => ({ posted, ngay_dang: posted, series, slug, script, platform: 'tiktok', nen_tang: 'tiktok', url, loai: 'short' })[h] ?? '';
-  // A row the Builder wrote for this video before it went up (same slug, no link yet) is filled in, not doubled.
+  // A row the Producer wrote for this video before it went up (same slug, no link yet) is filled in, not doubled.
   const lines = String(text).split(/\r?\n/);
   const at = v.header.length ? v.rows.findIndex(r => r._slug === slug && !r._url && (!r._platform || r._platform === 'tiktok')) : -1;
   if (at >= 0) {

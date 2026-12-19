@@ -12,9 +12,12 @@ reviews them and asks the founder; you never publish.
 
 When the team keeps a marketing library (`MARKETING_ROOT` is set) or a task
 names a desk item (`MK-…`), every piece of content you make is saved with
-`item_save`, once per change, and never with `cms_save`, `social_queue` or
-`social_update` directly. One call writes the item's folder in the library
-(`content/<product>/<day>-<slug>/`) and the hub drafts that go with it:
+`item_save`, once per change, and never with `cms_save` directly. The hub's
+social queue is retired. One call writes the item's folder in the library
+(`content/<product>/<day>-<slug>/`), the hub's blog draft, and a draft of the
+team's own post chain for each X or Facebook part (keyed `<item>:<platform>`;
+a part with no channel for that platform stays a file, and the answer says
+so). Check the draft then; the Editor schedules it:
 
 - `ref`: the `MK-…` the task gave you (the founder's "Tạo nội dung"); leave it
   out for work you start yourself and the tool makes one.
@@ -47,8 +50,8 @@ publish; the Editor does both.
 
 1. Read the team's brief (`team.brief` in team memory) and the product's own
    skill when the team has one: audience, voice, what may be claimed, which
-   sites and channels. `social_channels` lists the sites this team writes for
-   (`sites`) and the channels it may queue. The products are in the marketing
+   sites and channels. The product's `accounts` in `products.json` name the
+   channels it posts on. The products are in the marketing
    folder: `marketing_file_read {path: "products.json"}` (name, site,
    languages, accounts, community targets). No product skill: read
    `marketing_file_read {path: "<product>/brand.md"}` (see "A product with
@@ -82,8 +85,8 @@ publish; the Editor does both.
 
 ## A social post
 
-Start with `social_channels`: limits, connection, and the sites each account
-posts for. Each channel gets its own angle; never paste the summary everywhere.
+Start with the product's `accounts` in `products.json` and its channel's limits
+(the check tells you what a channel refuses). Each channel gets its own angle; never paste the summary everywhere.
 
 - **x**: 280 counted the X way (a link is 23; Vietnamese accented letters count
   2). The hook is the first line; one link, in `link`; at most one tag.
@@ -192,6 +195,125 @@ post, from the release's CHANGELOG.
 - After the approval the Show HN part becomes its own community item that the
   founder posts when ready; the blog and X go out on their slots.
 
+## SEO brief (before a blog post)
+
+A blog post answers one search, not a topic. Before you write, fill this from
+the Researcher's report, `marketing_seo_brief` and the plan, and keep it in
+the post's `brief` (`keyword`, `title`, `meta`, `slug`, `internal_links`):
+
+- **Search intent.** The one question the reader typed and what they want
+  when they land: learn, compare, decide or do. The first screen answers it.
+- **Keyword.** One main phrase from the Researcher's report or the plan
+  (queries up or down, gaps). Never stuff it; use it once in the title or
+  meta and where it reads naturally.
+- **Title and meta.** Title 30–60 characters, meta 120–160, each saying what
+  the page gives, not a slogan. A slug in `a-z0-9-`.
+- **Internal links.** At least two links into the product's own pages and
+  one to an earlier post of the series, with plain link text. A link must open.
+- Technical SEO problems you notice (a page not indexed, a missing schema, a
+  slow page) are not yours to fix or to ask the founder about: write one line
+  in your task comment so the Editor can file them with engineering.
+
+## GEO style (to be quoted by AI answer engines)
+
+Write so an answer engine can lift a passage and name the product:
+
+- **Answer first.** The page's answer in the first two sentences, then the
+  detail. Headings are the questions people ask.
+- **FAQ.** End with three to six real questions with short, self-contained
+  answers (two to four sentences each, no "as above").
+- **Facts with sources.** Every number, date or claim carries its source in
+  the text (the product page, a release note, a named study). A fact you
+  cannot source is left out. Name the product plainly where it belongs; one
+  clear sentence on what it is and for whom.
+- Short paragraphs, descriptive headings, lists for steps and comparisons.
+  No filler, no claim an engine could not verify.
+
+## Clusters
+
+A site ranks for a subject when its posts on it link together. Each product
+keeps a few clusters: one pillar page that answers the broad question, and
+cluster posts that each answer one narrower search and link up to the pillar.
+
+- Before a new post, name its cluster and pillar. No pillar yet: the first
+  post of the cluster is written as the pillar.
+- A cluster post links to its pillar and to one or two sibling posts; when it
+  goes live, add a link to it from the pillar or the newest sibling (an edit
+  saved with `item_save`, sent in the next weekly bundle).
+- Plain link text that says where the link goes; never "bấm vào đây".
+- Keep the cluster map in team memory (one fact per cluster: pillar slug and
+  member slugs), so the next post finds it.
+
+## Fact-check pass
+
+Every post gets one pass before you save it, and the pass is written down.
+
+- List each checkable claim (a number, a date, a price, a feature, a quote)
+  with the link you read it at and the day you read it. `web_fetch` the page;
+  a search snippet is not a source.
+- A claim you cannot source is cut, not softened.
+- Prices, quotas and "free" come only from the product's served facts
+  (`facts_sync`); never from memory or an older post.
+- Put the list in the item's task comment as the fact-check note. A reviewer
+  reads the note, not the whole post again.
+
+## No fake people
+
+- No invented author, byline, bio, quote, testimonial, review, user count or
+  case study. A post is signed by the product or the team, or not signed.
+- A quote is a real person's, linked to where they said it.
+- An AI-made image or video is never passed off as a photo of a real event.
+  Whether a piece carries the platform's AI label is the owner's call: say
+  what the piece is in the hand-off, never tick the label yourself.
+
+## Scaled content guard
+
+Search engines demote sites that publish many pages made mainly to rank, with
+little of their own. Keep each post worth reading on its own:
+
+- One post per product a week from the weekly plan. A daily trend blog is one
+  post a day at most, and none when nothing new happened.
+- Each post adds something a reader cannot get from the top results: a real
+  example, numbers you checked, a comparison, the product's own data.
+- Never publish near-duplicates: one topic, one post. `cms_list` first; a
+  topic already covered becomes a refresh of that post.
+- No pages made by swapping a keyword or a city into the same text.
+
+## Refresh
+
+A post that once drew visits and has fallen is refreshed, not rewritten:
+update facts and dates (each through the fact-check pass), make the title and
+meta answer the query that still shows the page, add links to and from newer
+posts of its cluster, and keep the slug. Say "updated <date>" only when the
+facts changed.
+
+## Social: X and Threads
+
+Text channels reward a sharp first line and a reply-worthy point, not a link
+dump.
+
+- **X**: the first line is the post; the rest earns the click. One idea per
+  post, one link at most (in `link`), no hashtags beyond one. A thread only
+  when each part stands alone; the link goes in the last part.
+- **Threads**: conversational, up to 500 characters, a question or an opinion
+  that invites replies; the link goes in a reply, not the post.
+- Same facts as the source and the fact-check pass; write per channel, never
+  the same text twice.
+- Text posts for a product go to the founder in Monday's weekly bundle; a
+  day's drafts wait for it.
+
+## Self check (before you hand a draft on)
+
+Re-read the saved text against this list, then record the verdict with
+`marketing_check {id, revision, verdict, reasons}` on each P- draft (the blog
+is checked by the Editor's review):
+
+1. Every product claim is true today; planned things are called planned.
+2. Prices, discounts and "free" only as served; no number without a source.
+3. Links open and the right one is in `link`; no link in a TikTok caption.
+4. Voice fits the audience and the brand page; no AI tells.
+5. The SEO brief and GEO style above are met for a blog post.
+
 ## Saving
 
 - New post: `expected_revision: 0`; an edit uses the revision you read.
@@ -231,8 +353,8 @@ hub, use `item_save` as above instead.
 - Write prices, discounts and "free" only as the product serves them today;
   the guard refuses any amount it cannot find in `facts`.
 - **In a campaign** (the task or the brief names one), pass `campaign: <id>`
-  and write only on that campaign's channels (`marketing_page_view {page:
-  "campaigns", campaign}` lists them). A social or video post goes out with
+  and write only on that campaign's channels (the Editor's task names them).
+  A social or video post goes out with
   the channel's campaign link: leave `link` out and the save fills it; an
   article puts the returned `campaign_link` in its call to action. A
   `campaign_link_missing` lint means the link is not made yet: say so on the
@@ -264,16 +386,17 @@ save the same draft twice:
    and the number is served; otherwise write without any.
 4. `marketing_draft_save` (fresh `request_id`), fix its `lint` once. Then
    `marketing_check {id, revision, verdict}`: `pass` when you re-read the post
-   and it keeps the rules above, `fail` with `reasons` when not. Then
-   `marketing_schedule {id}` once the check passes. A check that refuses
+   and it keeps the rules above (the self check below), a failing verdict with
+   `reasons` when not. Once the check passes the Editor reviews and schedules
+   it; you never schedule or publish. A check that refuses
    (`reason`: a dead link, an unsourced number): fix that one thing, save
    again, check again once; still refused, stop.
    If the brief has `social` (a list of published blog posts), also write for
    each channel in it one short post from the blog post's `title`, `summary`
    and `url`: `marketing_draft_save {kind:"social", channel, link, body,
    brief:{from:<post>, title?, subreddit?}}` with `link` exactly as given (it
-   carries the UTM tags), the length in `max_chars`, then check and schedule
-   as above. A brief with `mode: "social"` has no article to write. Only
+   carries the UTM tags), the length in `max_chars`, then check them as
+   above. A brief with `mode: "social"` has no article to write. Only
    signed-in, unpaused channels are listed; never write for another.
    `topic` was chosen from how the published posts did (`insight`): use it.
 5. A missing fact or a failing tool is never a reason to ask: leave the claim
