@@ -74,7 +74,7 @@ test('approval: cover first, no byte read until Phát; hooks, facts and the post
   const d = await desk(w, { view: patchItem(hand, approval, { media: MEDIA, poster: POSTER, ai_label: true, account: '@acme', tiktok: { file: MP4, path: `/data/${MP4}`, caption: 'Tập 1: một câu hỏi. #acme #tap1' }, duration_s: 143, pretest: PRETEST, hooks: HOOKS }) });
   await open(d, /Ep 1/);
   const s = sheet(d);
-  assert.match(s, /Chờ bạn duyệt.*Biên tập gửi/);
+  assert.match(s, /Chờ bạn duyệt.*Đội gửi/);
   assert.match(s, /Tập 1: một câu hỏi\. #acme #tap1/);
   assert.match(s, /Lịch đăng.*Xếp sau khi bạn duyệt.*Thử trước.*62%.*muốn xem tiếp.*cần 35%.*Micro Fish, 40 người.*Nhãn AI.*Nên gắn · bạn quyết, đội không tự bật/);
   assert.match(s, /2 phút 23 giây · 165 MB/);
@@ -171,7 +171,7 @@ test('file missing, refused, too big and unreadable: each frame says why and off
   assert.match(sheet(d), /Chưa duyệt được.*thiếu tệp video/);
   assert.match(sheet(d), /Không thấy tệp video.*không còn trong thư mục .* bạn chọn\. Chưa duyệt được bài này\./);
   assert.equal(k(d, 'approve'), null, 'no approving from here');
-  assert.match(text(d.app.children[1].querySelector('.sf')), /Người dựng video nhập lại tệp, bài quay về Chờ duyệt\..*Gửi lại sửa/);
+  assert.match(text(d.app.children[1].querySelector('.sf')), /Đội nhập lại tệp, bài quay về Chờ duyệt\..*Gửi lại sửa/);
   // refused by the host
   d = await desk(w, { view: patchItem(hand, approval, base), call: (c) => { if (c.mode === 'media' && c.path === MP4) throw gone('outside_root'); } });
   await open(d, /Ep 1/);
@@ -247,7 +247,7 @@ test('Gửi lại sửa with a card pending opens Nest\'s card with the note, 50
   await press(d, k(d, 'pv:back'));
   const ta = d.find('#back-note');
   assert.ok(ta);
-  assert.match(sheet(d), /Người dựng video cần sửa gì\?/);
+  assert.match(sheet(d), /Đội cần sửa gì\?/);
   assert.match(sheet(d), /Nest mở thẻ duyệt với ghi chú này/);
   ta.value = `Cắt 3 giây đầu & đổi câu mở đầu. ${'x'.repeat(600)}`;
   ta.dispatch('input');
@@ -272,7 +272,7 @@ test('Gửi lại sửa with no card pending asks the Editor in the viewer\'s ow
   const d = await desk(w, { view: patchItem(hand, { queue: { pos: 1, total: 1, next: null } }, { media: MEDIA, poster: POSTER, account: '@acme', tiktok: { file: MP4, path: 'p', caption: 'c' } }) });
   await open(d, /Ep 1/);
   await press(d, k(d, 'pv:back'));
-  assert.match(sheet(d), /Gửi cho Người dựng video, kèm bài này\./);
+  assert.match(sheet(d), /Gửi cho đội, kèm bài này\./);
   const ta = d.find('#back-note');
   ta.value = 'Đổi nhạc nền';
   ta.dispatch('input');

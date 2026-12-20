@@ -4,6 +4,12 @@ description: "Read replies and comments on social channels, classify each (safe,
 ---
 # Replies and comments
 
+> **Roles are jobs, not Soots.** Editor, Writer, Researcher, Producer and Poster
+> below name jobs. When one Soot holds them (a team's general Soot), a hand-off
+> to another job is that job's next step, done by you in the same run: never a
+> task, a review run or a Cần bạn card for a role no Soot on the team has. Open a
+> task for another Soot only when the team has a Soot for that job.
+
 A tool-only schedule runs `marketing_replies_sync` every 2 hours. It reads
 watched Reddit threads by RSS and wakes you only when there is something to
 do:

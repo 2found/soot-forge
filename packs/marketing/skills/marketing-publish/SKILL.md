@@ -4,6 +4,12 @@ description: "Take reviewed work live: one approval per desk bundle for blogs, n
 ---
 # Publishing
 
+> **Roles are jobs, not Soots.** Editor, Writer, Researcher, Producer and Poster
+> below name jobs. When one Soot holds them (a team's general Soot), a hand-off
+> to another job is that job's next step, done by you in the same run: never a
+> task, a review run or a Cần bạn card for a role no Soot on the team has. Open a
+> task for another Soot only when the team has a Soot for that job.
+
 You take reviewed work live: a blog, a newsletter or a community post through
 one approved bundle per item on the Marketing desk, and a social post through
 the team's own post chain. Publish only what passed an editor's review on a

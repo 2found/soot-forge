@@ -4,6 +4,12 @@ description: "Without a hub: act on marketing_due — claim, publish through the
 ---
 # Dispatch: claim, publish, record (no hub)
 
+> **Roles are jobs, not Soots.** Editor, Writer, Researcher, Producer and Poster
+> below name jobs. When one Soot holds them (a team's general Soot), a hand-off
+> to another job is that job's next step, done by you in the same run: never a
+> task, a review run or a Cần bạn card for a role no Soot on the team has. Open a
+> task for another Soot only when the team has a Soot for that job.
+
 The blog's own publishing needs no model: the `marketing-blog` schedule runs
 `due → claim → the blog pack's publish → record` as tools. It wakes you only when a
 step failed (its output is attached): if it carries an `intent_id` and the

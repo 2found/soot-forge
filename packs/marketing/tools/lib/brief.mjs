@@ -1,6 +1,7 @@
 // `video_brief` (tool only, no model): the next video to make, as exactly the input of the claude-code pack's start tool
 // ({key, title, dir, prompt}) so a schedule chains it: video_brief → claude-code_start → (watch) → marketing_video_import.
-// It picks the newest published post of a product that has no video yet on the target channels, at most one brief per
+// It picks the next source of a product with no video yet on the target channels (brief-sources.mjs: plan items, graded
+// signals, live hub posts, then published articles), at most one brief per
 // `every_days` for each product and video channel, and remembers what it briefed in settings.video_brief so a rerun the
 // same day answers {done: true, reason}. With `channels` left out it covers every live TikTok account of the product:
 // each fire briefs the account whose turn is next (one brief per fire). It answers exactly that start input or
@@ -167,12 +168,13 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
   const prompt = [
     `Make ONE short vertical Vietnamese video (9x16) for ${prod.name} from the source below, with the 2build marketing-video skill. Run unattended: nobody answers questions, so decide from this brief and the channel's own docs. The video itself is in Vietnamese.`,
     '',
-    'SOURCE (a published post of the product, or a video the plan asked for)',
+    'SOURCE (a published post of the product, a market signal Radar graded for video, or a video the plan asked for)',
     `- Title: ${title}`,
     ...(source.url ? [`- URL: ${source.url}`] : []),
     `- Product: ${prod.name} (${product})${prod.site ? `, ${prod.site}` : ''}`,
     ...about.lines.map(l => `- Product goal: ${l}`),
     ...(source.plan ? ['- Source: a video the editor asked for in the weekly plan (not yet a published post): work from the title and the product goal above.'] : []),
+    ...(source.signal ? ['- Source: a market signal (news or a trend) Radar graded for a video, not the product\'s own words. Hook on the signal, then link it to the product only as far as the product goal and the channel\'s docs support; never claim the product has a title, feature or number the source does not show.'] : []),
     `- Source ref (parent): ${source.ref}`,
     ...(excerpt ? [`- Start of the post: ${excerpt}`] : []),
     ...(about.brand ? ['', `BRAND PAGE (${product}/brand.md, start):`, about.brand] : []),

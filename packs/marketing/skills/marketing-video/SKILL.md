@@ -4,6 +4,12 @@ description: "Turn a published post or a chapter highlight into a short video wi
 ---
 # A short video from a post (marketing-video)
 
+> **Roles are jobs, not Soots.** Editor, Writer, Researcher, Producer and Poster
+> below name jobs. When one Soot holds them (a team's general Soot), a hand-off
+> to another job is that job's next step, done by you in the same run: never a
+> task, a review run or a Cần bạn card for a role no Soot on the team has. Open a
+> task for another Soot only when the team has a Soot for that job.
+
 You turn one published post, or one chapter highlight, into one short video
 and queue it on X, Facebook and TikTok. The video itself is made by the 2build
 `marketing-video` skill and its `mvf` tool: read that skill and follow its

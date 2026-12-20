@@ -91,3 +91,30 @@ test('a failed job is briefed again once at the next fire; the second failure le
     }
   } finally { w.cleanup(); }
 });
+
+test('with every article already made into a video, a kept signal graded for video and a live hub post are briefed next', async () => {
+  const w = setup();
+  try {
+    await article(w);
+    await w.store.insert('posts', { ref: 'P-00000000B2', kind: 'video', channel: 'tiktok-acme', parent: 'P-00000000A1', title: 'v', state: 'handoff', revision: 1 });
+    // Weak, dismissed, other-action and other-product signals never count.
+    await w.store.insert('signals', { ref: 'RS-0000000A', product: 'acme', state: 'kept', action: 'video', score: 1, title: 'weak', found_at: '2026-12-01T00:00:00Z' });
+    await w.store.insert('signals', { ref: 'RS-0000000B', product: 'acme', state: 'dismissed', action: 'video', score: 3, title: 'gone', found_at: '2026-12-01T00:00:00Z' });
+    await w.store.insert('signals', { ref: 'RS-0000000C', product: 'acme', state: 'kept', action: 'blog', score: 3, title: 'blog', found_at: '2026-12-01T00:00:00Z' });
+    await w.store.insert('signals', { ref: 'RS-0000000D', product: 'beta', state: 'kept', action: 'video', score: 3, title: 'beta', found_at: '2026-12-01T00:00:00Z' });
+    await w.store.insert('signals', { ref: 'RS-0000000E', product: 'acme', state: 'kept', action: 'video', score: 3, title: 'Trend tuần này', summary: 'Một xu hướng đọc truyện mới.', url: 'https://news.test/t', found_at: '2026-12-01T00:00:00Z' });
+    await w.store.insert('releases', { key: 'autopublish:acme:hot', bundle: 'autopublish', ref: 'MK-HOT001', product: 'acme', channel: 'blog', site: 'acme', slug: 'hot', title: 'Truyện hot', slot_at: '2026-12-01T00:00:00Z', state: 'posted', url: 'https://acme.test/blog/hot' });
+    const first = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    assert.ok(first.prompt.includes('Source ref (parent): RS-0000000E'));
+    assert.match(first.prompt, /market signal .*never claim/s);
+    assert.ok(first.prompt.includes('URL: https://news.test/t'));
+    w.now += 2 * DAY;
+    const second = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    assert.ok(second.prompt.includes('Source ref (parent): MK-HOT001'));
+    assert.ok(second.prompt.includes('URL: https://acme.test/blog/hot'));
+    // Once both videos came back, nothing is left.
+    for (const [i, parent] of ['RS-0000000E', 'MK-HOT001'].entries()) await w.store.insert('posts', { ref: `P-00000000C${i}`, kind: 'video', channel: 'tiktok-acme', parent, title: 'v', state: 'draft', revision: 1 });
+    w.now += 2 * DAY;
+    assert.deepEqual(await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] }), { done: true, reason: 'all_sources_have_videos' });
+  } finally { w.cleanup(); }
+});

@@ -4,6 +4,12 @@ description: "Read what the team shipped and what it led to (the measure tool, S
 ---
 # Measuring
 
+> **Roles are jobs, not Soots.** Editor, Writer, Researcher, Producer and Poster
+> below name jobs. When one Soot holds them (a team's general Soot), a hand-off
+> to another job is that job's next step, done by you in the same run: never a
+> task, a review run or a Cần bạn card for a role no Soot on the team has. Open a
+> task for another Soot only when the team has a Soot for that job.
+
 You read what the team shipped and what it led to, and turn it into lessons the
 next cycle uses.
 
@@ -74,7 +80,7 @@ next. `inputs` names what is missing, at most two, most useful first:
 
 | code | means | what you do |
 |---|---|---|
-| `gsc_not_connected` | nobody signed Google in for Search Console | nothing by yourself; the desk offers the founder "Nhờ Biên tập nối" |
+| `gsc_not_connected` | nobody signed Google in for Search Console | nothing by yourself; the desk offers the founder "Nhờ đội nối" |
 | `gsc_sign_in` | the sign-in expired or was revoked | Nest already shows "Đăng nhập Google lại" in Cần bạn; point to it, do not raise another |
 | `gsc_stale` | no successful read for 3 days | check that the daily `gsc_sync` schedule runs; say so in the review |
 | `no_signals` | neither Search Console nor campaign clicks have numbers | say "chưa có số liệu người đọc", never 0 |

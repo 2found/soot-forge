@@ -285,7 +285,7 @@ export function refusedNotice(/** @type {any} */ d, /** @type {any} */ u) {
   const { btn } = u;
   const keep = x.text !== R.postOf(d).text ? u.copyBtn(x.text, 'Chép chữ mới', 'ed:keep', '') : null;
   if (late || x.error.code === 'locked') return u.notice('warn', 'lock', 'Chưa lưu: bài đã khóa', `Soot đăng bản đã duyệt trước đó lúc ${M.hm(R.slotOf(d))}. Không muốn bản đó lên thì bấm Dừng, không đăng.`, keep);
-  return u.notice('warn', 'refresh', 'Chưa lưu: bài vừa đổi', 'Biên tập vừa sửa bài này. Tải lại để xem bản mới rồi sửa tiếp.', [keep, btn('Tải lại', () => { u.S.sheet.form = {}; u.redraw(); u.load({ quiet: true }); }, { k: 'ed:reloadpost' })].filter(Boolean));
+  return u.notice('warn', 'refresh', 'Chưa lưu: bài vừa đổi', 'Đội vừa sửa bài này. Tải lại để xem bản mới rồi sửa tiếp.', [keep, btn('Tải lại', () => { u.S.sheet.form = {}; u.redraw(); u.load({ quiet: true }); }, { k: 'ed:reloadpost' })].filter(Boolean));
 }
 
 /**

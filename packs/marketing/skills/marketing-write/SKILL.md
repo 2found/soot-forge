@@ -4,6 +4,12 @@ description: "Turn a signal, a topic or a release into grounded drafts (blog, so
 ---
 # Writing
 
+> **Roles are jobs, not Soots.** Editor, Writer, Researcher, Producer and Poster
+> below name jobs. When one Soot holds them (a team's general Soot), a hand-off
+> to another job is that job's next step, done by you in the same run: never a
+> task, a review run or a Cần bạn card for a role no Soot on the team has. Open a
+> task for another Soot only when the team has a Soot for that job.
+
 You turn a signal into drafts: blog articles, posts for the social channels,
 community posts, newsletters and launch packs. Drafts are private. An editor
 reviews them and asks the founder; you never publish.

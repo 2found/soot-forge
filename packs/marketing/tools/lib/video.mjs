@@ -226,7 +226,7 @@ async function importVideo(input, deps) {
     const body = text || `Video "${title}"`;
     const brief = { title, video_key: key, script: sid, hook, canvas, campaign_dir: campaign, ...(hold ? { hold } : {}) };
     const tk = platform === 'tiktok' ? tiktok : null;
-    const fields = { kind: 'video', channel: ch.key, campaign: tk?.campaign.key ?? null, parent: typeof parent === 'string' && /^(?:P-[0-9A-F]{10}|MK-[0-9A-Z]{6})$/.test(parent) ? parent : null, brief, title, body, link: tk ? tk.link : urls[0]?.replace(/[.,;)]+$/, '') ?? null };
+    const fields = { kind: 'video', channel: ch.key, campaign: tk?.campaign.key ?? null, parent: typeof parent === 'string' && /^(?:P-[0-9A-F]{10}|MK-[0-9A-Z]{6}|RS-[0-9A-F]{8})$/.test(parent) ? parent : null, brief, title, body, link: tk ? tk.link : urls[0]?.replace(/[.,;)]+$/, '') ?? null };
     const hash = hashOf(fields);
     const mine = (await store.query('posts', [eq('kind', 'video'), eq('channel', ch.key)], { limit: 200 })).find(p => p.brief?.video_key === key && !['removed'].includes(p.state));
     const assetsNow = files ? [

@@ -79,3 +79,20 @@ test('the manifest: cms_autopublish is a write on the hub resource at level ask,
   assert.ok(pack.needs.env_info.MARKETING_AUTOPUBLISH_SITES.title && pack.needs.env_info.MARKETING_AUTOPUBLISH_SITES.description);
   assert.ok(!pack.needs.credentials.MARKETING_AUTOPUBLISH_SITES, 'a setting, not a secret');
 });
+
+test('an autopublished post goes on record as a posted release (and a take-down as pulled), so video briefs and the desk see it', async () => {
+  const hub = fakeHub({ sites: ['acme'] });
+  const env = hubEnv();
+  const store = fakeStore();
+  await store.insert('library', { path: 'content/acme/2026-12-01-trend/meta.json', kind: 'item', ref: 'MK-TREND1', product: 'acme', title: 't', meta: { ref: 'MK-TREND1', product: 'acme', langs: [{ lang: 'vi', site: 'acme', slug: 'trend-post' }] } });
+  const call = (input) => run('cms_autopublish', { input, soot: 'editor', project: 'acme' }, { env, store, fetchImpl: hub.fetch });
+  const w = { hub };
+  const revision = await draft(w, 'acme');
+  const out = await call({ site: 'acme', slug: 'trend-post', revision, title: 'Xu hướng tuần này' });
+  let rel = await store.one('releases', [{ column: 'key', op: 'eq', value: 'autopublish:acme:trend-post' }]);
+  assert.deepEqual([rel.ref, rel.product, rel.channel, rel.state, rel.url, rel.lang], ['MK-TREND1', 'acme', 'blog', 'posted', out.url, 'vi']);
+  await call({ site: 'acme', slug: 'trend-post', revision: out.revision, title: 'Xu hướng tuần này', status: 'archived' });
+  rel = await store.one('releases', [{ column: 'key', op: 'eq', value: 'autopublish:acme:trend-post' }]);
+  assert.equal(rel.state, 'pulled');
+  assert.equal((await store.query('releases', [], { limit: 10 })).length, 1);
+});

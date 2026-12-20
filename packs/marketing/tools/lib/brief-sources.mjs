@@ -1,8 +1,11 @@
-// What `video_brief` can make a video from, and when it gives up on one. Two kinds of source:
-//   - a plan item: an MK item the Editor asked the Producer for (format video, to producer, still asked). The founder
-//     or the weekly plan chose it, so it goes before anything else, oldest ask first;
-//   - a published article of the product, newest first (the product's own words, with its URL).
-// Both answer the same shape and carry a ref the video's `parent` can name (P- or MK-).
+// What `video_brief` can make a video from, and when it gives up on one. Four kinds of source, tried in this order:
+//   - a plan item: an MK item the team asked a video for (format video, to producer or builder, still asked). The
+//     founder or the weekly plan chose it, so it goes before anything else, oldest ask first;
+//   - a market signal Radar kept and graded for video (action video, score 2 or more), best score first;
+//   - a blog post of the product that went live through the hub (a posted `releases` row: bundle or autopublish),
+//     newest first, with its URL;
+//   - a published article in `posts` (the older desk path), newest first.
+// All answer the same shape and carry a ref the video's `parent` can name (MK-, RS- or P-).
 // A job that failed is briefed again once (the next fire, not three days later); a second failure leaves the source alone.
 import { eq } from './store.mjs';
 import { setSetting } from './ops.mjs';
@@ -21,9 +24,31 @@ export async function planSources(store, product) {
     .map(m => ({ ref: m.ref, title: clean(m.title ?? m.topic ?? m.ref), url: null, body: clean(m.topic && m.topic !== m.title ? m.topic : ''), brief: { title: clean(m.title ?? m.topic) }, plan: true }));
 }
 
-/** The product's sources in the order they are tried: plan items, then its published (or scheduled, ready) articles. */
+/** Signals Radar kept for `product` and graded for a video (action video, score ≥ 2), best score first. */
+export async function signalSources(store, product) {
+  const rows = await store.query('signals', [eq('product', product), eq('state', 'kept'), eq('action', 'video')], { order: 'found_at', limit: 100 });
+  return rows.filter(r => Number(r.score) >= 2 && r.ref)
+    .sort((a, b) => Number(b.score) - Number(a.score) || String(b.found_at ?? '').localeCompare(String(a.found_at ?? '')))
+    .map(r => ({ ref: r.ref, title: clean(r.title ?? r.ref), url: r.url ?? null, body: clean(r.summary), brief: { title: clean(r.title ?? r.ref) }, signal: true }));
+}
+
+/** The product's blog posts that went live through the hub, newest first, one per ref (a post in two languages is one). */
+export async function releaseSources(store, product) {
+  const rows = await store.query('releases', [eq('product', product), eq('channel', 'blog'), eq('state', 'posted')], { order: 'slot_at', desc: true, limit: 100 });
+  const seen = new Set();
+  return rows.filter(r => r.url && r.ref && !seen.has(r.ref) && seen.add(r.ref))
+    .map(r => ({ ref: r.ref, title: clean(r.title ?? r.slug ?? r.ref), url: r.url, body: '', brief: { title: clean(r.title ?? r.slug) } }));
+}
+
+/** The product's sources in the order they are tried: plan items, graded signals, live hub posts, then the articles
+ *  of `posts` in `sourceState` (published by default). */
 export async function videoSources(store, { product, sourceState, articles }) {
-  return [...(await planSources(store, product)), ...articles(await store.query('posts', [eq('state', sourceState)], { order: 'updated_at', limit: 100 }))];
+  return [
+    ...(await planSources(store, product)),
+    ...(await signalSources(store, product)),
+    ...(sourceState === 'published' ? await releaseSources(store, product) : []),
+    ...articles(await store.query('posts', [eq('state', sourceState)], { order: 'updated_at', limit: 100 })),
+  ];
 }
 
 /**

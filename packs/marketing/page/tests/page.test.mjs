@@ -276,7 +276,7 @@ test('create: one press writes the item and hands it to the Editor under ask-<re
   assert.equal(asks().length, 1);
   const ref = asks()[0].opts.request_id.replace(/^ask-/, '');
   assert.match(ref, M.ITEM_REF);
-  assert.match(sheet(d), /Biên tập chưa nhận tin/);
+  assert.match(sheet(d), /đội chưa nhận tin/);
   const toastText = () => text(d.find('.mk-toast') ?? d.doc.body);
   assert.match(toastText(), /Mở bàn Marketing trong Nest/, 'a host with no ask says where it works');
   await press(d, d.find('[data-k="cf:ask"]'));
@@ -290,7 +290,7 @@ test('create: one press writes the item and hands it to the Editor under ask-<re
   assert.match(main(d), /Vì sao bộ này đang được đọc nhiều/, 'the new item is on the desk at once');
   assert.doesNotMatch(main(d), /Chưa có nội dung nào/);
   await press(d, d.find('.mk-row.click', /Vì sao bộ này đang được đọc nhiều/));
-  assert.match(sheet(d), /Đã giao cho Người viết/);
+  assert.match(sheet(d), /Đã giao cho đội/);
   await press(d, d.find('[data-k="reask"]'));
   assert.equal(asks().length, 4);
   assert.equal(asks()[3].opts.request_id, `ask-${ref}`);
@@ -394,10 +394,10 @@ test('a hub out of its minute budget says so and waits, not "down"; Thử lại 
 
 test('an item Nest approved that the Editor has not scheduled yet reads as approved, not waiting for the founder', () => {
   const s = M.itemState({ state: 'granted' }, T0);
-  assert.deepEqual([s.tag, s.tone], ['Đã duyệt, Biên tập đang xếp lịch', 'run']);
+  assert.deepEqual([s.tag, s.tone], ['Đã duyệt, đội đang xếp lịch', 'run']);
   assert.ok(ICONS.includes(s.icon), s.icon);
   const row = M.planText({ channel: 'x', state: 'after_approval' }, { now: T0 }, 'granted');
-  assert.deepEqual([row.tag, row.line], ['Đã duyệt', 'Bạn đã duyệt; Biên tập đang xếp giờ lên'], 'its plan rows do not say Nháp under the approved banner');
+  assert.deepEqual([row.tag, row.line], ['Đã duyệt', 'Bạn đã duyệt; đội đang xếp giờ lên'], 'its plan rows do not say Nháp under the approved banner');
 });
 
 test('a TikTok cell draws one line per account with its own state; the sheet pauses and resumes the account row', async () => {

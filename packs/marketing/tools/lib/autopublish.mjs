@@ -6,7 +6,7 @@
 // level the founder set). One release of fallback: while MARKETING_AUTOPUBLISH_SITES is set, an unasked call must also
 // name a listed site, so a host still on the old setup (level auto + the env list) keeps its limit.
 // The hub call is cms_publish's own (marketing_cms_publish through the MARKETING_HUB binding, hub.mjs).
-import { fail } from './store.mjs';
+import { fail, eq } from './store.mjs';
 import { hubCall, WRITE_TIMEOUT_MS } from './hub.mjs';
 
 export const AUTOPUBLISH_ENV = 'MARKETING_AUTOPUBLISH_SITES';
@@ -17,7 +17,31 @@ export function autopublishSites(env) {
   return new Set(String(env?.[AUTOPUBLISH_ENV] ?? '').split(',').map(s => s.trim().toLowerCase()).filter(s => SITE.test(s) && s.length <= 64));
 }
 
-export async function cms_autopublish(input, { env, fetch: fetchImpl, soot, approval, project }) {
+/** The library item a hub post was saved from (its meta lists the site and slug), or null. */
+async function itemOf(store, site, slug) {
+  const rows = await store.query('library', [eq('kind', 'item')], { order: 'path', desc: true, limit: 500 });
+  return rows.find(r => (r.meta?.langs ?? []).some(l => l?.site === site && l?.slug === slug)) ?? null;
+}
+
+/**
+ * A post the hub took live (or down) with no bundle still goes on record as a `releases` row (bundle "autopublish"),
+ * so what is live is in one table for the desk, the results and video briefs. Best effort: the post is already live,
+ * so a store error never turns the publish into a failure.
+ */
+async function recordRelease(store, { site, slug, revision, title, status, project, data, now }) {
+  try {
+    const item = await itemOf(store, site, slug);
+    const lang = (item?.meta?.langs ?? []).find(l => l?.site === site && l?.slug === slug)?.lang ?? null;
+    const key = `autopublish:${site}:${slug}`;
+    const at = new Date(now).toISOString();
+    const row = { bundle: 'autopublish', ref: item?.ref ?? `${site}/${slug}`, product: item?.product ?? item?.meta?.product ?? project ?? null, channel: 'blog', lang, site, slug,
+      revision, title, slot_at: at, intent_at: at, state: status === 'published' ? 'posted' : 'pulled', url: data?.url ?? null, outcome: { status, at } };
+    if (await store.one('releases', [eq('key', key)])) await store.update('releases', [eq('key', key)], row);
+    else await store.insert('releases', { key, ...row });
+  } catch { /* the hub already answered: the post's state is the hub's, the record is a convenience */ }
+}
+
+export async function cms_autopublish(input, { env, fetch: fetchImpl, soot, approval, project, store, now = Date.now() }) {
   const site = String(input?.site ?? '');
   const status = input?.status ?? 'published';
   if (!SITE.test(site) || site.length > 64) fail('invalid_request', 'site is a hub site id (lowercase words joined by hyphens).');
@@ -35,7 +59,10 @@ export async function cms_autopublish(input, { env, fetch: fetchImpl, soot, appr
     }
   }
   const res = await hubCall(env, 'cms_publish', { site, slug: input.slug, revision: input.revision, title: input.title, status }, { fetchImpl, timeoutMs: WRITE_TIMEOUT_MS, ...(soot ? { soot } : {}) });
-  if (res.ok) return res.data;
+  if (res.ok) {
+    if (store) await recordRelease(store, { site, slug: input.slug, revision: input.revision, title: input.title, status, project, data: res.data, now });
+    return res.data;
+  }
   if (res.error === 'not_configured') fail('not_configured', 'MARKETING_HUB is not bound: there is no hub to publish to.');
   if (res.error === 'refused') fail('refused', res.message || 'The hub refused the publish.');
   if (res.error === 'unauthorized') fail('unauthorized', 'The hub refused this team\'s binding (401/403).');

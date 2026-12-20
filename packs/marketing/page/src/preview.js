@@ -217,7 +217,7 @@ function stateLine(/** @type {any} */ d, /** @type {any} */ f, /** @type {any} *
   if (kind === 'making') [tone, icon, head, rest] = ['', 'clapper', 'Đang dựng', 'Claude Code trên máy này'];
   else if (kind === 'failed') [tone, icon, head, rest] = ['err', 'x_circle', 'Dựng lỗi', `${f.job?.ended_at ? `lúc ${M.hm(f.job.ended_at)}, ` : ''}bài chưa có video`];
   else if (kind === 'weak') [tone, icon, head, rest] = ['wait', 'alert', 'Vẫn là nháp', 'câu mở đầu chưa qua vòng thử'];
-  else if (kind === 'approval' && !f.problem && f.d.video?.media) [tone, icon, head, rest] = ['wait', 'hourglass', 'Chờ bạn duyệt', d.approval?.created_at ? `Biên tập gửi ${M.when(d.approval.created_at, now)}` : ''];
+  else if (kind === 'approval' && !f.problem && f.d.video?.media) [tone, icon, head, rest] = ['wait', 'hourglass', 'Chờ bạn duyệt', d.approval?.created_at ? `Đội gửi ${M.when(d.approval.created_at, now)}` : ''];
   if (kind === 'approval' && (f.problem === 'refused' || f.problem === 'missing' || !f.d.video?.media)) [tone, icon, head, rest] = ['wait', 'alert', 'Chưa duyệt được', f.problem === 'refused' ? 'Nest không mở được tệp video' : 'thiếu tệp video'];
   return h('div', { class: `mk-pvstate ${tone}`, role: 'status' }, ic(icon, 's14'), h('b', null, head), rest ? h('span', { class: 'muted' }, `· ${rest}`) : null);
 }
@@ -354,7 +354,7 @@ const sendable = (/** @type {any} */ d) => (d.video ? !['posted', 'stopped', 'gr
 function noteForm(/** @type {any} */ s, /** @type {any} */ d, /** @type {any} */ u) {
   const { h, ic, btn } = u;
   const pend = d.state === 'approval' && d.approval?.id;
-  const who = d.video ? M.WHO.producer : M.WHO.writer;
+  const who = 'đội';
   const b = s.form.back;
   const ta = h('textarea', { id: 'back-note', rows: '3', maxlength: String(NOTE_MAX), placeholder: 'Ví dụ: cắt 3 giây đầu, đổi câu mở đầu', 'data-k': 'back:note' });
   ta.value = b.text ?? '';
@@ -371,7 +371,7 @@ function noteForm(/** @type {any} */ s, /** @type {any} */ d, /** @type {any} */
     u.ask(`Gửi lại ${who} sửa bài ${d.ref} (${d.title}): ${note}`, `Đã nhắn ${who} sửa bài này.`, { request_id: `back-${d.ref}-${Date.now() % 1e6}` }).then(close).catch(() => {});
   }, { cls: 'primary', icon: pend ? undefined : 'send', k: 'back:send' });
   return h('div', { class: 'mk-notefoot' },
-    h('div', { class: 'mk-field' }, h('label', { for: 'back-note' }, `${who} cần sửa gì?`), ta),
+    h('div', { class: 'mk-field' }, h('label', { for: 'back-note' }, 'Đội cần sửa gì?'), ta),
     h('div', { class: 'row2' }, h('span', { class: 'note' }, pend ? `Nest mở thẻ duyệt với ghi chú này; bạn bấm Gửi lại sửa ở đó để trả bài cho ${who}.` : `Gửi cho ${who}, kèm bài này.`),
       btn('Hủy', close, { cls: 'quiet', k: 'back:cancel' }), send));
 }
@@ -400,7 +400,7 @@ export function footFor(/** @type {any} */ s, /** @type {any} */ d, /** @type {a
   const back = btn('Gửi lại sửa', open, { cls: alone ? 'primary' : '', k: 'pv:back' });
   const out = foot.filter(x => x !== null && x !== undefined && x !== false);
   if (!out.length) return [h('span', { class: 'note' }), back];
-  if (d.video && d.state === 'approval') out[0] = h('span', { class: 'note' }, problem ? 'Người dựng video nhập lại tệp, bài quay về Chờ duyệt.' : 'Duyệt trong thẻ duyệt của Nest, cùng các bài khác của bộ này.');
+  if (d.video && d.state === 'approval') out[0] = h('span', { class: 'note' }, problem ? 'Đội nhập lại tệp, bài quay về Chờ duyệt.' : 'Duyệt trong thẻ duyệt của Nest, cùng các bài khác của bộ này.');
   out.splice(1, 0, back);
   // A video that cannot be read is not approved from here: the one way on is back to its maker.
   if (d.state === 'approval' && problem) return out.filter(x => x?.getAttribute?.('data-k') !== 'approve');

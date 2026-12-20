@@ -63,7 +63,7 @@ test('pre-test: unavailable and no_workspace say a prepared workspace is needed,
   assert.deepEqual([nw.state, nw.title], ['unavailable', 'Chưa có chỗ chạy người đọc giả lập']);
   assert.equal(M.pretestText({ state: 'failed', reason: 'run_failed' }, c).state, 'failed', 'another failure still offers Thử lại');
   assert.match(M.PRETEST_SETUP_ASK, /society-sim/);
-  assert.match(M.PRETEST_SETUP_ASK, /Micro Fish cho Biên tập/);
+  assert.match(M.PRETEST_SETUP_ASK, /Micro Fish cho Soot chung của đội/);
 });
 
 // ---------- drawn from real answers ----------

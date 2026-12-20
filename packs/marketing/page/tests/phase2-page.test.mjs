@@ -39,7 +39,7 @@ test('Cần trả lời: each class has its tag, and the place reads channel · 
   assert.match(r('complaint').where, /^Reddit · dưới “I built it” · /);
   assert.equal(r('account').hint, 'Hỏi về tài khoản. Chuyển cho Hỗ trợ hoặc trả lời riêng.');
   assert.equal(r('weird').tag, 'Cần xem', 'an unknown class still waits for the founder');
-  assert.equal(r('weird').hint, 'Biên tập thấy lạ nên để bạn xem.');
+  assert.equal(r('weird').hint, 'Đội thấy lạ nên để bạn xem.');
 });
 
 test('pre-test: go / fix / stop verdicts, a rounded score, running, failed and unavailable', () => {
@@ -209,7 +209,7 @@ test('Tạo nội dung: six kinds in a radio group, arrows move the choice, and 
   assert.equal(d.find('[aria-checked="true"]')?.getAttribute('data-k'), 'cf:kind:launch');
   assert.equal(d.all('[role="radio"]').filter(r => r.getAttribute('tabindex') === '0').length, 1, 'one tab stop in the group');
   // Gói ra mắt: the CHANGELOG is the default; pasting needs text.
-  assert.match(sheet(d), /Người viết đọc phần trên cùng của CHANGELOG Acme Truyện/);
+  assert.match(sheet(d), /Đội đọc phần trên cùng của CHANGELOG Acme Truyện/);
   await press(d, d.find('[data-k="cf:Bản thay đổi:paste"]'));
   await press(d, d.find('[data-k="cf:send"]'));
   assert.equal(acts(d).length, 0, 'nothing written');
