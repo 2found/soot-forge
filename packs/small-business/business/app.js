@@ -19,6 +19,7 @@ const say = (text, cls = 'muted') => { $('state').textContent = text; $('state')
 const when = s => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '');
 
 // The simple fields a person may edit here: key, label, how to show it, how to read what they type.
+const JOB = { 'business-pulse': 'Bán sao', 'cash-forecast': 'Dòng tiền', receivables: 'Công nợ', 'month-close': 'Chốt sổ', 'customer-reply': 'Trả lời khách', 'review-replies': 'Đánh giá', 'stock-plan': 'Hàng tồn', 'quote-builder': 'Báo giá', 'niche-audit': 'Thị trường' };
 const EDIT = {
   name: ['Tên', b => b.name, v => v.trim()],
   what: ['Bán gì', b => b.what, v => v.trim()],
@@ -79,6 +80,7 @@ function draw(out) {
       fieldRow('payroll_monthly', EDIT.payroll_monthly[0], money(b.payroll_monthly), b),
       fieldRow('personal', 'Tiền shop và tiền riêng', b.personal_mixed === undefined ? '' : (b.personal_mixed ? 'Chung một tài khoản' : 'Tách riêng'), b),
       fieldRow('tax_code', 'Mã số thuế', b.tax_code_set ? 'Đã có (không hiện ở đây)' : '', b),
+      fieldRow('owners', 'Đội làm từng việc', Object.entries(b.owners ?? {}).map(([job, team]) => `${JOB[job] ?? job}: ${team}`).join(' · '), b),
       fieldRow('cadence', 'Bản tin tuần', b.cadence ? `${DAY[b.cadence.day]} lúc ${b.cadence.time}${b.output ? ` · ${OUTPUT[b.output]}` : ''}` : '', b)),
     el('section', { class: 'stack tight' }, el('h2', {}, 'Nguồn số liệu'), sourcesBlock(b)),
     el('section', { class: 'stack tight' }, el('h2', {}, 'Các bản cũ'), revisionsBlock(out.revisions)),

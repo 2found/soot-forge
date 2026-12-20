@@ -19,11 +19,17 @@ fixtures behind it and no fences around it.
    column maps, payday, the office team id). `exists: false` means no record yet.
 2. `task` `op: directory`: which teams exist and what each does.
 
-No record **and no Văn phòng team**: offer Bắt đầu in one line ("Mình giúp bạn bắt đầu
+No record, **no Văn phòng team and no team of the company's own that does the job**: offer Bắt đầu in one line ("Mình giúp bạn bắt đầu
 nhé? Khoảng 15 phút, có ngay một câu trả lời từ số liệu của bạn") and load `start` on a
 yes. When the team exists, hand over even with no record: the team asks for what is
 missing. If the person already attached what the job needs (a file, a pasted table, four
 numbers), route at once.
+
+## Who owns a job
+
+**The record's `owners` (job id → team id) wins over the Team column below**, for a company
+that runs its own teams; then `office_team`, then the column. An owner the directory no
+longer lists: hand to the default and say in one line that the record names a gone team.
 
 ## The route table (wave 1)
 

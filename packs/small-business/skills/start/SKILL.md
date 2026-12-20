@@ -49,7 +49,13 @@ One `ask` (agree / change) proposing, in plain words:
 - what it will read first (step 4's sources).
 
 Skip any piece that exists already (a project, a team named Văn phòng or serving
-this project): name it and reuse it. Nothing is created before the yes. After the yes:
+this project): name it and reuse it. **A company that already runs teams** (the
+directory lists teams serving this project, such as one that reads the numbers, one that
+answers customers, one that runs the catalog or the store) gets no new Văn phòng: propose
+instead which of its teams does each job of the route table, by what each team's
+description says it does, and save that as `owners` with the profile in step 7. A job no
+team covers stays unowned until the person asks for it; never create a team only to own one
+job. Nothing is created before the yes. After the yes:
 
 1. `manage` `workspace.project.save` with `id` (a slug of the name) and `name`.
    The profile is written in step 7, not now.

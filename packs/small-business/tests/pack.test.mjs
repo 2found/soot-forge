@@ -40,8 +40,9 @@ test('settings: every placeholder is declared, a sensitive one only in secret_en
   assert.deepEqual([s.CYCLE_WEEKS.default, s.MAX_PER_PROJECT.default, s.MAX_PER_TEAM.default, s.OPS_WARN_RATIO.default, s.APPROVE_TEAM_GOALS.default], [6, 3, 3, 0.3, 'person']);
   assert.deepEqual(s.APPROVE_TEAM_GOALS.options, ['person', 'lead']);
   assert.deepEqual([s.SCOREBOARD_URL.scope, s.SCOREBOARD_KEY.scope, s.SCOREBOARD_KEY.sensitive], ['product', 'product', true]);
-  // Only the scoreboard step needs a product.
-  for (const t of pack.tools) assert.equal(t.run.args.some(a => a.includes('SCOREBOARD_')) || !!t.run.secret_env, t.name === 'goals_checkin', t.name);
+  // Only the scoreboard reads (the check-in step and board_read) carry the board's address and key.
+  for (const t of pack.tools) assert.equal(t.run.args.some(a => a.includes('SCOREBOARD_')) || !!t.run.secret_env, ['goals_checkin', 'board_read'].includes(t.name), t.name);
+  assert.equal(pack.tools.find(t => t.name === 'board_read').run.mode, 'read');
 });
 
 const frontmatter = text => {

@@ -120,3 +120,21 @@ test('a view with no project and no record is an empty page, not an error', asyn
   const view = await w.tool('business_view', {}, page);
   assert.deepEqual([view.exists, view.business, view.revisions], [false, null, []]);
 });
+
+test('owners: a company with its own teams says who does each job; lines merge by job, null removes one', async () => {
+  const w = world();
+  const studio = { project: 'studio' };
+  assert.equal(await w.code('business_save', { patch: { name: 'Studio', owners: { 'make-coffee': 'insight' } } }, studio), 'invalid_request');
+  assert.equal(await w.code('business_save', { patch: { name: 'Studio', owners: { 'business-pulse': 'Insight Team' } } }, studio), 'invalid_request');
+  assert.equal(await w.code('business_save', { patch: { name: 'Studio', owners: ['insight'] } }, studio), 'invalid_request');
+  await w.tool('business_save', { patch: { name: 'Studio', owners: { 'business-pulse': 'insight', 'review-replies': 'operations' } } }, studio);
+  const merged = await w.tool('business_save', { patch: { owners: { 'customer-reply': 'support', 'review-replies': null } } }, studio);
+  assert.deepEqual(merged.business.owners, { 'business-pulse': 'insight', 'customer-reply': 'support' });
+  assert.deepEqual(merged.changed, ['owners']);
+  const same = await w.tool('business_save', { patch: { owners: { 'business-pulse': 'insight' } } }, studio);
+  assert.deepEqual(same.changed, [], 'a line that is already there changes nothing');
+  const cleared = await w.tool('business_save', { patch: { owners: null } }, studio);
+  assert.equal(cleared.business.owners, undefined);
+  const back = await w.tool('business_save', { restore: 2 }, studio);
+  assert.deepEqual(back.business.owners, { 'business-pulse': 'insight', 'customer-reply': 'support' });
+});

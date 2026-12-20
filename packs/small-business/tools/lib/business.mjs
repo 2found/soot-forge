@@ -16,10 +16,12 @@ export const LEGAL_FORMS = ['ho-kinh-doanh', 'cong-ty', 'chua-dang-ky', 'unknown
 export const TAX_FILING = ['tu-khai', 'ke-toan', 'unknown'];
 export const OUTPUTS = ['chat', 'xlsx', 'page'];
 export const SOURCE_KINDS = ['mcp', 'sheet', 'file', 'pasted', 'none'];
+/** The plugin's job skills a record may hand to a team of the company's own (`owners`); the rest go to the office team. */
+export const JOBS = ['business-pulse', 'cash-forecast', 'receivables', 'month-close', 'customer-reply', 'review-replies', 'stock-plan', 'quote-builder', 'niche-audit'];
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const CATEGORY = /^[a-z][a-z0-9_]{0,31}$/;
-const FIELDS = ['name', 'what', 'channels', 'legal_form', 'tax_filing', 'country', 'currency', 'timezone', 'fy_end', 'staff', 'payday', 'payroll_monthly', 'personal_mixed', 'personal_rules', 'headaches', 'sources', 'cadence', 'output', 'office_team', 'tax_code'];
-const JSON_FIELDS = new Set(['channels', 'personal_rules', 'headaches', 'sources', 'cadence']);
+const FIELDS = ['name', 'what', 'channels', 'legal_form', 'tax_filing', 'country', 'currency', 'timezone', 'fy_end', 'staff', 'payday', 'payroll_monthly', 'personal_mixed', 'personal_rules', 'headaches', 'sources', 'cadence', 'output', 'office_team', 'owners', 'tax_code'];
+const JSON_FIELDS = new Set(['channels', 'personal_rules', 'headaches', 'sources', 'cadence', 'owners']);
 export const HISTORY_KEEP = 50;
 
 // ---------- personal data ----------
@@ -91,6 +93,18 @@ export function checkPatch(patch) {
       case 'headaches': out.headaches = list(v, k, 8, 80); break;
       case 'output': if (!OUTPUTS.includes(v)) fail('invalid_request', `output is one of ${OUTPUTS.join(', ')}.`); out.output = v; break;
       case 'office_team': if (typeof v !== 'string' || !TEAM.test(v)) fail('invalid_request', 'office_team is a team id.'); out.office_team = v; break;
+      case 'owners': {
+        // A company that already runs teams says which of them does each job (business-pulse → the team that reads
+        // the numbers); a job with no owner goes to office_team. A null owner removes that job's line.
+        if (!v || typeof v !== 'object' || Array.isArray(v)) fail('invalid_request', `owners is an object of job: team id, jobs from ${JOBS.join(', ')}.`);
+        out.owners = {};
+        for (const [job, team] of Object.entries(v)) {
+          if (!JOBS.includes(job)) fail('invalid_request', `owners.${short(job, 30)} is not a job of this plugin; jobs: ${JOBS.join(', ')}.`);
+          if (team !== null && (typeof team !== 'string' || !TEAM.test(team))) fail('invalid_request', `owners.${job} is a team id.`);
+          out.owners[job] = team;
+        }
+        break;
+      }
       case 'tax_code': if (typeof v !== 'string' || !/^\d{10}(-\d{3})?$/.test(v)) fail('invalid_request', 'tax_code is 10 digits, or 10 digits, a dash and 3 digits.'); out.tax_code = v; break;
       case 'cadence': {
         if (!v || typeof v !== 'object' || Array.isArray(v)) fail('invalid_request', 'cadence is {day, time}.');
@@ -145,7 +159,11 @@ export function refusePersonal(patch) {
 const asRow = (patch, current = {}, replace = false) => {
   const row = {};
   for (const [k, v] of Object.entries(patch)) {
-    if (k === 'sources' && v && !replace) {
+    if (k === 'owners' && v && !replace) {
+      const merged = { ...(current.owners ?? {}) };
+      for (const [job, team] of Object.entries(v)) { if (team === null) delete merged[job]; else merged[job] = team; }
+      row.owners = Object.keys(merged).length ? merged : null;
+    } else if (k === 'sources' && v && !replace) {
       const merged = { ...(current.sources ?? {}) };
       for (const [c, s] of Object.entries(v)) { if (s === null) delete merged[c]; else merged[c] = { ...(merged[c] ?? {}), ...s, ...(s.columns ? { columns: { ...(merged[c]?.columns ?? {}), ...s.columns } } : {}) }; }
       row.sources = Object.keys(merged).length ? merged : null;
@@ -205,7 +223,7 @@ async function writeRecord(deps, project, patch, { expect, by, replace = false }
   }
   if (expect !== undefined && Number(expect) !== current.revision) fail('stale', 'The record changed since it was read; read it again.');
   const set = { ...asRow(patch, current, replace), revision: current.revision + 1 };
-  const changed = Object.keys(patch).filter(k => JSON.stringify(patch[k] ?? null) !== JSON.stringify(current[k] ?? null) || k === 'sources');
+  const changed = Object.keys(patch).filter(k => k === 'sources' || JSON.stringify((k === 'owners' ? set.owners : patch[k]) ?? null) !== JSON.stringify(current[k] ?? null));
   const hit = await deps.store.update('business', [eq('project', project), eq('revision', current.revision)], set);
   if (!hit) fail('stale', 'The record changed since it was read; read it again.');
   await deps.store.insert('business_history', { project, revision: current.revision, data: snapshot(current), by: String(by ?? ''), at: now });

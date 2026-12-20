@@ -67,3 +67,33 @@ test('a ref of another product is not this board\'s', async () => {
   assert.deepEqual(out.skipped.find(s => s.goal === other.id), { goal: other.id, why: 'not_scoreboard_ref' });
   assert.equal(out.checked[0].dry_run, true);
 });
+
+test('board_read: the last 7 full days by default, a chosen period, read only, key only in the header', async () => {
+  const seen = [];
+  const metrics = { revenue_vnd: { label: 'Doanh thu', unit: 'vnd', value: 5200000, previous: 4800000 }, payers: { value: 41, previous: 38, good: 'up' }, 'Bad Key': { value: 1 } };
+  const w = world({ now: NOW, settings: { SCOREBOARD_URL: 'https://shop.example/admin/scoreboard' }, env: { SCOREBOARD_KEY: 'k-test' }, fetchImpl: board(metrics, seen) });
+  const out = await w.tool('board_read', {}, { project: 'shop' });
+  assert.equal(out.available, true);
+  assert.deepEqual([out.from, out.to, out.source], ['2026-12-14', '2026-12-20', 'scoreboard']);
+  assert.deepEqual(out.metrics.revenue_vnd, { value: 5200000, previous: 4800000, label: 'Doanh thu', unit: 'vnd' });
+  assert.deepEqual(Object.keys(out.metrics).sort(), ['payers', 'revenue_vnd']);
+  assert.equal(seen[0].key, 'k-test');
+  assert.ok(!JSON.stringify(out).includes('k-test'));
+  const month = await w.tool('board_read', { from: '2026-11-01', to: '2026-11-30' }, { project: 'shop' });
+  assert.deepEqual([month.from, month.to, month.stale], ['2026-11-01', '2026-11-30', true]);
+  assert.equal(seen[1].url, 'https://shop.example/admin/scoreboard?from=2026-11-01&to=2026-11-30');
+  assert.equal(await w.code('board_read', { from: '2026-11-30', to: '2026-11-01' }, { project: 'shop' }), 'invalid_request');
+  assert.equal(await w.code('board_read', { from: '2026-01-01', to: '2026-12-01' }, { project: 'shop' }), 'invalid_request');
+  assert.equal(await w.code('board_read', { from: '2026-02-30', to: '2026-03-01' }, { project: 'shop' }), 'invalid_request');
+  assert.equal(await w.code('board_read', {}, {}), 'needs_product');
+  assert.deepEqual(Object.values(w.store.data).flat(), [], 'nothing written');
+});
+
+test('board_read: no address is a quiet "not available"; a refused key says so', async () => {
+  const none = world({ now: NOW });
+  const out = await none.tool('board_read', {}, { project: 'shop' });
+  assert.deepEqual([out.available, out.reason_code], [false, 'optional_setting']);
+  const refused = world({ now: NOW, settings: { SCOREBOARD_URL: 'https://shop.example/admin/scoreboard' }, fetchImpl: async () => new Response('{}', { status: 403 }) });
+  const no = await refused.tool('board_read', {}, { project: 'shop' });
+  assert.deepEqual([no.available, no.reason_code], [false, 'board_forbidden']);
+});

@@ -24,6 +24,12 @@ day it stops at, because an export that ended early looks like a bad week.
 
 ## Sources (zero connectors first)
 
+0. The product's scoreboard, when it has one: `small-business_board_read` (the last 7 full
+   days, or `from`/`to` for the period asked). `available: true` makes it the answer's
+   source: each number with its label, this period against `previous`, and the board's own
+   words for what it counts (a board's "revenue" may be top-ups, not orders). Skip the
+   export steps below unless the person asks for a channel or an order the board does not
+   carry. `stale: true` or `available: false`: say so in one line and use 1 to 4.
 1. A file the person sent: orders export (a platform, a POS, a sheet). `office_inspect`
    reads xlsx; pass its rows to `parseTable`.
 2. A pasted table.

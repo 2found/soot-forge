@@ -27,6 +27,13 @@ one-off job.
   tax, "tuần này bán sao", "mới dùng, bắt đầu từ đâu"): load `sb-router`; with no record yet
   it offers `start`. Never answer those from memory, and never do the job in the Lead.
 
+A company that already runs teams (several teams, a team that reads the numbers):
+set `LOOP_TEAM` to that team, give each team's coordinator the coordinator role and the
+numbers team's Soot the loop role, and give the product its scoreboard
+(`SCOREBOARD_URL`, `SCOREBOARD_KEY`) so `goals_checkin` and `board_read` read it. The jobs go
+to the teams that already do them (the record's `owners`, written through `start`), not
+to a new Văn phòng.
+
 Roles: a team's coordinator selects `small-business:coordinator` (propose,
 update its drafts, check in); the loop team's Soot `small-business:loop` (the
 goals-watch and scoreboard steps); other members `small-business:read`. The

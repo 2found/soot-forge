@@ -26,10 +26,10 @@ export function refKey(ref, product) {
   return OWN.has(m[1]) || m[1] === product ? m[2] : null;
 }
 
-export async function readBoard(deps, product) {
+export async function readBoard(deps, product, period = lastSevenDays(deps.now)) {
   const url = safeUrl(deps.settings.scoreboard_url);
   if (!url) return { error: 'bad_url' };
-  const { from, to } = lastSevenDays(deps.now);
+  const { from, to } = period;
   url.searchParams.set('from', from); url.searchParams.set('to', to);
   const headers = { Accept: 'application/json', ...(deps.env.SCOREBOARD_KEY ? { 'X-API-Key': deps.env.SCOREBOARD_KEY } : {}) };
   let res;
@@ -105,4 +105,35 @@ export async function goals_checkin(input, deps) {
   const missing = skipped.find(x => ['metric_not_in_board', 'board_stale'].includes(x.why));
   if (!woke && !checked.length && missing) return { ok: true, skipped: true, reason_code: missing.why, summary, at: iso(now), checked, skipped_goals: skipped, guardrails, ...cards, notify: false, wake: false };
   return { ...(woke ? {} : { done: true }), summary, at: iso(now), period, checked, skipped, guardrails, ...cards, notify: woke, wake: woke };
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const validDay = d => DAY.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+export const MAX_BOARD_DAYS = 92;
+
+/** board_read: the product's scoreboard for one period, read only. The first source of a sales answer for a
+ * business that has a scoreboard (business-pulse); numbers are aggregates the board already serves. */
+export async function board_read(input, deps) {
+  const product = deps.project || input.product || '';
+  if (!PRODUCT.test(product)) fail('needs_product', 'board_read reads one product\'s scoreboard: run it for a product.');
+  if (!deps.settings.scoreboard_url) return { available: false, product, reason_code: 'optional_setting', key: 'SCOREBOARD_URL', summary: 'sản phẩm này chưa có địa chỉ bảng số: dùng file xuất hoặc số người chủ đưa' };
+  let period;
+  if (input.from !== undefined || input.to !== undefined) {
+    const { from, to } = input;
+    if (!validDay(from) || !validDay(to)) fail('invalid_request', 'from and to are both days, YYYY-MM-DD.');
+    const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS;
+    if (span < 0) fail('invalid_request', 'from is on or before to.');
+    if (span + 1 > MAX_BOARD_DAYS) fail('invalid_request', `A period is at most ${MAX_BOARD_DAYS} days.`);
+    period = { from, to };
+  }
+  const board = await readBoard(deps, product, period);
+  if (board.error) return { available: false, product, reason_code: `board_${board.error}`, summary: `không đọc được bảng số ${product}: ${board.error}` };
+  const metrics = {};
+  for (const [key, m] of Object.entries(board.metrics)) {
+    if (!/^[a-z][a-z0-9_]{0,47}$/.test(key) || !m || typeof m !== 'object') continue;
+    const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    metrics[key] = { value: num(m.value), previous: num(m.previous), ...(m.label ? { label: short(m.label, 80) } : {}), ...(m.unit ? { unit: short(m.unit, 16) } : {}), ...(m.good ? { good: m.good === 'down' ? 'down' : 'up' } : {}) };
+  }
+  const stale = Number(deps.now) - Date.parse(`${board.to}T00:00:00+07:00`) > STALE_BOARD_DAYS * DAY_MS;
+  return { available: true, product, from: board.from, to: board.to, ...(stale ? { stale: true } : {}), metrics, source: 'scoreboard' };
 }

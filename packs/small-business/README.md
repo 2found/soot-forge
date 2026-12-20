@@ -20,7 +20,8 @@ links; this plugin says how a company uses them.
   - a goal is proposed as a draft and only `goal_approve` makes it active.
 - **Tools**: `goal_list`, `goal_get`, `goal_propose`, `goal_update`,
   `goal_checkin`, `goal_approve` (asks a person by default), `goals_watch`
-  (tool-only cards), `goals_checkin` (scoreboard → check-in), `goals_import`
+  (tool-only cards), `goals_checkin` (scoreboard → check-in), `board_read`
+  (the scoreboard, read only), `goals_import`
   (one-time move from the old workspace goals, asks a person), and the page
   tools `goal_page_view` / `goal_page_action`.
 - **Task templates** (`commands/`): `goals-watch` (daily, tool-only, wakes the
@@ -78,6 +79,14 @@ links; this plugin says how a company uses them.
   diacritics or slang, 10 ambiguous, 5 English, 5 out of scope) with the accepted
   answer; the offline test checks the set and the route table, and a live run of
   the set against a Nest (2026-12-19, deepseek flash on OpenCode Go) scored 58 of 60: the two misses are out-of-scope requests (a website, a contract translation) where the Lead asked or did general work instead of staying silent on the plugin. Passing needs 54.
+- **A company that already runs teams.** The record's `owners` maps a job id to a team of
+  the company's own (`business-pulse` → the team that reads the numbers, `review-replies` →
+  the team that answers reviews, `customer-reply` → support); `sb-router` hands each job to
+  its owner first, then `office_team`, then the route table's default, and `start` proposes
+  owners instead of a new Văn phòng when the directory already lists teams that do the work.
+  `board_read` (read only, roles coordinator, loop and office) reads the product's
+  scoreboard for the last 7 full days or a chosen period up to 92 days, and is the first
+  source of `business-pulse` for a business that has one.
 - Role `office` for the back-office Soot: the record, the goals and nothing that
   sends. Optional slots `sheets`, `mail`, `calendar`, `accounting` name categories;
   the plugin works with none of them connected.

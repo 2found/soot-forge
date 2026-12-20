@@ -105,7 +105,8 @@
         "goal_update",
         "goal_checkin",
         "goal_page_view",
-        "business_get"
+        "business_get",
+        "board_read"
       ],
       "settings": [
         "CYCLE_WEEKS",
@@ -113,7 +114,9 @@
         "MAX_PER_TEAM",
         "OPS_WARN_RATIO",
         "APPROVE_TEAM_GOALS",
-        "LOOP_TEAM"
+        "LOOP_TEAM",
+        "SCOREBOARD_URL",
+        "SCOREBOARD_KEY"
       ]
     },
     "loop": {
@@ -123,7 +126,8 @@
         "goals_watch",
         "goals_checkin",
         "goal_page_view",
-        "business_get"
+        "business_get",
+        "board_read"
       ],
       "settings": [
         "CYCLE_WEEKS",
@@ -144,7 +148,8 @@
         "goal_list",
         "goal_get",
         "goal_checkin",
-        "goal_page_view"
+        "goal_page_view",
+        "board_read"
       ],
       "settings": [
         "CYCLE_WEEKS",
@@ -152,12 +157,14 @@
         "MAX_PER_TEAM",
         "OPS_WARN_RATIO",
         "APPROVE_TEAM_GOALS",
-        "LOOP_TEAM"
+        "LOOP_TEAM",
+        "SCOREBOARD_URL",
+        "SCOREBOARD_KEY"
       ]
     }
   },
   "storage": {
-    "version": 2,
+    "version": 3,
     "tables": [
       {
         "name": "goals",
@@ -490,6 +497,10 @@
           {
             "name": "office_team",
             "type": "text"
+          },
+          {
+            "name": "owners",
+            "type": "json"
           },
           {
             "name": "tax_code",
@@ -1197,6 +1208,48 @@
       }
     },
     {
+      "name": "board_read",
+      "title": "Đọc bảng số của sản phẩm",
+      "description": "Read only: the product's scoreboard (SCOREBOARD_URL with SCOREBOARD_KEY, contract version 1) for one period, the last 7 full days unless from and to are given, with each number's value and the previous period's. The first source of a sales or revenue answer for a business that has a scoreboard; numbers are aggregates, never a person. No SCOREBOARD_URL: answers available false, then use an export or the person's numbers.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "First day, YYYY-MM-DD (Asia/Ho_Chi_Minh). With to."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Last day, YYYY-MM-DD, at most 92 days after from."
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "Only when the run has no product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "board_read",
+          "SCOREBOARD_URL=${user_config.SCOREBOARD_URL}"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144,
+        "secret_env": {
+          "SCOREBOARD_KEY": "${user_config.SCOREBOARD_KEY}"
+        }
+      }
+    },
+    {
       "name": "goal_page_view",
       "title": "Xem trang Mục tiêu",
       "description": "The Mục tiêu page model: the goals of the chosen project (or every project), draft and active (closed with closed: true), with metric, guardrails, dates, last check-in, and whether the viewer may act.",
@@ -1290,7 +1343,7 @@
     {
       "name": "business_get",
       "title": "Xem hồ sơ doanh nghiệp",
-      "description": "The business record of a project: name, what it sells, channels, legal form, who files tax, payday and payroll as the owner said them, personal-transfer rules, where each number comes from (sources with their saved column maps), weekly cadence, the back-office team. Read it first in every job. exists false means no onboarding yet (offer the skill start). The tax code is never returned, only tax_code_set. With no project and one record, that record.",
+      "description": "The business record of a project: name, what it sells, channels, legal form, who files tax, payday and payroll as the owner said them, personal-transfer rules, where each number comes from (sources with their saved column maps), weekly cadence, the back-office team and, for a company with its own teams, which team owns each job (owners). Read it first in every job. exists false means no onboarding yet (offer the skill start). The tax code is never returned, only tax_code_set. With no project and one record, that record.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1318,7 +1371,7 @@
     {
       "name": "business_save",
       "title": "Lưu hồ sơ doanh nghiệp",
-      "description": "Create or change the business record: patch holds only the fields to set (sources merge by category, lists are replaced, null clears a field). Call it only after the person said yes to the profile you showed. Refused with personal_data when a text carries an ID number, a bank account or a phone number: say what it is for in words instead. expect_revision refuses a stale write; restore: N puts revision N back as a new revision. Every save keeps the one before.",
+      "description": "Create or change the business record: patch holds only the fields to set (sources merge by category, owners merge by job, lists are replaced, null clears a field). Call it only after the person said yes to the profile you showed. Refused with personal_data when a text carries an ID number, a bank account or a phone number: say what it is for in words instead. expect_revision refuses a stale write; restore: N puts revision N back as a new revision. Every save keeps the one before.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1437,6 +1490,30 @@
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
                 "description": "The id of the back-office team (Văn phòng)."
+              },
+              "owners": {
+                "type": "object",
+                "description": "For a company that already runs teams: which team does each job, by job skill id (business-pulse to the team that reads the numbers, review-replies to the team that answers reviews). A job with no owner goes to the office team. A null team removes that line; other lines are kept.",
+                "propertyNames": {
+                  "enum": [
+                    "business-pulse",
+                    "cash-forecast",
+                    "receivables",
+                    "month-close",
+                    "customer-reply",
+                    "review-replies",
+                    "stock-plan",
+                    "quote-builder",
+                    "niche-audit"
+                  ]
+                },
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                }
               },
               "tax_code": {
                 "type": "string",

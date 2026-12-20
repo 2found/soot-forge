@@ -6,11 +6,11 @@ import { storage, SbError, fail, settingsOf } from './lib/base.mjs';
 import { goal_list, goal_get, goal_propose, goal_update, goal_checkin, goal_approve } from './lib/goals.mjs';
 import { goals_watch } from './lib/watch.mjs';
 import { goals_import } from './lib/import.mjs';
-import { goals_checkin } from './lib/scoreboard.mjs';
+import { goals_checkin, board_read } from './lib/scoreboard.mjs';
 import { goal_page_view, goal_page_action } from './lib/page.mjs';
 import { business_get, business_save, business_view, business_action } from './lib/business.mjs';
 
-export const TOOLS = { goal_list, goal_get, goal_propose, goal_update, goal_checkin, goal_approve, goals_watch, goals_import, goals_checkin, goal_page_view, goal_page_action, business_get, business_save, business_view, business_action };
+export const TOOLS = { goal_list, goal_get, goal_propose, goal_update, goal_checkin, goal_approve, goals_watch, goals_import, goals_checkin, board_read, goal_page_view, goal_page_action, business_get, business_save, business_view, business_action };
 
 const PROJECT = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
