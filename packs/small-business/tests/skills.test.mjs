@@ -123,6 +123,8 @@ test('month close counts a cost once and cash leads with dated data (lane O: wag
   assert.match(close, /Costs by the month they belong to/);
   assert.match(close, /\*\*replaces\*\* the line it\s+changes, never adds a second cost of the same kind/);
   assert.match(close, /Count one cost twice, or lead with a what-if/);
-  assert.match(cash, /First, the answer to what was asked, from dated data only/);
+  assert.match(cash, /The first line answers what was asked from dated data only, with no "nếu" in it/);
+  assert.match(cash, /The low case is its own line after that, never in the first line/);
+  assert.match(close, /never lead with a profit "before" a cost that belongs to the month/);
   assert.match(cash, /starts "Nếu…" and names the guess/);
 });

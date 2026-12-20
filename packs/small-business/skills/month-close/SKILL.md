@@ -43,7 +43,11 @@ Also the monthly template `close-month` on the 3rd.
 6. Costs by the month they belong to. A cost paid this month for another month (October's
    wages paid on 05/11, a quarter's rent paid ahead) is one line that names both months, and
    it counts once. Profit for the month uses the costs that belong to it; say which ones were
-   paid in another month. A what-if ("nếu tính cả lương tháng 11") **replaces** the line it
+   paid in another month. A cost that belongs to this month but is paid next month (this
+   month's wages paid on the 5th) is in this month's result: with no amount yet, use the last
+   month's amount, say it is an estimate, and ask for the real one. The month's result in the
+   first line already has it; never lead with a profit "before" a cost that belongs to the month.
+   A what-if ("nếu tính cả lương tháng 11") **replaces** the line it
    changes, never adds a second cost of the same kind. Before saying "lãi" or "lỗ", check that
    no kind of cost (wages, rent, stock) appears twice.
 7. The open questions list: unmatched money in, `maybe` matches, large money out, missing

@@ -48,9 +48,11 @@ the wage date and amount as one more outflow.
 
 At most 15 lines, numbers first:
 
-- First, the answer to what was asked, from dated data only: the balance today and the
-  balance at the end of each week, with the **lowest week**, base and low case: "Thấp nhất
-  cuối tuần 28/12: 12,4 triệu (trường hợp tiền về chậm: 4,1 triệu)".
+- The first line answers what was asked from dated data only, with no "nếu" in it: the
+  balance today and the **lowest week-end balance**, "Thấp nhất cuối tuần 28/12: 12,4 triệu".
+  Then the balance at the end of each week.
+- The low case is its own line after that, never in the first line: "Nếu tiền sàn về chậm
+  (biên 30%, vì mới có 2 lần nhận tiền để so): thấp nhất 4,1 triệu".
 - A dip inside a week, or any number that rests on a guess you made (when shop cash is
   deposited, when a customer pays), is never the headline: give it after, as one line that
   starts "Nếu…" and names the guess.
