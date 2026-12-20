@@ -107,7 +107,22 @@ test('vn-tax-basics is dated, sourced and ends every tax answer with the caveat'
 test('the Lead is told twice, in the index and in the body, that office jobs are not its own', () => {
   for (const n of ['business-pulse', ...WAVE1]) {
     assert.match(by(n).description, /^Office team job, never run by the Lead \(route with sb-router\)\./, n);
-    assert.match(by(n).body, /If you are the Lead, stop: load `sb-router`/, n);
+    assert.match(by(n).body, /Only the Lead \(the Soot that has the `nest-lead_manage` tool\) stops here: it loads `sb-router`/, n);
+    assert.match(by(n).body, /Any other Soot does the job itself, now, with no setup offer\./, n);
   }
   assert.match(by('sb-router').description, /never does the job itself/);
+});
+
+test('a Soot that is not the Lead is told not to route (lane O: a General offered setup instead of the job)', () => {
+  assert.match(by('sb-router').description, /^Only for the Lead \(the Soot with the `nest-lead_manage` tool\); any other Soot skips this and does the job\./);
+  assert.match(by('sb-router').body, /If you do not have it,\nyou are not the Lead: close this skill and do the job yourself/);
+});
+
+test('month close counts a cost once and cash leads with dated data (lane O: wages twice, an alarm on a guess)', () => {
+  const close = by('month-close').body, cash = by('cash-forecast').body;
+  assert.match(close, /Costs by the month they belong to/);
+  assert.match(close, /\*\*replaces\*\* the line it\s+changes, never adds a second cost of the same kind/);
+  assert.match(close, /Count one cost twice, or lead with a what-if/);
+  assert.match(cash, /First, the answer to what was asked, from dated data only/);
+  assert.match(cash, /starts "Nếu…" and names the guess/);
 });

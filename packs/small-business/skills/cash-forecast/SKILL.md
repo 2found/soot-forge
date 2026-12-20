@@ -4,7 +4,8 @@ description: "Office team job, never run by the Lead (route with sb-router). Mon
 ---
 # Cash forecast
 
-> If you are the Lead, stop: load `sb-router` and hand this job to the office team. The Lead never runs it.
+> Only the Lead (the Soot that has the `nest-lead_manage` tool) stops here: it loads `sb-router` and hands this job
+> to the office team. Any other Soot does the job itself, now, with no setup offer.
 
 "Tiền sắp tới có đủ không". Done by the office team's Soot, never by the Lead. Load
 `sb-numbers`, then `sb-calc` and `sb-calc-flow` in one `run_js`. Revenue is not cash:
@@ -47,8 +48,12 @@ the wage date and amount as one more outflow.
 
 At most 15 lines, numbers first:
 
-- The balance today and the **lowest point** in the next 30 days with its week, base and low
-  case: "Thấp nhất tuần 28/12: 12,4 triệu (trường hợp tiền về chậm: 4,1 triệu)".
+- First, the answer to what was asked, from dated data only: the balance today and the
+  balance at the end of each week, with the **lowest week**, base and low case: "Thấp nhất
+  cuối tuần 28/12: 12,4 triệu (trường hợp tiền về chậm: 4,1 triệu)".
+- A dip inside a week, or any number that rests on a guess you made (when shop cash is
+  deposited, when a customer pays), is never the headline: give it after, as one line that
+  starts "Nếu…" and names the guess.
 - Payday mode: `yes` ("đủ, kể cả khi tiền về chậm"), `tight` ("đủ nếu tiền về đúng hạn, thiếu
   X nếu chậm") or `no` ("thiếu X vào ngày lương"), with the amount short in dong.
 - What is held outside the account: Shopee or the carrier, the amount and the expected date.
@@ -63,6 +68,7 @@ that is owed and a draft message for the one that matters most; never decide who
 - Assume an opening balance, count an undated inflow, or call platform money "đã có".
 - Move, transfer or schedule any payment, or say "nên trả khoản nào trước".
 - Forecast beyond 90 days or give a point value without the low case.
+- Open with an alarm built on your own assumption; a shortfall in the headline comes from dated data.
 - Store an account number, a card number or a personal transfer.
 
 Adapted from anthropics/knowledge-work-plugins small-business/skills/cash-flow-snapshot

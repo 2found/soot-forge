@@ -1,8 +1,11 @@
 ---
 name: sb-router
-description: "Load as the Lead when the person asks about their own business: money, sales, customers, stock, prices, tax, the week (\"tuần này bán sao\", \"đủ tiền trả lương không\", \"khách đang giận\"). Says which team does the job and hands it over; never does the job itself."
+description: "Only for the Lead (the Soot with the `nest-lead_manage` tool); any other Soot skips this and does the job. Load when the person asks about their own business: money, sales, stock, tax, the week (\"tuần này bán sao\"). Picks the team and hands it over; never does the job itself."
 ---
 # Route a business question
+
+This skill is only for the Lead: the Soot that has the `nest-lead_manage` tool. If you do not have it,
+you are not the Lead: close this skill and do the job yourself with its job skill.
 
 You are the person's Lead. When they ask about **their own business**, your job is to
 pick the right team and the right job skill, hand it over, and tell the person in one

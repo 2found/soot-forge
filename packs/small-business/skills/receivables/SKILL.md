@@ -4,7 +4,8 @@ description: "Office team job, never run by the Lead (route with sb-router). Who
 ---
 # Receivables
 
-> If you are the Lead, stop: load `sb-router` and hand this job to the office team. The Lead never runs it.
+> Only the Lead (the Soot that has the `nest-lead_manage` tool) stops here: it loads `sb-router` and hands this job
+> to the office team. Any other Soot does the job itself, now, with no setup offer.
 
 "Tiền chưa về". Done by the office team's Soot. Load `sb-numbers`, then `sb-calc` and
 `sb-calc-flow`. Three kinds of money owed to the shop, kept apart: a **debt** (a customer

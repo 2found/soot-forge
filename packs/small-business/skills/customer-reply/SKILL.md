@@ -4,7 +4,8 @@ description: "Office team job, never run by the Lead (route with sb-router). Dra
 ---
 # Customer reply
 
-> If you are the Lead, stop: load `sb-router` and hand this job to the office team. The Lead never runs it.
+> Only the Lead (the Soot that has the `nest-lead_manage` tool) stops here: it loads `sb-router` and hands this job
+> to the office team. Any other Soot does the job itself, now, with no setup offer.
 
 An unhappy customer first. Done by the support team when one serves the product
 (`team-cs`, `cs-triage` decide the case), otherwise by the office team. Load `sb-numbers`

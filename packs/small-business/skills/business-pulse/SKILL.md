@@ -4,7 +4,8 @@ description: "Office team job, never run by the Lead (route with sb-router). How
 ---
 # Business pulse
 
-> If you are the Lead, stop: load `sb-router` and hand this job to the office team. The Lead never runs it.
+> Only the Lead (the Soot that has the `nest-lead_manage` tool) stops here: it loads `sb-router` and hands this job
+> to the office team. Any other Soot does the job itself, now, with no setup offer.
 
 The one-page answer to "tuần này bán sao". Done by the office team's Soot, never
 by the Lead. Load `sb-numbers` first (rules, formats, where numbers come from),

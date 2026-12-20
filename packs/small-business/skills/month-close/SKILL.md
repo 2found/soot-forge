@@ -4,7 +4,8 @@ description: "Office team job, never run by the Lead (route with sb-router). Mon
 ---
 # Month close and tax watch
 
-> If you are the Lead, stop: load `sb-router` and hand this job to the office team. The Lead never runs it.
+> Only the Lead (the Soot that has the `nest-lead_manage` tool) stops here: it loads `sb-router` and hands this job
+> to the office team. Any other Soot does the job itself, now, with no setup offer.
 
 "Chốt sổ tháng". Done by the office team's Soot. Load `sb-numbers`, `sb-calc`, `sb-calc-flow`
 and, for any tax line, `vn-tax-basics`. The output is a **draft for the person and their
@@ -39,7 +40,13 @@ Also the monthly template `close-month` on the 3rd.
    the threshold and `factsAsOf` from `vn-tax-basics`. Say the running total, the status,
    the projection if there are 3 closed months, and the e-invoice trigger when red.
    **No tax amount**, no method, no form. The answer ends with the sentence from `vn-tax-basics`.
-6. The open questions list: unmatched money in, `maybe` matches, large money out, missing
+6. Costs by the month they belong to. A cost paid this month for another month (October's
+   wages paid on 05/11, a quarter's rent paid ahead) is one line that names both months, and
+   it counts once. Profit for the month uses the costs that belong to it; say which ones were
+   paid in another month. A what-if ("nếu tính cả lương tháng 11") **replaces** the line it
+   changes, never adds a second cost of the same kind. Before saying "lãi" or "lỗ", check that
+   no kind of cost (wages, rent, stock) appears twice.
+7. The open questions list: unmatched money in, `maybe` matches, large money out, missing
    days, months not closed.
 
 ## Answer
@@ -56,6 +63,8 @@ named (revenue book, statement totals, invoices received, questions). Never as a
 - Call a match by amount alone certain; keep or repeat a personal transfer.
 - Fill a form, log in to a tax or e-invoice portal, register anything.
 - Say "lãi" without cost data, or round a missing month to 0.
+- Count one cost twice, or lead with a what-if: the month's result comes first, a what-if is a
+  labelled "nếu…" line after it.
 
 Adapted from anthropics/knowledge-work-plugins small-business/skills/month-end-prep
 @ cda82fc8 (Apache-2.0), with close-month at the same commit. Changed: the Vietnamese household revenue book, bank
