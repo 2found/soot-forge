@@ -828,8 +828,8 @@
                 "type": "string"
               },
               "from": {
-                "description": "Where the value comes from: operator (default, entered per Soot in the app), workspace (the Soot's workspace folder), data_pool (the shared pool connection), env:VAR (a host environment variable).",
-                "pattern": "^(operator|workspace|data_pool|env:[A-Za-z_][A-Za-z0-9_]*)$",
+                "description": "Where the value comes from: operator (default, entered per Soot in the app), workspace (the Soot's workspace folder), data_pool (the shared pool connection), python (an interpreter the host prepares from the pack's own requirements.lock, which the pack ships; needs no grant), env:VAR (a host environment variable).",
+                "pattern": "^(operator|workspace|data_pool|python|env:[A-Za-z_][A-Za-z0-9_]*)$",
                 "type": "string"
               },
               "oauth": {

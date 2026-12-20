@@ -14,7 +14,7 @@ uv venv --python 3.12 /absolute/host-runtimes/video-editor
 uv pip sync --python /absolute/host-runtimes/video-editor/bin/python --require-hashes requirements.lock
 ```
 
-Python 3.12+ and uv. Pillow plus separately installed FFmpeg/FFprobe. HyperFrames/Chromium are optional. Set the host env `SOOT_MEDIA_PYTHON` to that environment's absolute `bin/python` path (pack credential `PYTHON_EXECUTABLE`).
+Python 3.12+ and uv. Pillow plus separately installed FFmpeg/FFprobe. HyperFrames/Chromium are optional. The runtime prepares the pack's Python itself from `requirements.lock` on first use (credential `PYTHON_EXECUTABLE`, `from: python`, kept under `$SOOT_HOME/runtimes/python/`); it needs `uv` on PATH. A host that built its own environment sets `SOOT_PACK_PYTHON` to that interpreter's absolute path instead.
 Keep environments outside `packs_dir`: Soot snapshots pack source; virtualenv
 certificates, large native libraries and runtime caches are not pack source.
 Direct and transitive client dependencies are pinned with hashes in
@@ -46,7 +46,7 @@ including child encoders/browsers (Linux/macOS). Probe metadata rejects non-fini
 duration and oversized picture dimensions before decoding.
 Operation IDs: `video-editor_probe`, `video-editor_validate`, `video-editor_render`, `video-editor_contact_sheet`, `video-editor_hyperframes`.
 
-Credentials are declared in `pack.json` `needs`: `FILE_ROOT` comes from the workspace, `PYTHON_EXECUTABLE` from env `SOOT_MEDIA_PYTHON`, `VIDEO_BINDING` from env `SOOT_VIDEO_BINDING`.
+Credentials are declared in `pack.json` `needs`: `FILE_ROOT` comes from the workspace, `PYTHON_EXECUTABLE` from `python` (the host prepares it from the pack's `requirements.lock`; `SOOT_PACK_PYTHON` overrides), `VIDEO_BINDING` from env `SOOT_VIDEO_BINDING`.
 The host grants the non-operator sources in `grants.packs`, e.g. `"grants": {"packs": {"video-editor": {"credentials": {"FILE_ROOT": "workspace"}}}}` (or `soot grant video-editor`).
 A complete consumer example is in the repository
 [`examples/media-workspace`](../../examples/media-workspace/); it is not inside the pack.

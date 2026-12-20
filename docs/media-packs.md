@@ -97,10 +97,13 @@ X or Facebook composer; TikTok stays a handoff.
 
 ## Preparation and repeatable tests
 
-Prepare each pack's dependencies outside the packs dir, following its README.
-Soot snapshots pack source: a virtualenv inside a pack is both too large and
-can contain certificate keys that the source snapshot correctly rejects.
-Point the `PYTHON_EXECUTABLE` need (`env:SOOT_MEDIA_PYTHON`) at the absolute interpreter.
+The runtime prepares each pack's dependencies itself: the `PYTHON_EXECUTABLE`
+need is `from: python`, an interpreter built with `uv` from the pack's
+`requirements.lock` on first use under `$SOOT_HOME/runtimes/python/` (never
+inside the pack: Soot snapshots pack source, and a virtualenv there is both too
+large and can contain certificate keys the snapshot rejects). A host that
+prepared its own environment sets `SOOT_PACK_PYTHON` to the absolute
+interpreter, for every pack.
 The wrapper uses isolated Python mode and only imports its own shipped support.
 
 The [consumer example](../examples/media-workspace/README.md) contains placeholder

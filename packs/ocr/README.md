@@ -9,7 +9,7 @@ uv venv --python 3.12 /absolute/host-runtimes/ocr
 uv pip sync --python /absolute/host-runtimes/ocr/bin/python --require-hashes requirements.lock
 ```
 
-Python 3.12+ and uv. PDFium and Pillow; the model server is separate. Set the host env `SOOT_MEDIA_PYTHON` to that environment's absolute `bin/python` path (pack credential `PYTHON_EXECUTABLE`).
+Python 3.12+ and uv. PDFium and Pillow; the model server is separate. The runtime prepares the pack's Python itself from `requirements.lock` on first use (credential `PYTHON_EXECUTABLE`, `from: python`, kept under `$SOOT_HOME/runtimes/python/`); it needs `uv` on PATH. A host that built its own environment sets `SOOT_PACK_PYTHON` to that interpreter's absolute path instead.
 Keep environments outside `packs_dir`: Soot snapshots pack source; virtualenv
 certificates, large native libraries and runtime caches are not pack source.
 Direct and transitive client dependencies are pinned with hashes in
@@ -36,7 +36,7 @@ Dependency setup is an operator action; `soot add` and tools never install it.
 See each [skill](skills/) for workflow, limitations and operation semantics.
 Operation IDs: `ocr_assess`, `ocr_recognize`.
 
-Credentials are declared in `pack.json` `needs`: `FILE_ROOT` comes from the workspace, `PYTHON_EXECUTABLE` from env `SOOT_MEDIA_PYTHON`, `OCR_BINDING` from env `SOOT_OCR_BINDING`.
+Credentials are declared in `pack.json` `needs`: `FILE_ROOT` comes from the workspace, `PYTHON_EXECUTABLE` from `python` (the host prepares it from the pack's `requirements.lock`; `SOOT_PACK_PYTHON` overrides), `OCR_BINDING` from env `SOOT_OCR_BINDING`.
 The host grants the non-operator sources in `grants.packs`, e.g. `"grants": {"packs": {"ocr": {"credentials": {"FILE_ROOT": "workspace"}}}}` (or `soot grant ocr`).
 A complete consumer example is in the repository
 [`examples/media-workspace`](../../examples/media-workspace/); it is not inside the pack.

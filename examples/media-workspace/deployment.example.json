@@ -18,34 +18,29 @@
       "office": {
         "credentials": {
           "FILE_ROOT": "workspace",
-          "PYTHON_EXECUTABLE": "env:SOOT_MEDIA_PYTHON",
           "OFFICE_BINDING": "env:SOOT_OFFICE_BINDING"
         }
       },
       "ocr": {
         "credentials": {
           "FILE_ROOT": "workspace",
-          "PYTHON_EXECUTABLE": "env:SOOT_MEDIA_PYTHON",
           "OCR_BINDING": "env:SOOT_OCR_BINDING"
         }
       },
       "tts": {
         "credentials": {
           "FILE_ROOT": "workspace",
-          "PYTHON_EXECUTABLE": "env:SOOT_MEDIA_PYTHON",
           "TTS_BINDING": "env:SOOT_TTS_BINDING"
         }
       },
       "google-workspace": {
         "credentials": {
-          "FILE_ROOT": "workspace",
-          "PYTHON_EXECUTABLE": "env:SOOT_MEDIA_PYTHON"
+          "FILE_ROOT": "workspace"
         }
       },
       "video-editor": {
         "credentials": {
           "FILE_ROOT": "workspace",
-          "PYTHON_EXECUTABLE": "env:SOOT_MEDIA_PYTHON",
           "VIDEO_BINDING": "env:SOOT_VIDEO_BINDING",
           "HYPERFRAMES_BINDING": "env:SOOT_HYPERFRAMES_BINDING"
         }
@@ -53,7 +48,6 @@
       "image-gen": {
         "credentials": {
           "FILE_ROOT": "workspace",
-          "PYTHON_EXECUTABLE": "env:SOOT_MEDIA_PYTHON",
           "IMAGE_GEN_BINDING": "env:SOOT_IMAGE_GEN_BINDING"
         }
       }

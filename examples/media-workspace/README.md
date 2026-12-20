@@ -12,8 +12,10 @@ consume supplied files.
 Each host environment variable below is read only by the tools of the pack that
 declares it in `needs`:
 
-- `SOOT_MEDIA_PYTHON`: absolute path of a Python interpreter in a prepared
-  environment **outside packs_dir**, shared by the media packs.
+- `PYTHON_EXECUTABLE` is `from: python`: the runtime prepares it from each
+  pack's `requirements.lock` with `uv`, and no grant is needed. Optional
+  `SOOT_PACK_PYTHON`: absolute path of a host-built interpreter
+  **outside packs_dir**, shared by the media packs, used instead.
 - `FILE_ROOT` is granted as `workspace`: each Soot works in its own workspace
   folder (use separate Soots for unrelated tenants).
 - `SOOT_OFFICE_BINDING`: optional converter binding JSON for `office`.

@@ -252,9 +252,9 @@
         "from": "workspace"
       },
       "PYTHON_EXECUTABLE": {
-        "title": "Python của máy chủ",
-        "description": "Đường dẫn tuyệt đối tới trình Python đã cài sẵn thư viện của pack (xem README). Máy chủ đặt biến môi trường SOOT_MEDIA_PYTHON.",
-        "from": "env:SOOT_MEDIA_PYTHON"
+        "title": "Python của plugin",
+        "description": "Trình Python của plugin, máy tự chuẩn bị từ requirements.lock lần đầu dùng. Máy đã có sẵn trình riêng thì đặt SOOT_PACK_PYTHON.",
+        "from": "python"
       },
       "VIDEO_BINDING": {
         "title": "FFmpeg của máy chủ",

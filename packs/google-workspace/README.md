@@ -9,7 +9,7 @@ uv venv --python 3.12 /absolute/host-runtimes/google-workspace
 uv pip sync --python /absolute/host-runtimes/google-workspace/bin/python --require-hashes requirements.lock
 ```
 
-Python 3.12+ and uv. Google auth is the only SDK; Docs/Sheets/Drive use bounded REST. Set the host env `SOOT_MEDIA_PYTHON` to that environment's absolute `bin/python` path (pack credential `PYTHON_EXECUTABLE`).
+Python 3.12+ and uv. Google auth is the only SDK; Docs/Sheets/Drive use bounded REST. The runtime prepares the pack's Python itself from `requirements.lock` on first use (credential `PYTHON_EXECUTABLE`, `from: python`, kept under `$SOOT_HOME/runtimes/python/`); it needs `uv` on PATH. A host that built its own environment sets `SOOT_PACK_PYTHON` to that interpreter's absolute path instead.
 Keep environments outside `packs_dir`: Soot snapshots pack source; virtualenv
 certificates, large native libraries and runtime caches are not pack source.
 Direct and transitive client dependencies are pinned with hashes in
@@ -40,9 +40,9 @@ Tools: `docs_list`, `docs_read`, `docs_create`, `docs_batch_update`, `docs_expor
 `drive_upload`, `drive_update` (op ids `google-workspace_<tool>`). `pack.json` marks each read or write.
 
 Credentials are declared in `pack.json` `needs`: `FILE_ROOT` comes from the workspace,
-`PYTHON_EXECUTABLE` from env `SOOT_MEDIA_PYTHON`, and `GOOGLE_WORKSPACE_BINDING` is an
+`PYTHON_EXECUTABLE` prepared by the runtime from `requirements.lock` (`from: python`), and `GOOGLE_WORKSPACE_BINDING` is an
 operator credential entered per Soot in Nest (or bound by a deployment `credentials` entry
-with `operations`). The host grants the non-operator sources in `grants.packs` (or `soot grant google-workspace`).
+with `operations`). The host grants the other non-operator sources in `grants.packs` (or `soot grant google-workspace`).
 A complete consumer example is in the repository
 [`examples/media-workspace`](../../examples/media-workspace/); it is not inside the pack.
 Use placeholder files only in Git. Credentials and endpoint URLs are never model inputs.

@@ -257,7 +257,7 @@ export function checkPackModel(manifest, expectedID) {
     if (!credName.test(name)) problems.push(`Invalid credential name: ${name}`);
     if (!used.has(name)) problems.push(`Credential ${name} is declared but no tool reads {{cred:${name}}}`);
     const from = need.from ?? 'operator';
-    if (!['operator', 'workspace', 'data_pool'].includes(from) && !(from.startsWith('env:') && envName.test(from.slice(4))))
+    if (!['operator', 'workspace', 'data_pool', 'python'].includes(from) && !(from.startsWith('env:') && envName.test(from.slice(4))))
       problems.push(`Credential ${name} has an unknown source: ${from}`);
     if (!need.title || !need.description) problems.push(`Credential ${name} needs a title and a description for the person who supplies it`);
     if ([...(need.title ?? '')].length > 80 || [...(need.description ?? '')].length > 500) problems.push(`Credential ${name}: title is at most 80 and description at most 500 characters`);
@@ -480,6 +480,11 @@ export async function validatePack(root, expectedID) {
   if (!identifier.test(expectedID)) throw new Error(`Pack folder is not a valid id: ${expectedID}`);
   for (const retired of ['capabilities', 'use']) if (retired in manifest) throw new Error(`Pack ${expectedID} has retired field ${retired}`);
   checkPackModel(manifest, expectedID);
+  // from "python": the runtime prepares the interpreter from the pack's own lock.
+  if (Object.values(manifest.needs?.credentials ?? {}).some(need => need.from === 'python')) {
+    const lock = await lstat(join(root, 'requirements.lock')).catch(() => null);
+    if (!lock?.isFile()) throw new Error(`Pack ${expectedID}: a credential from "python" needs a requirements.lock at the pack root`);
+  }
   await checkPieceBundles(root, manifest);
   checkSkills(await readSkills(root), expectedID);
   for (const tool of manifest.tools ?? []) {

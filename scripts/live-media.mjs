@@ -59,7 +59,7 @@ const configFile = join(workspace, 'deployment.json');
 await writeFile(configFile, JSON.stringify(config, null, 2));
 const ffmpeg = (await exec('which', ['ffmpeg'])).stdout.trim();
 const ffprobe = (await exec('which', ['ffprobe'])).stdout.trim();
-const env = { ...process.env, SOOT_MEDIA_RUNTIME_TOKEN: randomBytes(32).toString('hex'), SOOT_MEDIA_PYTHON: join(output, 'runtimes/shared/bin/python'),
+const env = { ...process.env, SOOT_MEDIA_RUNTIME_TOKEN: randomBytes(32).toString('hex'), SOOT_PACK_PYTHON: join(output, 'runtimes/shared/bin/python'),
   SOOT_VIDEO_BINDING: JSON.stringify({ ffmpeg, ffprobe }),
   SOOT_OCR_BINDING: JSON.stringify({ base_url: 'http://127.0.0.1:1/v1', model: 'deepseek-ai/DeepSeek-OCR-2' }),
   SOOT_MEDIA_GOOGLE_WORKSPACE_BINDING: JSON.stringify({ access_token: 'expired-synthetic-fixture', expires_at: 1 }),

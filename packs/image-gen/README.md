@@ -24,7 +24,7 @@ locks and caches stay outside the distributed pack tree.
 
 ## Host binding
 
-FILE_ROOT is the workspace; PYTHON_EXECUTABLE comes from env `SOOT_MEDIA_PYTHON` (absolute path) and
+FILE_ROOT is the workspace; PYTHON_EXECUTABLE is prepared by the runtime from `requirements.lock` (`from: python`; `SOOT_PACK_PYTHON` names a host-built interpreter instead) and
 IMAGE_GEN_BINDING from env `SOOT_IMAGE_GEN_BINDING` (JSON). Example (paths are placeholders):
 
 ```json

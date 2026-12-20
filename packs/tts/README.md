@@ -8,7 +8,7 @@ soot add https://github.com/2found/soot-forge/tree/main/packs/tts
 uv venv --python 3.12 /absolute/host-runtimes/tts
 ```
 
-Python 3.12+ and uv. The client uses only Python standard library. OmniVoice model serving is separate. Set the host env `SOOT_MEDIA_PYTHON` to that environment's absolute `bin/python` path (pack credential `PYTHON_EXECUTABLE`).
+Python 3.12+ and uv. The client uses only Python standard library. OmniVoice model serving is separate. The runtime prepares the pack's Python itself from `requirements.lock` on first use (credential `PYTHON_EXECUTABLE`, `from: python`, kept under `$SOOT_HOME/runtimes/python/`); it needs `uv` on PATH. A host that built its own environment sets `SOOT_PACK_PYTHON` to that interpreter's absolute path instead.
 Keep environments outside `packs_dir`: Soot snapshots pack source; virtualenv
 certificates, large native libraries and runtime caches are not pack source.
 Direct and transitive client dependencies are pinned with hashes in
@@ -39,7 +39,7 @@ before publishing. These checks do not prove pronunciation or transcript fidelit
 listening and content comparison remain part of audio QA.
 Operation IDs: `tts_inspect`, `tts_voices`, `tts_synthesize`.
 
-Credentials are declared in `pack.json` `needs`: `FILE_ROOT` comes from the workspace, `PYTHON_EXECUTABLE` from env `SOOT_MEDIA_PYTHON`, `TTS_BINDING` from env `SOOT_TTS_BINDING`.
+Credentials are declared in `pack.json` `needs`: `FILE_ROOT` comes from the workspace, `PYTHON_EXECUTABLE` from `python` (the host prepares it from the pack's `requirements.lock`; `SOOT_PACK_PYTHON` overrides), `TTS_BINDING` from env `SOOT_TTS_BINDING`.
 The host grants the non-operator sources in `grants.packs`, e.g. `"grants": {"packs": {"tts": {"credentials": {"FILE_ROOT": "workspace"}}}}` (or `soot grant tts`).
 A complete consumer example is in the repository
 [`examples/media-workspace`](../../examples/media-workspace/); it is not inside the pack.
