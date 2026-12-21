@@ -28,7 +28,8 @@ sub-agents, no other tool than the ones named here.
    over to a person), `support` (threads by state: `waiting_human` is readers
    waiting for a person right now), `cs_feedback` (what readers asked for or
    lacked, when present: `n` counts by kind, `ex` a few short samples per kind),
-   `waiting` and `later` (opportunities already open),
+   `waiting` and `later` (opportunities already open), `open` (every other one still
+   later, already Go, or dropped in the last 8 weeks: `s` is `l`, `g` or `d`),
    `decisions` (what was decided, with `act`ual change once measured),
    `hit_rate`, `launched`, `topics_queued`, `cohorts` (signup weeks: `su` signups,
    `w1`/`w2`/`w4` still active after 1/2/4 weeks, `fp` first payers) and `plans`
@@ -55,8 +56,9 @@ sub-agents, no other tool than the ones named here.
    `support_threads_new` or `support_handoffs` (negative `expected_delta`), or at
    `content` when a help article would answer the question. Cite them as
    `feedback:<kind>` or `metric:waiting_human`; never copy a sample word for
-   word into a title (samples are summaries, not quotes). Skip anything already in `waiting`, anything
-   dropped (`d: "drop"`) and anything whose change is still being measured.
+   word into a title (samples are summaries, not quotes). Skip anything already in `waiting`, `later` or `open`,
+   anything dropped (`d: "drop"`) and anything whose change is still being measured. The same
+   problem in other words, or on another platform of the same feature, is the same item: skip it.
    Fewer than five is fine; none is fine: then end with "Tuần này chưa có cơ
    hội đủ bằng chứng." and call nothing.
 3. Every item carries tags, or `digest_save` refuses the whole call and names the field:

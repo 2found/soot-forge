@@ -208,3 +208,22 @@ test('fit drops the moat and awareness tallies before the decision history', () 
   assert.ok(!out.awareness || !out.moats);
   assert.ok(Buffer.byteLength(JSON.stringify(out)) <= MAX_BYTES);
 });
+
+test('signals lists older open, Go and recently dropped opportunities in `open`, so the digest does not propose them again', async () => {
+  const w = mk();
+  await w.call('scoreboard_sync');
+  const item = title => ({ ...ITEM.product, title });
+  await w.call('digest_save', { opportunities: [item('Audio dừng khi chạy nền trên Android'), item('Dịch lỗi vẫn bị trừ tiền'), item('Bàn phím che ô chat'), item('Quảng cáo hiện cho người trả tiền')] });
+  const page = (op, id, extra = {}) => w.call('page_action', { op, id, request_id: `req-${op}-${id}`.slice(0, 64), ...extra }, { page: { page: 'company' } });
+  const all = (await w.call('signals')).packet;
+  const ref = t => [...all.waiting].find(o => o.title.startsWith(t))?.ref;
+  await page('go', ref('Audio'), { build: 'person' });
+  await page('drop', ref('Quảng cáo'));
+  await page('later', ref('Bàn phím'));
+  const out = (await w.call('signals')).packet;
+  const open = Object.fromEntries(out.open.map(o => [o.t, o.s]));
+  assert.equal(open['Audio dừng khi chạy nền trên Android'], 'g');
+  assert.equal(open['Quảng cáo hiện cho người trả tiền'], 'd');
+  assert.ok(!out.open.some(o => out.later.some(l => l.ref === o.ref) || out.waiting.some(x => x.ref === o.ref)), 'no item is listed twice');
+  assert.ok(Buffer.byteLength(JSON.stringify(out)) <= MAX_BYTES);
+});

@@ -1,4 +1,4 @@
-// signals: the compact packet (at most 3 KiB) the weekly digest reads. Numbers and refs,
+// signals: the compact packet (at most 4.5 KiB) the weekly digest reads. Numbers and refs,
 // never raw text from customers: metric changes against the previous period, the top
 // sources, why support handed over to a person, what readers asked for or lacked (optional),
 // the opportunities and decisions so far and the last launches.
@@ -8,7 +8,9 @@ import { hitRate } from './review.mjs';
 import { productId, rowProduct, scopeProduct } from './products.mjs';
 import { partHealth, partsOf, compactParts } from './parts.mjs';
 
-export const MAX_BYTES = 3072;
+export const MAX_BYTES = 4608;
+/** Older opportunities the digest must not propose again: every one later, gone or dropped in the last 8 weeks, newest first. */
+const OPEN_MAX = 24, OPEN_DROP_DAYS = 56;
 
 const CS_WHY = { forbidden: () => '', unreachable: () => '', failed: () => '', bad: () => '' };
 
@@ -64,7 +66,7 @@ const pct = (v, p) => (Number.isFinite(v) && Number.isFinite(p) && p > 0 ? Math.
 export function fit(packet) {
   const size = () => Buffer.byteLength(JSON.stringify(packet));
   // The moat and awareness tallies are summaries the digest can do without: they go before any history.
-  const trims = [['cohorts', 2], ['plans', 3], ['awareness'], ['moats'], ['decisions', 3], ['decisions', 1], ['sources', 3], ['reasons', 3], ['launched', 1], ['decisions', 0], ['sources', 1], ['reasons', 1], ['waiting', 3]];
+  const trims = [['cohorts', 2], ['plans', 3], ['awareness'], ['moats'], ['decisions', 3], ['decisions', 1], ['sources', 3], ['reasons', 3], ['launched', 1], ['decisions', 0], ['open', 12], ['sources', 1], ['reasons', 1], ['waiting', 3], ['open', 6]];
   for (const [k, n] of trims) {
     if (size() <= MAX_BYTES) break;
     if (n === undefined) delete packet[k];
@@ -72,6 +74,7 @@ export function fit(packet) {
   }
   if (size() > MAX_BYTES && packet.cs_feedback) packet.cs_feedback = { n: packet.cs_feedback.n };
   for (const t of ['title']) if (size() > MAX_BYTES) for (const list of [packet.waiting, packet.later]) for (const o of list ?? []) o[t] = short(o[t], 40);
+  if (size() > MAX_BYTES) for (const o of packet.open ?? []) o.t = short(o.t, 28);
   // The parts say which part is broken, the most useful line for the digest: they are compacted last.
   if (size() > MAX_BYTES && Array.isArray(packet.metrics)) packet.metrics = packet.metrics.slice(0, 12);
   if (size() > MAX_BYTES && Array.isArray(packet.metrics)) packet.metrics = packet.metrics.slice(0, 6);
@@ -143,6 +146,8 @@ export async function packetFor(deps, { voc = false, product = null } = {}) {
     ...(feedback?.error ? { cs_error: feedback.error } : {}),
     waiting: opps.filter(o => o.state === 'proposed').slice(0, 5).map(o => ({ ref: o.ref, title: short(o.title, 60), kind: o.kind })),
     later: opps.filter(o => o.state === 'later').slice(0, 3).map(o => ({ ref: o.ref, title: short(o.title, 60) })),
+    // The rest of what is already open, decided or recently dropped, so a new item that names the same problem in other words is skipped.
+    open: openOf(opps, deps.now),
     decisions: decisions.filter(d => d.decision !== 'later').slice(0, 6).map(d => ({ ref: d.opportunity_ref, d: d.decision, by: d.by, to: d.target_outcome, ...(d.goal ? { g: d.goal } : {}), exp: d.expected_delta, act: d.actual_delta })),
     hit_rate: rate.measured ? { hits: rate.hits, of: rate.measured } : null,
     launched: handoffs.filter(h => h.state === 'released').slice(0, 3).map(h => ({ ref: h.opportunity, at: String(h.released_at ?? h.updated_at).slice(0, 10) })),
@@ -152,6 +157,15 @@ export async function packetFor(deps, { voc = false, product = null } = {}) {
     ...(Object.keys(awareness).length ? { awareness } : {}),
   };
   return fit(packet);
+}
+
+/** Opportunities not already in `waiting`/`later` that a new proposal must not repeat: s is l (later), g (Go) or d (dropped lately). */
+export function openOf(opps, now) {
+  const shown = new Set([...opps.filter(o => o.state === 'proposed').slice(0, 5), ...opps.filter(o => o.state === 'later').slice(0, 3)].map(o => o.ref));
+  const since = addDays(ictDay(now), -OPEN_DROP_DAYS);
+  const keep = o => !shown.has(o.ref) && (o.state === 'later' || o.state === 'proposed' || o.state === 'go'
+    || (o.state === 'drop' && String(o.updated_at ?? o.created_at ?? '').slice(0, 10) >= since));
+  return opps.filter(keep).slice(0, OPEN_MAX).map(o => ({ ref: o.ref, t: short(o.title, 44), s: o.state === 'go' ? 'g' : o.state === 'drop' ? 'd' : 'l' }));
 }
 
 export async function signals(input, deps) {
