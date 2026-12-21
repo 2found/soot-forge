@@ -5,7 +5,12 @@ Release notes for Soot Forge pack releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.29.3 — 2026-12-21
+
 - **company-loop: the weekly digest sees what is already open, so it stops proposing it again.** `signals` adds `open` (every other opportunity still later or proposed, already Go, or dropped in the last 8 weeks; `{ref, t, s}` with `s` = `l`, `g` or `d`, newest 24) beside `waiting` and `later`, which showed only 5 and 3; the packet budget grows from 3 to 4.5 KiB and `open` is trimmed before the waiting list. `company-digest` skips an item in any of the three lists, including the same problem worded differently or on another platform of the same feature. Lohi's digest had proposed one Android audio problem five times.
+
+## 0.29.0 – 0.29.2 — 2026-12-20
+
 - **small-business: a company that already runs teams.** The business record gains `owners` (job id → team id, merged by job, shown on the Hồ sơ tab as "Đội làm từng việc"): `sb-router` hands a job to its owner first, then `office_team`, then the route table's default, and `start` proposes owners from the directory instead of creating a Văn phòng when teams already do the work. New read-only tool `board_read` (roles coordinator, loop and office) reads the product's scoreboard (contract version 1) for the last 7 full days or a chosen period of up to 92 days; `business-pulse` uses it as its first source. `lead-guidance` says how to set the plugin up on a multi-team company (loop team, coordinator roles, the product's scoreboard). Storage version 3 adds the `business.owners` column.
 
 - **marketing: video briefs no longer run dry.** `video_brief` tries, in order, an asked plan item, a signal Radar kept and graded for video (`action: video`, score 2+, best first, ref `RS-…` as the video's parent), a blog post that went live through the hub (a posted `releases` row), then a published article; it answered `all_sources_have_videos` for a week once every article had a video. A signal brief tells Claude Code the source is news or a trend, not the product's words. `video_import` accepts an `RS-` parent.
