@@ -138,6 +138,13 @@ test('facts_sync with no url uses the remembered source, or says to write withou
   assert.ok(again.facts > 0);
 });
 
+test('facts_sync keeps the source that works when it is given one that does not', async () => {
+  const w = world();
+  await w.call('facts_sync', { url: 'https://api.example/app-config' });
+  await assert.rejects(w.call('facts_sync', { url: 'https://typo.example/config' }), { code: 'source_failed', message: /typo\.example/ });
+  assert.ok((await w.call('facts_sync', {})).facts > 0);
+});
+
 test('sign-in cards: the dispatch schedule raises one card per signed-out channel and wakes no model; the same incident keeps the same id', async () => {
   const w = world();
   await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'lohi2com' }] });

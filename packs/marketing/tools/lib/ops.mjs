@@ -1,7 +1,7 @@
 // Hubless marketing tools (design §3.2). Each op is `(input, deps)` with deps = {store, now, env, fetch, soot}; the entry
 // wires the real ones. The hub-mode tools in pack.json are untouched and still forward when MARKETING_HUB is bound.
 import { randomBytes, createHash } from 'node:crypto';
-import { fail, eq, gte, isNull, skippedFor, IN_FLIGHT } from './store.mjs';
+import { fail, eq, gte, isNull, skippedFor, IN_FLIGHT, MarketingError } from './store.mjs';
 import { setPause } from './bundle.mjs';
 import { autoChecks, briefLint, internalLinks, claimWindow, defaultsFor, platformOf } from './guard.mjs';
 import { nextSlot, inQuiet, DEFAULT_QUIET } from './time.mjs';
@@ -883,10 +883,18 @@ export async function facts_sync(input, { store, now, fetch }) {
   const known = (await store.one('settings', [eq('key', 'facts_url')]))?.value ?? (await store.one('settings', [eq('key', 'plan')]))?.value?.facts_url;
   const url = input.url ?? known;
   if (typeof url !== 'string' || !/^https:\/\//.test(url)) fail('invalid_request', 'Chưa có địa chỉ nguồn giá. Bỏ qua việc đọc giá: viết bài không nêu giá, phần trăm hay ưu đãi.');
+  let body;
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) fail('source_failed', `${url} answered ${res.status}`);
+    body = await res.json();
+  } catch (e) {
+    if (e instanceof MarketingError) throw e;
+    fail('source_failed', `${url} could not be read as JSON. Pass url with the product's served price source.`);
+  }
+  // Remembered only once it has been read: a mistyped address must not stop every later sync.
   if (input.url && input.url !== known) await setSetting(store, 'facts_url', input.url);
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!res.ok) fail('source_failed', `${url} answered ${res.status}`);
-  const leaves = flatten(await res.json());
+  const leaves = flatten(body);
   let n = 0;
   for (const [key, value] of leaves) {
     const row = { value, source_url: url, fetched_at: iso(now) };
