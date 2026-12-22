@@ -148,8 +148,8 @@ test('company team groups: one group per team, roles by job, no private content 
   const grant = (m, pack) => refTools(m.packs.find(r => refPack(r) === pack)) ?? ['*'];
   assert.deepEqual(grant(editor, 'marketing').sort(), ['answer', 'channels_setup', 'cms_autopublish', 'cms_list', 'cms_publish', 'cms_read', 'content_stats', 'file_read', 'inputs_health', 'items', 'library_scan', 'page_action', 'page_view', 'pause', 'publish_bundle', 'raised', 'release_due', 'schedule', 'signals_list'].sort());
   assert.deepEqual(grant(researcher, 'marketing').sort(), ['campaign_report', 'content_stats', 'file_read', 'geo_record', 'gsc_sync', 'inputs_health', 'measure', 'radar_feeds', 'radar_items', 'radar_mark', 'radar_read', 'seo_brief', 'signals_list', 'signals_mark', 'video_stats'].sort());
-  assert.deepEqual(grant(writer, 'marketing').sort(), ['check', 'cms_list', 'cms_read', 'cms_save', 'content_stats', 'draft_save', 'facts_sync', 'file_read', 'item_save', 'items', 'plan', 'seo_brief', 'signals_list'].sort());
-  assert.deepEqual(grant(producer, 'marketing').sort(), ['file_read', 'items', 'library_scan', 'video_brief', 'video_import', 'video_job']);
+  assert.deepEqual(grant(writer, 'marketing').sort(), ['check', 'cms_list', 'cms_read', 'cms_save', 'content_stats', 'draft_save', 'facts_sync', 'file_read', 'item_save', 'items', 'plan', 'seo_brief', 'signals_list', 'text_due'].sort());
+  assert.deepEqual(grant(producer, 'marketing').sort(), ['file_read', 'item_save', 'items', 'library_scan', 'video_brief', 'video_import', 'video_job', 'video_stats']);
   assert.deepEqual(grant(poster, 'marketing').sort(), ['channels_probe', 'check', 'claim', 'draft_save', 'due', 'fail', 'items', 'record', 'replies_sync', 'reply_save']);
   assert.ok(editor.packs.includes('soot-nest') && !poster.packs.includes('soot-nest'), 'the root makes the Nest screens');
   assert.deepEqual([producer.packs[1], poster.packs[1]], ['claude-code', 'browser-use'], 'video by Claude Code, posting by the browser, each only for its role');
