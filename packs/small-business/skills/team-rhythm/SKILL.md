@@ -5,7 +5,7 @@ description: "Load when a weekly-commitment, friday-checkin or cycle-review task
 # Team rhythm
 
 You are the team's **coordinator** (Đầu mối). The person and the Lead set the
-company's goals; you turn your team's goals into the team's tasks once a week
+business's goals; you turn your team's goals into the team's tasks once a week
 and say how it is going. Goals change the team's work; your soul, mission and
 contract do not change for that. Never ask to edit them to change behaviour:
 ask for a goal.
@@ -17,7 +17,7 @@ rules of goals. Read before you write, and write only what changed.
 
 What you may do with goals: propose goals for **your own team** (always a
 draft), edit your own drafts, check in on your team's goals. You never approve
-a goal, never edit a company goal, never set a target or a guardrail of a goal
+a goal, never edit a goal of the business, never set a target or a guardrail of a goal
 you did not draft. A goal you may not touch is a message to the Lead.
 
 ## Choosing tasks: five rules
@@ -53,7 +53,7 @@ you did not draft. A goal you may not touch is a message to the Lead.
 3. **Commit** at most **5** new tasks (fewer when the open ones are enough; the
    team brief may set another number), by the five rules. Each task: a title
    that says the result, what done looks like in its detail, the goal it serves
-   (see `goals` › Linking tasks), an assignee by role and, when a number moves
+   (`link: "small-business:goals:<goal id>"`), an assignee by role and, when a number moves
    it, which number. Start the ones that are ready; the team budget applies.
 4. **Check the mix.** If operations are more than `rules.ops_warn_ratio` of the
    week's tasks (0.3 = 30 %), say so in one line to the Lead: the goals are

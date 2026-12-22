@@ -2,7 +2,7 @@
   "name": "Finance",
   "model": "lite",
   "packs": [
-    "company-loop:tools=signals"
+    "small-business:tools=signals"
   ],
   "execution": {
     "max_run_tokens": 25000,

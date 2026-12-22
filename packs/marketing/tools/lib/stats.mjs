@@ -83,6 +83,6 @@ export async function video_stats(input, { store, now, env, exec }) {
 
 async function missing(store, now) {
   await setSetting(store, 'video_stats', { state: 'yt_dlp_missing', message: YT_DLP_MISSING, at: new Date(now).toISOString() });
-  // A quiet skip: the reason is on the loop-health screen and in this answer; the schedule neither fails nor wakes a model.
+  // A quiet skip: the reason is in inputs_health and in this answer; the schedule neither fails nor wakes a model.
   return { ok: true, skipped: true, status: 'yt_dlp_missing', reason_code: 'yt_dlp_missing', message: YT_DLP_MISSING, notify: false, wake: false };
 }

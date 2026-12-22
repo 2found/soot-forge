@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { world, PERSON } from './fake-store.mjs';
+import { breaks } from '../tools/lib/rules.mjs';
 
 const rail = [{ ref: 'shop:refunds', good: 'down', limit: 5 }];
 // Children before parents on purpose, and the pre-0.21 `product` key on one goal.
@@ -68,4 +69,15 @@ test('dry_run checks and maps without writing', async () => {
   assert.equal(out.imported, 4);
   assert.equal(w.store.data.goals.length, 0);
   assert.equal(await w.code('goals_import', {}, PERSON), 'invalid_request');
+});
+
+test('an old guardrail with no limit comes over, never counts as broken, and lets the goal be edited and closed; a new one needs its limit', async () => {
+  const w = world(), open = [{ ref: 'shop:refunds', good: 'down', limit: null }];
+  const out = await w.tool('goals_import', { goals: [{ id: 'g_open', project: 'shop', level: 'cycle', title: 'First buyers', status: 'active', guardrails: open }] }, PERSON), id = out.map.g_open;
+  assert.deepEqual([out.imported, out.refused], [1, []]);
+  assert.equal(breaks(open[0], 3), false);
+  assert.equal((await w.tool('goal_update', { id, why: 'So it has a reason' }, PERSON)).goal.guardrails[0].limit, null);
+  assert.equal(await w.code('goal_update', { id, guardrails: [...open, { ref: 'shop:nps', good: 'up', limit: null }] }, PERSON), 'goal_guardrail');
+  assert.equal(await w.code('goal_propose', { project: 'shop', level: 'cycle', title: 'New', guardrails: open }, PERSON), 'goal_guardrail');
+  assert.equal((await w.tool('goal_update', { id, status: 'done' }, PERSON)).goal.status, 'done');
 });

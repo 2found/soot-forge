@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RUNTIME_PACKS } from './catalog.mjs';
-import { readGroups, validateGroup, refPack, refTools, partOwners, PARTS } from './groups.mjs';
+import { readGroups, validateGroup, refPack, refTools } from './groups.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const packTool = (pack, name) => JSON.parse(readFileSync(new URL(`../packs/${pack}/pack.json`, import.meta.url), 'utf8')).tools.find(t => t.name === name);
 const source = id => JSON.parse(readFileSync(new URL(`../groups/${id}/group.source.json`, import.meta.url), 'utf8'));
 
-const STANDARD = ['insight', 'growth', 'support', 'operations'];
-const DEPRECATED = { 'marketing-team': 'growth', 'support-team': 'support', 'team-insight': 'insight', 'team-marketing': 'growth', 'team-financial': 'insight', 'team-op': 'operations', 'finance': 'insight' };
+const STANDARD = ['business', 'growth', 'support', 'operations'];
+const DEPRECATED = { 'marketing-team': 'growth', 'support-team': 'support', 'team-insight': 'business', 'team-marketing': 'growth', 'team-financial': 'business', 'team-op': 'operations', 'finance': 'business' };
 
 test('the catalog lists the five standard teams first, then the utilities, then the deprecated ids; every template validates', async () => {
   const catalog = await readGroups(root);
@@ -104,7 +104,7 @@ test('marketing-team is hubless and asks for publish approval, required by defau
 
 test('company team groups: one group per team, roles by job, no private content table, lean budgets below the old ceiling', () => {
   const g = Object.fromEntries(STANDARD.map(id => [id, validateGroup(source(id))]));
-  assert.deepEqual(g.insight.members.map(m => m.id), ['analyst'], 'insight is the analyst alone: the radar moved to growth');
+  assert.deepEqual(g.business.members.map(m => m.id), ['analyst'], 'business is the analyst alone: the radar moved to growth');
   assert.deepEqual(g.growth.members.map(m => m.id), ['editor', 'researcher', 'writer', 'producer', 'poster'], 'one owner per job: plan and review, research and measurement, writing, video, posting');
   assert.deepEqual(g.support.members.map(m => m.id), ['support', 'desk', 'reception', 'librarian'], 'a Soot cannot be its own feedback desk, a public web chat gets its own member, and the librarian keeps the public facts');
   assert.deepEqual(g.operations.members.map(m => m.id), ['operator', 'curator', 'moderator', 'catalog-exec']);
@@ -114,10 +114,14 @@ test('company team groups: one group per team, roles by job, no private content 
   assert.doesNotMatch(writer.mission, /radar/i);
   assert.deepEqual(g.growth.root, 'editor');
   assert.deepEqual(g.growth.bindings.map(b => [b.member, b.name]), [['poster', 'MARKETING_CLAIM_KEY']], 'the claim key belongs to the member that claims');
-  assert.deepEqual(g.insight.members[0].packs, ['company-loop', 'marketing:tools=campaign_report', 'team-rhythm', 'soot-nest'], 'the analyst reads the market, it does not collect it');
-  assert.doesNotMatch(JSON.stringify(g.insight), /radar_read/, 'insight carries no radar');
-  assert.ok(g.insight.schedules.some(s => s.id === 'money-review' && s.member === 'analyst'), 'the weekly money review is the analyst\'s');
-  assert.match(g.insight.members[0].mission, /read-only|chỉ đọc/i, 'the money review is read-only');
+  const analystPacks = g.business.members[0].packs;
+  assert.deepEqual(analystPacks.map(refPack), ['small-business', 'marketing', 'soot-nest'], 'the analyst reads the market, it does not collect it');
+  assert.deepEqual(refTools(analystPacks[1]), ['campaign_report']);
+  for (const t of ['decide', 'goal_approve', 'goals_import', 'history_import']) assert.ok(!refTools(analystPacks[0]).includes(t), `${t} is a person's: the analyst does not hold it`);
+  assert.deepEqual(g.business.schedules.find(s => s.id === 'scoreboard').then.map(x => x.tool), ['goals_checkin'], 'the morning chain reads the board, then checks the goals in');
+  assert.doesNotMatch(JSON.stringify(g.business), /radar_read/, 'business carries no radar');
+  assert.ok(g.business.schedules.some(s => s.id === 'money-review' && s.member === 'analyst'), 'the weekly money review is the analyst\'s');
+  assert.match(g.business.members[0].mission, /read-only|chỉ đọc/i, 'the money review is read-only');
   // growth is generic: no product is named in it, and the desk's tool-only cycles run on the Editor without a model turn.
   const growthRaw = readFileSync(new URL('../groups/growth/group.source.json', import.meta.url), 'utf8');
   assert.doesNotMatch(growthRaw, /lohi|2novel|2found|trysoot|-brand"|radar-lohi|publish_approval|site hub|marketing hub/i, 'no product, brand pack or hub wording in growth');
@@ -147,12 +151,11 @@ test('company team groups: one group per team, roles by job, no private content 
   assert.deepEqual(grant(writer, 'marketing').sort(), ['check', 'cms_list', 'cms_read', 'cms_save', 'content_stats', 'draft_save', 'facts_sync', 'file_read', 'item_save', 'items', 'plan', 'seo_brief', 'signals_list'].sort());
   assert.deepEqual(grant(producer, 'marketing').sort(), ['file_read', 'items', 'library_scan', 'video_brief', 'video_import', 'video_job']);
   assert.deepEqual(grant(poster, 'marketing').sort(), ['channels_probe', 'check', 'claim', 'draft_save', 'due', 'fail', 'items', 'record', 'replies_sync', 'reply_save']);
-  for (const m of [editor, writer, researcher, producer, poster]) assert.ok(m.packs.includes('team-rhythm'), `${m.id} keeps the team rhythm`);
   assert.ok(editor.packs.includes('soot-nest') && !poster.packs.includes('soot-nest'), 'the root makes the Nest screens');
   assert.deepEqual([producer.packs[1], poster.packs[1]], ['claude-code', 'browser-use'], 'video by Claude Code, posting by the browser, each only for its role');
   assert.ok(!JSON.stringify([g.growth.members, g.growth.schedules]).includes('max_output_tokens'), 'no output cap anywhere');
   // Packs declare needs, never schedules or grants: every pack the template ships is a catalog pack.
-  assert.deepEqual(g.growth.packs.map(p => p.id), ['marketing', 'writing', 'research', 'browser-use', 'claude-code', 'team-rhythm']);
+  assert.deepEqual(g.growth.packs.map(p => p.id), ['marketing', 'writing', 'research', 'browser-use', 'claude-code']);
   assert.match(writer.packs[0], /\bfile_read\b/, 'the writer reads brand.md and notes');
   assert.match(editor.mission, /products\.json[\s\S]*brand\.md/, 'missions read the desk setup');
   assert.match(g.operations.members.find(m => m.id === 'curator').mission, /curator/i);
@@ -183,8 +186,8 @@ test('company team groups: one group per team, roles by job, no private content 
   const lean = Object.values(g).flatMap(x => Object.values(x.profiles.find(p => p.id === 'lean').members));
   assert.ok(lean.every(m => ['lite', 'flash'].includes(m.tier)));
   const leanTeams = Object.fromEntries(STANDARD.map(id => [id, g[id].profiles.find(p => p.id === 'lean').team_daily_tokens]));
-  assert.deepEqual(leanTeams, { insight: 130000, growth: 400000, support: 500000, operations: 400000 });
-  const bad = fn => assert.throws(() => validateGroup(fn(structuredClone(g.insight))));
+  assert.deepEqual(leanTeams, { business: 130000, growth: 400000, support: 500000, operations: 400000 });
+  const bad = fn => assert.throws(() => validateGroup(fn(structuredClone(g.business))));
   bad(x => { x.members[0].packs = ['marketing', 'nope']; return x; });
   bad(x => { x.profiles[0].members.analyst.tier = 'huge'; return x; });
   bad(x => { x.profiles[0].members.radar = { tier: 'lite', daily_tokens: 1 }; return x; });
@@ -226,14 +229,14 @@ test('v3: every tool a chain calls exists in its pack, is granted to the member 
 });
 
 test('v3 fields are refused where the runtime refuses them', () => {
-  const t = source('insight');
+  const t = source('business');
   const bad = (change, why) => assert.throws(() => validateGroup(change(structuredClone(t))), undefined, why);
   bad(x => ({ ...x, contract: { version: 'team-contract/v1', budget: { daily_tokens: 1 } } }), 'a retired contract');
   bad(x => ({ ...x, api_version: 'soot/group-template/v2' }), 'a tool chain on v2');
   bad(x => { delete x.schedules[1].member; return x; }, 'a chain nobody runs: the lead holds none of the team packs');
   bad(x => { x.schedules[1].member = 'nobody'; return x; }, 'a chain run by a non-member');
   bad(x => { x.members[1].packs = ['marketing:tools=signals_list']; return x; }, 'a chain tool outside the member allow-list');
-  bad(x => { x.members[1].packs = ['company-loop']; return x; }, 'a chain pack the member does not select');
+  bad(x => { x.members[1].packs = ['small-business']; return x; }, 'a chain pack the member does not select');
   bad(x => { x.schedules[1].tool.pack = 'writing'; return x; }, 'a chain pack the template does not ship');
   bad(x => { x.schedules[1].then = Array(9).fill({ pack: 'marketing', tool: 'plan' }); return x; }, 'more than eight steps');
   bad(x => { x.schedules[1].then = [{ pack: 'marketing', tool: 'plan', input_from: 'elsewhere' }]; return x; }, 'input_from other than previous');
@@ -256,28 +259,19 @@ test('the built catalog says which templates ask for a Đầu mối (root "")', 
   } finally { await rm(work, { recursive: true, force: true }); }
 });
 
-// ---- the standard set: five teams, one Đầu mối each, the five parts of a business ------------------------------------
+// ---- the standard set: one Đầu mối each ------------------------------------
 
-test('standard teams: each names the parts it owns and its entries (the Đầu mối first), and together they own all five parts', async () => {
+test('standard teams: each names its entries, the Đầu mối first', async () => {
   const catalog = await readGroups(root);
   const by = Object.fromEntries(catalog.groups.map(g => [g.id, g]));
-  assert.deepEqual(Object.fromEntries(STANDARD.map(id => [id, by[id].parts])), { insight: ['value'], growth: ['marketing', 'sales'], support: ['delivery'], operations: ['delivery'] });
-  assert.deepEqual(Object.fromEntries(STANDARD.map(id => [id, by[id].entries])), { insight: ['analyst'], growth: ['editor'], support: ['support', 'desk', 'reception', 'librarian'], operations: ['operator', 'curator', 'moderator', 'catalog-exec'] });
-  assert.deepEqual(STANDARD.map(id => by[id].name), ['Insight', 'Growth', 'Support', 'Operations'], 'English team names');
+  assert.deepEqual(Object.fromEntries(STANDARD.map(id => [id, by[id].entries])), { business: ['analyst'], growth: ['editor'], support: ['support', 'desk', 'reception', 'librarian'], operations: ['operator', 'curator', 'moderator', 'catalog-exec'] });
+  assert.deepEqual(STANDARD.map(id => by[id].name), ['Business', 'Growth', 'Support', 'Operations'], 'English team names');
   // A template written for 2found's own products is marked Thử nghiệm · Nội bộ in the gallery; only growth is generic.
   assert.deepEqual(STANDARD.filter(id => by[id].audience !== 'internal'), ['growth']);
-  for (const id of ['insight', 'support', 'operations', 'workshop']) assert.equal(by[id].stability, 'experimental', id);
-  // Every part has an owning team template; company-loop's part check maps a part to the team that holds it.
-  const owners = partOwners(catalog);
-  assert.deepEqual(Object.keys(owners), PARTS);
-  for (const part of PARTS.filter(p => p !== 'finance')) assert.ok(owners[part].length >= 1, `${part} has an owning team template`);
-  assert.deepEqual(owners.finance, [], 'no standalone finance team: the money review covers it');
-  assert.deepEqual(owners, { value: ['insight'], marketing: ['growth'], sales: ['growth'], delivery: ['support', 'operations'], finance: [] });
+  for (const id of ['business', 'support', 'operations', 'workshop']) assert.equal(by[id].stability, 'experimental', id);
   // Only the entry teams that take chats list more than one entry: a member that is not an entry cannot be chatted to (2agent conversation.resolveGroup).
   assert.deepEqual(STANDARD.filter(id => by[id].entries.length > 1), ['support', 'operations']);
   for (const id of STANDARD) assert.ok(by[id].entries.every(e => source(id).members.some(m => m.id === e)), id);
-  // The utilities own no part and are not part of the standard set.
-  for (const id of ['society-sim', 'server-watch']) assert.equal(by[id].parts, undefined, id);
   // The first member of a standard template is its Đầu mối (the compiler's mirror and the runtime's adopt order read it).
   for (const id of STANDARD) assert.equal(source(id).members[0].id, by[id].entries[0], `${id}: the first member is the Đầu mối`);
 });
@@ -290,12 +284,10 @@ test('deprecated ids stay installable unchanged and name the template that repla
     assert.equal(e.replaced_by, now, old);
     assert.ok(STANDARD.includes(now), `${old} is replaced by a standard team`);
     assert.match(t.description, new RegExp(`^Deprecated, use \`${now}\``), old);
-    assert.equal(e.parts, undefined, `${old} owns no part`);
   }
-  assert.deepEqual(partOwners(catalog).marketing, ['growth'], 'a deprecated template owns nothing');
 });
 
-test('the catalog refuses a bad part, a foreign entry and an unmatched replaced_by', async () => {
+test('the catalog refuses an unknown field, a foreign entry and an unmatched replaced_by', async () => {
   const { mkdtemp, cp, writeFile, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -310,8 +302,7 @@ test('the catalog refuses a bad part, a foreign entry and an unmatched replaced_
     };
     await writeFile(join(dir, 'groups.json'), JSON.stringify(base));
     await readGroups(dir);
-    await refuses(g => { g[0].parts = ['money']; }, 'an unknown part');
-    await refuses(g => { g[0].parts = ['value', 'value']; }, 'a repeated part');
+    await refuses(g => { g[0].parts = ['value']; }, 'a retired field');
     await refuses(g => { g[0].entries = ['nobody']; }, 'an entry that is not a member');
     await refuses(g => { g.find(x => x.id === 'team-op').replaced_by = 'team-insight'; }, 'replaced by a deprecated template');
     await refuses(g => { delete g.find(x => x.id === 'team-op').replaced_by; }, 'deprecated without a replacement');
@@ -324,17 +315,16 @@ test('workshop: builder and poster for a computer with a browser and a coding ag
   const entry = (await readGroups(root)).groups.find(g => g.id === 'workshop');
   assert.deepEqual(w.members.map(m => m.id), ['builder', 'poster']);
   assert.deepEqual(entry.entries, ['builder', 'poster'], 'the builder is the Đầu mối');
-  assert.equal(entry.parts, undefined, 'workshop owns no part: the standard owners stay');
   const [builder, poster] = w.members;
-  assert.deepEqual(builder.packs, ['company-loop:tools=builds_pull,team_watch', 'lohi-ops:tools=catalog_jobs_pull,catalog_job_run,catalog_job_report,crawl_watch', 'marketing:tools=video_import', 'toolbox', 'team-rhythm', 'soot-nest'], 'the builder pulls approved work');
-  assert.match(builder.mission, /Go in the insight team is the approval/);
+  assert.deepEqual(builder.packs, ['small-business:tools=builds_pull,team_watch', 'lohi-ops:tools=catalog_jobs_pull,catalog_job_run,catalog_job_report,crawl_watch', 'marketing:tools=video_import', 'toolbox', 'soot-nest'], 'the builder pulls approved work');
+  assert.match(builder.mission, /Go in the business team is the approval/);
   assert.ok(poster.packs.includes('browser-use') && poster.packs.some(r => refPack(r) === 'social-poster'), 'the poster uses the browser through social-poster');
   assert.ok(!poster.packs.some(r => refTools(r)?.includes('draft_save')), 'the poster never writes');
-  for (const t of ['builds_pull', 'team_watch']) assert.equal(packTool('company-loop', t).run.mode, 'write', t);
+  for (const t of ['builds_pull', 'team_watch']) assert.equal(packTool('small-business', t).run.mode, 'write', t);
   assert.deepEqual(w.schedules.map(s => s.id), ['builds-pull', 'builds-watch', 'ops-crawl-watch', 'ops-catalog-jobs-pull', 'social-post', 'social-read-x']);
   assert.match(w.description, /trình duyệt/, 'it says it needs a browser and a coding agent');
   // A chain must run with the member's own grants: the poster does not hold the loop pack.
   const bad = fn => assert.throws(() => validateGroup(fn(structuredClone(w))));
   bad(x => { x.schedules[0].member = 'poster'; return x; });
-  bad(x => { x.members[0].packs = ['company-loop:tools=team_watch', 'team-rhythm']; return x; });
+  bad(x => { x.members[0].packs = ['small-business:tools=team_watch']; return x; });
 });

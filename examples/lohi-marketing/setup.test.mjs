@@ -66,14 +66,14 @@ test('build: the Forge packs are copied exactly as the release archive ships the
   const { packFiles } = await import('../../scripts/archive.mjs');
   const { join: j, resolve: r } = await import('node:path');
   const out = build(tmp(), { env: true, video: false, connection: null, home: tmp() }).out;
-  for (const id of ['marketing', 'browser-use', 'company-loop']) {
+  for (const id of ['marketing', 'browser-use', 'small-business']) {
     const want = (await packFiles(r(import.meta.dirname, '..', '..', 'packs', id))).sort();
     const got = (await packFiles(j(out, 'packs', id), { slim: false })).sort();
     assert.deepEqual(got, want, `${id}: installed files differ from the release archive's`);
   }
 });
 
-test('build: --product-repo has no default; the company loop gets the scoreboard address and the repo only when given', async () => {
+test('build: --product-repo has no default; small-business gets the scoreboard address and the repo only when given', async () => {
   const { build, HOST_ENV } = await import('./setup.mjs');
   const { readFileSync } = await import('node:fs');
   assert.equal(HOST_ENV.PRODUCT_REPO, undefined, 'the real checkout is never a default');
@@ -118,7 +118,7 @@ test('recipe: every env a Forge pack asks for is granted (a missing name holds t
   const { readFileSync } = await import('node:fs');
   const { resolve: r } = await import('node:path');
   const host = JSON.parse(readFileSync(r(import.meta.dirname, 'deployment.example.json'), 'utf8'));
-  for (const id of ['company-loop', 'marketing', 'browser-use']) {
+  for (const id of ['small-business', 'marketing', 'browser-use']) {
     const pack = JSON.parse(readFileSync(r(import.meta.dirname, '..', '..', 'packs', id, 'pack.json'), 'utf8'));
     const granted = host.grants.packs?.[id]?.env ?? [];
     assert.deepEqual((pack.needs?.env ?? []).filter(e => !granted.includes(e)), [], `${id}: env not granted by the recipe`);
@@ -150,7 +150,7 @@ test('build: the lean team (Ops, Writer, Analyst, Radar) is installed with its m
   const sids = recurring.map(t => t.repeat.schedule_id);
   assert.equal(new Set(sids).size, sids.length, 'one task per schedule id');
   const ops = JSON.parse(readFileSync(join(import.meta.dirname, 'packs', 'lohi-ops', 'deployment.fragment.json'), 'utf8'));
-  for (const id of ['marketing-plan', 'marketing-blog', 'company-health', ...ops.schedules.map(s => s.id)]) assert.ok(sids.includes(id), id);
+  for (const id of ['marketing-plan', 'marketing-blog', 'scoreboard', ...ops.schedules.map(s => s.id)]) assert.ok(sids.includes(id), id);
 });
 
 test('recurringTask: an old schedule entry becomes the POST /v1/workspace/tasks body with the same id, name, cadence, tool chain and text', async () => {

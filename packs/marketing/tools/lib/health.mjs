@@ -1,5 +1,5 @@
 // Which inputs of the marketing stage are starving, in words a person acts on ("GSC 0 dòng", "chưa có số TikTok").
-// A read: the company loop's health chain hands this answer to company-loop_health_sync, so the founder sees one screen.
+// A read: the marketing desk and the weekly review ask it; nothing is stored.
 import { eq, gte } from './store.mjs';
 import { getSettings } from './ops.mjs';
 import { isFeed, radarStarving } from './radar.mjs';
@@ -51,6 +51,5 @@ export async function inputs_health(_input, { store, now }) {
     input('tiktok', 'Số TikTok', tiktok.length, stats?.state === 'yt_dlp_missing' ? `Chưa có số TikTok — ${stats.message}` : videos.some(p => /tiktok\.com/.test(p.url ?? '')) ? 'Chưa có số TikTok: đã có video đăng nhưng chưa đọc được số.' : 'Chưa có số TikTok: chưa có video TikTok nào được đăng kèm địa chỉ.', `${tiktok.length} video TikTok có số (14 ngày)`),
     input('youtube', 'Số YouTube', youtube.length, stats?.state === 'yt_dlp_missing' ? `Chưa có số YouTube — ${stats.message}` : 'Chưa có số YouTube: chưa có video YouTube nào được đăng kèm địa chỉ.', `${youtube.length} video YouTube có số (14 ngày)`),
   ];
-  // Inside `posts` (free-form for the company loop's health_sync), so the chain input stays valid.
   return { inputs: out, posts: { published: published.length, videos: videos.length, awareness: await awarenessMix(store, now) } };
 }

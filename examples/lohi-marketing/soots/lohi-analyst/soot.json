@@ -3,7 +3,7 @@
   "model": "lite",
   "packs": [
     "marketing:tools=report,items,inputs_health,campaign_report,campaign_save,campaign_verify,signals_list",
-    "company-loop:tools=scoreboard_sync,signals,digest_save,health_sync"
+    "small-business:tools=scoreboard_sync,signals,digest_save,goal_list,goal_get"
   ],
   "execution": {
     "max_run_tokens": 60000,

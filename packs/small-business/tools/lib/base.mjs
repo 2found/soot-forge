@@ -7,6 +7,9 @@ export class SbError extends Error {
 }
 export const fail = (code, message) => { throw new SbError(code, message); };
 
+/** An optional credential, setting or env that is not set: nothing to do, said quietly (the runtime reads it as `skipped`). */
+export const skippedFor = key => ({ ok: true, skipped: true, reason_code: 'optional_credential', key, notify: false, wake: false });
+
 export function storage(env, fetchImpl = fetch) {
   const url = env.SOOT_STORAGE_URL, token = env.SOOT_STORAGE_TOKEN;
   const call = async (table, op, body) => {
@@ -38,6 +41,7 @@ export function wrap(call) {
 export const eq = (column, value) => ({ column, op: 'eq', value });
 export const gt = (column, value) => ({ column, op: 'gt', value });
 export const gte = (column, value) => ({ column, op: 'gte', value });
+export const isNull = column => ({ column, op: 'is_null' });
 export const inList = (column, values) => ({ column, op: 'in', values });
 
 /** A small key/value row (`state` table). */
@@ -96,13 +100,19 @@ export const iso = ms => new Date(ms).toISOString();
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const validDate = s => DATE.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 export const addDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-/** The Asia/Ho_Chi_Minh day of a timestamp: the company's calendar for the scoreboard window. */
+/** The Asia/Ho_Chi_Minh day of a timestamp: the business's calendar for the scoreboard window. */
 export const ictDay = ms => new Date(ms + 7 * 3_600_000).toISOString().slice(0, 10);
+/** The Monday of the ISO week containing the day. */
+export const mondayOf = day => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+/** The last complete Monday..Sunday week before `now`. */
+export const lastFullWeek = now => { const from = addDays(mondayOf(ictDay(now)), -7); return { from, to: addDays(from, 6) }; };
 export const lastSevenDays = now => { const to = addDays(ictDay(now), -1); return { from: addDays(to, -6), to }; };
 
 export const short = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
 /** Like short, but keeps line breaks (a card's why is shown as lines). */
 export const cut = (s, n) => { const t = String(s ?? '').replace(/[^\S\n]+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+/** Lower case without Vietnamese marks, to compare two phrases. */
+export const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 export const bytes = s => Buffer.byteLength(String(s ?? ''), 'utf8');
 export const runes = s => [...String(s ?? '')].length;
 
@@ -113,4 +123,19 @@ export function safeUrl(raw) {
   const s = String(raw ?? '').trim();
   if (!s || !(HTTPS.test(s) || LOCAL.test(s))) return null;
   try { return new URL(s); } catch { return null; }
+}
+
+/**
+ * One GET with a key: {out} or {error: {code: unreachable|forbidden|failed|bad, host, message}}; never throws for the other
+ * side's failures. `why` words each failure in one plain Vietnamese line.
+ */
+export async function getJson(deps, url, headers, why) {
+  const host = url.host;
+  let res;
+  try { res = await deps.fetch(url.toString(), { method: 'GET', headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(deps.apiTimeoutMs ?? 10_000), redirect: 'error' }); }
+  catch { return { error: { code: 'unreachable', host, message: why.unreachable(host) } }; }
+  if (res.status === 401 || res.status === 403) return { error: { code: 'forbidden', host, message: why.forbidden(host) } };
+  if (!res.ok) return { error: { code: res.status >= 500 ? 'unreachable' : 'failed', host, message: (res.status >= 500 ? why.unreachable : why.failed)(host, res.status) } };
+  const out = await res.json().catch(() => null);
+  return out && typeof out === 'object' ? { out } : { error: { code: 'bad', host, message: why.bad(host) } };
 }

@@ -7,10 +7,11 @@
 // per change to re-plan the tasks (skill goals › A goal changed).
 import { createHash } from 'node:crypto';
 import { cut, eq, getState, gte, iso, setState, short } from './base.mjs';
+import { PAGE } from './cards.mjs';
 
-export const PAGE_LINK = 'nest://piece/goals';
+export const PAGE_LINK = PAGE.link;
 const WINDOW_MS = 7 * 86_400_000;
-const LABEL = { status: { draft: 'nháp', active: 'đang chạy', done: 'xong', dropped: 'bỏ' } };
+const LABEL = { level: { direction: 'hướng đi', cycle: 'mục tiêu chu kỳ', team: 'mục tiêu đội' }, status: { draft: 'nháp', active: 'đang chạy', done: 'xong', dropped: 'bỏ' } };
 const digest = parts => createHash('sha256').update(parts.join('\0')).digest('hex').slice(0, 12);
 /** A card id is at most 128 characters of [A-Za-z0-9:._@-]: a project or goal id is used as is, else digested. */
 const safe = s => (/^[A-Za-z0-9._@-]{1,64}$/.test(s) ? s : digest([s]));
@@ -20,12 +21,12 @@ export const changeGroup = goal => `sb:goal-changed:${safe(goal)}`;
 
 function draftsCard(project, drafts) {
   const ids = drafts.map(d => d.id).sort();
-  const names = drafts.slice(0, 5).map(d => `- ${short(d.title, 90)} (${d.level}${d.team ? ` ${d.team}` : ''})`);
+  const names = drafts.slice(0, 5).map(d => `- ${short(d.title, 90)} (${LABEL.level[d.level] ?? d.level}${d.team ? ` ${d.team}` : ''})`);
   return {
     id: `${draftsGroup(project)}:${digest(ids)}`, group: draftsGroup(project),
     title: short(`${drafts.length} mục tiêu nháp chờ bạn duyệt${project ? ` (${project})` : ''}`, 200),
-    why: cut(`Các mục tiêu này chưa chạy cho tới khi bạn duyệt:\n${names.join('\n')}${drafts.length > 5 ? `\n… và ${drafts.length - 5} mục tiêu khác` : ''}\nMở trang Mục tiêu để duyệt hoặc bỏ từng cái.`, 1500),
-    link: PAGE_LINK, link_label: 'Mở Mục tiêu',
+    why: cut(`Các mục tiêu này chưa chạy cho tới khi bạn duyệt:\n${names.join('\n')}${drafts.length > 5 ? `\n… và ${drafts.length - 5} mục tiêu khác` : ''}\nMở trang Kinh doanh để duyệt hoặc bỏ từng cái.`, 1500),
+    link: PAGE_LINK, link_label: 'Mở Kinh doanh',
     options: [{ id: 'seen', label: 'Đã xem', recommended: true }],
   };
 }
@@ -37,7 +38,7 @@ function changeCard(c) {
     id: `${changeGroup(c.goal)}:${c.revision}`, group: changeGroup(c.goal),
     title: short(`Mục tiêu đổi: ${c.title}`, 200),
     why: short(`${what.join('; ')}. Người đổi: ${c.author}. Việc đang gắn với mục tiêu này cần xem lại: huỷ, giữ làm việc vận hành, hoặc nhờ đội đề xuất lại.`, 1500),
-    link: PAGE_LINK, link_label: 'Mở Mục tiêu',
+    link: PAGE_LINK, link_label: 'Mở Kinh doanh',
     options: [{ id: 'ack', label: 'Đã biết', recommended: true }],
   };
 }

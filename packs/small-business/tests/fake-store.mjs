@@ -74,12 +74,12 @@ export function fakeStore({ clock = () => Date.now() } = {}) {
 }
 
 /** A world: one store, a clock, and `tool(name, input, ctx)` that runs a tool the way the runtime would. */
-export function world({ now = Date.parse('2026-12-21T02:00:00Z'), settings = {}, env = {}, fetchImpl } = {}) {
-  const w = { now };
+export function world({ now = Date.parse('2026-12-21T02:00:00Z'), settings = {}, env = {}, fetchImpl, apiTimeoutMs } = {}) {
+  const w = { now, env };
   const store = fakeStore({ clock: () => w.now });
   const args = Object.entries({ CYCLE_WEEKS: '${user_config.CYCLE_WEEKS}', MAX_PER_PROJECT: '', MAX_PER_TEAM: '', OPS_WARN_RATIO: '', APPROVE_TEAM_GOALS: 'person', LOOP_TEAM: '', ...settings }).map(([k, v]) => `${k}=${v}`);
   w.store = store;
-  w.tool = (name, input = {}, ctx = {}) => run(name, { soot: 'lead', ...ctx, input }, { args, env, store, now: w.now, fetchImpl });
+  w.tool = (name, input = {}, ctx = {}) => run(name, { soot: 'lead', ...ctx, input }, { args, env: w.env, store, now: w.now, fetchImpl, apiTimeoutMs });
   /** The error code a call fails with, or null. */
   w.code = async (...a) => { try { await w.tool(...a); return null; } catch (e) { if (e instanceof SbError) return e.code; throw e; } };
   return w;
@@ -87,4 +87,4 @@ export function world({ now = Date.parse('2026-12-21T02:00:00Z'), settings = {},
 
 export const PERSON = { approval: { id: 'AP-1' } };
 export const team = id => ({ group_id: id, soot: `${id}-coordinator` });
-export const page = { piece: { soot: 'lead', piece: 'goals', mode: 'view', teams: ['growth'] }, viewer: { kind: 'operator', id: 'owner' } };
+export const page = { piece: { soot: 'lead', piece: 'overview', mode: 'view', teams: ['growth'] }, viewer: { kind: 'operator', id: 'owner' } };

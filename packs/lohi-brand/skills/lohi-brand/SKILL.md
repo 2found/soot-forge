@@ -48,7 +48,7 @@ truyện thật, một tình tiết không spoil, một lý do nên đọc), xư
 
 Nhóm và diễn đàn đọc truyện mạng tiếng Việt, subreddit truyện mạng dịch
 (r/noveltranslations, r/ProgressionFantasy), truyện đang hot trên Lohi, điều
-độc giả hỏi hoặc muốn (bảng `voc` sản phẩm `lohi`, qua chủ đề của insight).
+độc giả hỏi hoặc muốn (bảng `voc` sản phẩm `lohi`, qua chủ đề đội Kinh doanh giao).
 
 ## Nhịp
 

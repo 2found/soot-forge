@@ -14,8 +14,7 @@
       "packs": [
         "server-care",
         "health",
-        "soot-nest",
-        "team-rhythm"
+        "soot-nest"
       ]
     }
   ],
@@ -31,11 +30,6 @@
     {
       "id": "health",
       "archive": "dependencies/health.tar.gz",
-      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-    },
-    {
-      "id": "team-rhythm",
-      "archive": "dependencies/team-rhythm.tar.gz",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   ],

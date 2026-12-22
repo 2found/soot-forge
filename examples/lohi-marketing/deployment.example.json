@@ -50,10 +50,14 @@
           "HOME"
         ]
       },
-      "company-loop": {
+      "small-business": {
         "env": [
           "SCOREBOARD_URL",
+          "SCOREBOARD_URLS",
           "PRODUCT_REPO",
+          "PRODUCT_REPOS",
+          "NORTH_STAR",
+          "BUSINESS_TEAM",
           "BBS_BIN",
           "BBS_TEAM_AGENT",
           "CS_RUNTIME_URL",

@@ -27,7 +27,7 @@ test('the Lohi recipe: product Lohi, marketing_claim auto (publish_approval none
   const catalog = await json('catalog.json');
   // lohi-blog is Lohi's own publisher: a local pack inside the recipe, never a catalog row.
   const local = { 'lohi-blog': 'examples/lohi-marketing/packs/lohi-blog' };
-  const packs = Object.fromEntries(await Promise.all(['marketing', 'lohi-blog', 'browser-use', 'company-loop'].map(async id => [id, await json(`${local[id] ?? `packs/${id}`}/pack.json`)])));
+  const packs = Object.fromEntries(await Promise.all(['marketing', 'lohi-blog', 'browser-use', 'small-business'].map(async id => [id, await json(`${local[id] ?? `packs/${id}`}/pack.json`)])));
   assert.ok(!catalog.packs.some(p => p.id === 'lohi-blog'), 'lohi-blog stays out of the catalog');
   const known = id => id in local || RUNTIME_PACKS.includes(id) || catalog.packs.some(p => p.id === id);
   assert.equal(host.project, 'Lohi');
@@ -35,17 +35,17 @@ test('the Lohi recipe: product Lohi, marketing_claim auto (publish_approval none
   assert.equal(packs.marketing.tools.find(t => t.name === 'claim').run.approval, 'operator', 'the pack stays guarded; only this host relaxes it');
 
   const byId = Object.fromEntries(host.schedules.map(s => [s.id, s]));
-  assert.deepEqual(Object.keys(byId).sort(), ['blog-ready', 'company-cards', 'company-digest', 'company-health', 'company-review', 'company-scoreboard', 'company-watch', 'finance-report', 'marketing-blog', 'marketing-campaigns', 'marketing-channels', 'marketing-dispatch', 'marketing-gsc', 'marketing-plan', 'marketing-probe', 'marketing-replies', 'marketing-report', 'marketing-video-stats', 'radar-read']);
+  assert.deepEqual(Object.keys(byId).sort(), ['blog-ready', 'builds-watch', 'finance-report', 'marketing-blog', 'marketing-campaigns', 'marketing-channels', 'marketing-dispatch', 'marketing-gsc', 'marketing-plan', 'marketing-probe', 'marketing-replies', 'marketing-report', 'marketing-video-stats', 'opportunities', 'opportunity-cards', 'radar-read', 'results-review', 'scoreboard']);
   // Campaigns: a daily api read that wakes the Đầu mối (the Editor) for lead outcomes and the token budget.
   assert.deepEqual([byId['marketing-campaigns'].tool.name, byId['marketing-campaigns'].at, byId['marketing-campaigns'].wake_when, byId['marketing-campaigns'].soot], ['campaign_report', '07:00', { notify: true }, 'lohi-analyst']);
   assert.ok(host.grants.packs.marketing.env.includes('PRODUCT_API_URL'), 'the api address is an operator env, never tool input');
   assert.deepEqual([byId['marketing-dispatch'].cron, byId['marketing-dispatch'].timezone, byId['marketing-dispatch'].tool.input], ['*/10 7-22 * * *', 'Asia/Ho_Chi_Minh', { schedule: true, skip: ['blog-lohi'] }], 'the dispatch records its own wakes and sleeps at night');
   // The daily plan wakes the Writer only for a free blog slot; it also keeps the facts fresh (no facts schedule).
-  // The company loop's next topic (if any) is merged into the plan's per-call query: topic_next, then plan with input_from previous.
+  // The next topic small-business queued (if any) is merged into the plan's per-call query: topic_next, then plan with input_from previous.
   const planStep = byId['marketing-plan'].then[0];
-  assert.deepEqual([byId['marketing-plan'].soot, byId['marketing-plan'].tool.pack, byId['marketing-plan'].tool.name, byId['marketing-plan'].tool.input, byId['marketing-plan'].wake_when], ['lohi-writer', 'company-loop', 'topic_next', { chain: true }, { notify: true }]);
+  assert.deepEqual([byId['marketing-plan'].soot, byId['marketing-plan'].tool.pack, byId['marketing-plan'].tool.name, byId['marketing-plan'].tool.input, byId['marketing-plan'].wake_when], ['lohi-writer', 'small-business', 'topic_next', { chain: true }, { notify: true }]);
   assert.deepEqual([byId['marketing-plan'].then.length, planStep.pack, planStep.tool, planStep.input_from], [2, 'marketing', 'plan', 'previous']);
-  assert.deepEqual([byId['marketing-plan'].then[1].pack, byId['marketing-plan'].then[1].tool, byId['marketing-plan'].then[1].input_from], ['company-loop', 'topic_sync', 'previous'], 'the last step marks a handed topic written (or back to the queue) and passes the plan verdict through');
+  assert.deepEqual([byId['marketing-plan'].then[1].pack, byId['marketing-plan'].then[1].tool, byId['marketing-plan'].then[1].input_from], ['small-business', 'topic_sync', 'previous'], 'the last step marks a handed topic written (or back to the queue) and passes the plan verdict through');
   assert.equal(planStep.input.wake, true);
   assert.ok(planStep.input.facts_url && planStep.input.catalog.feed);
   assert.deepEqual([byId['blog-ready'].soot, byId['blog-ready'].tool.pack, byId['blog-ready'].tool.name], [host.default_soot, 'lohi-blog', 'ready']);
@@ -101,17 +101,17 @@ test('the Lohi recipe: product Lohi, marketing_claim auto (publish_approval none
     assert.ok((await missionOf(soot.id)).trim(), `${soot.id}/MISSION.md`);
   }
   const editor = await sootOf('lohi-editor');
-  assert.deepEqual(editor.packs.map(r => r.split(':')[0]), ['marketing', 'company-loop', 'lohi-blog', 'browser-use']);
+  assert.deepEqual(editor.packs.map(r => r.split(':')[0]), ['marketing', 'small-business', 'lohi-blog', 'browser-use']);
   // The team is split by job: the daily token ceiling of the new roles is below the old Writer 250k + Editor 300k.
   const roles = await Promise.all(['lohi-writer', 'lohi-editor', 'lohi-analyst', 'lohi-radar', 'lohi-finance'].map(id => sootOf(id)));
   assert.ok(roles.reduce((n, r) => n + r.execution.daily_tokens, 0) < 550000, 'the lean team never raises the old budgets');
   assert.deepEqual(roles.map(r => [r.id, r.tier]), [['lohi-writer', 'flash'], ['lohi-editor', 'flash'], ['lohi-analyst', 'lite'], ['lohi-radar', 'lite'], ['lohi-finance', 'lite']]);
-  assert.deepEqual(host.schedules.filter(s => !s.wake_when && !s.then && s.tool).map(s => s.id).filter(i => ['marketing-report', 'marketing-gsc', 'marketing-video-stats', 'company-review'].includes(i)).sort(), ['company-review', 'marketing-gsc', 'marketing-report', 'marketing-video-stats'], 'ops reads wake no model');
+  assert.deepEqual(host.schedules.filter(s => !s.wake_when && !s.then && s.tool).map(s => s.id).filter(i => ['marketing-report', 'marketing-gsc', 'marketing-video-stats', 'results-review'].includes(i)).sort(), ['marketing-gsc', 'marketing-report', 'marketing-video-stats', 'results-review'], 'ops reads wake no model');
   // The Writer and the Radar never carry a browser, a publisher or the hub; the Analyst never writes or publishes.
   for (const r of roles.filter(x => x.id !== 'lohi-editor')) assert.ok(!r.packs.some(p => /^(browser-use|lohi-blog)/.test(p)), `${r.id}: no browser or publisher`);
-  assert.deepEqual(roles[4].packs, ['company-loop:tools=signals'], 'Finance reads only');
+  assert.deepEqual(roles[4].packs, ['small-business:tools=signals'], 'Finance reads only');
   const analystTools = roles[2].packs.join(' ');
-  assert.ok(!/draft_save|schedule|claim|record/.test(analystTools.replace(/campaign_|company/g, '')), 'the Analyst publishes nothing');
+  assert.ok(!/draft_save|schedule|claim|record/.test(analystTools.replace(/campaign_|scoreboard/g, '')), 'the Analyst publishes nothing');
   // The Editor carries only what its skills and schedules call, and every schedule/chain tool it runs.
   const granted = new Set(editor.packs.find(r => r.startsWith('marketing:tools=')).slice('marketing:tools='.length).split(','));
   for (const t of granted) assert.ok(packs.marketing.tools.some(x => x.name === t), `editor tool ${t}`);
@@ -128,8 +128,8 @@ test('the Lohi recipe: product Lohi, marketing_claim auto (publish_approval none
   assert.ok(radar.tool.input.sources.length >= 5 && radar.tool.input.lang === "vi" && radar.tool.input.max_items <= 15 && radar.tool.input.sources.every(x => !/reddit.com\/r\/(webnovels|LightNovels|ProgressionFantasy|noveltranslations)/.test(x.url)) && radar.tool.input.sources.every(x => /^https:\/\//.test(x.url)), 'real https sources, read-only');
   assert.ok(!radar.tool.input.sources.some(x => /facebook|x\.com|twitter/.test(x.url)), 'no source that needs a login');
   const writer = (await sootOf('lohi-writer')).packs;
-  assert.deepEqual(writer.map(r => r.split(':')[0]), ['marketing', 'company-loop']);
-  assert.equal(writer[1], 'company-loop:tools=topic_next,topic_sync', 'the Writer only runs the topic steps of the chain');
+  assert.deepEqual(writer.map(r => r.split(':')[0]), ['marketing', 'small-business']);
+  assert.equal(writer[1], 'small-business:tools=topic_next,topic_sync', 'the Writer only runs the topic steps of the chain');
   assert.deepEqual(writer[0].replace(/^marketing:tools=/, '').split(',').sort(), ['check', 'draft_save', 'items', 'plan', 'schedule']);
   const tools = writer[0].replace(/^marketing:tools=/, '').split(',');
   const declared = new Set((await json('packs/marketing/pack.json')).tools.map((t) => t.name));
@@ -138,32 +138,31 @@ test('the Lohi recipe: product Lohi, marketing_claim auto (publish_approval none
   assert.match(await missionOf('lohi-writer'), /blog-lohi/);
 });
 
-test('the Lohi recipe: the company loop is Ops plus the Analyst with six schedules, a topic chain into marketing, and no default product repo', async () => {
+test('the Lohi recipe: scoreboard, goals and the weekly opportunities are Ops plus the Analyst on five schedules, a topic chain into marketing, and no default product repo', async () => {
   const host = await recipe();
-  const pack = await json('packs/company-loop/pack.json');
+  const pack = await json('packs/small-business/pack.json');
   const byId = Object.fromEntries(host.schedules.map(s => [s.id, s]));
-  const mine = host.schedules.filter(x => x.id.startsWith('company-'));
-  assert.deepEqual(mine.map(x => x.id).sort(), ['company-cards', 'company-digest', 'company-health', 'company-review', 'company-scoreboard', 'company-watch']);
-  assert.deepEqual(mine.map(x => [x.id, x.soot]).filter(([i]) => ['company-digest', 'company-health'].includes(i)).sort(), [['company-digest', 'lohi-analyst'], ['company-health', 'lohi-analyst']], 'the digest and the health view are the Analyst\'s');
-  assert.deepEqual(byId['company-health'].then.map(x => `${x.pack}_${x.tool}`), ['company-loop_health_sync']);
-  assert.equal(byId['company-health'].then[0].input_from, 'previous', 'the starving inputs travel into the health view');
-  assert.ok(mine.filter(x => x.id !== 'company-health').every(x => x.tool.pack === 'company-loop' && x.text));
-  assert.deepEqual([byId['company-scoreboard'].at, byId['company-scoreboard'].every, byId['company-scoreboard'].tool.name], ['06:15', '24h', 'scoreboard_sync']);
-  assert.deepEqual([byId['company-digest'].cron, byId['company-digest'].timezone, byId['company-digest'].tool.input, byId['company-digest'].then.map(x => `${x.pack}_${x.tool}`), byId['company-digest'].wake_when], ['30 8 * * 1', 'Asia/Ho_Chi_Minh', { for_digest: true }, ['company-loop_signals'], { notify: true }]);
-  assert.equal(byId['company-digest'].then[0].input_from, undefined, 'signals takes its own empty input, not the sync output');
-  assert.deepEqual([byId['company-watch'].cron, byId['company-watch'].tool.name], ['*/30 7-23 * * *', 'team_watch']);
-  assert.deepEqual([byId['company-review'].cron, byId['company-review'].tool.name, byId['company-review'].wake_when], ['0 8 * * 1', 'review', undefined]);
-  assert.match(byId['company-digest'].text, /company-digest skill/);
-  assert.ok((await readSkills(fileURLToPath(new URL('packs/company-loop', root)))).some(s => s.name === 'company-digest'));
+  const steps = s => [s.tool, ...(s.then ?? []).map(x => ({ pack: x.pack, name: x.tool }))].map(x => `${x.pack}_${x.name}`);
+  const mine = ['scoreboard', 'opportunities', 'builds-watch', 'opportunity-cards', 'results-review'];
+  assert.deepEqual(mine.map(id => byId[id].soot), ['lohi-editor', 'lohi-analyst', 'lohi-editor', 'lohi-editor', 'lohi-editor'], 'the weekly opportunities are the Analyst\'s');
+  assert.ok(mine.every(id => byId[id].text));
+  assert.deepEqual([byId.scoreboard.at, byId.scoreboard.every, byId.scoreboard.tool.input, steps(byId.scoreboard), byId.scoreboard.wake_when], ['06:15', '24h', { for_digest: true }, ['small-business_scoreboard_sync', 'small-business_goals_checkin'], { notify: true }], 'the board is read, then the goals are checked in from it');
+  assert.deepEqual([byId.opportunities.cron, byId.opportunities.timezone, byId.opportunities.tool.input, steps(byId.opportunities), byId.opportunities.wake_when], ['30 8 * * 1', 'Asia/Ho_Chi_Minh', { for_digest: true }, ['small-business_scoreboard_sync', 'small-business_signals'], { notify: true }]);
+  for (const id of ['scoreboard', 'opportunities']) assert.equal(byId[id].then[0].input_from, undefined, `${id}: the second step takes its own empty input, not the sync output`);
+  assert.deepEqual([byId['builds-watch'].cron, steps(byId['builds-watch'])], ['*/30 7-23 * * *', ['small-business_team_watch']]);
+  assert.deepEqual([byId['opportunity-cards'].cron, steps(byId['opportunity-cards']), byId['opportunity-cards'].wake_when], ['*/10 7-23 * * *', ['small-business_opportunities_card'], undefined]);
+  assert.deepEqual([byId['results-review'].cron, steps(byId['results-review']), byId['results-review'].wake_when], ['0 8 * * 1', ['small-business_review'], undefined]);
+  assert.match(byId.opportunities.text, /weekly-opportunities skill/);
+  assert.ok((await readSkills(fileURLToPath(new URL('packs/small-business', root)))).some(s => s.name === 'weekly-opportunities'));
   for (const id of ['lohi-editor', 'lohi-analyst']) {
     const soot = await sootOf(id);
-    const granted = new Set(soot.packs.find(r => r.startsWith('company-loop:tools=')).slice('company-loop:tools='.length).split(','));
+    const granted = new Set(soot.packs.find(r => r.startsWith('small-business:tools=')).slice('small-business:tools='.length).split(','));
     for (const t of granted) assert.ok(pack.tools.some(x => x.name === t), `${id} tool ${t}`);
-    assert.ok(!granted.has('decide') && !granted.has('topic_next'), `${id} never decides for the founder`);
+    for (const t of ['decide', 'goal_approve', 'history_import', 'topic_next']) assert.ok(!granted.has(t), `${id} never decides for the founder (${t})`);
   }
-  // Every env the pack reads is granted from the host; credentials are the Soot\'s operator store.
-  for (const name of host.grants.packs['company-loop'].env) assert.ok(pack.needs.env.includes(name), name);
-  assert.ok(host.grants.packs['company-loop'].env.includes('LOOP_SOOT_CONFIG') && host.grants.packs.marketing.env.includes('YT_DLP_BIN'));
+  // Every env the pack reads is granted from the host; credentials are the Soot's operator store.
+  for (const name of host.grants.packs['small-business'].env) assert.ok(pack.needs.env.includes(name), name);
+  assert.ok(host.grants.packs['small-business'].env.includes('LOOP_SOOT_CONFIG') && host.grants.packs.marketing.env.includes('YT_DLP_BIN'));
   assert.equal(pack.tools.find(t => t.name === 'decide').run.approval, 'operator');
   const { HOST_ENV } = await import('../examples/lohi-marketing/setup.mjs');
   assert.equal(HOST_ENV.PRODUCT_REPO, undefined, 'a scratch workspace never points at the real repo');

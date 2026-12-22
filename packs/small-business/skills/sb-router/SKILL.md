@@ -19,7 +19,7 @@ fixtures behind it and no fences around it.
    column maps, payday, the office team id). `exists: false` means no record yet.
 2. `task` `op: directory`: which teams exist and what each does.
 
-No record, **no Văn phòng team and no team of the company's own that does the job**: offer Bắt đầu in one line ("Mình giúp bạn bắt đầu
+No record, **no Văn phòng team and no team of the business's own that does the job**: offer Bắt đầu in one line ("Mình giúp bạn bắt đầu
 nhé? Khoảng 15 phút, có ngay một câu trả lời từ số liệu của bạn") and load `start` on a
 yes. When the team exists, hand over even with no record: the team asks for what is
 missing. If the person already attached what the job needs (a file, a pasted table, four
@@ -27,7 +27,7 @@ numbers), route at once.
 
 ## Who owns a job
 
-**The record's `owners` (job id → team id) wins over the Team column below**, for a company
+**The record's `owners` (job id → team id) wins over the Team column below**, for a business
 that runs its own teams; then `office_team`, then the column. An owner the directory no
 longer lists: hand to the default and say in one line that the record names a gone team.
 
@@ -46,7 +46,7 @@ diacritics, in slang and in English; judge the meaning.
 | đánh giá 1 sao, review xấu, rating tụt, khách nói gì về mình | Văn phòng | `review-replies` | pasted or exported reviews |
 | hết hàng, nhập thêm gì, tồn kho, hàng ế | Văn phòng | `stock-plan` | stock and orders export; a pasted stock list |
 | báo giá, làm giá cho khách, ước tính chi phí | Văn phòng | `quote-builder` | chat notes and old quotes; notes alone |
-| viết bài, đăng bài, quảng bá, content | the marketing team | its own writing skill | no marketing team: say so and offer to set one up (`company-setup`) |
+| viết bài, đăng bài, quảng bá, content | the marketing team | its own writing skill | no marketing team: say so and offer to set one up (`business-setup`) |
 | bán gì, ngách nào, có nên bán X không, thị trường | Văn phòng; with no business yet, a task sent to yourself | `niche-audit` | the web; the person's profile |
 | mục tiêu, tuần này làm gì, check-in | the M1 flow | `goals`, `team-rhythm` | none |
 | làm sao để bán nhiều hơn, tăng doanh số, giúp mình với, rối quá | none: one question (the tiebreak below) | n/a | n/a |

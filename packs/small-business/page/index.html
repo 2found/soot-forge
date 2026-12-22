@@ -3,24 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mục tiêu</title>
+<title>Kinh doanh</title>
 <link rel="stylesheet" href="_kit/piece.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<main class="stack">
-  <header class="row between">
-    <div class="stack tight">
-      <h1>Mục tiêu</h1>
-      <p id="scope" class="muted"></p>
-    </div>
-    <label class="row small"><input id="closed" type="checkbox"> Xem mục tiêu đã đóng</label>
+<main>
+  <header>
+    <h1>Kinh doanh</h1>
+    <div id="switch" role="group" aria-label="Sản phẩm" hidden></div>
+    <p id="period" class="muted"></p>
   </header>
-  <p id="state" class="muted" aria-live="polite"></p>
-  <section id="next" class="card next" hidden></section>
-  <div id="levels" class="stack"></div>
+  <p id="state" class="muted" role="status" aria-live="polite">Đang đọc…</p>
+  <section id="waiting" aria-label="Chờ bạn" hidden></section>
+  <div id="products"></div>
+  <section id="running" aria-label="Đang làm" hidden></section>
+  <section id="results" aria-label="Kết quả" hidden></section>
+  <section id="history" aria-label="Đã quyết" hidden></section>
 </main>
 <script src="_kit/piece.js"></script>
+<script src="words.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

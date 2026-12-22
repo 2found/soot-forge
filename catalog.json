@@ -229,21 +229,6 @@
       }
     },
     {
-      "id": "team-rhythm",
-      "name": "Team rhythm",
-      "description": "How a team's Đầu mối runs the team: take work mail and reply well, and turn the team's goals into tasks each week (Monday commitments, a Friday check-in, an end-of-cycle review). Skills only. Its coordinator-mail skill ships with the Soot runtime ≥ 0.22.0; kept for older runtimes.",
-      "tags": [
-        "essentials"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "packs/team-rhythm"
-      },
-      "runtime_skills": {
-        "coordinator-mail": "0.22.0"
-      }
-    },
-    {
       "id": "lohi-cs",
       "name": "Lohi CS (deprecated)",
       "description": "Moved to Lohi's own config (kiem-lai 2found/soot/packs) on 2026-11-18; not updated here. Lohi's customer care tools and skills on team-cs: the reader's own wallet, plan, top-ups, chapters and audio through the host-signed principal.",
@@ -332,22 +317,9 @@
       }
     },
     {
-      "id": "company-loop",
-      "name": "Company loop",
-      "description": "A product-agnostic company loop: reads the product scoreboard, makes a weekly digest of opportunities, sends content ideas to marketing, builds a founder-approved product change with bbs:autopilot (the founder commits and ships it) and measures what it did, on the Công ty page.",
-      "tags": [
-        "operations",
-        "collaboration"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "packs/company-loop"
-      }
-    },
-    {
       "id": "small-business",
       "name": "Small business",
-      "description": "Run a small business with Soot teams: goals with caps and person approval, the weekly team rhythm, a first answer from the owner's own sales file (Bắt đầu), cash, receivables, month close, stock, customer replies and quotes for Vietnamese shops, and a market audit.",
+      "description": "Run a small business with Soot teams: goals a person approves, one overview page (pace, what waits for you, work, results), weekly opportunities from real numbers that a build team delivers, a first answer from your own sales file (Bắt đầu), and cash, debts, month close, stock, replies and quotes.",
       "tags": [
         "operations",
         "collaboration"

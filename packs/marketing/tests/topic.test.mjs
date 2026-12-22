@@ -1,4 +1,4 @@
-// A topic handed to the wake call by the company loop (chain: company-loop.topic_next -> marketing.plan)
+// A topic handed to the wake call by the weekly opportunities (chain: small-business.topic_next -> marketing.plan)
 // reaches the Writer's own plan call, which carries no query, until a post about it exists.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,7 +41,7 @@ test('without a handed topic the Writer plan is unchanged', async () => {
   assert.doesNotMatch(JSON.stringify(writer), /cách học tiếng Anh giao tiếp/);
 });
 
-test('the wake call reports the keywords of the newest posts (topic_posts) so the company loop can mark a topic written', async () => {
+test('the wake call reports the keywords of the newest posts (topic_posts) so small-business can mark a topic written', async () => {
   const w = world();
   const first = await w.call('plan', { ...WAKE, query: 'truyện tiên hiệp hay nhất' });
   assert.equal(first.topic_posts, undefined, 'no post yet');

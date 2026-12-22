@@ -1,6 +1,6 @@
 // seo_report: novel pages (lohi2.com/truyen/<slug>) that Search Console shows but few click, with a
 // concrete change per page. Reads Google with the same GSC_GOOGLE sign-in the marketing pack uses;
-// the web app is not touched: the output is a report plus content opportunities for the company loop.
+// the web app is not touched: the output is a report plus content opportunities for small-business (digest_save).
 import { fail, skippedFor, short, addDays, ictDay } from './base.mjs';
 
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -111,7 +111,7 @@ export async function seo_report(input, deps) {
     p.suggestions = suggest(p, meta);
   }
   for (const p of report.slice(8)) p.suggestions = suggest(p, null);
-  // Content opportunities in the shape company-loop's digest_save takes (the Lead decides whether to send them).
+  // Content opportunities in the shape small-business's digest_save takes (the Lead decides whether to send them).
   const opportunities = report.filter(p => p.top_queries[0] && p.top_queries[0].query.trim().split(/\s+/).length >= 2).slice(0, 3).map(p => ({
     title: short(`Bài hỗ trợ cho "${p.top_queries[0].query}"`, 140), product: 'lohi', kind: 'content', query: short(p.top_queries[0].query, 120),
     evidence_refs: [short(p.url, 200), `gsc:${days}d:${p.impressions} hiển thị, ${p.clicks} bấm, vị trí ${p.position}`],

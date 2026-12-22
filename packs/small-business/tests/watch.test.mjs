@@ -21,7 +21,7 @@ test('drafts: one card per project, the same id on a repeat run, settled when no
   for (const c of first.raise) {
     assert.match(c.id, /^[A-Za-z0-9][A-Za-z0-9:._@-]{0,127}$/);
     assert.ok(c.title.length <= 200 && c.why.length <= 1500 && c.options.length <= 6);
-    assert.equal(c.link, 'nest://piece/goals');
+    assert.equal(c.link, 'nest://piece/overview');
     assert.match(c.why, /\n- /, 'one draft per line');
   }
   const again = await w.tool('goals_watch');
@@ -66,7 +66,7 @@ test('a Soot\'s material change raises one card and notifies once; a person\'s c
   assert.deepEqual(ids(again), ids(first), 'the same card id: the runtime files it once');
   // The person drops it on the page: no card, but the loop team is told.
   w.now += 60_000;
-  await w.tool('goal_page_action', { op: 'dropped', id: g.id }, page);
+  await w.tool('overview_action', { op: 'goal_drop', id: g.id }, page);
   w.now += 60_000;
   const dropped = await w.tool('goals_watch');
   assert.equal(dropped.notify, true);

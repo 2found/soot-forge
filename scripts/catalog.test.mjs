@@ -370,7 +370,8 @@ test('a pack moving into the Soot runtime is marked deprecated with the runtime 
   const real = await readCatalog(join(import.meta.dirname, '..'));
   const marked = Object.fromEntries(real.packs.filter(p => p.stability || p.runtime_skills).map(p => [p.id, p.runtime_provides ?? p.runtime_skills]));
   // soot, soot-nest and nest-lead were deprecated copies for runtimes before 0.22.0; Forge dropped them with that support.
-  assert.deepEqual(marked, { 'team-rhythm': { 'coordinator-mail': '0.22.0' } });
+  // team-rhythm went the same way: coordinator-mail is the runtime's and the weekly rhythm is small-business's.
+  assert.deepEqual(marked, {});
   assert.deepEqual(RUNTIME_PACKS, ['toolbox', 'soot', 'soot-nest', 'nest-lead']);
 });
 

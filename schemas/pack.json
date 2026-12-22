@@ -942,11 +942,9 @@
           ]
         },
         "runtime": {
-          "description": "Runtime API scopes the pack's tools call back through SOOT_RUNTIME_URL and SOOT_RUNTIME_TOKEN, such as goals.read or goals.checkin. Nothing is issued until the host grants them.",
+          "description": "Runtime API scopes the pack's tools call back through SOOT_RUNTIME_URL and SOOT_RUNTIME_TOKEN, such as data.read or data.insert. Nothing is issued until the host grants them.",
           "items": {
             "enum": [
-              "goals.read",
-              "goals.checkin",
               "data.read",
               "data.insert",
               "files.write",
@@ -1525,7 +1523,7 @@
             "description": "Fixed executable settings; omitted selects a native host tool. Model input never changes argv/environment.",
             "properties": {
               "approval": {
-                "description": "operator holds each call until an operator approves that exact input in the app (Cần duyệt); the approval runs the call once. Use for actions a human must sign off, such as publishing.",
+                "description": "operator holds each call until an operator approves that exact input in the app (Needs you); the approval runs the call once. Use for actions a human must sign off, such as publishing.",
                 "enum": [
                   "operator"
                 ],

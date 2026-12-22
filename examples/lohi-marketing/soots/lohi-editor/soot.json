@@ -3,7 +3,7 @@
   "model": "flash",
   "packs": [
     "marketing:tools=due,claim,record,fail,raised,answer,pause,items,check,schedule,reply_save,replies_sync,channels_setup,channels_probe,gsc_sync,report,video_stats,page_view,page_action",
-    "company-loop:tools=scoreboard_sync,team_watch,opportunities_card,review,page_view,page_action",
+    "small-business:tools=scoreboard_sync,goals_checkin,team_watch,opportunities_card,review,overview_view",
     "lohi-blog:tools=publish,unpublish,find,ready",
     "browser-use"
   ],

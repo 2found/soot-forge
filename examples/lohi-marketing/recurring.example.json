@@ -7,7 +7,7 @@
       "soot": "lohi-writer",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "company-loop",
+        "pack": "small-business",
         "name": "topic_next",
         "input": {
           "chain": true
@@ -41,7 +41,7 @@
           "input_from": "previous"
         },
         {
-          "pack": "company-loop",
+          "pack": "small-business",
           "tool": "topic_sync",
           "label": "Đối chiếu chủ đề với bài",
           "input_from": "previous"
@@ -164,7 +164,7 @@
         "name": "report",
         "input": {}
       },
-      "text": "The daily report is read by a tool and kept for the Công ty page; no model is ever woken for it."
+      "text": "The daily report is read by a tool and kept for the marketing desk; no model is ever woken for it."
     },
     {
       "id": "marketing-channels",
@@ -295,30 +295,40 @@
       "text": "lohi-blog_ready found a prerequisite of publishing the blog that is missing. File its ask as one Cần bạn item with report_blocker (summary, missing, options as given) and end the turn."
     },
     {
-      "id": "company-scoreboard",
-      "name": "Đọc bảng số sản phẩm",
+      "id": "scoreboard",
+      "name": "Đọc bảng số và ghi vào mục tiêu",
       "soot": "lohi-editor",
       "every": "24h",
       "at": "06:15",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "company-loop",
+        "pack": "small-business",
         "name": "scoreboard_sync",
-        "input": {}
+        "input": {
+          "for_digest": true
+        }
       },
       "wake_when": {
         "notify": true
       },
-      "text": "Reads the product scoreboard with a tool. A refused key or readers waiting for a person are Cần bạn cards the host raises from the tool result (raise/settle); nothing here wakes a model unless a step fails."
+      "text": "Reads the product scoreboard with a tool, then checks the goals of the Kinh doanh page in from it. A refused key or readers waiting for a person are Cần bạn cards the host raises from the tool result (raise/settle). You are woken only when a guardrail crossed its limit or a step failed: say which in one line and end the turn.",
+      "then": [
+        {
+          "pack": "small-business",
+          "tool": "goals_checkin",
+          "label": "Ghi số vào mục tiêu",
+          "input": {}
+        }
+      ]
     },
     {
-      "id": "company-digest",
-      "name": "Bản tin cơ hội hằng tuần",
+      "id": "opportunities",
+      "name": "Cơ hội hằng tuần",
       "soot": "lohi-analyst",
       "cron": "30 8 * * 1",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "company-loop",
+        "pack": "small-business",
         "name": "scoreboard_sync",
         "input": {
           "for_digest": true
@@ -326,7 +336,7 @@
       },
       "then": [
         {
-          "pack": "company-loop",
+          "pack": "small-business",
           "tool": "signals",
           "label": "Gom tín hiệu",
           "input": {}
@@ -335,49 +345,49 @@
       "wake_when": {
         "notify": true
       },
-      "text": "Weekly digest. Follow the company-digest skill: read reader feedback first with data {op:\"query\", scope:\"team:cs\", table:\"voc\"} (contract item cs.voc; if refused or unreachable use the older feedback in the packet), then company-loop_signals {voc: true|false} gives the packet (scoreboard, cohorts, plans, support, feedback), rank at most five opportunities (content or product), company-loop_digest_save them, record its outcomes, end in one line (the host raises the opportunities card; do not file it). If a step failed (its output is attached), say the plain line in one sentence and stop."
+      "text": "Weekly opportunities. Follow the weekly-opportunities skill: read reader feedback first with data {op:\"query\", scope:\"team:cs\", table:\"voc\"} (contract item cs.voc; if refused or unreachable use the older feedback in the packet), then small-business_signals {voc: true|false} gives the packet (goals, scoreboard, cohorts, plans, support, feedback), rank at most five opportunities (content or product), small-business_digest_save them, record its outcomes, end in one line (the host raises the opportunities card; do not file it). If a step failed (its output is attached), say the plain line in one sentence and stop."
     },
     {
-      "id": "company-watch",
+      "id": "builds-watch",
       "name": "Theo dõi phiên dựng",
       "soot": "lohi-editor",
       "cron": "*/30 7-23 * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "company-loop",
+        "pack": "small-business",
         "name": "team_watch",
         "input": {}
       },
       "wake_when": {
         "notify": true
       },
-      "text": "company-loop_team_watch found a requirement released. Record each item of outcomes with the host outcome tool exactly as given, then end with one line. Do nothing else."
+      "text": "small-business_team_watch found a requirement released. Record each item of outcomes with the host outcome tool exactly as given, then end with one line. Do nothing else."
     },
     {
-      "id": "company-cards",
+      "id": "opportunity-cards",
       "name": "Thẻ cơ hội chờ bạn chọn",
       "soot": "lohi-editor",
       "cron": "*/10 7-23 * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "company-loop",
+        "pack": "small-business",
         "name": "opportunities_card",
         "input": {}
       },
       "text": "Keeps the opportunities card current: raised while an opportunity is proposed, closed when none is; nothing for a model to do."
     },
     {
-      "id": "company-review",
+      "id": "results-review",
       "name": "Chấm kết quả quyết định",
       "soot": "lohi-editor",
       "cron": "0 8 * * 1",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "company-loop",
+        "pack": "small-business",
         "name": "review",
         "input": {}
       },
-      "text": "Fills actual_delta of decisions past check_after_days from the scoreboard and keeps the hit rate for the Công ty page; nothing for a model to do."
+      "text": "Fills in what each decision brought once its measuring time has passed, for the results on the Kinh doanh page; nothing for a model to do."
     },
     {
       "id": "radar-read",
@@ -468,42 +478,20 @@
       "text": "Reads public view, like and comment counts of the published videos with yt-dlp into the metrics table. No login, no model; without yt-dlp it keeps one plain need in the inputs view."
     },
     {
-      "id": "company-health",
-      "name": "Sức khoẻ vòng lặp",
-      "soot": "lohi-analyst",
-      "every": "24h",
-      "at": "06:45",
-      "timezone": "Asia/Ho_Chi_Minh",
-      "tool": {
-        "pack": "marketing",
-        "name": "inputs_health",
-        "input": {}
-      },
-      "then": [
-        {
-          "pack": "company-loop",
-          "tool": "health_sync",
-          "label": "Ghi sức khoẻ vòng lặp",
-          "input_from": "previous"
-        }
-      ],
-      "text": "Keeps the Vòng lặp section of the Công ty page (last run, tokens, starving inputs, founder effort). Tools only; nothing for a model to do."
-    },
-    {
       "id": "finance-report",
       "name": "Báo cáo tài chính tuần",
       "soot": "lohi-finance",
       "cron": "0 9 * * 1",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "company-loop",
+        "pack": "small-business",
         "name": "signals",
         "input": {}
       },
       "wake_when": {
         "notify": true
       },
-      "text": "company-loop_signals gave the week's numbers. Follow your mission: a short read-only Vietnamese report of revenue, plans and cohorts, 'chưa có' for a missing field, one warning at most. Never act on money."
+      "text": "small-business_signals gave the week's numbers. Follow your mission: a short read-only Vietnamese report of revenue, plans and cohorts, 'chưa có' for a missing field, one warning at most. Never act on money."
     }
   ]
 }

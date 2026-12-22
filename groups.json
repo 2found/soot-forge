@@ -3,15 +3,12 @@
   "repository": "2found/soot-forge",
   "groups": [
     {
-      "id": "insight",
-      "name": "Insight",
-      "description": "Đôi mắt của công ty: Analyst đọc số liệu từng sản phẩm, viết bản tin tuần và rà soát tiền hằng tuần (chỉ đọc). Go của người sáng lập thành yêu cầu để xưởng trên máy người sáng lập kéo về dựng.",
-      "source": "groups/insight/group.source.json",
+      "id": "business",
+      "name": "Business",
+      "description": "Đội giữ nhịp kinh doanh: Analyst đọc số liệu từng sản phẩm, viết bản tin tuần và rà soát tiền hằng tuần (chỉ đọc). Go của người sáng lập thành yêu cầu để xưởng trên máy người sáng lập kéo về dựng.",
+      "source": "groups/business/group.source.json",
       "stability": "experimental",
       "audience": "internal",
-      "parts": [
-        "value"
-      ],
       "entries": [
         "analyst"
       ]
@@ -21,10 +18,6 @@
       "name": "Growth",
       "description": "Đội marketing cho sản phẩm của bạn, năm vai: Biên tập (Đầu mối), Người nghiên cứu, Người viết, Người dựng và Máy đăng chạy trên máy của bạn. Mỗi bài đăng qua thẻ duyệt trong Cần bạn. Mở bàn Marketing để thêm sản phẩm đầu tiên.",
       "source": "groups/growth/group.source.json",
-      "parts": [
-        "marketing",
-        "sales"
-      ],
       "entries": [
         "editor"
       ]
@@ -36,9 +29,6 @@
       "source": "groups/support/group.source.json",
       "stability": "experimental",
       "audience": "internal",
-      "parts": [
-        "delivery"
-      ],
       "entries": [
         "support",
         "desk",
@@ -53,9 +43,6 @@
       "source": "groups/operations/group.source.json",
       "stability": "experimental",
       "audience": "internal",
-      "parts": [
-        "delivery"
-      ],
       "entries": [
         "operator",
         "curator",
@@ -106,11 +93,11 @@
     {
       "id": "team-insight",
       "name": "Insight team (deprecated)",
-      "description": "Deprecated, use `insight`. Đôi mắt và đầu mối gọn của công ty: Analyst đọc số liệu và viết bản tổng hợp hằng tuần, Radar theo dõi thị trường ở chế độ chỉ đọc. Nhóm cũng đặt mục tiêu, chạy buổi xem lại hằng tuần và chia ngân sách token giữa các nhóm; người sáng lập quyết.",
+      "description": "Deprecated, use `business`. Đôi mắt và đầu mối gọn của doanh nghiệp: Analyst đọc số liệu và viết bản tổng hợp hằng tuần, Radar theo dõi thị trường ở chế độ chỉ đọc. Nhóm cũng đặt mục tiêu, chạy buổi xem lại hằng tuần và chia ngân sách token giữa các nhóm; người sáng lập quyết.",
       "source": "groups/team-insight/group.source.json",
       "stability": "deprecated",
       "audience": "internal",
-      "replaced_by": "insight"
+      "replaced_by": "business"
     },
     {
       "id": "team-marketing",
@@ -124,11 +111,11 @@
     {
       "id": "team-financial",
       "name": "Financial team (deprecated)",
-      "description": "Deprecated, use `insight`. Tài chính chỉ đọc: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm. Nhóm này báo cáo và cảnh báo, không bao giờ tự xử lý tiền.",
+      "description": "Deprecated, use `business`. Tài chính chỉ đọc: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm. Nhóm này báo cáo và cảnh báo, không bao giờ tự xử lý tiền.",
       "source": "groups/team-financial/group.source.json",
       "stability": "deprecated",
       "audience": "internal",
-      "replaced_by": "insight"
+      "replaced_by": "business"
     },
     {
       "id": "team-op",
@@ -142,11 +129,11 @@
     {
       "id": "finance",
       "name": "Finance",
-      "description": "Deprecated, use `insight`. Tùy chọn, cho công ty muốn một kiểm soát tài chính riêng: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm, chỉ đọc. Bản rà soát tiền hằng tuần mặc định do Analyst của Insight viết.",
+      "description": "Deprecated, use `business`. Tùy chọn, cho doanh nghiệp muốn một kiểm soát tài chính riêng: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm, chỉ đọc. Bản rà soát tiền hằng tuần mặc định do Analyst của Insight viết.",
       "source": "groups/finance/group.source.json",
       "stability": "deprecated",
       "audience": "internal",
-      "replaced_by": "insight"
+      "replaced_by": "business"
     }
   ]
 }

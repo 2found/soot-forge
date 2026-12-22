@@ -36,7 +36,7 @@ const forge = resolve(here, '..', '..');
 export const HOST_ENV = {
   PRODUCT_API_URL: 'https://api.lohi2.com',
   SOOT_BROWSER_PERSISTENT_SOOTS: 'lohi-editor',
-  // The scoreboard contract of the Lohi api (company-loop): aggregate numbers, read with the agent_mod key.
+  // The scoreboard contract of the Lohi api (small-business): aggregate numbers, read with the agent_mod key.
   SCOREBOARD_URL: 'https://api.lohi2.com/admin/analysis/scoreboard',
   // Where a person answers the readers waiting for one (Lohi admin support queue); named in the daily Cần bạn card.
   SUPPORT_QUEUE_URL: 'https://lohi2.com/admin/support',
@@ -44,7 +44,7 @@ export const HOST_ENV = {
   LOHI_BLOG_TARGET: 'cms',
 };
 // LOHI_BLOG_REMOTE has no default: a workspace set up without `--blog-remote` must never be able to push to the real blog repo.
-// PRODUCT_REPO has no default either: the company loop starts a bbs:autopilot session there, which edits that checkout, so a scratch
+// PRODUCT_REPO has no default either: an approved opportunity starts a bbs:autopilot session there, which edits that checkout, so a scratch
 // workspace never points at the real checkout unless `--product-repo` says so. CS_RUNTIME_URL (`--cs-runtime-url`) is optional.
 
 /**
@@ -159,9 +159,9 @@ export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, produ
     delete host.tool_hosts?.['lohi-video'];
   }
   // `toolbox` (the Video Soot's bash) is provided by the Soot runtime: selected in its soot.json, never installed.
-  const packs = ['marketing', 'browser-use', 'company-loop'];
+  const packs = ['marketing', 'browser-use', 'small-business'];
   const hostEnv = { ...HOST_ENV, LOHI_BLOG_TARGET: blog, ...(blogRemote && blog === 'git' ? { LOHI_BLOG_REMOTE: blogRemote } : {}), ...(productRepo ? { PRODUCT_REPO: productRepo } : {}), ...(csRuntimeUrl ? { CS_RUNTIME_URL: csRuntimeUrl } : {}), ...(connection ? { LOHI_CONNECTION: connection } : {}) };
-  // The Vòng lặp view asks this workspace's own soot CLI for runs and tokens: it needs the deployment file's absolute path.
+  // The weekly numbers read the token use per team from this workspace's own soot CLI: it needs the deployment file's absolute path.
   hostEnv.LOOP_SOOT_CONFIG = join(out, 'deployment.json');
   if (env) host.env = hostEnv;
   mkdirSync(join(out, 'packs'), { recursive: true });
@@ -246,13 +246,13 @@ export function localConnection(dir, home = process.env.SOOT_HOME || join(homedi
 export const personSteps = ({ productRepo, blog = 'cms', out = '<workspace>' } = {}) => [
   `Sau lần khởi động đầu: tạo việc lặp lại (lịch chạy của các Soot, trong recurring.json) bằng \`node examples/lohi-marketing/setup.mjs --recurring ${out}\` (runtime trên máy này thì không cần token; runtime nơi khác thì để token vận hành trong SOOT_API_TOKEN hoặc chỉ biến bằng --token-env), hoặc nhờ Lead tạo các việc lặp lại trong ${out}/recurring.json. Chạy lại không tạo trùng.`,
   'Đăng nhập X, Facebook, Reddit trong Nest khi Cần bạn hiện thẻ (mỗi nền tảng một lần bấm).',
-  'Đăng nhập Google trong Nest cho Search Console (tuỳ chọn; không có thì chọn chủ đề theo danh mục). Chưa đăng nhập thì mục Vòng lặp ghi đúng "GSC chưa nối".',
-  'Số TikTok/YouTube (tuỳ chọn): cài yt-dlp một lần (`brew install yt-dlp`); chưa cài thì mục Vòng lặp ghi "chưa có số TikTok".',
+  'Đăng nhập Google trong Nest cho Search Console (tuỳ chọn; không có thì chọn chủ đề theo danh mục). Chưa đăng nhập thì trang Marketing ghi đúng "GSC chưa nối".',
+  'Số TikTok/YouTube (tuỳ chọn): cài yt-dlp một lần (`brew install yt-dlp`); chưa cài thì trang Marketing ghi "chưa có số TikTok".',
   blog === 'cms'
     ? 'Đăng blog lên lohi2.com/blog: nhập MARKETING_HUB cho Soot Ops trong Nest (Cài đặt → Kết nối), token người đăng của site lohi; thiếu hay bị từ chối thì Soot báo đúng một thẻ Cần bạn.'
     : 'Đăng blog (kho git): máy cần git qua SSH tới kho kiem-lai, go, 2server, gcloud đã đăng nhập; thiếu gì Soot báo đúng một thẻ Cần bạn.',
-  'Chiến dịch và bảng số công ty (tuỳ chọn): khoá API vai trò agent_mod của Lohi, nhập PRODUCT_ADMIN_KEY trong Nest.',
-  'Vòng lặp công ty: mở trang Công ty, bấm Go / Để sau / Bỏ cho từng cơ hội sản phẩm (nội dung thì Soot tự chạy). ' + (productRepo ? 'Bấm Go thì Soot mở một phiên bbs:autopilot trong kho sản phẩm (cần bbs và Orca trên máy này); nó hỏi bạn ở trang Công ty, để thay đổi chưa commit, còn commit và phát hành là việc của bạn.' : 'Muốn Soot tự dựng bằng bbs:autopilot thì chạy setup với --product-repo; cần bbs và Orca trên máy này.'),
+  'Chiến dịch và bảng số sản phẩm (tuỳ chọn): khoá API vai trò agent_mod của Lohi, nhập PRODUCT_ADMIN_KEY trong Nest.',
+  'Cơ hội hằng tuần: mở trang Kinh doanh, bấm Làm / Để sau / Bỏ cho từng cơ hội sản phẩm (nội dung thì Soot tự chạy). ' + (productRepo ? 'Bấm Làm thì Soot mở một phiên bbs:autopilot trong kho sản phẩm (cần bbs và Orca trên máy này); nó hỏi bạn ở trang Kinh doanh, để thay đổi chưa commit, còn commit và phát hành là việc của bạn.' : 'Muốn Soot tự dựng bằng bbs:autopilot thì chạy setup với --product-repo; cần bbs và Orca trên máy này.'),
 ];
 
 if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--recurring')) {

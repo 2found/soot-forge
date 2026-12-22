@@ -5,7 +5,7 @@
 // so a second run changes nothing. The goals keep their status: the caps and the one-direction rule are not
 // re-applied (the old layer enforced them), but each goal's shape is, and a refused goal is listed with its code.
 import { SbError, eq, fail, iso } from './base.mjs';
-import { LEVELS, STATUSES, checkShape, goalOf, rowOf } from './rules.mjs';
+import { LEVELS, STATUSES, checkShape, goalOf, openRails, rowOf } from './rules.mjs';
 
 const MAX_GOALS = 500, MAX_CHECKINS = 5000;
 
@@ -15,7 +15,7 @@ const oldGoal = g => ({
   project: String(g.project ?? g.product ?? ''), level: g.level, status: g.status, parent: String(g.parent ?? ''),
   team: g.level === 'team' ? String(g.team ?? '') : '',
   metric: g.metric && g.metric.ref ? { ref: String(g.metric.ref), good: g.metric.good ?? 'up', baseline: g.metric.baseline ?? null, target: g.metric.target ?? null, unit: g.metric.unit ?? '' } : null,
-  guardrails: Array.isArray(g.guardrails) ? g.guardrails.map(r => ({ ref: String(r.ref ?? ''), good: r.good ?? 'up', limit: r.limit, ...(r.unit ? { unit: String(r.unit) } : {}) })) : [],
+  guardrails: Array.isArray(g.guardrails) ? g.guardrails.map(r => ({ ref: String(r.ref ?? ''), good: r.good ?? 'up', limit: r.limit ?? null, ...(r.unit ? { unit: String(r.unit) } : {}) })) : [],
   start: String(g.start ?? ''), end: String(g.end ?? ''), score: typeof g.score === 'number' ? g.score : undefined,
 });
 
@@ -52,7 +52,7 @@ export async function goals_import(input, deps) {
       if (!map[goal.parent]) { refused.push({ id: g.id, code: 'goal_parent_missing', message: `parent ${goal.parent} was not imported` }); continue; }
       goal.parent = map[goal.parent];
     }
-    try { checkShape(goal); } catch (e) { if (e instanceof SbError) { refused.push({ id: g.id, code: e.code, message: e.message }); continue; } throw e; }
+    try { checkShape(goal, openRails(goal.guardrails)); } catch (e) { if (e instanceof SbError) { refused.push({ id: g.id, code: e.code, message: e.message }); continue; } throw e; }
     if (input.dry_run) { map[g.id] = `(new:${g.id})`; imported.push(g.id); continue; }
     try {
       const id = await store.insert('goals', {

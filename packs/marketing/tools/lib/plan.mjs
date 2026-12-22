@@ -15,7 +15,7 @@ import { targetOf } from './campaign.mjs';
 import { keptSignals } from './radar.mjs';
 import { AWARENESS } from './health.mjs';
 
-/** A reader awareness level the company loop attached to a topic, or null (anything else is dropped, never guessed). */
+/** A reader awareness level small-business attached to a topic, or null (anything else is dropped, never guessed). */
 const levelOf = v => (AWARENESS.includes(v) ? v : null);
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -37,7 +37,7 @@ async function planConfig(store, input) {
 }
 
 /**
- * A topic the company loop handed to the wake call (`input.query` with `wake`): kept until a post
+ * A topic small-business handed to the wake call (`input.query` with `wake`): kept until a post
  * is written about it (or 48 hours pass), so the Writer's own plan call, which carries no query,
  * sees the same one even when the blog slot opens later.
  */
@@ -49,7 +49,7 @@ async function keepTopic(store, input, now, posts) {
 }
 
 /**
- * The keyword and id of the newest article posts (at most 20), for the company loop to match a handed topic against.
+ * The keyword and id of the newest article posts (at most 20), for small-business to match a handed topic against.
  * A published post also carries its own numbers: `published_at`, `url` and, when Search Console or a campaign link
  * measured it, `clicks` (and attributed `signups`). Absent means not measured, never 0.
  */
@@ -284,7 +284,7 @@ export async function plan(input, deps) {
     const why = await slotVerdict(store, ch, settings, now, cfg.depth ?? 1);
     const recent = await recentPosts(store, ch.key);
     await keepTopic(store, input, now, recent);
-    // The posts' keywords, so the company loop can tell a handed topic is written (topic_sync); read before anything is kept.
+    // The posts' keywords, so small-business can tell a handed topic is written (topic_sync); read before anything is kept.
     const topicPosts = await writtenKeywords(store, ch.key, recent, now);
     const posted = topicPosts.length ? { topic_posts: topicPosts } : {};
     const stamp = (await store.one('settings', [eq('key', 'plan_wake')]))?.value;
@@ -313,7 +313,7 @@ export async function plan(input, deps) {
   return {
     channel: ch.key, series: ch.rules?.series ?? 'truyen-hay', date: today,
     topic: topic.title, keyword: topic.keyword, angle: topic.angle, source: topic.source, genre: topic.genre,
-    // nấc 1/2/3 the post speaks to, when the company loop said; the Writer passes it to draft_save.
+    // nấc 1/2/3 the post speaks to, when small-business said; the Writer passes it to draft_save.
     ...(level ? { awareness: level } : {}),
     novels, internal_links: [...new Set(links)].slice(0, 8),
     avoid: posts.slice(0, 8).map(p => short(p.brief?.title ?? p.title, 70)).filter(Boolean),

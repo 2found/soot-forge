@@ -7,7 +7,7 @@
 //   draft or dropping them, never moving them to another team or project) and checks in on T's goals.
 // Which Soot of a team may call the write tools is the plugin role the person selects (coordinator).
 import { SbError, eq, fail, inList, iso, addDays, bytes, callerOf } from './base.mjs';
-import { LEVELS, OPEN, STATUSES, checkRules, checkShape, goalOf, materialChanges, merge, rowOf } from './rules.mjs';
+import { LEVELS, OPEN, STATUSES, checkRules, checkShape, goalOf, materialChanges, merge, openRails, rowOf } from './rules.mjs';
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/;
 const MAX_NOTE = 1024;
@@ -88,7 +88,7 @@ export async function goal_update(input, deps) {
   if (!Object.keys(set).length) fail('invalid_request', 'Nothing to change.');
   const after = merge(before, set);
   if (after.score !== undefined && after.score !== null && !(after.score >= 0 && after.score <= 1)) fail('goal_score', 'score is 0 to 1.');
-  checkShape(after);
+  checkShape(after, openRails(before.guardrails));
   await checkRules(deps.store, after, before.id, deps.settings);
   const revision = before.revision + 1;
   let n;

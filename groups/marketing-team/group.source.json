@@ -13,8 +13,7 @@
       "mission": "Read the marketing-radar skill and the team brief before a scan. Research with the research pack, keep the pack's `signals` table current (marketing_radar_read reads feeds with no model), hand the strongest angles to the team's Đầu mối, and keep your task status true. Never post or reply anywhere.",
       "packs": [
         "marketing",
-        "research",
-        "team-rhythm"
+        "research"
       ]
     },
     {
@@ -58,11 +57,6 @@
     {
       "id": "research",
       "archive": "dependencies/research.tar.gz",
-      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-    },
-    {
-      "id": "team-rhythm",
-      "archive": "dependencies/team-rhythm.tar.gz",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   ],

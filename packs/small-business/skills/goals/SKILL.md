@@ -10,7 +10,7 @@ tables and enforces their rules; you work with them only through its tools:
 
 | Tool | What it does |
 |---|---|
-| `small-business_goal_list` | the goals, draft and active by default, plus the company rules in force (`rules`) |
+| `small-business_goal_list` | the goals, draft and active by default, plus the rules in force (`rules`) |
 | `small-business_goal_get` | one goal, its check-in history and the goals under it |
 | `small-business_goal_propose` | a new goal, always a **draft** |
 | `small-business_goal_update` | change a goal, or close it (`done`, `dropped`) |
@@ -75,9 +75,8 @@ is a message to the Lead, never a workaround.
 ## Linking tasks to goals
 
 A task serves one goal or is **operations** (answering customers, fixing what
-broke, measuring, keeping a guardrail). Name the goal in the task: when the task
-tool takes a `link`, use `small-business:goals:<goal id>`; otherwise put
-"Goal: <goal id> <title>" as the first line of the task's detail. A task with no
+broke, measuring, keeping a guardrail). Give a task that serves a goal
+`link: "small-business:goals:<goal id>"`; a task has no other goal field. A task with no
 goal and no operations reason is not a task this week.
 
 ## When a goal changes
@@ -87,7 +86,7 @@ changes. The goals-watch task raises a card for the person and wakes the loop
 team with the change list. Then:
 
 1. `goal_get` the goal, and list the open tasks that serve it (`task` `list`,
-   matching the link or the goal id in the detail).
+   matching the `link`).
 2. A dropped or done goal: `cancel` its open tasks with a comment that names the
    goal, or, if the work still matters as operations, remove the goal from them
    and say so. **Pause** its recurring tasks (`task` `update`); nothing pauses
@@ -104,6 +103,6 @@ team with the change list. Then:
 ## Never
 
 - Never approve a direction or cycle goal, and never approve a team goal unless
-  the company lets the Lead do it.
+  the business lets the Lead do it.
 - Never activate a goal with `goal_update`; only approval does.
 - Never put a goal of one team on another team's tasks.

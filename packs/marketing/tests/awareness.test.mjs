@@ -60,7 +60,7 @@ test('inputs_health: a 14-day mix by level; untagged posts are chua_gan, older p
   await w.store.insert('posts', { ref: 'P-REPLY00001', channel: 'x', kind: 'reply', state: 'published', revision: 1, body: 'r', awareness: 'unaware' });
   const m = await mix(w);
   assert.deepEqual([m.days, m.unaware, m.problem, m.choosing, m.chua_gan, m.note], [14, 2, 2, 1, 3, null], 'balanced: no note');
-  // The company loop's health_sync takes `inputs` and `posts`; the mix lives inside posts so the chain stays valid.
+  // The mix lives inside posts, beside the counts it is made of.
   assert.deepEqual(Object.keys(await w.call('inputs_health', {})).sort(), ['inputs', 'posts']);
 });
 

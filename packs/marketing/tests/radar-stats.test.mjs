@@ -1,5 +1,5 @@
 // Radar (feeds read by a tool, a model only to triage), TikTok/YouTube numbers through yt-dlp (a stub binary, never the
-// network) and the starving-inputs read the loop-health screen shows.
+// network) and the starving-inputs read inputs_health answers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';

@@ -64,7 +64,13 @@ function normalizeGuardrail(r) {
 }
 
 /** The shape of one goal, before any rule that needs the other goals. Throws SbError with core's codes. */
-export function checkShape(g) {
+/** Refs of the guardrails that have no number yet. Goals from before this plugin may hold one; a new guardrail may not. */
+export const openRails = rails => (rails ?? []).filter(r => r?.limit === null || r?.limit === undefined).map(r => r?.ref);
+/** A guardrail past its limit. No number on either side is never a breach. */
+export const breaks = (r, value) => isNum(r.limit) && isNum(value) && (r.good === 'down' ? value > r.limit : value < r.limit);
+
+/** `open` names the guardrails allowed to stay without a limit (openRails of the goal as it was). */
+export function checkShape(g, open = []) {
   const title = String(g.title ?? '').trim();
   if (!title || runes(title) > MAX_TITLE) throw goalErr('goal_title', `A goal needs a title of at most ${MAX_TITLE} characters.`);
   if (bytes(g.why) > MAX_WHY) throw goalErr('goal_why', `The reason (why) is at most ${MAX_WHY} bytes.`);
@@ -81,7 +87,7 @@ export function checkShape(g) {
   const rails = g.guardrails ?? [];
   if (!Array.isArray(rails) || rails.length > MAX_GUARDRAILS) throw goalErr('goal_guardrail', `A goal has at most ${MAX_GUARDRAILS} guardrails.`);
   for (const r of rails) {
-    if (!r || !r.ref || bytes(r.ref) > MAX_REF || !['up', 'down'].includes(r.good) || !isNum(r.limit) || runes(r.unit) > MAX_UNIT)
+    if (!r || !r.ref || bytes(r.ref) > MAX_REF || !['up', 'down'].includes(r.good) || !(isNum(r.limit) || open.includes(r.ref)) || runes(r.unit) > MAX_UNIT)
       throw goalErr('goal_guardrail', 'A guardrail needs a ref, good up or down and a number limit.');
   }
   const closed = g.status === 'done' || g.status === 'dropped';

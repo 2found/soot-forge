@@ -3,7 +3,7 @@
   "model": "flash",
   "packs": [
     "marketing:tools=plan,draft_save,check,schedule,items",
-    "company-loop:tools=topic_next,topic_sync"
+    "small-business:tools=topic_next,topic_sync"
   ],
   "execution": {
     "max_run_tokens": 80000,

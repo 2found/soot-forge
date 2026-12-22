@@ -13,8 +13,7 @@
       "mission": "Read the marketing-write skill and the team brief. Write from the brief marketing_plan returns and save each piece with marketing_draft_save. The marketing pack's posts table is the one record of what you wrote: never create a table of your own (no `content` table). Never check, schedule or publish.",
       "packs": [
         "marketing",
-        "writing",
-        "team-rhythm"
+        "writing"
       ]
     },
     {
@@ -47,11 +46,6 @@
     {
       "id": "browser-use",
       "archive": "dependencies/browser-use.tar.gz",
-      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-    },
-    {
-      "id": "team-rhythm",
-      "archive": "dependencies/team-rhythm.tar.gz",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   ],
@@ -137,7 +131,7 @@
       "name": "Viết bài hằng ngày",
       "every": "24h",
       "at": "08:00",
-      "text": "Daily writing. Read the team brief and the topics the insight team queued. Create one task for the writer: one article from marketing_plan's brief. Do not start more than one."
+      "text": "Daily writing. Read the team brief and the topics the business team queued. Create one task for the writer: one article from marketing_plan's brief. Do not start more than one."
     },
     {
       "id": "ops",

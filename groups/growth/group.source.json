@@ -18,7 +18,6 @@
    "packs": [
     "marketing:tools=page_view,page_action,channels_setup,items,file_read,schedule,publish_bundle,cms_list,cms_read,cms_publish,cms_autopublish,release_due,library_scan,inputs_health,content_stats,signals_list,answer,raised,pause",
     "writing:read",
-    "team-rhythm",
     "soot-nest"
    ],
    "role": "Đầu mối Growth: lập kế hoạch tuần từ báo cáo của Người nghiên cứu, xem bài theo giọng thương hiệu, xin bạn duyệt, tổng kết tuần.",
@@ -30,8 +29,7 @@
    "name": "Người nghiên cứu",
    "packs": [
     "marketing:tools=radar_read,radar_feeds,radar_items,radar_mark,signals_list,signals_mark,gsc_sync,seo_brief,video_stats,campaign_report,content_stats,inputs_health,file_read,measure,geo_record",
-    "research",
-    "team-rhythm"
+    "research"
    ],
    "role": "Radar thị trường, số đo, kiểm tra trả lời của AI và báo cáo tuần \"cái gì chạy được\" cho mọi sản phẩm; không viết, không đăng.",
    "soul": "You are Researcher on the growth team. The team markets the founder's own product(s): the ones set up on the Marketing desk (products.json in the marketing folder), each with its own voice in <product>/brand.md. Be precise, calm and honest about evidence and about what you cannot do. Keep credentials and private team notes private. Nobody is watching a run: finish it, or end with one line saying why you could not.\n\nThe Editor is the team's Đầu mối and gives you work as tasks. Keep each task's status true and report to the Editor. The person's Lead is not in the team: never hand work to it."
@@ -43,8 +41,7 @@
    "packs": [
     "marketing:tools=item_save,file_read,draft_save,items,check,plan,seo_brief,facts_sync,signals_list,cms_list,cms_read,cms_save,content_stats",
     "writing",
-    "research",
-    "team-rhythm"
+    "research"
    ],
    "role": "Soạn bài blog và bài ngắn cho từng sản phẩm theo giọng của nó, kèm brief SEO và phong cách cho câu trả lời của AI; không đăng.",
    "soul": "You are Writer on the growth team. The team markets the founder's own product(s): the ones set up on the Marketing desk (products.json in the marketing folder), each with its own voice in <product>/brand.md. Be precise, calm and honest about evidence and about what you cannot do. Keep credentials and private team notes private. Nobody is watching a run: finish it, or end with one line saying why you could not.\n\nThe Editor is the team's Đầu mối and gives you work as tasks. Keep each task's status true and report to the Editor. The person's Lead is not in the team: never hand work to it."
@@ -55,8 +52,7 @@
    "name": "Người dựng",
    "packs": [
     "marketing:tools=video_brief,video_job,video_import,items,file_read,library_scan",
-    "claude-code",
-    "team-rhythm"
+    "claude-code"
    ],
    "role": "Lên brief và dựng video, hình cho từng sản phẩm bằng Claude Code, nhập về bàn; không đăng.",
    "soul": "You are Producer on the growth team. The team markets the founder's own product(s): the ones set up on the Marketing desk (products.json in the marketing folder), each with its own voice in <product>/brand.md. Be precise, calm and honest about evidence and about what you cannot do. Keep credentials and private team notes private. Nobody is watching a run: finish it, or end with one line saying why you could not.\n\nThe Editor is the team's Đầu mối and gives you work as tasks. Keep each task's status true and report to the Editor. The person's Lead is not in the team: never hand work to it."
@@ -67,8 +63,7 @@
    "name": "Máy đăng",
    "packs": [
     "marketing:tools=due,claim,record,fail,items,replies_sync,reply_save,draft_save,check,channels_probe",
-    "browser-use",
-    "team-rhythm"
+    "browser-use"
    ],
    "role": "Máy đăng trên máy của người sáng lập: đăng bài đến giờ, giữ tài khoản đăng nhập, đọc và trả lời bình luận trong luật thương hiệu.",
    "soul": "You are Poster on the growth team. The team markets the founder's own product(s): the ones set up on the Marketing desk (products.json in the marketing folder), each with its own voice in <product>/brand.md. Be precise, calm and honest about evidence and about what you cannot do. Keep credentials and private team notes private. Nobody is watching a run: finish it, or end with one line saying why you could not.\n\nThe Editor is the team's Đầu mối and gives you work as tasks. Keep each task's status true and report to the Editor. The person's Lead is not in the team: never hand work to it. You run on the founder's own computer, where the accounts are signed in; you never sign in for a person."
@@ -99,11 +94,6 @@
   {
    "archive": "dependencies/claude-code.tar.gz",
    "id": "claude-code",
-   "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-  },
-  {
-   "archive": "dependencies/team-rhythm.tar.gz",
-   "id": "team-rhythm",
    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   }
  ],

@@ -1,17 +1,79 @@
-/* Mục tiêu (small-business). Laid over the kit (_kit/piece.css): every colour, radius and font is a Soot Deck
+/* Kinh doanh (small-business). Laid over the kit (_kit/piece.css): every colour, radius and font is a Soot Deck
    token with a CSS system colour fallback; no hex, no fixed radius, no inline style. */
-main { max-width: 960px; margin: 0 auto; padding: 20px 24px 40px; gap: 16px; overflow-wrap: anywhere; }
-@media (max-width: 640px) { main { padding: 12px 12px 32px; } }
-h1 { margin: 0; }
-h2 { margin: 0; font-size: 15px; }
-p { margin: 0; }
-.between { justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
-.stack.tight { gap: 4px; }
+main { max-width: 860px; margin: 0 auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 24px; overflow-wrap: anywhere; }
+@media (max-width: 640px) { main { padding: 4px 4px 32px; gap: 20px; } }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 18px; }
+h2 { font-size: 14px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+#period { margin-left: auto; font-size: 12px; }
+#state:empty { display: none; }
+#state { margin: -12px 0; }
+#state.error { color: var(--destructive, var(--error, CanvasText)); }
+section, .product { display: flex; flex-direction: column; gap: 10px; }
+#products { display: flex; flex-direction: column; gap: 28px; }
+#products:empty { display: none; }
 .small { font-size: 12px; }
-.next { display: flex; flex-direction: column; gap: 2px; border-color: color-mix(in srgb, var(--warning, CanvasText) 35%, transparent);
-  background: color-mix(in srgb, var(--warning, CanvasText) 10%, var(--card, Canvas)); }
-.list { list-style: none; margin: 0; padding: 0; }
-.goal { border-radius: var(--radius, 0); }
-.goal .why { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: 1px; }
+.lead { color: var(--muted-foreground, GrayText); max-width: 70ch; }
+[hidden] { display: none !important; }
+
+/* product switch */
+#switch { display: inline-flex; gap: 2px; padding: 2px; background: var(--muted, Canvas); border-radius: var(--radius, 0); }
+#switch button { background: transparent; border-color: transparent; color: var(--muted-foreground, GrayText); }
+#switch button[aria-pressed="true"] { background: var(--card, Canvas); color: var(--foreground, CanvasText); border-color: var(--border, GrayText); }
+
+/* a list of rows in one card */
+.rows { list-style: none; margin: 0; padding: 0; background: var(--card, Canvas); border: 1px solid var(--border, GrayText); border-radius: var(--radius, 0); }
+.rows > li { padding: 12px 14px; }
+.rows > li + li { border-top: 1px solid var(--border, GrayText); }
+
+/* waiting for the owner */
+.what { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.ask h3 { font-size: 14px; }
+.ask .buttons { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.ask.line { align-items: center; }
+.ask.line .buttons { flex: none; justify-content: flex-end; }
+@media (max-width: 640px) { .ask.line { flex-direction: column; align-items: stretch; gap: 8px; } .ask.line .buttons { justify-content: flex-start; } }
+.answer { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.kind { font-size: 12px; color: var(--muted-foreground, GrayText); }
+.raw { white-space: pre-wrap; font-size: 12px; max-height: 240px; overflow: auto; margin-top: 6px; }
+
+/* goals: name, number, bar, state */
+.goal summary { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(90px, 1fr) 108px; gap: 4px 16px; align-items: center; cursor: pointer; list-style: none; }
+.goal summary::-webkit-details-marker { display: none; }
+.goal .name { font-weight: 500; }
+.goal .value { font-variant-numeric: tabular-nums; }
+.goal .value strong { font-size: 17px; font-weight: 600; }
+.goal .status { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.goal .more { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border, GrayText); display: flex; flex-direction: column; gap: 6px; }
+.goal .more ul { margin: 0; padding-left: 18px; }
+svg.bar { display: block; width: 100%; height: 6px; border-radius: 9999px; }
+.bar .track { fill: var(--muted, GrayText); }
+.bar .fill { fill: var(--muted-foreground, CanvasText); }
+.bar.success .fill { fill: var(--success, CanvasText); }
+.bar.warning .fill { fill: var(--warning, CanvasText); }
+@media (max-width: 640px) {
+  .goal summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .goal .bar { grid-column: 1 / -1; grid-row: 3; }
+  .goal .value { grid-column: 1 / -1; grid-row: 2; }
+  .goal .status { grid-column: 2; grid-row: 1; }
+}
+
+.numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px 16px; margin: 0; }
+.numbers div { display: flex; flex-direction: column; }
+.numbers dt { font-size: 12px; color: var(--muted-foreground, GrayText); }
+.numbers dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; }
+.up { color: var(--success, CanvasText); }
+.down { color: var(--warning, CanvasText); }
+
+.line { display: flex; align-items: baseline; gap: 12px; }
+.line .grow { min-width: 0; }
+.line .aside { flex: none; text-align: right; }
+.notice { padding: 10px 14px; border: 1px solid var(--border, GrayText); border-radius: var(--radius, 0); background: var(--muted, Canvas); }
+.after { align-self: flex-start; }
+button.link { padding-inline: 0; min-height: 0; background: transparent; border-color: transparent; color: var(--muted-foreground, GrayText); text-decoration: underline; text-underline-offset: 2px; }
+button:focus-visible, summary:focus-visible, textarea:focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: 2px; }
 @media (pointer: coarse) { button { min-height: 44px; } }
+.goal .name::after { content: "›"; display: inline-block; margin-left: 6px; color: var(--muted-foreground, GrayText); }
+.goal[open] .name::after { transform: rotate(90deg); }
+.goal summary:hover .name { text-decoration: underline; text-underline-offset: 2px; }

@@ -2430,7 +2430,7 @@
     {
       "name": "inputs_health",
       "title": "Xem đội còn thiếu gì",
-      "description": "Which inputs of the marketing stage are starving, in plain Vietnamese (Search Console, market signals, TikTok and YouTube numbers). Market signals starve when every radar source is off, even with old signals stored. Read-only; chain it into company-loop health_sync. posts.awareness is the 14-day mix of posts by awareness level (unaware, problem, choosing, chua_gan = untagged) with a one-line note when one nấc is over 70% of the tagged posts or a nấc has none while 5 or more were tagged.",
+      "description": "Which inputs of the marketing stage are starving, in plain Vietnamese (Search Console, market signals, TikTok and YouTube numbers). Market signals starve when every radar source is off, even with old signals stored. Read-only. posts.awareness is the 14-day mix of posts by awareness level (unaware, problem, choosing, chua_gan = untagged) with a one-line note when one nấc is over 70% of the tagged posts or a nấc has none while 5 or more were tagged.",
       "parameters": {
         "type": "object",
         "properties": {},

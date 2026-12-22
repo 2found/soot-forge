@@ -57,7 +57,7 @@ function revisionsBlock(rev) {
 function draw(out) {
   S.data = out;
   const b = out.business;
-  $('scope').textContent = out.project ? `Dự án ${out.project}` : 'Chưa chọn dự án';
+  $('scope').textContent = out.project ? `Sản phẩm ${out.project}` : 'Chưa chọn sản phẩm';
   const start = $('start');
   if (!out.exists) {
     start.hidden = false;

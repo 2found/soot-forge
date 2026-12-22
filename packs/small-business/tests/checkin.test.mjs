@@ -2,7 +2,7 @@
 // breached guardrail raises a card per period and notifies once.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { world, PERSON } from './fake-store.mjs';
+import { world, PERSON, page } from './fake-store.mjs';
 
 const NOW = Date.parse('2026-12-21T02:00:00Z'); // Monday 09:00 ICT: the window is 2026-12-14..2026-12-20.
 function board(metrics, seen = []) {
@@ -12,11 +12,17 @@ function board(metrics, seen = []) {
     return new Response(JSON.stringify({ version: 1, range: { from: u.searchParams.get('from'), to: u.searchParams.get('to') }, metrics }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
 }
+/** The chain of scoreboard-weekly: read the address into the stored board, then check in from it. */
+const step = async (w, input = {}, project = 'shop') => {
+  const sync = await w.tool('scoreboard_sync', { for_digest: true }, { project });
+  assert.deepEqual([sync.done, sync.skipped], [undefined, undefined], 'the first step never ends the chain');
+  return w.tool('goals_checkin', input, { project });
+};
 const setup = async (metrics, { seen, project = 'shop' } = {}) => {
   const w = world({ now: NOW, settings: { SCOREBOARD_URL: 'https://shop.example/admin/scoreboard' }, env: { SCOREBOARD_KEY: 'k-test' }, fetchImpl: board(metrics, seen) });
   const g = (await w.tool('goal_propose', { level: 'cycle', title: 'Paying', project, start: '2026-12-01', metric: { ref: 'shop:paid', good: 'up', baseline: 10, target: 20 }, guardrails: [{ ref: 'small-business:refunds', good: 'down', limit: 5 }] })).goal;
   await w.tool('goal_approve', { id: g.id }, PERSON);
-  return { w, g, run: (input = {}) => w.tool('goals_checkin', input, { project }) };
+  return { w, g, run: (input = {}) => step(w, input, project) };
 };
 
 test('checks in a scoreboard number once per period, with the key only in the header', async () => {
@@ -49,14 +55,30 @@ test('a breached guardrail raises one card per period and notifies once', async 
   assert.equal(again.raise[0].id, first.raise[0].id);
 });
 
-test('quiet skips: no address, no product, a number the board lacks', async () => {
+test('quiet skips: no goal, no numbers, a number the board lacks, a board that is too old', async () => {
   const w = world({ now: NOW });
-  const out = await w.tool('goals_checkin', {}, { project: 'shop' });
-  assert.deepEqual([out.skipped, out.reason_code, out.notify], [true, 'optional_setting', false]);
-  assert.equal(await w.code('goals_checkin', {}), 'needs_product');
-  const { run } = await setup({ visits: { value: 100 } });
+  const none = await step(w);
+  assert.deepEqual([none.done, none.checked, none.notify], [true, [], false], 'no goal: nothing to do');
+  const g = (await w.tool('goal_propose', { level: 'cycle', title: 'Paying', project: 'shop', metric: { ref: 'shop:paid', good: 'up' }, guardrails: [{ ref: 'shop:refunds', good: 'down', limit: 5 }] })).goal;
+  await w.tool('goal_approve', { id: g.id }, PERSON);
+  const blank = await step(w);
+  assert.deepEqual([blank.skipped, blank.reason_code, blank.notify], [true, 'no_numbers_for_product', false]);
+  const { run, w: live } = await setup({ visits: { value: 100 } });
   const missing = await run();
   assert.deepEqual([missing.skipped, missing.reason_code], [true, 'metric_not_in_board']);
+  await live.tool('metrics_record', { product: 'shop', period: { from: '2026-12-14', to: '2026-12-20' }, metrics: [{ key: 'paid', value: 3 }] });
+  live.now += 30 * 86_400_000;
+  assert.equal((await live.tool('goals_checkin', {}, { project: 'shop' })).reason_code, 'board_stale', 'an old number is never this week\'s check-in');
+});
+
+test('the older ref spelling company-loop:<key> reads the goal\'s own product, like small-business:<key>', async () => {
+  const { w } = await setup({ paid: { value: 14 }, refunds: { value: 2 }, visits: { value: 90 } });
+  const live = await w.store.insert('goals', { level: 'cycle', status: 'active', project: 'shop', title: 'Từ trước', metric_ref: 'company-loop:visits', good: 'up', baseline: 50, target: 100, guardrails: [{ ref: 'company-loop:refunds', good: 'down', limit: 1 }], starts: '2026-12-01', ends: '2027-01-11', revision: 1 });
+  const out = await step(w);
+  assert.deepEqual(out.checked.find(c => c.goal === live), { goal: live, ref: 'company-loop:visits', value: 90, period: '2026-12-14..2026-12-20' });
+  assert.ok(out.raise.some(c => c.id.startsWith(`sb:guardrail:${live}:company-loop:refunds`)));
+  const view = await w.tool('overview_view', { project: 'shop' }, page);
+  assert.deepEqual(view.products[0].goals.find(x => x.id === live).key, 'visits');
 });
 
 test('a ref of another product is not this board\'s', async () => {
@@ -64,7 +86,7 @@ test('a ref of another product is not this board\'s', async () => {
   const other = (await w.tool('goal_propose', { level: 'cycle', title: 'Other', project: 'shop', metric: { ref: 'blog:paid', good: 'up' }, guardrails: [{ ref: 'shop:refunds', good: 'down', limit: 5 }] })).goal;
   await w.tool('goal_approve', { id: other.id }, PERSON);
   const out = await run({ dry_run: true });
-  assert.deepEqual(out.skipped.find(s => s.goal === other.id), { goal: other.id, why: 'not_scoreboard_ref' });
+  assert.deepEqual((out.skipped_goals ?? out.skipped).find(s => s.goal === other.id), { goal: other.id, why: 'not_scoreboard_ref' });
   assert.equal(out.checked[0].dry_run, true);
 });
 

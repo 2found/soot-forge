@@ -21,21 +21,21 @@ repository, since 0.11.12). See [Set it up](#set-it-up) below.
 
 ## The lean team (by job)
 
-The Soots are grouped into **teams** in [workspace.lohi.json](workspace.lohi.json), a `soot/workspace-template/v1` adopt file: insight (analyst, radar, the lead), marketing (Writer and Editor, the Đầu mối), financial (the controller), op-catalog (a slot for the `lohi-ops` pack's `lohi-catalog`) and `cs` as a remote team on the CS server (declared, not deployed by setup). Build stays outside Soot (Claude Code through `bbs:autopilot`). Chains such as publish, probe and GSC are schedules of a team, not teams.
+The recipe sets up Soots, not teams: put them in the teams you have in Nest (the Analyst in the business team, Writer and Editor in Marketing). Build stays outside Soot (Claude Code through `bbs:autopilot`). Chains such as publish, probe and GSC are schedules of a team, not teams.
 
 | Soot | tier, daily tokens | does | wakes on |
 | --- | --- | --- | --- |
 | Ops (`lohi-editor`) | flash, 150k | publishes blog by chain, X/Facebook/Reddit by browser, probes sign-ins, reads GSC, TikTok/YouTube numbers, scoreboard and the daily report; files Cần bạn cards | a due post, a failed step, a card to raise |
 | Writer (`lohi-writer`) | flash, 100k | only writes: `plan` brief, `draft_save`, `check`, `schedule`; the one record is `posts` (no `content` table) | a free blog slot |
-| Analyst (`lohi-analyst`) | lite, 80k | Monday digest from `company-loop_signals` (scoreboard, `cohorts`, `plans`, support, signals), campaigns | Monday 08:30, campaigns 07:00 |
+| Analyst (`lohi-analyst`) | lite, 80k | Monday opportunities from `small-business_signals` (goals, scoreboard, `cohorts`, `plans`, support, signals), campaigns | Monday 08:30, campaigns 07:00 |
 | Radar (`lohi-radar`) | lite, 50k | `radar-read` (daily 06:20) reads Vietnamese web-novel feeds with a tool, keeps only on-topic Vietnamese items and wakes the model at most once a day with at most 15; read-only | enough new signals |
 
-| Finance (`lohi-finance`) | lite, 30k | Monday `finance-report`: read-only report of revenue, plans and cohorts from `company-loop_signals`; never acts on money. A separate lite Soot was kept over making the Analyst carry it: it only wakes weekly, so it costs one run a week and keeps the Analyst's mission short | Monday 09:00 |
+| Finance (`lohi-finance`) | lite, 30k | Monday `finance-report`: read-only report of revenue, plans and cohorts from `small-business_signals`; never acts on money. A separate lite Soot was kept over making the Analyst carry it: it only wakes weekly, so it costs one run a week and keeps the Analyst's mission short | Monday 09:00 |
 
 The five add up to 410k a day against the old Writer 250k + Editor 300k = 550k, and
 most days nothing wakes a model at all. Schedules that never wake one:
-`marketing-report`, `marketing-gsc`, `marketing-video-stats`, `company-review`,
-`company-health`, the blog chain and the probe.
+`marketing-report`, `marketing-gsc`, `marketing-video-stats`, `results-review`,
+`opportunity-cards`, the blog chain and the probe.
 
 `radar-read` seeds `sources` once (an edit made on the table is never overwritten): a r/Vietnam
 search for "truyện chữ" and Google News feeds for web novels, audio reading apps and Lohi's competitors.
@@ -49,12 +49,6 @@ gone from the seed list; `retire` switches off their rows on a workspace that al
 Vietnamese competitor sites publish no public feed, so they are followed through news search; add a feed
 by editing the `sources` table in Nest. One run a day at the Radar's 50k cap is the point: cadence is
 daily, not every three hours.
-
-`company-health` (06:45) runs `marketing_inputs_health` into `company-loop_health_sync`,
-which fills the **Vòng lặp** section of the Công ty page: each stage's last run,
-tokens in 7 days, which inputs starve ("GSC 0 dòng", "chưa có tín hiệu thị trường",
-"chưa có số TikTok") and the founder's effort. It reads the runtime through the `soot`
-CLI (`LOOP_SOOT_CONFIG` is this workspace's `deployment.json`, written by `setup.mjs`).
 
 TikTok and YouTube numbers (`marketing-video-stats`, 07:30) come from `yt-dlp` into
 `metrics`, without a login. Install it once (`brew install yt-dlp`); until then the
@@ -84,10 +78,9 @@ on request  Video: marketing-video ─▶ mvf (2build) ─▶ marketing_video_im
 | `setup.mjs` | builds the workspace from this recipe and generates the claim key |
 | `deployment.example.json` | product `Lohi`, the Soots, the shared Editor/Video workspace, pack grants, `grants.approvals: {"marketing_claim": "auto"}`; no schedules (the runtime refuses the key) |
 | `recurring.example.json` | the recurring work (the schedules named in this README), one entry per recurring task: id, name, Soot, cadence, tool chain, wake rule and text |
-| `workspace.lohi.json` | the five teams (`soot/workspace-template/v1`) for `soot company check|adopt`; see [ADOPT.md](ADOPT.md) |
 | `soots/lohi-*/` | Ops, Writer, Analyst, Radar and Video: each a `soot.json` (small daily token budget) and its `MISSION.md` |
 | `soots/SOUL.md` | the Lohi brief; setup copies it into every Soot folder |
-| `packs/company-loop` (Forge) | scoreboard, watch and review to Ops, digest and health to the Analyst (never `decide`), `topic_next` to the Writer; six schedules `company-scoreboard`, `company-digest`, `company-watch`, `company-cards`, `company-review`, `company-health` |
+| `packs/small-business` (Forge) | scoreboard, goal check-in, watch and review to Ops, the weekly opportunities to the Analyst (never `decide`), `topic_next` to the Writer; five schedules `scoreboard`, `opportunities`, `builds-watch`, `opportunity-cards`, `results-review` |
 | `packs/lohi-blog/` | the Lohi-only blog publisher, a local pack: it is not in the Forge catalog |
 
 The topic comes from the tool, not a Soot: `marketing_plan` reads Lohi's public
@@ -164,33 +157,36 @@ real novels with their links. `marketing_check` fails a draft whose
 - **Lean budgets.** No Soot runs on `pro`. Schedules run tools without a model
   and wake the Editor only when a post is due or a person is needed.
 
-## The company loop (insight, build, marketing, support, insight)
+## From numbers to a decision to a result
 
-The [company-loop pack](../../packs/company-loop/README.md) closes the circle around the
-blog. The Editor is its Lead; the pack is product-neutral and Lohi is only config here
+The [small-business pack](../../packs/small-business/README.md) keeps the goals and closes the
+circle around the blog. The pack is product-neutral and Lohi is only config here
 (`SCOREBOARD_URL`, `PRODUCT_REPO`, the Lohi brief).
 
 ```text
-06:15 daily   company_scoreboard_sync  (no model) ─▶ stores the week, appends it to the bbs company baseline
-Mon 08:30     scoreboard_sync{for_digest} ─▶ signals (packet ≤ 3 KiB) ──(notify)──▶ Editor: skill company-digest ─▶ digest_save
-                 content opportunity ─▶ decided by Soot ─▶ topic queued ─▶ topic_next ─▶ marketing_plan ─▶ Writer ─▶ blog (no tap)
-                 product opportunity ─▶ one "Cần bạn" card ─▶ page "Công ty": Go / Để sau / Bỏ        (tap 1)
-Go            requirement file REQ-OP-xxxx.md in the ticket home ($BABYSIT_HOME/requirements/<repo>/, never the product working tree) + a bbs ticket + one `bbs:autopilot --auto` session on it in the product checkout (never commit, land or release; a second Go for the same checkout waits its turn); the Go answer and the page say what happens next
-every 30 min  company_team_watch (no model; reads the ticket) ─▶ the session asks (spec confirmation) ─▶ "Cần bạn" card ─▶ founder answers on the page   (tap 2)
+06:15 daily   scoreboard_sync{for_digest} ─▶ goals_checkin   (no model) ─▶ stores the week, checks the goals in
+Mon 08:30     scoreboard_sync{for_digest} ─▶ signals ──(notify)──▶ Analyst: skill weekly-opportunities ─▶ digest_save
+                 content opportunity ─▶ decided by the Soot ─▶ topic queued ─▶ topic_next ─▶ marketing_plan ─▶ Writer ─▶ blog (no tap)
+                 product opportunity ─▶ one "Cần bạn" card ─▶ page "Kinh doanh": Làm / Để sau / Bỏ        (tap 1)
+Làm           requirement file REQ-OP-xxxx.md in the ticket home ($BABYSIT_HOME/requirements/<repo>/, never the product working tree) + a bbs ticket + one `bbs:autopilot --auto` session on it in the product checkout (never commit, land or release; a second one for the same checkout waits its turn)
+every 30 min  team_watch (no model; reads the ticket) ─▶ the session asks (spec confirmation) ─▶ "Cần bạn" card ─▶ founder answers on the page   (tap 2)
               built, reviewed, QA'd, uncommitted ─▶ founder commits, ships (/bbs:release) and taps Đã phát hành                (tap 3)
               released ─▶ outcome requirement_shipped + a "launch" topic ─▶ marketing writes about it
-Mon 08:00     company_review (no model) ─▶ fills the real change against the baseline; hit = actual at least half of expected
+Mon 08:00     review (no model) ─▶ fills in the real change against the baseline; hit = actual at least half of expected
 ```
 
-The founder taps three times per product change (Go on the opportunity, the spec
+The founder taps three times per product change (Làm on the opportunity, the spec
 confirmation, Đã phát hành after shipping it themselves) and never for a content opportunity. Marketing receives topics through the
-chain `company-loop.topic_next` then `marketing.plan` (`input_from: previous`): the
+chain `small-business.topic_next` then `marketing.plan` (`input_from: previous`): the
 chain merges the topic into the plan call, and `marketing.plan` keeps it until a post about
-it exists, so the Writer's own plan call sees the same topic. A third step, `company-loop.topic_sync`,
+it exists, so the Writer's own plan call sees the same topic. A third step, `small-business.topic_sync`,
 reads the plan's `topic_posts` (keywords of the newest posts): the topic is `handed` (given, not written) until a post
 with its keyword exists, then `written` with the post id, and returns to the queue if the 48 h hold ends with no post.
-The Công ty page shows exactly that. An existing workspace needs the extra step in its `marketing-plan` schedule and
-`topic_sync` in the Writer's grant; without them topics stay `handed` and return to the queue after 48 h.
+A workspace whose `marketing-plan` schedule has no `topic_sync` step keeps topics `handed` and returns them to the queue after 48 h.
+
+A workspace that still runs the removed company-loop pack moves its history with `history_import`
+([Moving from company-loop](../../packs/small-business/README.md#moving-from-company-loop)). Its recurring tasks named `company-*`
+are replaced by the five above: `setup.mjs --recurring` creates the new ones and does not remove the old, so stop those first.
 
 Set the product checkout when you set up the workspace (no default, never the real tree
 in a test):
@@ -201,11 +197,9 @@ node examples/lohi-marketing/setup.mjs ~/.soot/lohi-marketing --blog-remote <git
 
 Credentials: `PRODUCT_ADMIN_KEY` (an `agent_mod` key, shared with marketing) is entered in
 Nest; `CS_RUNTIME_URL` and `CS_RUNTIME_TOKEN` are optional (support gaps join the digest when
-set); reader feedback no longer needs the token: the digest reads the contract item `cs.voc` (`data` on scope `team:cs`) and the old desk scrape runs only when voc is unavailable. Without the key every loop tool answers a quiet `skipped`. If `bbs` is not on the
-machine a Go still writes the requirement and the page shows the exact command to run; Soot keeps watching that handoff and raises one reminder if the team has not started.
+set); reader feedback no longer needs the token: the digest reads the contract item `cs.voc` (`data` on scope `team:cs`) and the old desk scrape runs only when voc is unavailable. Without the key the scoreboard tools answer a quiet `skipped`. If `bbs` is not on the
+machine a Làm still writes the requirement and the page shows the exact command to run; Soot keeps watching that handoff and raises one reminder if the team has not started.
 
-
-To move an existing workspace onto teams (groups, per-team budgets, cross-team read grants), follow [ADOPT.md](ADOPT.md). That path is experimental and internal.
 
 ## Set it up
 

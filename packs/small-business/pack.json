@@ -4,17 +4,17 @@
     "en": "Small business"
   },
   "description": {
-    "vi": "Vận hành một doanh nghiệp nhỏ bằng các đội Soot: mục tiêu theo hướng đi, chu kỳ và đội; nhịp tuần; bảng số vào mục tiêu; Bắt đầu (hồ sơ doanh nghiệp, đội Văn phòng); việc hằng tuần cho shop và studio một người: bán sao, đủ tiền không, ai nợ, chốt sổ.",
-    "en": "Run a small business with Soot teams: direction, cycle and team goals, the weekly rhythm, scoreboard check-ins, a guided start (business record, the back-office team) and the weekly jobs of a one-person shop or studio: sales, cash, who owes, month close."
+    "vi": "Vận hành một doanh nghiệp nhỏ bằng các đội Soot: mục tiêu theo hướng đi, chu kỳ và đội; trang Kinh doanh cho biết đúng nhịp không, việc nào chờ bạn, đang làm gì, kết quả ra sao; cơ hội mỗi tuần từ số thật; hồ sơ, đội Văn phòng và việc hằng tuần của shop.",
+    "en": "Run a small business with Soot teams: direction, cycle and team goals; one Business page with the pace, what waits for you, what is being done and what came of it; weekly opportunities from real numbers; a guided start and a small shop's weekly jobs."
   },
   "keywords": {
     "vi": [
       "mục tiêu",
       "doanh nghiệp",
-      "công ty",
       "chu kỳ",
       "đội",
       "bảng số",
+      "cơ hội",
       "hộ kinh doanh",
       "bán hàng",
       "dòng tiền",
@@ -25,9 +25,9 @@
       "goals",
       "okr",
       "small business",
-      "company",
       "cycle",
       "scoreboard",
+      "opportunities",
       "onboarding",
       "cash flow",
       "receivables",
@@ -79,14 +79,14 @@
     },
     "LOOP_TEAM": {
       "type": "string",
-      "title": "Đội giữ vòng công ty",
-      "description": "Mã đội chạy các việc định kỳ của plugin: theo dõi mục tiêu, ghi bảng số, bản tin tuần. Trống thì đội đầu tiên được chọn khi dựng công ty."
+      "title": "Đội giữ nhịp",
+      "description": "Mã đội chạy các việc định kỳ của plugin: đọc bảng số, theo dõi mục tiêu, tìm cơ hội, tổng kết tuần. Trống thì đội đầu tiên được chọn khi dựng doanh nghiệp."
     },
     "SCOREBOARD_URL": {
       "type": "string",
       "scope": "product",
       "title": "Địa chỉ bảng số",
-      "description": "Địa chỉ https bảng số của sản phẩm (hợp đồng phiên bản 1: GET ?from&to trả về các chỉ số tuần). Mỗi sản phẩm một địa chỉ. Trống thì không ghi số tự động."
+      "description": "Địa chỉ https bảng số của sản phẩm (hợp đồng phiên bản 1: GET ?from&to trả về các chỉ số tuần). Mỗi sản phẩm một địa chỉ. Trống thì dùng địa chỉ máy chủ đã khai cho sản phẩm, hoặc số Soot ghi."
     },
     "SCOREBOARD_KEY": {
       "type": "string",
@@ -104,7 +104,8 @@
         "goal_propose",
         "goal_update",
         "goal_checkin",
-        "goal_page_view",
+        "overview_view",
+        "overview_action",
         "business_get",
         "board_read"
       ],
@@ -125,7 +126,18 @@
         "goal_get",
         "goals_watch",
         "goals_checkin",
-        "goal_page_view",
+        "scoreboard_sync",
+        "metrics_record",
+        "signals",
+        "digest_save",
+        "opportunities_card",
+        "topic_next",
+        "topic_sync",
+        "review",
+        "team_watch",
+        "handoff_events_apply",
+        "overview_view",
+        "overview_action",
         "business_get",
         "board_read"
       ],
@@ -145,10 +157,12 @@
         "business_get",
         "business_save",
         "business_view",
+        "business_action",
         "goal_list",
         "goal_get",
         "goal_checkin",
-        "goal_page_view",
+        "overview_view",
+        "overview_action",
         "board_read"
       ],
       "settings": [
@@ -161,10 +175,86 @@
         "SCOREBOARD_URL",
         "SCOREBOARD_KEY"
       ]
+    },
+    "builder": {
+      "tools": [
+        "builds_pull",
+        "team_watch"
+      ],
+      "settings": []
+    },
+    "writer": {
+      "tools": [
+        "topics_pull",
+        "topic_report"
+      ],
+      "settings": []
     }
   },
+  "needs": {
+    "runtime": [
+      "data.read",
+      "data.insert"
+    ],
+    "env": [
+      "LOOP_SOOT_BIN",
+      "LOOP_SOOT_CONFIG",
+      "SCOREBOARD_URL",
+      "PRODUCT_REPO",
+      "PRODUCT_REPOS",
+      "BBS_BIN",
+      "BBS_TEAM_AGENT",
+      "CS_RUNTIME_URL",
+      "SUPPORT_QUEUE_URL",
+      "RELEASE_TAGS",
+      "BABYSIT_HOME",
+      "PATH",
+      "HOME",
+      "SCOREBOARD_URLS",
+      "NORTH_STAR",
+      "BUSINESS_TEAM"
+    ],
+    "credentials": {
+      "PRODUCT_ADMIN_KEY": {
+        "title": "Khoá admin sản phẩm",
+        "description": "Khoá API vai trò agent_mod của sản phẩm để đọc bảng số tổng hợp (không có dữ liệu cá nhân) ở địa chỉ SCOREBOARD_URL đơn lẻ của máy chủ. Chỉ gửi tới địa chỉ đó. Sản phẩm đã điền Khoá bảng số trong Cài đặt thì không cần. Nhập trong Nest, không nhập trong chat.",
+        "from": "operator",
+        "optional": true
+      },
+      "CS_RUNTIME_TOKEN": {
+        "title": "Khoá runtime Hỗ trợ",
+        "description": "Khoá vận hành của runtime Hỗ trợ (CS_RUNTIME_URL) để đọc những điều khách muốn có (bàn ghi nhận). Tuỳ chọn: không có thì gói tín hiệu bỏ phần này. Nhập trong Nest, không nhập trong chat.",
+        "from": "operator",
+        "optional": true
+      },
+      "SCOREBOARD_KEYS": {
+        "title": "Khoá bảng số theo sản phẩm",
+        "description": "Mỗi sản phẩm một khoá: các dòng “mã-sản-phẩm=khoá” (xuống dòng hoặc dấu phẩy), dùng cho các địa chỉ trong SCOREBOARD_URLS. Khoá của sản phẩm nào chỉ gửi tới địa chỉ của sản phẩm đó; sản phẩm không có dòng riêng thì không gửi khoá. SCOREBOARD_URL đơn lẻ vẫn dùng PRODUCT_ADMIN_KEY. Nhập trong Nest, không nhập trong chat.",
+        "from": "operator",
+        "optional": true
+      }
+    }
+  },
+  "outcomes": [
+    {
+      "id": "opportunity_found",
+      "label": {
+        "vi": "Cơ hội mới",
+        "en": "Opportunity found"
+      },
+      "unit": "opportunity"
+    },
+    {
+      "id": "requirement_shipped",
+      "label": {
+        "vi": "Yêu cầu đã phát hành",
+        "en": "Requirement shipped"
+      },
+      "unit": "requirement"
+    }
+  ],
   "storage": {
-    "version": 3,
+    "version": 5,
     "tables": [
       {
         "name": "goals",
@@ -547,6 +637,605 @@
             "required": true
           }
         ]
+      },
+      {
+        "name": "scoreboard",
+        "description": "Bảng số của sản phẩm: một dòng cho mỗi kỳ 7 ngày, kèm so sánh kỳ trước.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "period_from",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "period_to",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "product",
+            "type": "text"
+          },
+          {
+            "name": "metrics",
+            "type": "json"
+          },
+          {
+            "name": "support",
+            "type": "json"
+          },
+          {
+            "name": "sources",
+            "type": "json"
+          },
+          {
+            "name": "comparison",
+            "type": "json"
+          },
+          {
+            "name": "cohorts",
+            "type": "json"
+          },
+          {
+            "name": "plans",
+            "type": "json"
+          },
+          {
+            "name": "fetched_at",
+            "type": "timestamp"
+          }
+        ]
+      },
+      {
+        "name": "opportunities",
+        "description": "Cơ hội Soot tìm ra từ số liệu: nội dung tự chạy, sản phẩm chờ bạn bấm Làm.",
+        "columns": [
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "search": true
+          },
+          {
+            "name": "product",
+            "type": "text"
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "query",
+            "type": "text"
+          },
+          {
+            "name": "summary",
+            "type": "text"
+          },
+          {
+            "name": "evidence_refs",
+            "type": "json"
+          },
+          {
+            "name": "signal_count",
+            "type": "integer"
+          },
+          {
+            "name": "est_effort",
+            "type": "text"
+          },
+          {
+            "name": "est_value",
+            "type": "text"
+          },
+          {
+            "name": "confidence",
+            "type": "number"
+          },
+          {
+            "name": "target_outcome",
+            "type": "text"
+          },
+          {
+            "name": "expected_delta",
+            "type": "number"
+          },
+          {
+            "name": "check_after_days",
+            "type": "integer"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "digest_week",
+            "type": "text"
+          },
+          {
+            "name": "awareness",
+            "type": "text"
+          },
+          {
+            "name": "pain",
+            "type": "text"
+          },
+          {
+            "name": "goal",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "decisions",
+        "description": "Nhật ký quyết định: ai quyết gì, đo bằng gì, kết quả thật sau bao lâu.",
+        "columns": [
+          {
+            "name": "at",
+            "type": "timestamp",
+            "index": true
+          },
+          {
+            "name": "stage",
+            "type": "text"
+          },
+          {
+            "name": "opportunity_ref",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "decision",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "by",
+            "type": "text"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          },
+          {
+            "name": "evidence_refs",
+            "type": "json"
+          },
+          {
+            "name": "target_outcome",
+            "type": "text"
+          },
+          {
+            "name": "expected_delta",
+            "type": "number"
+          },
+          {
+            "name": "check_after_days",
+            "type": "integer"
+          },
+          {
+            "name": "baseline_value",
+            "type": "number"
+          },
+          {
+            "name": "actual_delta",
+            "type": "number"
+          },
+          {
+            "name": "reviewed_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "goal",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "handoffs",
+        "description": "Bàn giao sang phiên dựng (bbs:autopilot): yêu cầu, ticket, trạng thái, câu hỏi đang chờ (asked) và câu trả lời của chủ cho máy dựng (answer, answer_note, answer_for). Trạng thái approved: đã chọn làm trên máy không có kho mã, kèm yêu cầu cho máy dựng nhận.",
+        "columns": [
+          {
+            "name": "opportunity",
+            "type": "text",
+            "index": true,
+            "unique": true
+          },
+          {
+            "name": "repo",
+            "type": "text"
+          },
+          {
+            "name": "requirement_path",
+            "type": "text"
+          },
+          {
+            "name": "team_id",
+            "type": "text"
+          },
+          {
+            "name": "ticket",
+            "type": "text"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "command",
+            "type": "text"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          },
+          {
+            "name": "detail",
+            "type": "text"
+          },
+          {
+            "name": "released_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "requirement",
+            "type": "text"
+          },
+          {
+            "name": "target_outcome",
+            "type": "text"
+          },
+          {
+            "name": "expected_delta",
+            "type": "number"
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "asked",
+            "type": "text"
+          },
+          {
+            "name": "answer",
+            "type": "text"
+          },
+          {
+            "name": "answer_note",
+            "type": "text"
+          },
+          {
+            "name": "answer_for",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "topics",
+        "description": "Hàng chờ chủ đề cho Marketing: từ khoá tìm kiếm và lý do. state: queued, handed, written, covered (đã có bài từ trước), dropped (không có gì để viết cho người đọc).",
+        "columns": [
+          {
+            "name": "query",
+            "type": "text",
+            "search": true
+          },
+          {
+            "name": "reason",
+            "type": "text"
+          },
+          {
+            "name": "opportunity_ref",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "post",
+            "type": "text"
+          },
+          {
+            "name": "post_url",
+            "type": "text"
+          },
+          {
+            "name": "published_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "post_clicks",
+            "type": "number"
+          },
+          {
+            "name": "post_signups",
+            "type": "number"
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "awareness",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "topic_events",
+        "description": "Hàng đợi chỉ thêm: đội Marketing ở máy khác báo một chủ đề đã nhận (handed), đã viết (written), đã đăng (published) đã có bài từ trước (covered) hoặc không có gì để viết (dropped). handoff_events_apply gộp vào topics.",
+        "columns": [
+          {
+            "name": "opportunity_ref",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "post",
+            "type": "text"
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "published_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "clicks",
+            "type": "number"
+          },
+          {
+            "name": "signups",
+            "type": "number"
+          },
+          {
+            "name": "at",
+            "type": "timestamp"
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          }
+        ]
+      },
+      {
+        "name": "metrics",
+        "description": "Số liệu do Soot ghi (không cần địa chỉ bảng số): một dòng cho mỗi sản phẩm, kỳ và chỉ số.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "period_from",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "period_to",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "metric",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "label",
+            "type": "text"
+          },
+          {
+            "name": "unit",
+            "type": "text"
+          },
+          {
+            "name": "value",
+            "type": "number"
+          },
+          {
+            "name": "previous",
+            "type": "number"
+          },
+          {
+            "name": "target",
+            "type": "number"
+          },
+          {
+            "name": "good",
+            "type": "text"
+          },
+          {
+            "name": "north_star",
+            "type": "boolean"
+          },
+          {
+            "name": "source",
+            "type": "text"
+          },
+          {
+            "name": "recorded_by",
+            "type": "text"
+          },
+          {
+            "name": "recorded_at",
+            "type": "timestamp"
+          }
+        ]
+      },
+      {
+        "name": "handoff_events",
+        "description": "Hàng đợi chỉ thêm: máy dựng báo tiến độ của một bàn giao (handoff = mã cơ hội): started, queued, progress, asking, stopped, handover, shipped, dropped. handoff_events_apply gộp vào handoffs.",
+        "columns": [
+          {
+            "name": "handoff",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "team_id",
+            "type": "text"
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          },
+          {
+            "name": "at",
+            "type": "timestamp"
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "ticket",
+            "type": "text"
+          },
+          {
+            "name": "asked",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "builds",
+        "description": "Việc dựng trên máy có kho mã: một dòng cho mỗi bàn giao đã nhận (handoff = mã cơ hội), ticket và trạng thái phiên dựng, câu hỏi đang chờ (asked), và sự kiện đã báo cho đội Kinh doanh.",
+        "columns": [
+          {
+            "name": "handoff",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "repo",
+            "type": "text"
+          },
+          {
+            "name": "requirement_path",
+            "type": "text"
+          },
+          {
+            "name": "team_id",
+            "type": "text"
+          },
+          {
+            "name": "ticket",
+            "type": "text"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "command",
+            "type": "text"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          },
+          {
+            "name": "detail",
+            "type": "text"
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "released_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "pushed",
+            "type": "text"
+          },
+          {
+            "name": "pushed_detail",
+            "type": "text"
+          },
+          {
+            "name": "asked",
+            "type": "text"
+          }
+        ]
       }
     ]
   },
@@ -554,7 +1243,7 @@
     {
       "name": "goal_list",
       "title": "Xem mục tiêu",
-      "description": "List the goals: direction (months), cycle (one cycle of CYCLE_WEEKS weeks) and team goals, draft and active by default, with metric, guardrails, dates and last check-in. Filters: project (default the run's project, else every project; all_projects ignores it), level, team, status, include_closed. Also answers the company rules in force (cycle_weeks, caps, ops_warn_ratio, approve_team_goals, loop_team).",
+      "description": "List the goals: direction (months), cycle (one cycle of CYCLE_WEEKS weeks) and team goals, draft and active by default, with metric, guardrails, dates and last check-in. Filters: project (default the run's project, else every project; all_projects ignores it), level, team, status, include_closed. Also answers the goal rules in force (cycle_weeks, caps, ops_warn_ratio, approve_team_goals, loop_team).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -689,7 +1378,7 @@
           "area": {
             "type": "string",
             "maxLength": 64,
-            "description": "Optional area of the business, such as one of the five parts."
+            "description": "Optional free tag, a word of your own (for example marketing or delivery)."
           },
           "project": {
             "type": "string",
@@ -853,7 +1542,7 @@
           "area": {
             "type": "string",
             "maxLength": 64,
-            "description": "Optional area of the business, such as one of the five parts."
+            "description": "Optional free tag, a word of your own (for example marketing or delivery)."
           },
           "project": {
             "type": "string",
@@ -1173,19 +1862,95 @@
       }
     },
     {
-      "name": "goals_checkin",
-      "title": "Ghi số bảng số vào mục tiêu",
-      "description": "Weekly, tool-only, for one product: reads its scoreboard (SCOREBOARD_URL with SCOREBOARD_KEY, contract version 1, the last 7 full days) and checks in every active goal of the product whose metric ref is <product>:<key>, small-business:<key> or company-loop:<key>, once per period, confidence 5 and a plain note. Guardrail refs are read, never recorded: a breach raises one card per period and answers notify once; back inside the limit, the card settles. No SCOREBOARD_URL: a quiet skip. dry_run reads and reports.",
+      "name": "history_import",
+      "title": "Chuyển lịch sử cũ sang",
+      "default": "ask",
+      "description": "One-time move of the retired company-loop plugin's tables into this one. With export_file true it reads workspace.json of a soot export the operator put at ~/soot-import/ and moves the goals, their check-ins and every table in this one call. Otherwise pass tables: {opportunities: [...], decisions: [...], handoffs: [...], topics: [...], scoreboard: [...], metrics: [...], handoff_events: [...], builds: [...], state: [...]}, each the rows soot data query --json prints; send a large history in several calls (at most 5000 rows each). Run goals_import first: goal ids are mapped through it, and one it never saw is left empty and listed in goals_unmapped. Retired columns and the parts table are left out. A row already here is kept, so a repeat changes nothing. Answers counts per table and the refused rows. dry_run counts without writing. Waits for a person.",
       "parameters": {
         "type": "object",
         "properties": {
+          "export_file": {
+            "type": "boolean",
+            "description": "Read ~/soot-import/workspace.json on the machine of this Nest: goals first, then the tables."
+          },
+          "tables": {
+            "type": "object",
+            "properties": {
+              "opportunities": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "decisions": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "handoffs": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "topics": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "scoreboard": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "metrics": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "handoff_events": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "builds": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "state": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              },
+              "parts": {
+                "type": "array",
+                "maxItems": 5000,
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
           "dry_run": {
             "type": "boolean"
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "Only when the run has no product."
           }
         },
         "required": [],
@@ -1195,22 +1960,49 @@
         "program": "node",
         "args": [
           "tools/sb.mjs",
-          "goals_checkin",
-          "SCOREBOARD_URL=${user_config.SCOREBOARD_URL}"
+          "history_import"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "goals_checkin",
+      "title": "Ghi bảng số vào mục tiêu",
+      "description": "Weekly, tool-only, the step after scoreboard_sync {for_digest: true} in the same chain (or after metrics_record): reads the stored scoreboard and checks in every active goal whose metric ref is <product>:<key> or small-business:<key> (company-loop:<key>, the older spelling, is still read), once per period, confidence 5 and a plain note. Guardrail refs are read, never recorded: a breach raises one card per period and answers notify once; back inside the limit, the card settles. One product (input, else the run's own), else every product. No stored number, or a board older than 8 days: a skip with its reason. dry_run reads and reports.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "dry_run": {
+            "type": "boolean"
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "goals_checkin"
         ],
         "stdin": "context",
         "mode": "write",
         "timeout": "60s",
-        "max_output_bytes": 262144,
-        "secret_env": {
-          "SCOREBOARD_KEY": "${user_config.SCOREBOARD_KEY}"
-        }
+        "max_output_bytes": 262144
       }
     },
     {
       "name": "board_read",
       "title": "Đọc bảng số của sản phẩm",
-      "description": "Read only: the product's scoreboard (SCOREBOARD_URL with SCOREBOARD_KEY, contract version 1) for one period, the last 7 full days unless from and to are given, with each number's value and the previous period's. The first source of a sales or revenue answer for a business that has a scoreboard; numbers are aggregates, never a person. No SCOREBOARD_URL: answers available false, then use an export or the person's numbers.",
+      "description": "Read only: one product's scoreboard for one period, the last 7 full days unless from and to are given, with each number's value and the previous period's. Read live from the plugin settings SCOREBOARD_URL and SCOREBOARD_KEY when the product has them, else the stored board (scoreboard_sync or metrics_record), which holds its newest week only. The first source of a sales or revenue answer for a business that has a scoreboard; numbers are aggregates, never a person. Answers available false with a reason when there is none: then use an export or the person's numbers.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1250,17 +2042,706 @@
       }
     },
     {
-      "name": "goal_page_view",
-      "title": "Xem trang Mục tiêu",
-      "description": "The Mục tiêu page model: the goals of the chosen project (or every project), draft and active (closed with closed: true), with metric, guardrails, dates, last check-in, and whether the viewer may act.",
+      "name": "scoreboard_sync",
+      "title": "Đọc bảng số sản phẩm",
+      "description": "Read a product's scoreboard (contract version 1) for the last 7 full days, keep one row per period and append each finished week once to the 2build baseline. One source per product, in this order: the plugin settings SCOREBOARD_URL and SCOREBOARD_KEY; its SCOREBOARD_URLS entry with its SCOREBOARD_KEYS line; the single SCOREBOARD_URL of the host with PRODUCT_ADMIN_KEY; none of them, the numbers metrics_record stored are the board. With no address or key it answers a quiet skipped. A refused key is one plain line and one card. When 5 or more people wait for a human answer it answers one card request (raise) per count bucket (5, 10, 20, 50), settled once fewer than 5 wait. Answers {done: true}; as the first step of a chain pass for_digest true: it answers {ok, synced, ...} so the next step (goals_checkin, signals) runs on the stored numbers. With product (input, else the run's own) it reads only that product.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "for_digest": {
+            "type": "boolean"
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "scoreboard_sync",
+          "SCOREBOARD_URL=${user_config.SCOREBOARD_URL}"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "SCOREBOARD_KEY": "${user_config.SCOREBOARD_KEY}",
+          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}",
+          "SCOREBOARD_KEYS": "{{cred:SCOREBOARD_KEYS}}"
+        }
+      }
+    },
+    {
+      "name": "metrics_record",
+      "title": "Ghi số liệu",
+      "description": "Record a product's numbers for one period in this plugin's own metrics table, for a business with no scoreboard address: a Soot that reads the numbers elsewhere (a sheet, a payment dashboard, a data table) writes them here, and goals_checkin, signals and the Kinh doanh page read them with their own labels, units and targets. Always give a label a person understands. One row per product, period and metric; writing again replaces it. Aggregate numbers only, never a person. Answers {ok, saved, period}. product defaults to the run's own.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "The product id the numbers belong to."
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false,
+            "description": "The days the numbers cover (at most 31); absent is the last 7 full days."
+          },
+          "metrics": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,47}$"
+                },
+                "value": {
+                  "type": "number"
+                },
+                "previous": {
+                  "type": "number",
+                  "description": "The same number for the period before; absent: the previous period recorded here is used."
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "unit": {
+                  "type": "string",
+                  "maxLength": 12,
+                  "description": "vnd, usd, percent, count, or a short suffix."
+                },
+                "good": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "down"
+                  ]
+                },
+                "target": {
+                  "type": "number"
+                },
+                "north_star": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Where the numbers were read, in a few words."
+          }
+        },
+        "required": [
+          "metrics"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "metrics_record"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "signals",
+      "title": "Gói tín hiệu của tuần",
+      "description": "The compact packet (at most 4.5 KiB) the weekly opportunities are chosen from: the direction and the active cycle goals with where each stands (goals [{id, t title, st behind|on_track|reached|unknown|upcoming|ended, m metric, v value, to target, left days}], the ones behind first), metric changes against the previous period, top sources, why support handed over, opportunities and decisions with actual_delta, last launches, awareness (content topics by reader awareness over 8 weeks) and, where LOOP_SOOT_CONFIG names the workspace runtime, ai_use (tokens per team over 7 days, for the money review). Customer feedback comes from the team contract item cs.voc, read with the data tool first and reported with voc: true; only when it is unavailable the packet falls back to the feedback desk (needs CS_RUNTIME_TOKEN). Wakes the Soot in a chain. Optional product narrows everything to one product.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "voc": {
+            "type": "boolean",
+            "description": "true when cs.voc answered with rows (the feedback is already read); false or omitted when it was refused, unreachable or not granted: the feedback desk is read instead."
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id: its own board, goals, opportunities, decisions, handoffs and topics only. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "signals"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "45s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "CS_RUNTIME_TOKEN": "{{cred:CS_RUNTIME_TOKEN}}"
+        }
+      }
+    },
+    {
+      "name": "digest_save",
+      "title": "Lưu cơ hội của tuần",
+      "description": "Save 1-5 ranked opportunities (all or none): title, product, kind content|product, evidence_refs, signal_count, est_effort, est_value, confidence, target_outcome, expected_delta, check_after_days, and goal when it moves a goal of this plugin (an open goal of the same product, checked). Content needs a search query and awareness (unaware|problem|choosing); product needs a summary and pain (10-200 chars: who suffers from what). An item without target_outcome is refused; the error names what is missing. Content goes straight to a marketing topic (logged by soot); product waits as proposed for the owner on the Kinh doanh page; opportunities_card keeps the card for it. product is the product of the whole list (or the run's own): items may omit theirs; one of another product is refused.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "opportunities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 140
+                },
+                "product": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "content",
+                    "product"
+                  ]
+                },
+                "query": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "content: a Vietnamese search phrase of 2+ words the audience types."
+                },
+                "summary": {
+                  "type": "string",
+                  "maxLength": 600,
+                  "description": "product: what to build and why, 20+ chars."
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "minItems": 1,
+                  "maxItems": 8
+                },
+                "signal_count": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "est_effort": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "S, M, L or XL."
+                },
+                "est_value": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "low, medium or high."
+                },
+                "confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "target_outcome": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{1,47}$",
+                  "description": "A scoreboard metric key (signups, revenue_vnd, support_threads_new...) or a declared outcome id."
+                },
+                "expected_delta": {
+                  "type": "number",
+                  "description": "Expected change of the target over one 7-day window; negative to reduce. Not 0."
+                },
+                "check_after_days": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 180
+                },
+                "awareness": {
+                  "type": "string",
+                  "enum": [
+                    "unaware",
+                    "problem",
+                    "choosing"
+                  ],
+                  "description": "Who the post speaks to: unaware (does not know the problem), problem (knows it, not how to solve it) or choosing (picking whom to buy from). Required for content."
+                },
+                "pain": {
+                  "type": "string",
+                  "minLength": 10,
+                  "maxLength": 200,
+                  "description": "Who suffers from what, from customer evidence. Required for product; optional for content."
+                },
+                "goal": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
+                  "description": "The id of the goal this moves, from signals or goal_list: open, and of the same product. Leave it out when it moves none."
+                }
+              },
+              "required": [
+                "title",
+                "kind",
+                "evidence_refs",
+                "signal_count",
+                "est_effort",
+                "est_value",
+                "confidence",
+                "target_outcome",
+                "expected_delta",
+                "check_after_days"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "The product of the whole list (input, else the run's own): an item may leave its own product out, and an item of another product is refused."
+          }
+        },
+        "required": [
+          "opportunities"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "digest_save"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "opportunities_card",
+      "title": "Thẻ cơ hội chờ bạn chọn",
+      "description": "Tool-only, no model. Keep the one Cần bạn card for the product opportunities still proposed: raise answers it for the runtime to file (id = the waiting set, count current, link nest://piece/overview); settle answers it once none is proposed. Đã xem only acknowledges. With product the card is that product's own (group sb:proposals:<product>).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "opportunities_card"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "decide",
+      "title": "Quyết định một cơ hội",
+      "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go on a runtime with a build stage (the product's project: its PRODUCT_REPOS entry, else PRODUCT_REPO) writes REQ-<id>.md beside the tickets, opens a bbs ticket from it and starts one bbs:autopilot --auto session on that ticket in the product checkout (it edits the checkout and leaves the change uncommitted; never commit, land or release); a checkout that already holds an unshipped build makes the go queued; without bbs or Orca the handoff is draft_ready with the reason. On a runtime with no project for the product (the server) nothing is written or started: the handoff is approved and carries the requirement, product and target outcome for builds_pull on the runtime that has the repo. With build person the go is recorded as a task for a person and no build runtime pulls it. Needs the operator approval; the Kinh doanh page does the same on the owner's tap. With product (input, else the run's own) an opportunity of another product is refused.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^OP-[0-9A-F]{8}$"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "go",
+              "later",
+              "drop"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          },
+          "build": {
+            "type": "string",
+            "enum": [
+              "person"
+            ],
+            "description": "person: a product go that is not built by Soot but recorded as a task for a person."
+          }
+        },
+        "required": [
+          "id",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "decide"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "90s",
+        "max_output_bytes": 65536,
+        "approval": "operator"
+      }
+    },
+    {
+      "name": "topic_next",
+      "title": "Chủ đề marketing kế tiếp",
+      "description": "The oldest queued marketing topic {query, reason, opportunity_ref}, marked handed (given to marketing, not yet written), or {}. With chain: true only {query}, at most one a day, to merge into marketing plan. Carries awareness (unaware|problem|choosing) when the topic has one, also in chain mode. With product it hands out only that product's topics.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "chain": {
+            "type": "boolean"
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "topic_next"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "topic_sync",
+      "title": "Đối chiếu chủ đề với bài đã viết",
+      "description": "Chain step after marketing plan (input_from previous): a handed topic whose keyword now has a post becomes written with the post id; one whose 48 h hold ended with no post returns to the queue. Passes marketing's output through unchanged.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": true
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "topic_sync"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "topics_pull",
+      "title": "Nhận chủ đề để viết",
+      "description": "For a Marketing team on another Nest than the business team. The content topic to write now, read from the business team's shared topics (soot data query --team BUSINESS_TEAM --item topics): {topic: {ref, kind, query, reason, awareness, product}, waiting, more: [{ref, kind, query}]}. The topic is marked handed there for 48 hours; asking again hands out the same one. more is what else waits: report one the site already covers with topic_report state covered instead of writing it twice. topic null means nothing waits. On the business team's own Nest use topic_next.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "topics_pull"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "topic_report",
+      "title": "Báo kết quả chủ đề",
+      "description": "Tell the business team what came of a topic from topics_pull: written (a draft exists: post = its id or slug), published (url = the live address, and published_at when it was not just now; call it again later with clicks or signups once they are measured), covered (the site already had a post on it: url = that post), or dropped (nothing in it for a reader, such as an internal fix). The last two close the topic; it is never measured. Without a report the topic goes back to the queue after 48 hours.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "^OP-[0-9A-F]{8}$",
+            "description": "The topic's ref."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "content",
+              "launch"
+            ],
+            "description": "The topic's kind; content when left out."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "written",
+              "published",
+              "covered",
+              "dropped"
+            ]
+          },
+          "post": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "published_at": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "ISO time the post went live."
+          },
+          "clicks": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Measured clicks of this post; leave out when not measured, never 0 as a guess."
+          },
+          "signups": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [
+          "ref",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "topic_report"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "review",
+      "title": "Chấm kết quả quyết định",
+      "description": "For go decisions past check_after_days fill actual_delta from the scoreboard (the target_outcome key is the metric) and return the hit rate: a hit is actual at least half of expected. With product it reviews and scores only that product's decisions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "review"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "team_watch",
+      "title": "Theo dõi phiên dựng",
+      "description": "Read each open build's ticket with no model (bbs ticket get status, bbs ticket get approval). A pending approval record is the session's question (its words for the owner start with Hỏi chủ:, the technical part after Chi tiết:): state asking and one raise (Cần bạn card) the runtime files; the Kinh doanh page answers it. Ticket in_review is delivered (built, reviewed, QA'd, left uncommitted): one card to release. blocked or cancelled is a session that stopped: one card. Shipped (the owner's Đã phát hành on the page, or a ticket closed as done) returns outcomes requirement_shipped to record and queues one launch topic. A queued handoff starts once its checkout is free; a draft_ready one is reminded once after 2 hours. Nothing changed answers {done: true}. With product it watches only that product's handoffs and builds. Builds (rows of builds_pull) are reported to the business team as handoff_events, and what the owner decided on the business team's page is read back from its handoffs row (soot data query): an answer is written to the ticket here (bbs ticket approval resolve), Đã phát hành closes the build, a build given to a person is no longer read. Handoffs opened for bbs:team (they carry team_id) are no longer read.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "team_watch"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "builds_pull",
+      "title": "Nhận yêu cầu đã duyệt để dựng",
+      "description": "Tool-only, no model, no approval of its own (the owner's yes on the server is the approval). On the runtime that has a project for the product (PRODUCT_REPOS, else PRODUCT_REPO) and bbs: reads the approved and queued handoffs of the business team (soot data query --team BUSINESS_TEAM --item handoffs, filter state, and product when given), skips those already in the local builds table (one the owner sent back with Thử lại is started again on its ticket), writes the requirement beside the tickets, opens the ticket and starts its bbs:autopilot session exactly as a local go does (one build at a time per checkout: the rest are queued), records a builds row and inserts a started or queued event into the business team's handoff_events queue. A repo that cannot be written is the only loud answer. Quiet skipped without PRODUCT_REPO, a runtime token (needs.runtime data.read, data.insert) or the soot CLI. Chain team_watch after it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "builds_pull"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "handoff_events_apply",
+      "title": "Gộp tiến độ dựng vào bàn giao",
+      "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. For the builds the workshop runs it also raises the owner's cards (a question, a build to release, a session that stopped) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (topics_pull, topic_report on another Nest) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "handoff_events_apply"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "overview_view",
+      "title": "Xem trang Kinh doanh",
+      "description": "The Kinh doanh page as one model, also the one read for \"how is the business doing\": products (period, stale, source_error, direction, cycle goals with value, target, progress, state behind|on_track|reached|unknown|upcoming|ended, guardrails and team goals, and up to 6 other numbers), waiting (what only the owner can answer: question, release, goal_draft, opportunity, stuck, task), running, topics, results (hit or miss, next check day) and, with history true, the decisions so far. Read from this plugin's own tables; an unknown number is null. project limits everything to one product.",
       "parameters": {
         "type": "object",
         "properties": {
           "project": {
             "type": "string",
-            "maxLength": 64
+            "maxLength": 64,
+            "description": "One product id. Omitted on the page: every product; in a run: the run's own product."
           },
-          "closed": {
+          "projects": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 120
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": true
+            },
+            "description": "The host's projects, for their names and order."
+          },
+          "history": {
             "type": "boolean"
           }
         },
@@ -1271,13 +2752,7 @@
         "program": "node",
         "args": [
           "tools/sb.mjs",
-          "goal_page_view",
-          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
-          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
-          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
-          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
-          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
-          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+          "overview_view"
         ],
         "stdin": "context",
         "mode": "read",
@@ -1286,39 +2761,71 @@
       }
     },
     {
-      "name": "goal_page_action",
-      "title": "Thao tác trang Mục tiêu",
-      "description": "The person on the Mục tiêu page approves a draft, or marks a goal done or dropped. Only the page with an operator viewer may call it; the caps and the direction rule apply.",
+      "name": "overview_action",
+      "title": "Thao tác trang Kinh doanh",
+      "description": "The owner acting on the Kinh doanh page: go, later, drop or reopen an opportunity; answer a build's question (action approve|redirect|drop, note); shipped, task_done, to_person or retry_build for a build; goal_approve, goal_done or goal_drop for a goal (revision guards a stale page). Only the page with an operator viewer may call it: a Soot is refused.",
       "parameters": {
         "type": "object",
         "properties": {
           "op": {
             "type": "string",
             "enum": [
-              "approve",
-              "done",
-              "dropped"
+              "go",
+              "later",
+              "drop",
+              "reopen",
+              "answer",
+              "shipped",
+              "task_done",
+              "to_person",
+              "retry_build",
+              "goal_approve",
+              "goal_done",
+              "goal_drop"
             ]
           },
           "id": {
             "type": "string",
             "minLength": 1,
             "maxLength": 96,
-            "description": "The goal id."
+            "description": "The opportunity ref or the goal id."
           },
           "revision": {
             "type": "integer",
             "minimum": 1
           },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "redirect",
+              "drop"
+            ]
+          },
+          "build": {
+            "type": "string",
+            "enum": [
+              "soot",
+              "person"
+            ],
+            "description": "go only: person records a task for a person instead of a build."
+          },
           "score": {
             "type": "number",
             "minimum": 0,
             "maximum": 1
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 64
           }
         },
         "required": [
-          "op",
-          "id"
+          "op"
         ],
         "additionalProperties": false
       },
@@ -1326,7 +2833,7 @@
         "program": "node",
         "args": [
           "tools/sb.mjs",
-          "goal_page_action",
+          "overview_action",
           "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
           "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
           "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
@@ -1336,14 +2843,14 @@
         ],
         "stdin": "context",
         "mode": "write",
-        "timeout": "30s",
+        "timeout": "90s",
         "max_output_bytes": 262144
       }
     },
     {
       "name": "business_get",
       "title": "Xem hồ sơ doanh nghiệp",
-      "description": "The business record of a project: name, what it sells, channels, legal form, who files tax, payday and payroll as the owner said them, personal-transfer rules, where each number comes from (sources with their saved column maps), weekly cadence, the back-office team and, for a company with its own teams, which team owns each job (owners). Read it first in every job. exists false means no onboarding yet (offer the skill start). The tax code is never returned, only tax_code_set. With no project and one record, that record.",
+      "description": "The business record of a project: name, what it sells, channels, legal form, who files tax, payday and payroll as the owner said them, personal-transfer rules, where each number comes from (sources with their saved column maps), weekly cadence, the back-office team and, for a business with its own teams, which team owns each job (owners). Read it first in every job. exists false means no onboarding yet (offer the skill start). The tax code is never returned, only tax_code_set. With no project and one record, that record.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1493,7 +3000,7 @@
               },
               "owners": {
                 "type": "object",
-                "description": "For a company that already runs teams: which team does each job, by job skill id (business-pulse to the team that reads the numbers, review-replies to the team that answers reviews). A job with no owner goes to the office team. A null team removes that line; other lines are kept.",
+                "description": "For a business that already runs teams: which team does each job, by job skill id (business-pulse to the team that reads the numbers, review-replies to the team that answers reviews). A job with no owner goes to the office team. A null team removes that line; other lines are kept.",
                 "propertyNames": {
                   "enum": [
                     "business-pulse",
@@ -1741,24 +3248,24 @@
   "interface": {
     "pieces": [
       {
-        "id": "goals",
+        "id": "overview",
         "slot": "team.tab",
         "tab": {
-          "id": "goals",
+          "id": "overview",
           "label": {
-            "vi": "Mục tiêu",
-            "en": "Goals"
+            "vi": "Kinh doanh",
+            "en": "Business"
           }
         },
         "label": {
-          "vi": "Mục tiêu",
-          "en": "Goals"
+          "vi": "Kinh doanh",
+          "en": "Business"
         },
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>",
         "access": "operator",
         "data": {
-          "view_tool": "goal_page_view",
-          "action_tool": "goal_page_action"
+          "view_tool": "overview_view",
+          "action_tool": "overview_action"
         },
         "bundle": "page/"
       },

@@ -27,7 +27,6 @@
    "name": "Operator",
    "packs": [
     "health",
-    "team-rhythm",
     "soot-nest"
    ],
    "role": "Đầu mối Operations: theo dõi sức khoẻ sản phẩm; giao đúng một chủ: dịch, TTS, sửa chương cho Catalog Exec; chất lượng, yêu cầu, kho truyện cho Curator.",
@@ -39,7 +38,6 @@
    "name": "Curator",
    "packs": [
     "lohi-ops:tools=catalog_health,appstore_sync,appstore_draft,appstore_drafts,appstore_post,seo_report,pricing_report,requests_pending,request_accept,request_reject,request_finish,edits_pending,edits_context,edit_verdict,enrichment_enqueue,quality_list,reports_open,duplicates_scan,litrans_health,catalog_job_request,catalog_jobs_sync,onboard_card,catalog_jobs_answer,catalog_jobs_decide",
-    "team-rhythm",
     "soot-nest"
    ],
    "role": "Giữ kho truyện Lohi: yêu cầu, sửa chữ, trùng lặp, chất lượng nội dung; App Store, SEO, giá. Không dịch hay TTS (việc của Catalog Exec).",
@@ -73,11 +71,6 @@
   {
    "archive": "dependencies/health.tar.gz",
    "id": "health",
-   "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-  },
-  {
-   "archive": "dependencies/team-rhythm.tar.gz",
-   "id": "team-rhythm",
    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   },
   {

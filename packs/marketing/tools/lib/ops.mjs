@@ -965,7 +965,7 @@ export async function gsc_sync(input, { store, now, env, fetch }) {
   if (!env.GSC_GOOGLE) {
     if ((await getSettings(store)).gsc?.state !== 'ok') {
       // The host cannot raise a card for a credential that was never stored, so the reason is kept where the daily report and the
-      // loop-health page read it: Search Console shows 0 rows because nobody signed Google in, not because the sync is broken.
+      // inputs_health read it: Search Console shows 0 rows because nobody signed Google in, not because the sync is broken.
       await setSetting(store, 'gsc', { state: 'not_connected', message: GSC_NOT_CONNECTED, at: iso(now) }).catch(() => {});
       return { ...skippedFor('GSC_GOOGLE'), message: GSC_NOT_CONNECTED };
     }

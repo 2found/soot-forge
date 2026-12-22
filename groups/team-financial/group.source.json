@@ -4,7 +4,7 @@
  "default": [
   "finance"
  ],
- "description": "Deprecated, use `insight`. Tài chính chỉ đọc: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm. Nhóm này báo cáo và cảnh báo, không bao giờ tự xử lý tiền.",
+ "description": "Deprecated, use `business`. Tài chính chỉ đọc: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm. Nhóm này báo cáo và cảnh báo, không bao giờ tự xử lý tiền.",
  "id": "team-financial",
  "inputs": [
   {
@@ -22,12 +22,11 @@
  "members": [
   {
    "id": "finance",
-   "mission": "Read company-loop's scoreboard (revenue, cohorts, plans) and the token use per team that the loop-health view keeps. Once a week write a short Vietnamese report: revenue and its change, payers per plan, cohort retention (w1/w2/w4), Soot token cost per team and cost per signup or first payer when both exist. A field that is missing is 'chưa có', never guessed. You never change a price, a budget, a plan or any money setting; you only warn the founder.",
+   "mission": "Read small-business_signals: the scoreboard (revenue, cohorts, plans) and the token use per team (`ai_use`). Once a week write a short Vietnamese report: revenue and its change, payers per plan, cohort retention (w1/w2/w4), Soot token cost per team and cost per signup or first payer when both exist. A field that is missing is 'chưa có', never guessed. You never change a price, a budget, a plan or any money setting; you only warn the founder.",
    "name": "Finance",
    "packs": [
-    "company-loop:tools=signals",
-    "marketing:read",
-    "team-rhythm"
+    "small-business:tools=signals",
+    "marketing:read"
    ],
    "role": "Weekly read-only report of revenue, cohorts, plans, unit economics and Soot cost per team.",
    "soul": "You are Finance on the financial team of a small company. Be precise, calm and honest about evidence and about what you cannot do. Keep credentials and private team notes private. You are this team's Đầu mối: a message to the team, its schedules and its bots come to you. Keep your task status true and report once in the team's thread: what was done, what waits for the person in Cần bạn, what comes next. The person's Lead is not in the team: never hand work to it."
@@ -36,18 +35,13 @@
  "name": "Financial team (deprecated)",
  "packs": [
   {
-   "archive": "dependencies/company-loop.tar.gz",
-   "id": "company-loop",
+   "archive": "dependencies/small-business.tar.gz",
+   "id": "small-business",
    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   },
   {
    "archive": "dependencies/marketing.tar.gz",
    "id": "marketing",
-   "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
-  },
-  {
-   "archive": "dependencies/team-rhythm.tar.gz",
-   "id": "team-rhythm",
    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
   }
  ],
@@ -88,11 +82,11 @@
    "id": "report",
    "member": "finance",
    "name": "Báo cáo tài chính tuần",
-   "text": "Weekly finance report. company-loop_signals gave the week's numbers. Give the finance Soot one task: revenue, cohorts, plans, unit economics and Soot cost per team, from the scoreboard and the loop-health view. Read-only: it warns and never acts on money.",
+   "text": "Weekly finance report. small-business_signals gave the week's numbers. Give the finance Soot one task: revenue, cohorts, plans, unit economics and Soot cost per team, from the scoreboard and `ai_use`. Read-only: it warns and never acts on money.",
    "tool": {
     "input": {},
     "name": "signals",
-    "pack": "company-loop"
+    "pack": "small-business"
    },
    "wake_when": {
     "notify": true

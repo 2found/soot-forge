@@ -16,13 +16,14 @@ async function setup(settings) {
   return { w, c, t };
 }
 
-test('the approval grant: goal_approve and goals_import ask by default, every other tool runs unasked', () => {
+test('the approval grant: goal_approve and the two imports ask by default, every other tool runs unasked', () => {
   assert.equal(tool('goal_approve').default, 'ask');
   assert.equal(tool('goals_import').default, 'ask');
-  for (const t of pack.tools.filter(t => !['goal_approve', 'goals_import'].includes(t.name))) assert.equal(t.default, undefined, t.name);
+  assert.equal(tool('history_import').default, 'ask');
+  for (const t of pack.tools.filter(t => !['goal_approve', 'goals_import', 'history_import'].includes(t.name))) assert.equal(t.default, undefined, t.name);
   // A piece tool may not need approval, and no role hands out the approval tool.
   for (const p of pack.interface.pieces) for (const name of Object.values(p.data)) assert.equal(tool(name).default, undefined, name);
-  for (const [name, role] of Object.entries(pack.roles)) assert.ok(!role.tools.includes('goal_approve') && !role.tools.includes('goals_import'), name);
+  for (const [name, role] of Object.entries(pack.roles)) for (const t of ['goal_approve', 'goals_import', 'history_import', 'decide']) assert.ok(!role.tools.includes(t), `${name}: ${t}`);
 });
 
 test('a person-approved call activates any draft', async () => {
@@ -59,14 +60,13 @@ test('an unset APPROVE_TEAM_GOALS is person', async () => {
 
 test('the page: the person approves, finishes or drops; a member or a model cannot', async () => {
   const { w, c } = await setup();
-  assert.equal(await w.code('goal_page_action', { op: 'approve', id: c.id }), 'forbidden');
-  assert.equal(await w.code('goal_page_action', { op: 'approve', id: c.id }, { ...page, viewer: { kind: 'member', id: 'm' } }), 'forbidden');
-  const view = await w.tool('goal_page_view', { project: 'shop' }, page);
+  assert.equal(await w.code('overview_action', { op: 'goal_approve', id: c.id }), 'forbidden');
+  assert.equal(await w.code('overview_action', { op: 'goal_approve', id: c.id }, { ...page, viewer: { kind: 'member', id: 'm' } }), 'forbidden');
+  const view = await w.tool('overview_view', { project: 'shop' }, page);
   assert.equal(view.can_act, true);
-  assert.equal(view.drafts, 2);
-  assert.deepEqual(view.teams, ['growth']);
-  assert.equal(await w.code('goal_page_action', { op: 'approve', id: c.id, revision: 9 }, page), 'stale');
-  assert.equal((await w.tool('goal_page_action', { op: 'approve', id: c.id, revision: 1 }, page)).goal.status, 'active');
-  assert.equal((await w.tool('goal_page_action', { op: 'done', id: c.id, score: 0.7 }, page)).goal.score, 0.7);
-  assert.equal((await w.tool('goal_page_view', { project: 'shop' }, { ...page, viewer: { kind: 'member', id: 'm' } })).can_act, false);
+  assert.deepEqual(view.waiting.map(x => [x.kind, x.level]), [['goal_draft', 'cycle'], ['goal_draft', 'team']]);
+  assert.equal(await w.code('overview_action', { op: 'goal_approve', id: c.id, revision: 9 }, page), 'stale');
+  assert.equal((await w.tool('overview_action', { op: 'goal_approve', id: c.id, revision: 1 }, page)).goal.status, 'active');
+  assert.equal((await w.tool('overview_action', { op: 'goal_done', id: c.id, score: 0.7 }, page)).goal.score, 0.7);
+  assert.equal((await w.tool('overview_view', { project: 'shop' }, { ...page, viewer: { kind: 'member', id: 'm' } })).can_act, false);
 });

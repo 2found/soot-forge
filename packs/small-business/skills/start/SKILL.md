@@ -49,7 +49,7 @@ One `ask` (agree / change) proposing, in plain words:
 - what it will read first (step 4's sources).
 
 Skip any piece that exists already (a project, a team named Văn phòng or serving
-this project): name it and reuse it. **A company that already runs teams** (the
+this project): name it and reuse it. **A business that already runs teams** (the
 directory lists teams serving this project, such as one that reads the numbers, one that
 answers customers, one that runs the catalog or the store) gets no new Văn phòng: propose
 instead which of its teams does each job of the route table, by what each team's
