@@ -127,6 +127,34 @@ test('a repeat closes onto its original, which counts it', async () => {
   await assert.rejects(call(s, 'ledger_file', note({ ref: 'FB-E4', same_as: 'FB-E2' })), /repeat of FB-E1/);
 });
 
+test('ledger_merge: filed rows close onto the oldest one, which counts them; safe to rerun', async () => {
+  const s = fakeStore();
+  const row = ref => s.rows('ledger').find(r => r.ref === ref);
+  for (const ref of ['FB-M1', 'FB-M2', 'FB-M3']) await call(s, 'ledger_file', note({ ref, kind: 'bug', answered: 'no', theme: 'Playback stops between episodes' }));
+  await call(s, 'ledger_file', note({ ref: 'FB-M4', kind: 'bug', answered: 'no', same_as: 'FB-M2', theme: 'Playback stops between episodes' }));
+  const out = await call(s, 'ledger_merge', { ref: 'fb-m1', repeats: ['FB-M2', 'fb-m3', 'FB-M3'], note: 'One issue: OP-1' });
+  assert.deepEqual([out.merged, out.repeats, out.status], [['FB-M2', 'FB-M3'], 3, 'open'], 'the repeat of a merged row counts too');
+  for (const ref of ['FB-M2', 'FB-M3']) assert.deepEqual([row(ref).status, row(ref).close_reason, row(ref).duplicate_of], ['done', 'duplicate', 'FB-M1']);
+  assert.equal(row('FB-M4').duplicate_of, 'FB-M1', 'no repeat points at another repeat');
+  assert.match(row('FB-M1').detail, /\+ FB-M2 2026-12-12[^]*\+ FB-M3[^]*One issue: OP-1/);
+  const again = await call(s, 'ledger_merge', { ref: 'FB-M1', repeats: ['FB-M2', 'FB-M3'] });
+  assert.deepEqual([again.merged, again.already, again.repeats], [[], ['FB-M2', 'FB-M3'], 3]);
+  assert.equal(row('FB-M1').repeats, 3);
+});
+
+test('ledger_merge: a refused call changes nothing, and a founder decision is never hidden', async () => {
+  const s = fakeStore();
+  await call(s, 'ledger_file', note({ ref: 'FB-N1', kind: 'bug', answered: 'no' }));
+  await call(s, 'ledger_file', note({ ref: 'FB-N2', kind: 'bug', answered: 'no' }));
+  await call(s, 'ledger_file', note({ ref: 'FB-N3', kind: 'complaint', answered: 'no', decision: 'money' }));
+  const before = JSON.stringify(s.rows('ledger'));
+  await assert.rejects(call(s, 'ledger_merge', { ref: 'FB-N1', repeats: ['FB-N2', 'FB-NOPE'] }), { code: 'not_found' });
+  await assert.rejects(call(s, 'ledger_merge', { ref: 'FB-N1', repeats: ['FB-N2', 'FB-N3'] }), /waits for the founder/);
+  await assert.rejects(call(s, 'ledger_merge', { ref: 'FB-N1', repeats: ['FB-N1'] }), /ORIGINAL/);
+  await assert.rejects(call(s, 'ledger_merge', { ref: 'FB-N1', repeats: [] }), { code: 'invalid_input' });
+  assert.equal(JSON.stringify(s.rows('ledger')), before);
+});
+
 test('refusals: a bad ref, a bad kind, a new note with no theme', async () => {
   const s = fakeStore();
   await assert.rejects(call(s, 'ledger_file', note({ ref: 'abc' })), { code: 'invalid_input' });
@@ -237,7 +265,7 @@ test('rules: closing never reopens and never closes a founder item', () => {
 test('pack.json: every ledger tool runs tools/ledger.mjs with its own name; the ledger is never shared', () => {
   const pack = JSON.parse(readFileSync(new URL('../pack.json', import.meta.url)));
   const ledger = pack.tools.filter(t => t.name.startsWith('ledger_'));
-  assert.deepEqual(ledger.map(t => t.name).sort(), ['ledger_file', 'ledger_import', 'ledger_query', 'ledger_sweep', 'ledger_update']);
+  assert.deepEqual(ledger.map(t => t.name).sort(), ['ledger_file', 'ledger_import', 'ledger_merge', 'ledger_query', 'ledger_sweep', 'ledger_update']);
   for (const t of ledger) assert.deepEqual(t.run.args, ['tools/ledger.mjs', t.name]);
   assert.equal(pack.tools.find(t => t.name === 'ledger_query').run.mode, 'read');
   assert.ok(pack.storage.version >= 3);

@@ -246,6 +246,51 @@
       }
     },
     {
+      "name": "ledger_merge",
+      "description": "Close ledger rows that are ALREADY filed onto the oldest row of the same issue, in one call: each repeat closes as a duplicate, and the original counts them and keeps one line for each. Use it when several open rows are one problem; a new note uses same_as in ledger_file instead. All refs are checked first: a refused call changes nothing. A row that waits for the founder merges only onto a row that also does.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref",
+          "repeats"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string",
+            "maxLength": 48,
+            "description": "The original: the oldest row of the issue."
+          },
+          "repeats": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 48
+            },
+            "description": "The rows that repeat it."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "One line added to the original's detail, dated today."
+          }
+        }
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ledger.mjs",
+          "ledger_merge"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 8192
+      }
+    },
+    {
       "name": "ledger_query",
       "description": "Read the desk's ledger: rows newest first (brief; full: true adds contact and detail) and counts by kind, product, route and status of every matching row (up to 500). Filters: ref, status, route (founder, engineering, digest), kind, severity, product, day (YYYY-MM-DD or today, in VOC_TIMEZONE), day_from/day_to, since_days.",
       "parameters": {

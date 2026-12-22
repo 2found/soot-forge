@@ -99,7 +99,10 @@ Do every step in order, even when one finds nothing:
 1. `voc_ledger_sweep` (closes open rows that were answered, routes bugs that have no
    route yet).
 2. `voc_ledger_query {"day":"today"}`, then `voc_ledger_query {"status":"open"}`. No row
-   today is a valid result: "no new feedback today".
+   today is a valid result: "no new feedback today". Open rows that are one issue →
+   `voc_ledger_merge {"ref":"<oldest>","repeats":["FB-…"]}`, one call per issue. Not
+   sure they are the same → leave them open. An open bug the team says is released and
+   checked → `voc_ledger_update` with `status: done` and the version in `note`.
 3. Upsert one row for today in your table `digests` (`data`, `scope` `soot:<your id>`;
    create it when missing: `day` text `required` `unique` `index`, `total` integer,
    `leads_waiting` integer, `body` text `search`). `body`: notes by kind and product,

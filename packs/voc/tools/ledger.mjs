@@ -128,6 +128,44 @@ export async function ledger_update(input, { store, now, zone }) {
   return { ok: true, ...brief({ ...row, ...set }) };
 }
 
+/** Close rows already in the ledger onto the oldest row of the same issue, which counts them. Safe to rerun. */
+export async function ledger_merge(input, { store, now, zone }) {
+  const ref = normRef(input.ref);
+  const refs = [...new Set((Array.isArray(input.repeats) ? input.repeats : []).map(normRef))];
+  if (refs.length === 0 || refs.length > 50) fail('invalid_input', 'repeats is the list of 1 to 50 refs that close onto ref.');
+  if (refs.includes(ref)) fail('invalid_input', 'ref is the ORIGINAL row; leave it out of repeats.');
+  const original = await store.one(T, [eq('ref', ref)]);
+  if (!original) fail('not_found', `No ledger row ${ref}.`);
+  if (original.duplicate_of) fail('invalid_input', `${ref} is itself a repeat of ${original.duplicate_of}; give ref ${original.duplicate_of}.`);
+  // Read and check every row before the first write, so a refused call changes nothing.
+  const rows = [], already = [];
+  for (const r of refs) {
+    const row = await store.one(T, [eq('ref', r)]);
+    if (!row) fail('not_found', `No ledger row ${r}; nothing was merged.`);
+    if (row.duplicate_of === ref) { already.push(r); continue; }
+    if (row.duplicate_of) fail('invalid_input', `${r} is already a repeat of ${row.duplicate_of}; nothing was merged.`);
+    if (row.route === 'founder' && row.status !== 'done' && !(original.route === 'founder' && original.status !== 'done')) {
+      fail('invalid_input', `${r} waits for the founder and ${ref} does not: merging would hide that decision. Nothing was merged.`);
+    }
+    rows.push(row);
+  }
+  const today = localDay(now, zone), lines = [];
+  let repeats = Number(original.repeats ?? 0);
+  for (const row of rows) {
+    // Repeats of a merged row now point at the original, never at another repeat.
+    for (const child of await store.query(T, [eq('duplicate_of', row.ref)], { limit: 500 })) await store.update(T, child.id, { duplicate_of: ref });
+    repeats += Number(row.repeats ?? 0) + 1;
+    lines.push(`+ ${row.ref} ${row.day}${row.contact ? ` · ${row.contact}` : ''}: ${row.summary}`);
+    await store.update(T, row.id, {
+      status: 'done', close_reason: 'duplicate', closed_at: row.closed_at ?? iso(now), duplicate_of: ref, repeats: 0,
+      detail: [`Repeat of ${ref}.`, row.detail].filter(Boolean).join('\n').slice(0, 8000),
+    });
+  }
+  if (input.note) lines.push(`${today}: ${text(input.note, 600)}`);
+  if (lines.length) await store.update(T, original.id, { repeats, detail: [original.detail, ...lines].filter(Boolean).join('\n').slice(-8000) });
+  return { ok: true, ref, status: original.status, repeats, merged: rows.map(r => r.ref), ...(already.length ? { already } : {}) };
+}
+
 /** Read the ledger: filtered rows (brief, or with contact and detail when full) and counts for the digest. */
 export async function ledger_query(input, { store, now, zone }) {
   const where = [];
@@ -230,7 +268,7 @@ export async function ledger_import(input, { store, now, env, zone, fetch: fetch
     founder_open: fresh.filter(r => r.route === 'founder' && r.status === 'open').length, open_left: swept.checked - swept.closed, closed_refs: swept.closed_refs };
 }
 
-export const TOOLS = { ledger_file, ledger_update, ledger_query, ledger_sweep, ledger_import };
+export const TOOLS = { ledger_file, ledger_update, ledger_merge, ledger_query, ledger_sweep, ledger_import };
 
 /** The time a tool sees: the context's `now` or SOOT_NOW when a trial runtime moved its clock, else the wall clock. */
 const clockNow = (env, ctx) => { const t = Date.parse(ctx?.now ?? env?.SOOT_NOW ?? ''); return Number.isFinite(t) ? t : Date.now(); };
