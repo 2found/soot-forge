@@ -383,6 +383,19 @@ test('AC6: dropping a reply draft closes its reader reply', async () => {
   assert.equal(w.store.data.replies.find(x => x.ref === r).state, 'ignored');
 });
 
+test('a draft nobody will finish is dropped, and cannot be scheduled without a check', async () => {
+  const w = world();
+  await seeded(w);
+  for (const state of ['draft', 'refused']) {
+    const id = await post(w);
+    const row = w.store.data.posts.find(p => p.ref === id);
+    row.state = state; row.content_hash = 'changed since the check';
+    assert.equal((await w.page('drop', { id })).state, 'pulled');
+    assert.equal(row.state, 'pulled');
+    await assert.rejects(w.page('restore', { id }), { code: 'not_ready' });
+  }
+});
+
 test('AC5: needs_person names a platform code; anything else is refused before the channel pauses', async () => {
   const w = world();
   await seeded(w);

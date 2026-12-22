@@ -1529,7 +1529,7 @@
     {
       "name": "page_action",
       "title": "Đổi bàn Marketing",
-      "description": "Desk actions; never publish. Ops: stop {ref}; pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {product, format, topic, series?, channels?}; scan {}; setup {product}; reply_done {ref}; export {ref} (newsletter); subscribers {product, list} (replace recipients; answers a count). Bind: set_limits {channel, browser_profile|null}; add_account {product, handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}. Older ops: the enum.",
+      "description": "Desk actions; never publish. Ops: stop {ref}; drop {id} (a draft or waiting post nobody will finish); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {product, format, topic, series?, channels?}; scan {}; setup {product}; reply_done {ref}; export {ref} (newsletter); subscribers {product, list} (replace recipients; answers a count). Bind: set_limits {channel, browser_profile|null}; add_account {product, handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}. Older ops: the enum.",
       "parameters": {
         "type": "object",
         "properties": {

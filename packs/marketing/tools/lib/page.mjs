@@ -281,7 +281,8 @@ export async function page_action(input, deps) {
       const p = await get();
       const q = await store.one('queue', [eq('post', p.ref)]);
       if (q?.intent_id && p.state !== 'uncertain') fail('conflict', 'Bài đang được đăng; chờ xong rồi bỏ.');
-      if (!['ready', 'scheduled', 'failed', 'uncertain'].includes(p.state)) fail('conflict', `Bài đang ${STATE_LABEL[p.state]}.`);
+      // A draft or a refused post is dropped too: it never went out, and scheduling a pulled post still asks for a passing check.
+      if (!['draft', 'refused', 'ready', 'scheduled', 'failed', 'uncertain'].includes(p.state)) fail('conflict', `Bài đang ${STATE_LABEL[p.state]}.`);
       if (q?.intent_id) await store.update('publish_log', [eq('intent_id', q.intent_id)], { status: 'failed', reason: 'Bạn đã bỏ bài.' });
       if (q) await store.remove('queue', [eq('post', p.ref)]);
       await clearAttention(store, 'late', p.ref);
