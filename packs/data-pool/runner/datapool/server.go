@@ -324,7 +324,7 @@ func (g *gateway) tool(w http.ResponseWriter, r *http.Request, entry *accessEntr
 	}
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxInput))
 	var call toolCall
-	if err != nil || decodeStrict(data, &call) != nil || call.APIVersion != "soot/v1" || call.Hook != "tool.call" {
+	if err != nil || decodeEnvelope(data, &call) != nil || call.APIVersion != "soot/v1" || call.Hook != "tool.call" {
 		http.Error(w, "invalid tool context", 400)
 		return
 	}

@@ -61,13 +61,23 @@ type binding struct {
 	Defaults     map[string]string   `json:"defaults,omitempty"`
 }
 
-func decodeStrict(data []byte, into any) error {
+// decodeEnvelope reads the host's tool envelope: one UTF-8 JSON object whose
+// unknown fields are ignored, so a newer Soot that names one more thing about
+// the run (its project) still reaches an older service.
+func decodeEnvelope(data []byte, into any) error { return decodeObject(data, into, false) }
+
+// decodeStrict reads model- or operator-authored input: an unknown field is refused.
+func decodeStrict(data []byte, into any) error { return decodeObject(data, into, true) }
+
+func decodeObject(data []byte, into any, strict bool) error {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 || trimmed[0] != '{' || !utf8.Valid(data) {
 		return errors.New("input must be one UTF-8 JSON object")
 	}
 	d := json.NewDecoder(bytes.NewReader(data))
-	d.DisallowUnknownFields()
+	if strict {
+		d.DisallowUnknownFields()
+	}
 	if err := d.Decode(into); err != nil {
 		return errors.New("invalid input fields or JSON")
 	}
