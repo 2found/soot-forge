@@ -6,7 +6,7 @@ import { eq, fail, fold, getState, iso, mondayOf, ictDay, short } from './base.m
 import { boardFor, tileOf } from './board.mjs';
 import { startHandoff } from './handoff.mjs';
 import { scopeProduct, productId, hostProduct } from './products.mjs';
-import { queueTopic } from './topics.mjs';
+import { coveredBy, queueTopic } from './topics.mjs';
 import { PAGE } from './cards.mjs';
 import { OPEN } from './rules.mjs';
 
@@ -99,6 +99,35 @@ export async function opportunities_card(input, deps) {
   } };
 }
 
+const EVIDENCE_MAX = 8;
+/**
+ * New signals for opportunities that are already there: `[{ref, evidence_refs, signal_count}]`, how the same problem coming
+ * back is recorded instead of being filed again in other words. `signal_count` is the total now. One the owner put off comes
+ * back to them once it has at least twice the signals it had; a Go or a waiting one only learns; a dropped one is refused.
+ */
+async function evidenceProblems(store, list, scope) {
+  const p = [], rows = [];
+  for (const [i, e] of list.entries()) {
+    const at = `more_evidence #${i + 1}`;
+    const refs = Array.isArray(e?.evidence_refs) ? e.evidence_refs : [];
+    if (!refs.length || refs.length > EVIDENCE_MAX || refs.some(r => !text(r, 1, 200))) p.push(`${at} evidence_refs 1–${EVIDENCE_MAX} tham chiếu ngắn`);
+    if (!Number.isInteger(e?.signal_count) || e.signal_count < 1) p.push(`${at} signal_count là số nguyên ≥ 1`);
+    const opp = typeof e?.ref === 'string' ? await store.one('opportunities', [eq('ref', e.ref)]) : null;
+    if (!opp) p.push(`${at} không có cơ hội ${e?.ref}`);
+    else if (opp.state === 'drop') p.push(`${at} ${opp.ref} đã bỏ`);
+    else if (scope && opp.product && opp.product !== scope) p.push(`${at} ${opp.ref} thuộc sản phẩm ${opp.product}`);
+    else if (rows.some(r => r.opp.id === opp.id)) p.push(`${at} ${opp.ref} lặp lại`);
+    else rows.push({ opp, refs, count: e.signal_count });
+  }
+  return { p, rows };
+}
+async function addEvidence(store, { opp, refs, count }) {
+  const signal_count = Math.max(count, opp.signal_count ?? 0);
+  const back = opp.state === 'later' && signal_count >= 2 * Math.max(opp.signal_count ?? 0, 1);
+  await store.update('opportunities', opp.id, { evidence_refs: [...new Set([...refs, ...(opp.evidence_refs ?? [])])].slice(0, EVIDENCE_MAX), signal_count, ...(back ? { state: 'proposed' } : {}) });
+  return { ...view({ ...opp, state: back ? 'proposed' : opp.state }), signal_count, ...(back ? { reopened: true } : {}) };
+}
+
 const view = o => ({ ref: o.ref, title: o.title, kind: o.kind, state: o.state });
 
 export async function digest_save(input, deps) {
@@ -107,17 +136,22 @@ export async function digest_save(input, deps) {
   // `product` (input, else the run's own) is the product of the whole digest: an item may leave its own out, and an
   // item of another product is refused rather than filed under the wrong one.
   const items = Array.isArray(input.opportunities) ? input.opportunities.map(it => (it && typeof it === 'object' && !Array.isArray(it) && scope && it.product === undefined ? { ...it, product: scope } : it)) : input.opportunities;
-  if (!Array.isArray(items) || !items.length || items.length > 5) fail('invalid_request', 'opportunities là danh sách 1–5 cơ hội.');
+  const more = input.more_evidence ?? [];
+  if (!Array.isArray(more) || more.length > 10) fail('invalid_request', 'more_evidence là danh sách tối đa 10 mục.');
+  if (!Array.isArray(items) || (!items.length && !more.length) || items.length > 5) fail('invalid_request', 'opportunities là danh sách 1–5 cơ hội (để trống được khi có more_evidence).');
   const problems = items.flatMap((it, i) => itemProblems(it).map(m => `#${i + 1} ${m}`));
   if (scope) items.forEach((it, i) => { if (it?.product && it.product !== scope) problems.push(`#${i + 1} product ${it.product} không phải ${scope}`); });
   for (const [i, it] of items.entries()) { const why = await goalProblem(store, it); if (why) problems.push(`#${i + 1} ${why}`); }
+  const known = await evidenceProblems(store, more, scope);
+  problems.push(...known.p);
   const refs = items.map(it => refOf(it?.kind, it?.title));
   if (new Set(refs).size !== refs.length) problems.push('hai cơ hội trùng nhau');
   if (problems.length) fail('invalid_request', `Chưa lưu cơ hội nào (tất cả hoặc không): ${problems.join('; ')}.`);
 
   const week = mondayOf(ictDay(now));
-  const saved = [], skipped = [];
+  const saved = [], skipped = [], updated = [];
   let fresh = 0;
+  for (const e of known.rows) updated.push(await addEvidence(store, e));
   for (const [i, it] of items.entries()) {
     const ref = refs[i];
     const row = {
@@ -127,6 +161,8 @@ export async function digest_save(input, deps) {
     };
     const had = await store.one('opportunities', [eq('ref', ref)]);
     if (had && (had.state === 'go' || had.state === 'drop')) { skipped.push({ ...view(had), why: had.state === 'go' ? 'đã chọn làm' : 'đã bỏ' }); continue; }
+    const twin = it.kind === 'content' ? await coveredBy(store, it.product, it.query, now) : null;
+    if (twin) { skipped.push({ ref, title: it.title, kind: it.kind, why: `đã có chủ đề "${short(twin.query, 80)}"` }); continue; }
     if (had) await store.update('opportunities', had.id, { ...row, state: 'proposed' });
     else { await store.insert('opportunities', { ref, ...row, state: 'proposed' }); fresh++; }
     const opp = { ref, ...row };
@@ -139,7 +175,7 @@ export async function digest_save(input, deps) {
   }
 
   const waiting = await store.query('opportunities', [eq('state', 'proposed')], { order: 'created_at', desc: true, limit: 50 });
-  const out = { saved, skipped, waiting: waiting.length };
+  const out = { saved, skipped, ...(updated.length ? { updated } : {}), waiting: waiting.length };
   if (fresh) out.outcomes = [{ id: 'opportunity_found', count: fresh, ref: `digest:${week}` }];
   // The Cần bạn card is not filed here: `opportunities_card` (a tool-only schedule) keeps it from the table, no model.
   return out;

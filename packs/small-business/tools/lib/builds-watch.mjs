@@ -2,7 +2,7 @@
 // The autopilot session talks through the ticket: a pending approval record is its question to the owner (one Cần bạn
 // card; the page answers it), status `in_review` is the build left uncommitted for a person to commit and ship, `blocked`
 // is a session that stopped. Shipping is a person's: the page's "Đã phát hành" (or a ticket closed as `done`) is the
-// outcome `requirement_shipped` (the Lead records it) and one `launch` topic for the marketing plan. A `queued`
+// outcome `requirement_shipped` (the Lead records it) and one `launch` topic for the marketing plan when customers would search for it. A `queued`
 // handoff starts once its checkout is free. Handoffs opened for bbs:team before this (they carry `team_id`) are no
 // longer read; the page marks them shipped. Nothing changed answers {done: true}.
 // Two sets are watched. `handoffs` this runtime started itself (the single-runtime path: it owns the whole lifecycle, the
@@ -15,6 +15,7 @@ import { eq, inList, iso, short } from './base.mjs';
 import { productId, scopeProduct, hostProduct } from './products.mjs';
 import { businessTeam, pushEvents, shipped } from './builds.mjs';
 import { runBbs } from './bbs.mjs';
+import { deliveredIn } from './checkout.mjs';
 import { HOLDING, RESTARTED, isTicketId, openSession, startHandoff } from './handoff.mjs';
 import { dataQuery, runtimeOf } from './runtime.mjs';
 import { CARD, CARD_OF, unstartedCard, unstartedId } from './cards.mjs';
@@ -144,7 +145,9 @@ export async function team_watch(input, deps) {
     if (s.state === h.state && s.detail === h.detail && (s.asked ?? h.asked ?? null) === (h.asked ?? null)) continue;
     const left = s.state !== h.state ? CARD_OF[h.state] : null;
     if (left && (!it.build || left === unstartedId)) settle.push(left(cardOf(it)));
-    await store.update(it.table, h.id, { state: s.state, detail: s.detail, ...(s.asked ? { asked: s.asked } : {}), ...(s.state === 'released' && !h.released_at ? { released_at: iso(now) } : {}) });
+    // What the build left uncommitted: once it is committed the checkout is free for the next Go (holderOf).
+    const left_in = s.state === 'delivered' && h.state !== 'delivered' && h.repo ? { checkout: await deliveredIn(h.repo, h.checkout) } : {};
+    await store.update(it.table, h.id, { state: s.state, detail: s.detail, ...left_in, ...(s.asked ? { asked: s.asked } : {}), ...(s.state === 'released' && !h.released_at ? { released_at: iso(now) } : {}) });
     if (s.state !== h.state) changed.push({ ref: it.key, state: s.state });
     if (s.state === 'released' && !it.build) outcomes.push(await shipped(store, it.key));
   }

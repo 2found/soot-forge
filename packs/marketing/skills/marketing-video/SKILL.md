@@ -16,6 +16,25 @@ and queue it on X, Facebook and TikTok. The video itself is made by the 2build
 stages. Do not write your own script, hook or pretest steps; this skill only
 says where a team run differs and how the files reach the desk.
 
+## Which video this week
+A channel grows on what already worked there, so the week's video comes from the
+channel's own plan before it comes from a blog post:
+1. Read the video channel's docs (`file_read channels/<channel>/docs`, its series
+   plans and decisions) and `video_stats`. A line the owner makes by hand is the
+   owner's: leave it. A line planned for the team, or for nobody, is yours.
+2. An `asked` video item already waiting (`items`, format video) is this week's.
+   With none, take the next episode of the plan that has no campaign folder and no item yet,
+   at the line's own pace (one a week when it says so). Prefer the line whose last
+   videos held the most viewers.
+3. Save it: `item_save {product, format: "video", slug, title, series, topic}`,
+   where `topic` names the scene, where it comes from and the one thing a viewer
+   should do next. `video_brief` takes it before any other source.
+4. No plan and nothing asked: `video_brief` falls back to graded signals and new
+   posts. `all_sources_have_videos` with no plan is one line in the report: which
+   series you propose and why, from the numbers.
+Finished videos the owner has not posted yet come first: with three waiting on a
+channel, make no new one and say which three wait.
+
 ## 1. Start
 - Pick the source: `marketing_items {state:"published"}`, or a video the
   Editor asked you for in the plan (an `MK-…` item, `to: producer`); its ref is

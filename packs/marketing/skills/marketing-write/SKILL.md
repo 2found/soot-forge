@@ -295,6 +295,10 @@ facts changed.
 
 ## Social: X and Threads
 
+Write only for a channel that takes a post today (`text_due`: signed in, not
+paused, under a week of drafts waiting). Two or three channels done well beat
+six with stale drafts.
+
 Text channels reward a sharp first line and a reply-worthy point, not a link
 dump.
 

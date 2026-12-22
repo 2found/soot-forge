@@ -55,7 +55,7 @@ or a Soot records it, and `goals_checkin` does the rest. A task links to its goa
 | `goals_checkin` | the stored board into every goal whose metric it names, once per period; guardrails are read, and a breach raises one card per period |
 | `board_read` | read only: one product's numbers, live or stored |
 | `signals` | the weekly packet (at most 4.5 KiB): goals with where each stands, number changes, support reasons, opportunities, decisions, launches, topics by awareness, token use per team (`ai_use`) |
-| `digest_save` | 1 to 5 opportunities, all or none; content queues a topic, product waits for the person |
+| `digest_save` | up to 5 opportunities, all or none; content queues a topic unless one of the last 180 days covers its phrase, product waits for the person. `more_evidence` adds new signals to an opportunity already open; one put off comes back when its signals doubled |
 | `opportunities_card` | keeps the one card for the opportunities still waiting |
 | `decide` | Go, later or drop from a chat; asks a person. No role holds it |
 | `topic_next`, `topic_sync` | the first and last step around marketing's plan: hand out a topic, mark it written |
@@ -225,8 +225,9 @@ goes to a person as a task. The page's `Tôi tự làm` gives any build that is 
 and starts one `bbs:autopilot --auto` session in the checkout, with `AGENT_ROLE=dashboard` so that its
 questions are the ticket's approval record. The command line is built from the ticket id alone: no
 opportunity text reaches it. The session leaves its change uncommitted; it never commits, lands,
-releases, integrates or seals. One build holds a checkout until the person says it shipped or drops
-it, and the next waits.
+releases, integrates or seals. One build holds a checkout until what it changed is committed
+(in a git checkout; read from the files it touched, so other people's unfinished work there does not
+count), or the person says it shipped or drops it. Until then the next waits.
 
 **The owner's question.** The requirement tells the session to open each question with `Hỏi chủ:` in
 the owner's language, one or two plain sentences with no path, id or command, and to put the technical
@@ -235,7 +236,7 @@ part after `Chi tiết:`. The card and the page show the first part; the origina
 | Handoff state | Meaning | Who acts |
 | --- | --- | --- |
 | `approved` | a yes on a runtime with no project; carries the requirement | the workshop pulls it. If none has taken it (at once when no workshop ever reported, else after a day) the page shows it as stuck |
-| `queued` | the checkout holds another change not shipped yet | nobody: starts by itself |
+| `queued` | the checkout holds another build's change, not committed yet | nobody: starts by itself |
 | `draft_ready`, `no_repo` | the session could not start; the note says why | the person: fix and try again, or do it themselves |
 | `spawned`, `starting`, `building` | the session reads, plans, builds, reviews and tests | nobody |
 | `asking` | the spec to confirm, or a question the session may not decide | the person, on the page |
@@ -265,7 +266,8 @@ runtimes need this version.
 
 ## Topics
 
-A content opportunity needs no yes: it becomes a topic for Marketing. On the same machine
+A content opportunity needs no yes: it becomes a topic for Marketing. A shipped product change becomes one
+only when its opportunity names a search phrase; a fix does not. On the same machine
 `topic_next` and `topic_sync` stand around marketing's plan. On two machines Marketing pulls:
 
 1. `topics_pull` hands out the oldest topic and lists what else waits. It is the same topic until it is

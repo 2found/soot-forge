@@ -456,6 +456,8 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
   if (langs.length > 2 || posts.length > 8) fail('invalid_request', 'At most 2 languages and 8 posts.');
   if (['community', 'newsletter'].includes(format) && (langs.length || posts.length)) fail('invalid_request', `A ${format} item has no langs or posts; send ${format} {…}.`);
   if (input.community !== undefined && !['community', 'launch'].includes(format)) fail('invalid_request', 'community is the Show HN / community part of a community or launch item.');
+  const topic = str(input.topic, 1000, 'topic');
+  if (topic && format !== 'video') fail('invalid_request', 'topic is what a video item is about; other formats carry their own words.');
   if (input.newsletter !== undefined && format !== 'newsletter') fail('invalid_request', 'newsletter belongs to a newsletter item.');
   const first = !existing || (!(existing.meta?.langs ?? []).length && !(existing.meta?.posts ?? []).length && !existing.meta?.community && !existing.meta?.newsletter);
   if (format === 'blog' && !langs.length && !existing) fail('invalid_request', 'A blog item needs langs [{lang, title, summary, body}].');
@@ -502,6 +504,7 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
   const changed = L.some(l => was(prior.langs ?? [], x => x.lang === l.lang) !== l.hash)
     || P.some(p => was(prior.posts ?? [], x => x.channel === p.channel && x.lang === p.lang) !== p.hash)
     || (C && prior.community?.hash !== C.hash) || (N && prior.newsletter?.hash !== N.hash);
+  const idea = format === 'video' && !L.length && !P.length && !(prior.posts ?? []).length;
   const revision = changed ? (prior.revision ?? 0) + 1 : prior.revision ?? (first ? null : 1);
   const meta = {
     ...prior, ref, product, format, slug, day, dir,
@@ -510,7 +513,10 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
     campaign: str(input.campaign, 80, 'campaign') ?? prior.campaign ?? null,
     source: input.source && typeof input.source === 'object' ? { title: str(input.source.title, 200, 'source.title'), url: str(input.source.url, 500, 'source.url') } : prior.source ?? null,
     // A save of a pre-test verdict or a question alone keeps the item where it stands; any other save is the Writer drafting.
-    state: prior.state === 'stopped' && input.reopen !== true ? 'stopped' : changed || (T === undefined && Q === undefined) || !prior.state ? 'drafting' : prior.state,
+    // A video item with no words of its own is an ask to the Producer: video_brief takes it before any other source.
+    ...(idea && !prior.to ? { to: 'producer', asked_at: new Date(now).toISOString() } : {}),
+    ...(topic ? { topic } : {}),
+    state: prior.state === 'stopped' && input.reopen !== true ? 'stopped' : idea ? prior.state && prior.state !== 'stopped' ? prior.state : 'asked' : changed || (T === undefined && Q === undefined) || !prior.state ? 'drafting' : prior.state,
     created_at: prior.created_at ?? new Date(now).toISOString(),
     by: prior.by ?? (typeof soot === 'string' ? soot : null),
     langs: prior.langs ?? [], posts: prior.posts ?? [],

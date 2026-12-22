@@ -472,7 +472,7 @@ test('one build per checkout: a second approved handoff waits as queued on both 
   const [one, two] = p.refs;
   const out = await p.pull();
   assert.deepEqual(out.started, [{ handoff: one, state: 'spawned' }, { handoff: two, state: 'queued' }]);
-  assert.match(p.build(two).note, new RegExp(`thay đổi khác chưa phát hành \\(${one}\\)`));
+  assert.match(p.build(two).note, new RegExp(`thay đổi khác chưa commit \\(${one}\\)`));
   assert.deepEqual([of(p.m.b.calls(), 'ensure').length, of(p.m.b.calls(), 'spawn').length], [1, 1]);
   assert.deepEqual(p.events().map(r => [r.handoff, r.state]), [[one, 'started'], [two, 'queued']]);
   await p.fold();

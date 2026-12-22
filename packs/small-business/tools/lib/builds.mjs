@@ -32,10 +32,11 @@ const RETOLD = ['progress', 'asking'];
 /** Handoff states no event moves: shipped, stopped by the owner, or given to a person (the person closes it). */
 const CLOSED = ['released', 'dropped', 'task'];
 
-/** A shipped requirement: one launch topic for the marketing plan, and the outcome the Lead records. */
+/** A shipped requirement: the outcome the Lead records, and one launch topic for the marketing plan when the opportunity
+ * names what customers would search for (`query`). A fix nobody searches for is not a post. */
 export async function shipped(store, ref) {
   const opp = await store.one('opportunities', [eq('ref', ref)]);
-  if (opp) await queueTopic(store, opp, 'launch', `Tính năng mới đã ra: ${opp.title}`, opp.query || opp.title);
+  if (opp?.query) await queueTopic(store, opp, 'launch', `Tính năng mới đã ra: ${opp.title}`, opp.query);
   return { id: 'requirement_shipped', count: 1, ref: `req:${ref}` };
 }
 
@@ -113,7 +114,7 @@ export async function builds_pull(input, deps) {
     const title = short((/^# REQ-OP-[0-9A-F]{8}: (.+)$/m.exec(requirement) ?? [])[1] ?? key, 140);
     // Still waiting for the same checkout, or still not startable for the same reason: nothing new to keep or to tell
     // (and the reminder for a build that never started keeps counting from the first try).
-    if (out.state === 'queued' && had?.state === 'queued') { skipped.push({ handoff: key, why: 'checkout_busy' }); continue; }
+    if (out.state === 'queued' && had?.state === 'queued' && out.note === had.note) { skipped.push({ handoff: key, why: 'checkout_busy' }); continue; }
     if (out.state === 'draft_ready' && had?.state === 'draft_ready' && out.note === had.note) { skipped.push({ handoff: key, why: 'not_ready' }); continue; }
     const row = await upsertBuild(store, key, { product, title, ...out, asked: null, released_at: null, pushed: null, pushed_detail: null });
     if (out.state === 'no_repo') { failed.push({ handoff: key, why: 'no_repo', note: out.note }); continue; }

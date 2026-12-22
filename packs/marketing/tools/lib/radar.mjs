@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { fail, eq } from './store.mjs';
 import { setSetting } from './ops.mjs';
 import { fold } from './guard.mjs';
-import { productRadar, syncProductSources } from './radar-products.mjs';
+import { productRadar, signalProduct, syncProductSources } from './radar-products.mjs';
 
 const HOUR = 3_600_000;
 const iso = ms => new Date(ms).toISOString();
@@ -110,7 +110,7 @@ export async function radar_read(input, { store, now, fetch, env }) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(s?.key)) || !publicHttps(s.url)) fail('invalid_request', 'A source needs a lowercase key and a public https url.');
     if (!known.has(s.key)) await store.insert('sources', { key: s.key, kind: s.kind ?? 'feed', url: s.url, ...(s.product ? { product: s.product } : {}) });
   }
-  const rearmed = await syncProductSources(store, lib.seeds);
+  const rearmed = await syncProductSources(store, lib.seeds, lib.retiredBy);
   // Retired sources (dead, answering 429, or the wrong language) are switched off for good (fails 0: no retry); their rows
   // and signals stay. A source already off (by failures or the network) can be retired too, which ends its retries.
   const retired = [];
@@ -200,15 +200,17 @@ async function answeredWake(store) {
 }
 
 /** signals_list is a read tool (the host gives it a read-only storage token): it never answers the wake;
- * signals_mark, which the triage Soot calls on every batch, does. `product` keeps that product's signals; without
+ * signals_mark, which the triage Soot calls on every batch, does. A signal is about the product its source belongs to now.
+ * `product` keeps that product's signals; without
  * it a run about one product (the envelope's project) sees that product's signals and the ones of no product. */
 export async function signals_list(input, { store, project = null }) {
   const state = SIGNAL_STATES.includes(input.state) ? input.state : 'new';
   const asked = PRODUCT.test(String(input.product ?? '')) ? input.product : null;
   const run = !asked && PRODUCT.test(String(project ?? '')) ? project : null;
-  const where = [eq('state', state), ...(asked ? [eq('product', asked)] : [])];
   const limit = Math.min(Number(input.limit) || (state === 'new' ? MAX_WAKE_ITEMS : 20), state === 'new' ? MAX_WAKE_ITEMS : 40);
-  const all = (await store.query('signals', where, { order: 'found_at', desc: true, limit: 500 })).filter(r => !run || !r.product || r.product === run);
+  const about = await signalProduct(store);
+  const all = (await store.query('signals', [eq('state', state)], { order: 'found_at', desc: true, limit: 500 })).map(r => ({ ...r, product: about(r) }))
+    .filter(r => (asked ? r.product === asked : !run || !r.product || r.product === run));
   const rows = all.slice(0, limit);
   // A new signal's score is the radar's keyword relevance, used only to rank the wake; a triaged one's is the 0–3 grade.
   return { state, ...(asked || run ? { product: asked || run } : {}), signals: rows.map(r => ({ ref: r.ref, source: r.source, title: r.title, url: r.url, summary: short(r.summary, 220), ...(r.product ? { product: r.product } : {}), ...(r.note ? { note: r.note } : {}),
@@ -239,9 +241,11 @@ export async function signals_mark(input, { store }) {
     if (!row) fail('not_found', `No signal ${it.ref}.`);
     rows.push([row, it]);
   }
+  const about = await signalProduct(store);
   for (const [row, it] of rows) {
+    const product = about(row);
     const grade = it.action !== undefined ? { score: it.score, action: it.action } : {};
-    await store.update('signals', [eq('ref', row.ref)], { state: it.state, note: short(it.note, 300) || row.note || null, ...grade });
+    await store.update('signals', [eq('ref', row.ref)], { state: it.state, note: short(it.note, 300) || row.note || null, ...(product && product !== row.product ? { product } : {}), ...grade });
   }
   await answeredWake(store);
   return { marked: rows.length, ...(rows.some(([, it]) => it.action !== undefined) ? { graded: rows.filter(([, it]) => it.action !== undefined).length } : {}) };

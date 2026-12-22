@@ -118,3 +118,23 @@ test('non-happy: a source an HTTP answer or retire switched off keeps that reaso
   assert.deepEqual(out.rearmed ?? [], []);
   assert.ok((await row('beta-news')).disabled_at, 'a retired source is never re-armed, whatever made it go off first');
 });
+
+test('a signal is about the product its source belongs to now: a source moved, or retired by the product that owned it, takes its signals along', async () => {
+  const root = library(['alpha', 'beta'], { alpha: { sources: [A] }, beta: { retire: ['old-feed'] } });
+  const w = world({ MARKETING_ROOT: root });
+  w.feeds[A.url] = feed([['x', 'https://a.example/1']]);
+  await w.store.insert('sources', { key: 'old-feed', kind: 'feed', url: 'https://o.example/feed' });
+  await w.store.insert('signals', { ref: 'RS-000000OLD', source: 'old-feed', title: 'old', url: 'https://o.example/1', state: 'kept', note: 'angle', found_at: new Date(T0).toISOString() });
+  await w.call({ per_call: 5 });
+  const list = (product, state) => run('signals_list', { input: { state }, project: product }, { store: w.store, env: {} }).then(r => r.signals.map(s => s.title));
+  assert.deepEqual([await list('alpha', 'kept'), await list('beta', 'kept')], [[], ['old']]);
+  assert.deepEqual([await list('alpha', 'new'), await list('beta', 'new')], [['x'], []]);
+  // The founder moves the source to another product: what it already found moves too, and a grade writes it down.
+  writeFileSync(join(root, 'alpha', 'radar.json'), JSON.stringify({ sources: [] }));
+  writeFileSync(join(root, 'beta', 'radar.json'), JSON.stringify({ sources: [A], retire: ['old-feed'] }));
+  await w.call({ per_call: 1 });
+  assert.deepEqual([await list('alpha', 'new'), await list('beta', 'new')], [[], ['x']]);
+  const ref = (await w.store.query('signals', [], { limit: 9 })).find(s => s.title === 'x').ref;
+  await run('signals_mark', { input: { items: [{ ref, state: 'kept', note: 'angle', score: 2, action: 'video' }] } }, { store: w.store, env: {} });
+  assert.equal((await w.store.one('signals', [{ column: 'ref', op: 'eq', value: ref }])).product, 'beta');
+});

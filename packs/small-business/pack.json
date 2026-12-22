@@ -254,7 +254,7 @@
     }
   ],
   "storage": {
-    "version": 5,
+    "version": 6,
     "tables": [
       {
         "name": "goals",
@@ -932,6 +932,10 @@
           {
             "name": "answer_for",
             "type": "text"
+          },
+          {
+            "name": "checkout",
+            "type": "text"
           }
         ]
       },
@@ -1233,6 +1237,10 @@
           },
           {
             "name": "asked",
+            "type": "text"
+          },
+          {
+            "name": "checkout",
             "type": "text"
           }
         ]
@@ -2218,7 +2226,7 @@
     {
       "name": "digest_save",
       "title": "Lưu cơ hội của tuần",
-      "description": "Save 1-5 ranked opportunities (all or none): title, product, kind content|product, evidence_refs, signal_count, est_effort, est_value, confidence, target_outcome, expected_delta, check_after_days, and goal when it moves a goal of this plugin (an open goal of the same product, checked). Content needs a search query and awareness (unaware|problem|choosing); product needs a summary and pain (10-200 chars: who suffers from what). An item without target_outcome is refused; the error names what is missing. Content goes straight to a marketing topic (logged by soot); product waits as proposed for the owner on the Kinh doanh page; opportunities_card keeps the card for it. product is the product of the whole list (or the run's own): items may omit theirs; one of another product is refused.",
+      "description": "Save up to 5 ranked opportunities (all or none): title, product, kind content|product, evidence_refs, signal_count, est_effort, est_value, confidence, target_outcome, expected_delta, check_after_days, and goal when it moves a goal of this plugin (an open goal of the same product, checked). Content needs a search query and awareness (unaware|problem|choosing); product needs a summary and pain (10-200 chars: who suffers from what). An item without target_outcome is refused; the error names what is missing. Content goes straight to a marketing topic (logged by soot); product waits as proposed for the owner on the Kinh doanh page; opportunities_card keeps the card for it. A content item whose query a topic of the last 180 days already covers is skipped. more_evidence records new signals on opportunities that are already open instead of filing them again: one the owner put off comes back to them when its signals doubled. product is the product of the whole list (or the run's own): items may omit theirs; one of another product is refused.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2246,7 +2254,7 @@
                 "query": {
                   "type": "string",
                   "maxLength": 120,
-                  "description": "content: a Vietnamese search phrase of 2+ words the audience types."
+                  "description": "content: a Vietnamese search phrase of 2+ words the audience types. product: only when customers would search for this change (it then gets a launch post once it ships); leave it out for a fix."
                 },
                 "summary": {
                   "type": "string",
@@ -2330,13 +2338,47 @@
               ],
               "additionalProperties": false
             },
-            "minItems": 1,
+            "minItems": 0,
             "maxItems": 5
           },
           "product": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
             "description": "The product of the whole list (input, else the run's own): an item may leave its own product out, and an item of another product is refused."
+          },
+          "more_evidence": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "New signals for opportunities already waiting, later or open.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "pattern": "^OP-[0-9A-F]{8}$"
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "minItems": 1,
+                  "maxItems": 8
+                },
+                "signal_count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "All signals for it now, not only the new ones."
+                }
+              },
+              "required": [
+                "ref",
+                "evidence_refs",
+                "signal_count"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -2387,7 +2429,7 @@
     {
       "name": "decide",
       "title": "Quyết định một cơ hội",
-      "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go on a runtime with a build stage (the product's project: its PRODUCT_REPOS entry, else PRODUCT_REPO) writes REQ-<id>.md beside the tickets, opens a bbs ticket from it and starts one bbs:autopilot --auto session on that ticket in the product checkout (it edits the checkout and leaves the change uncommitted; never commit, land or release); a checkout that already holds an unshipped build makes the go queued; without bbs or Orca the handoff is draft_ready with the reason. On a runtime with no project for the product (the server) nothing is written or started: the handoff is approved and carries the requirement, product and target outcome for builds_pull on the runtime that has the repo. With build person the go is recorded as a task for a person and no build runtime pulls it. Needs the operator approval; the Kinh doanh page does the same on the owner's tap. With product (input, else the run's own) an opportunity of another product is refused.",
+      "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go on a runtime with a build stage (the product's project: its PRODUCT_REPOS entry, else PRODUCT_REPO) writes REQ-<id>.md beside the tickets, opens a bbs ticket from it and starts one bbs:autopilot --auto session on that ticket in the product checkout (it edits the checkout and leaves the change uncommitted; never commit, land or release); a checkout that holds an uncommitted build makes the go queued; without bbs or Orca the handoff is draft_ready with the reason. On a runtime with no project for the product (the server) nothing is written or started: the handoff is approved and carries the requirement, product and target outcome for builds_pull on the runtime that has the repo. With build person the go is recorded as a task for a person and no build runtime pulls it. Needs the operator approval; the Kinh doanh page does the same on the owner's tap. With product (input, else the run's own) an opportunity of another product is refused.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2626,7 +2668,7 @@
     {
       "name": "team_watch",
       "title": "Theo dõi phiên dựng",
-      "description": "Read each open build's ticket with no model (bbs ticket get status, bbs ticket get approval). A pending approval record is the session's question (its words for the owner start with Hỏi chủ:, the technical part after Chi tiết:): state asking and one raise (Cần bạn card) the runtime files; the Kinh doanh page answers it. Ticket in_review is delivered (built, reviewed, QA'd, left uncommitted): one card to release. blocked or cancelled is a session that stopped: one card. Shipped (the owner's Đã phát hành on the page, or a ticket closed as done) returns outcomes requirement_shipped to record and queues one launch topic. A queued handoff starts once its checkout is free; a draft_ready one is reminded once after 2 hours. Nothing changed answers {done: true}. With product it watches only that product's handoffs and builds. Builds (rows of builds_pull) are reported to the business team as handoff_events, and what the owner decided on the business team's page is read back from its handoffs row (soot data query): an answer is written to the ticket here (bbs ticket approval resolve), Đã phát hành closes the build, a build given to a person is no longer read. Handoffs opened for bbs:team (they carry team_id) are no longer read.",
+      "description": "Read each open build's ticket with no model (bbs ticket get status, bbs ticket get approval). A pending approval record is the session's question (its words for the owner start with Hỏi chủ:, the technical part after Chi tiết:): state asking and one raise (Cần bạn card) the runtime files; the Kinh doanh page answers it. Ticket in_review is delivered (built, reviewed, QA'd, left uncommitted): one card to release. blocked or cancelled is a session that stopped: one card. Shipped (the owner's Đã phát hành on the page, or a ticket closed as done) returns outcomes requirement_shipped to record and queues one launch topic when the opportunity names a search query. A queued handoff starts once its checkout is free (the change in it is committed or shipped); a draft_ready one is reminded once after 2 hours. Nothing changed answers {done: true}. With product it watches only that product's handoffs and builds. Builds (rows of builds_pull) are reported to the business team as handoff_events, and what the owner decided on the business team's page is read back from its handoffs row (soot data query): an answer is written to the ticket here (bbs ticket approval resolve), Đã phát hành closes the build, a build given to a person is no longer read. Handoffs opened for bbs:team (they carry team_id) are no longer read.",
       "parameters": {
         "type": "object",
         "properties": {

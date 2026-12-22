@@ -28,7 +28,7 @@ export const ITEM = {
     awareness: 'problem', target_outcome: 'signups', expected_delta: 20, check_after_days: 7,
   },
   product: {
-    title: 'Hoàn tiền tự động trong 7 ngày', product: 'shop', kind: 'product', summary: 'Cho khách tự yêu cầu hoàn tiền trong ứng dụng để giảm số cuộc chuyển người.',
+    title: 'Hoàn tiền tự động trong 7 ngày', product: 'shop', kind: 'product', query: 'hoàn tiền trong 7 ngày', summary: 'Cho khách tự yêu cầu hoàn tiền trong ứng dụng để giảm số cuộc chuyển người.',
     evidence_refs: ['reason:refund', 'gap:hoan-tien'], signal_count: 5, est_effort: 'M', est_value: 'high', confidence: 0.7,
     pain: 'Khách muốn hoàn tiền phải chờ người trả lời nhiều ngày', target_outcome: 'support_handoffs', expected_delta: -3, check_after_days: 30,
   },

@@ -2,7 +2,7 @@
 // ticket and one `bbs:autopilot` session on the product checkout. The owner's yes on the operator-only page approves the
 // idea; the session asks them to confirm the spec through the ticket's approval record (AGENT_ROLE=dashboard), which
 // team_watch reads and the page answers. The session edits the checkout and never commits: a person reviews the uncommitted
-// change and ships it. One build at a time per checkout, so a second Go waits as `queued`. When bbs or Orca is not there
+// change and ships it. One uncommitted build at a time per checkout, so a second Go waits as `queued` until the first is committed or shipped. When bbs or Orca is not there
 // the handoff is `draft_ready` with the reason, never a silent drop. A runtime with no build stage (no project for the
 // product, the always-on server) records the Go as `approved` with the requirement; the runtime that has the repo pulls
 // it (builds_pull). With no such runtime a person does the work, and marking it done (page op task_done) starts the
@@ -14,6 +14,7 @@ import { eq, inList, iso, short } from './base.mjs';
 import { runBbs, findBbs, shq } from './bbs.mjs';
 import { productId } from './products.mjs';
 import { ASK_MARK } from './cards.mjs';
+import { committed, startedIn } from './checkout.mjs';
 
 export const reqName = ref => `REQ-${ref}.md`;
 /** The Orca terminal the session runs in (`bbs team spawn` only opens and names it; no bbs:team project is involved). */
@@ -145,14 +146,18 @@ export async function resolveProject(env, project) {
 /**
  * Who holds a checkout: the other build (a local handoff or a pulled build) with uncommitted work there, or null. Autopilot
  * edits the checkout it runs in, so two sessions would mix their changes. A build a person took over (a task that kept
- * its ticket and repo) still has its changes there. Rows opened for bbs:team (they carry `team_id`) worked in their own worktrees.
+ * its ticket and repo) still has its changes there. A delivered build whose changes are all committed (checkout.mjs) is
+ * only waiting for a release and holds nothing. Rows opened for bbs:team (they carry `team_id`) worked in their own worktrees.
  */
 export async function holderOf(store, repo, ref) {
   const held = (h, key) => h.repo === repo && key !== ref && !h.team_id && (h.state !== 'task' || !!h.ticket);
   const states = [inList('state', [...HOLDING, 'task'])];
-  const a = (await store.query('handoffs', states, { desc: true, limit: 100 })).find(h => held(h, h.opportunity));
-  if (a) return a.opportunity;
-  return (await store.query('builds', states, { desc: true, limit: 100 })).find(h => held(h, h.handoff))?.handoff ?? null;
+  for (const [table, keyOf] of [['handoffs', h => h.opportunity], ['builds', h => h.handoff]]) {
+    for (const h of (await store.query(table, states, { desc: true, limit: 100 })).filter(h => held(h, keyOf(h)))) {
+      if (h.state !== 'delivered' || !(await committed(repo, h.checkout))) return keyOf(h);
+    }
+  }
+  return null;
 }
 
 const agentOf = env => env.BBS_TEAM_AGENT || 'claude';
@@ -203,7 +208,7 @@ export async function launchBuild({ ref, requirement, product = null, ticket = n
   const resumed = !!ticket;
   const base = { ...none, repo, requirement_path: reqPath, ticket };
   const busy = holder ? await holder(repo) : null;
-  if (busy) return { ...base, state: 'queued', note: `Kho mã đang có một thay đổi khác chưa phát hành (${busy}). Việc này chờ tới lượt: Soot tự bắt đầu khi thay đổi kia đã phát hành.` };
+  if (busy) return { ...base, state: 'queued', note: `Kho mã đang có một thay đổi khác chưa commit (${busy}). Việc này chờ tới lượt: Soot tự bắt đầu khi thay đổi kia đã được commit hoặc phát hành.` };
   const again = 'Sửa xong bấm Thử lại ở trang Kinh doanh.';
   if (!ticket) {
     const r = await runBbs(env, ['ticket', 'ensure', '--from-input-file', reqPath, '--no-branch'], { cwd: repo });
@@ -213,6 +218,8 @@ export async function launchBuild({ ref, requirement, product = null, ticket = n
     base.ticket = ticket;
   }
   const next = nextText(ticket, repo);
+  // A resumed ticket keeps the record of its first start: its half-done work is already in the checkout.
+  const start = resumed ? {} : { checkout: await startedIn(repo) };
   let s = await openSession(env, { ref, ticket, repo });
   // The session of the earlier try stopped but its terminal is still open: close that one, the ticket keeps its work.
   if (s.running && resumed) {
@@ -221,8 +228,8 @@ export async function launchBuild({ ref, requirement, product = null, ticket = n
   }
   if (!s.run) return { ...base, state: 'draft_ready', note: `Chưa chạy được ${agentOf(env)} trong kho mã (${s.why}). ${again}` };
   const command = `cd ${shq(repo)} && ${s.run}`;
-  if (!s.ok) return { ...base, command, state: 'draft_ready', note: `Chưa mở được terminal trong Orca (${s.why}). Mở Orca rồi bấm Thử lại, hoặc tự chạy lệnh dưới đây trong một terminal. ${next}` };
-  return { ...base, command, state: 'spawned', ...(resumed ? { detail: RESTARTED } : {}), note: `Đã ghi yêu cầu và mở phiên autopilot. ${next}` };
+  if (!s.ok) return { ...base, ...start, command, state: 'draft_ready', note: `Chưa mở được terminal trong Orca (${s.why}). Mở Orca rồi bấm Thử lại, hoặc tự chạy lệnh dưới đây trong một terminal. ${next}` };
+  return { ...base, ...start, command, state: 'spawned', ...(resumed ? { detail: RESTARTED } : {}), note: `Đã ghi yêu cầu và mở phiên autopilot. ${next}` };
 }
 
 /**

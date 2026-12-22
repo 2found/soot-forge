@@ -118,3 +118,20 @@ test('with every article already made into a video, a kept signal graded for vid
     assert.deepEqual(await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] }), { done: true, reason: 'all_sources_have_videos' });
   } finally { w.cleanup(); }
 });
+
+test('an episode saved with item_save is an ask to the Producer: video_brief takes it before an article, and saving it again keeps it asked', async () => {
+  const w = setup();
+  try {
+    await article(w);
+    const ep = { product: 'acme', format: 'video', slug: 'mot-bo-kinh-dien-1', title: 'Một bộ kinh điển: tập 1', series: 'mot-bo-kinh-dien', topic: 'Cảnh mở đầu chương 1; người xem bấm nghe tiếp chương đó.' };
+    const s = await w.call('item_save', ep);
+    assert.match(s.ref, /^MK-/);
+    await w.call('item_save', ep);
+    const meta = (await w.store.query('library', [], { limit: 10 })).find(r => r.ref === s.ref).meta;
+    assert.deepEqual([meta.state, meta.to, meta.topic], ['asked', 'producer', ep.topic]);
+    const out = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    assert.ok(out.prompt.includes(`Source ref (parent): ${s.ref}`));
+    assert.ok(out.prompt.includes('Cảnh mở đầu chương 1'));
+    await assert.rejects(w.call('item_save', { product: 'acme', slug: 'bai-viet', topic: 'x', langs: [{ lang: 'vi', title: 'T', body: 'b' }] }), e => e.code === 'invalid_request' && /topic/.test(e.message));
+  } finally { w.cleanup(); }
+});

@@ -4,6 +4,22 @@
 import { eq, fold, short } from './base.mjs';
 import { hostProduct, productId, scopeProduct } from './products.mjs';
 
+const wordsOf = q => new Set(fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+/** Two phrases a search engine would answer with the same page: at least four fifths of their words are shared. */
+export function samePhrase(a, b) {
+  const x = wordsOf(a), y = wordsOf(b);
+  if (!x.size || !y.size) return false;
+  const both = [...x].filter(w => y.has(w)).length;
+  return both / (x.size + y.size - both) >= 0.8;
+}
+/** How long a written phrase keeps its post: a refresh of that post, not a second one, is the work until then. */
+const SAME_FOR_MS = 180 * 86_400_000;
+/** The product's topic that already covers this phrase (dropped ones do not count), or null. Two posts on one phrase compete with each other. */
+export async function coveredBy(store, product, query, now) {
+  const rows = await store.query('topics', [], { order: 'created_at', desc: true, limit: 300 });
+  return rows.find(t => t.state !== 'dropped' && (t.product ?? null) === (product ?? null) && !(now - Date.parse(t.created_at) > SAME_FOR_MS) && samePhrase(t.query, query)) ?? null;
+}
+
 export async function queueTopic(store, opp, kind, reason, query) {
   const q = short(query || opp.query || opp.title, 120);
   if (await store.one('topics', [eq('opportunity_ref', opp.ref), eq('kind', kind)])) return false;

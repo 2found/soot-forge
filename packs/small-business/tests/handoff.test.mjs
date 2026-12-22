@@ -113,7 +113,7 @@ test('one build at a time per checkout: a second Go is queued and starts by itse
   await w.call('decide', { id: one, decision: 'go' });
   const second = await w.call('decide', { id: two, decision: 'go' });
   assert.equal(second.handoff.state, 'queued');
-  assert.match(second.handoff.note, new RegExp(`thay đổi khác chưa phát hành \\(${one}\\)`));
+  assert.match(second.handoff.note, new RegExp(`thay đổi khác chưa commit \\(${one}\\)`));
   assert.equal(b.calls().filter(c => c.argv[1] === 'spawn').length, 1);
   b.ticket(T1, { status: 'in_review' });
   await w.call('team_watch');

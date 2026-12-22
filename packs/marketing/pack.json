@@ -2450,6 +2450,34 @@
       }
     },
     {
+      "name": "text_due",
+      "title": "Xem kênh chữ nào nhận bài",
+      "description": "Whether a product has a text channel (X, Facebook) a post can go to today: signed in, not paused, fewer than 7 drafts waiting. The first step of the daily text run, so no model wakes when nothing could go out. Read only. Without product, the run's own.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "text_due"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "20s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
       "name": "channels_setup",
       "title": "Thiết lập kênh",
       "description": "For a tool-only schedule: create missing channels (browser ones paused until signed in) and fill only unset caps, account, profile, rules, quiet hours, stale_after_h, the product name and the writer Soot. from_products adds a tiktok-<handle> channel per TikTok account in products.json. Never unpauses or overwrites an edit.",
@@ -3679,6 +3707,11 @@
             ],
             "maxLength": 300,
             "description": "The one question the team is waiting on the founder for (the same words as the report_blocker). The desk shows the item as Chờ bạn trả lời. null clears it once answered."
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Video only: what the video is about (the scene, the point, the chapter it comes from). A video item with no words is an ask to the Producer, and video_brief takes it first."
           }
         },
         "required": [
@@ -3821,6 +3854,7 @@
         "campaign_report",
         "content_stats",
         "inputs_health",
+        "text_due",
         "file_read",
         "measure",
         "geo_record"
@@ -3849,6 +3883,7 @@
         "social_list",
         "library_scan",
         "inputs_health",
+        "text_due",
         "content_stats",
         "signals_list",
         "answer",
