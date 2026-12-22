@@ -4,7 +4,9 @@
 # Destinations come only from operator config, never from the model or an
 # event: one URL in argv (pack.json), or the granted env HEALTH_TARGETS,
 # "name=url" pairs separated by spaces or commas. HEALTH_TARGETS wins when set.
-# Each target prints one line: "<name> status=<code> latency_ms=<n>" or
+# A target that does not answer, or answers 5xx, is tried once more after
+# RETRY_SECONDS before it counts: one lost packet or a service restarting is
+# not an outage. Each target prints one line: "<name> status=<code> latency_ms=<n>" or
 # "<name> unreachable". Bodies and redirect destinations are never read or
 # printed. Needs only sh and curl, so the pack works right after install.
 #
@@ -20,6 +22,7 @@
 set -uf
 
 MAX_TARGETS=16
+RETRY_SECONDS=4
 
 fail() { printf '%s\n' "$1" >&2; exit 1; }
 
@@ -46,7 +49,7 @@ valid_name() {
   [ "${#1}" -le 40 ]
 }
 
-json=0 items='' bad=0 down='' failing=''
+json=0 items='' bad=0 down='' failing='' waited=0
 
 emit() { # name code ms ("" code = unreachable)
   if [ "$json" -eq 0 ]; then
@@ -69,10 +72,21 @@ emit() { # name code ms ("" code = unreachable)
   items="${items:+$items,}$item"
 }
 
-probe() { # name url
+ask() { # url; sets out and code
   out=$(curl --silent --output /dev/null --max-time 3 --max-redirs 0 \
-    --proto '=http,https' --write-out '%{http_code} %{time_total}' -- "$2" 2>/dev/null)
+    --proto '=http,https' --write-out '%{http_code} %{time_total}' -- "$1" 2>/dev/null)
   code=${out%% *}
+}
+
+probe() { # name url
+  ask "$2"
+  case "$code" in
+    ''|000|5??)
+      # One wait serves every target of the run, so 16 dead ones still fit
+      # the tool's timeout.
+      [ "$waited" -eq 1 ] || { sleep "$RETRY_SECONDS"; waited=1; }
+      ask "$2" ;;
+  esac
   secs=${out#* }
   if [ -z "$out" ] || [ "$code" = "000" ]; then
     emit "$1" "" ""

@@ -30,6 +30,10 @@ hay in body. Kết quả mỗi dòng là `<name> status=<code> latency_ms=<n>` h
 hay fragment, tên không hợp lệ, quá 16 cặp, thiếu `curl`) mới làm tool lỗi.
 Cả danh sách được kiểm tra trước khi gọi địa chỉ nào.
 
+Địa chỉ không gọi tới được hoặc trả 5xx được thử lại một lần sau 4 giây (cả lượt
+chỉ chờ một lần) rồi mới tính là hỏng, nên một lần rớt mạng hay một dịch vụ đang
+khởi động lại không thành sự cố.
+
 ## Lịch chỉ đánh thức khi có sự cố (`health_check`)
 
 Tool thứ hai, `check`, chạy cùng script với `--json` và trả một object JSON thay

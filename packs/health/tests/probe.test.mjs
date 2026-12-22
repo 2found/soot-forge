@@ -10,12 +10,13 @@ import { readFileSync } from 'node:fs';
 
 const bin = new URL('../tools/probe', import.meta.url).pathname;
 const pack = JSON.parse(readFileSync(new URL('../pack.json', import.meta.url), 'utf8'));
-let server, base, hits = 0;
+let server, base, hits = 0, blips = 0;
 
 before(async () => {
   server = createServer((req, res) => {
     hits++;
     if (req.url === '/down') return res.writeHead(503).end('secret-body');
+    if (req.url === '/blip') return res.writeHead(blips++ ? 200 : 503).end('secret-body');
     if (req.url === '/forbidden') return res.writeHead(403).end('secret-body');
     if (req.url === '/moved') return res.writeHead(302, { location: 'https://elsewhere.example/x' }).end();
     res.writeHead(200).end('secret-body');
@@ -137,4 +138,11 @@ test('--json: one argv URL, and bad config still fails before any request', asyn
   assert.equal(bad.stdout, '');
   assert.equal(hits, 0);
   assert.equal((await run(['--json'])).code, 1, 'no URL and no HEALTH_TARGETS');
+});
+
+test('--json: a target that fails once and then answers is healthy and wakes nobody', async () => {
+  blips = 0;
+  const out = await run(['--json'], { HEALTH_TARGETS: `blip=${base}/blip` });
+  const r = JSON.parse(out.stdout);
+  assert.deepEqual([r.ok, r.notify, r.targets[0].status, blips], [true, false, 200, 2]);
 });

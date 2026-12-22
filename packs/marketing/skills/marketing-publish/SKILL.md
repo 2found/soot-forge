@@ -43,8 +43,11 @@ The founder decides once a week per product, never once a day. The
 `publish-week` task (Monday morning) is the only time you call
 `publish_bundle`:
 
-- Gather the week's reviewed work for the product: every blog, social and
-  community part saved and checked since last Monday (`items`, `page_view`).
+- Gather the week's work for the product: every blog and community part saved
+  since last Monday, and an older one never sent (`items`, `page_view`).
+- Review what nobody reviewed yet, first: a team with no Editor Soot does the
+  review of `marketing-edit` here, in the same run. "Waiting for the Editor" is
+  never a reason to skip a draft when no Soot holds that job.
 - One bundle per source item, at most eight posts each; the Deck shows the
   week's bundles for a product together, so the founder approves them in one
   press.

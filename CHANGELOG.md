@@ -5,6 +5,11 @@ Release notes for Soot Forge pack releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.29.4 — 2026-12-22
+
+- **marketing: a team with no Editor reviews its own drafts.** `blog-week`, `publish-week` and the `marketing-publish` skill sent every draft to an Editor's review; on a team whose general Soot holds every job nobody did it, so the weekly bundles came out empty. The run that writes a draft now reviews it before it ends. A person still approves each bundle.
+- **health: one missed probe is not an incident.** `probe` asks a target that did not answer once more after 4 seconds before it reports it down.
+
 ## 0.29.3 — 2026-12-21
 
 - **company-loop: the weekly digest sees what is already open, so it stops proposing it again.** `signals` adds `open` (every other opportunity still later or proposed, already Go, or dropped in the last 8 weeks; `{ref, t, s}` with `s` = `l`, `g` or `d`, newest 24) beside `waiting` and `later`, which showed only 5 and 3; the packet budget grows from 3 to 4.5 KiB and `open` is trimmed before the waiting list. `company-digest` skips an item in any of the three lists, including the same problem worded differently or on another platform of the same feature. Lohi's digest had proposed one Android audio problem five times.
