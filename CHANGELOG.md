@@ -3,7 +3,7 @@
 Release notes for Soot Forge pack releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
-## Unreleased
+## 0.30.0 — 2026-12-23
 
 - **marketing: the video numbers cover the whole account.** `video_stats` (and the daily `measure`) read only the posts the team itself published, so a channel whose best series the owner posts by hand looked almost empty. With no `handles` it now reads the latest ten videos of every TikTok account the team has, and answers `top`: the most viewed, with title and date.
 - **marketing: a video post with no file is refused when it is scheduled.** The queue outlived the file: a library moved without its git-ignored renders left posts whose mp4 was gone, and the first sign was a failed upload at the posting time. Scheduling (and a new time on the desk) now answers `video_missing` with the path, and a claim that finds the file gone holds the post with that reason before a browser opens.
