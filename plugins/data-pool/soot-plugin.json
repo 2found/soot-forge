@@ -209,7 +209,7 @@
     },
     {
       "name": "write",
-      "description": "Append independent entries quickly (duplicate content allowed, omit id); or upsert/remove a stable document. A request_id identifies one intent; retry with the same ID. PostgreSQL enforces grants, revisions and per-document serialization.",
+      "description": "Write one document. Every call names pool. append adds an independent entry: send pool, title, content (duplicate content allowed, omit id). upsert creates or replaces a stable document: send pool, id, title and the whole content (or url to import a page). remove: pool and id. A request_id identifies one intent; retry with the same ID. PostgreSQL enforces grants, revisions and per-document serialization.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -224,23 +224,27 @@
           "pool": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$",
-            "description": "Collection ID. Omit only to use the operator-configured default for this Soot; this never grants access."
+            "description": "The collection ID. Required unless this Soot has a default collection; naming one never grants access."
           },
           "id": {
             "type": "string",
-            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$",
+            "description": "Required for upsert and remove: the document's stable ID. Omit for append."
           },
           "request_id": {
             "type": "string",
-            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$",
+            "description": "One per intent; the same ID again retries that intent."
           },
           "title": {
             "type": "string",
-            "maxLength": 256
+            "maxLength": 256,
+            "description": "The document's title, for append and upsert."
           },
           "content": {
             "type": "string",
-            "maxLength": 12288
+            "maxLength": 12288,
+            "description": "Required for append and upsert unless url is sent: the document's whole text. An upsert replaces the old text."
           },
           "source": {
             "type": "string",

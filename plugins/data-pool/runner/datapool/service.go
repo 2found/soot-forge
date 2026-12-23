@@ -660,47 +660,8 @@ func (s *service) write(ctx context.Context, in writeInput) (any, error) {
 			in.Title = in.Title[:len(in.Title)-size]
 		}
 	}
-	if in.Pool == "" {
-		// No default for this Soot: name the collections it may write, so the
-		// next call can succeed without a detour through data-pool_pools.
-		var writable []string
-		_ = s.db.view(ctx, func(tx dbTx) error {
-			rows, err := tx.Query(ctx, `SELECT id FROM `+databaseSchema+`.pools ORDER BY id`)
-			if err != nil {
-				return err
-			}
-			candidates := []string{}
-			for rows.Next() {
-				var id string
-				if err := rows.Scan(&id); err != nil {
-					rows.Close()
-					return err
-				}
-				candidates = append(candidates, id)
-			}
-			if err := rows.Err(); err != nil {
-				rows.Close()
-				return err
-			}
-			rows.Close()
-			for _, id := range candidates {
-				if len(writable) == 8 {
-					break
-				}
-				ok, err := s.allowed(ctx, tx, id, "write")
-				if err != nil {
-					return err
-				}
-				if ok {
-					writable = append(writable, id)
-				}
-			}
-			return nil
-		})
-		if len(writable) == 0 {
-			return nil, fieldError{"pool", inputError{in.Action + ": pool is required, and this Soot may write to no collection; ask the operator to grant one"}}
-		}
-		return nil, fieldError{"pool", inputError{in.Action + ": pool is required (this Soot has no default); it may write to: " + strings.Join(writable, ", ")}}
+	if err := s.missingWrite(ctx, in); err != nil {
+		return nil, err
 	}
 	if err := writeShape(in); err != nil {
 		return nil, err

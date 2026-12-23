@@ -139,6 +139,14 @@ func TestHostCredentialsAreBoundedPerMachine(t *testing.T) {
 	if w := toolRequest(t, g, vmHostToken, "support", "write", false, bad); w.Code != 400 || !strings.Contains(w.Body.String(), "it may write to: company") {
 		t.Fatal("missing pool does not name the writable collections", w.Code, w.Body.String())
 	}
+	// A call with none of the document names everything it left out at once.
+	if w := toolRequest(t, g, vmHostToken, "support", "write", false, writeInput{Action: "upsert", RequestID: "write-4"}); w.Code != 400 ||
+		!strings.Contains(w.Body.String(), "this call left out pool, id, content") || !strings.Contains(w.Body.String(), "it may write to: company") {
+		t.Fatal("missing fields are not named together", w.Code, w.Body.String())
+	}
+	if w := toolRequest(t, g, vmHostToken, "support", "write", false, writeInput{Action: "remove", Pool: "company", RequestID: "write-5"}); w.Code != 400 || !strings.Contains(w.Body.String(), "remove: id is required") {
+		t.Fatal("remove without an id", w.Code, w.Body.String())
+	}
 	// The access log names the client and outcome, never secrets or data.
 	text := log.String()
 	if !strings.Contains(text, `"op":"write","status":400,`) || !strings.Contains(text, `"refused":"write.id"`) {
