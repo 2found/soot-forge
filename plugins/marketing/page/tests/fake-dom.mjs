@@ -86,8 +86,8 @@ export const text = (n) => (n.nodeType === 3 ? n.data : n.childNodes.map(text).j
  * handler(call) answers {mode: 'view'|'action'|'ask', input, opts} like the
  * kit's promises: view → output, action → {output}, ask → done state.
  */
-export function mount(script, handler) {
-  const doc = { listeners: {}, activeElement: null };
+export function mount(script, handler, { fullscreen = true } = {}) {
+  const doc = { listeners: {}, activeElement: null, fullscreenEnabled: fullscreen };
   doc.documentElement = new Element(doc, 'html');
   doc.body = new Element(doc, 'body');
   doc.documentElement.appendChild(doc.body);

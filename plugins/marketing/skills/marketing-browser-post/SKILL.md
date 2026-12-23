@@ -108,8 +108,9 @@ post of the week; a rule against the post is `fail failed` with the rule.
 1. `marketing_claim {id, action:"publish"}`. A `refused` answer is final for
    this turn.
 2. Navigate to the compose URL, then snapshot and classify.
-3. Click into the text box and type the claim text exactly (`fill` or
-   `keyboard inserttext`). Snapshot and check that the box holds that text.
+3. Put the claim text in the text box exactly: `fill` for a plain field, "Put
+   text in an editor box" below when the box is an editor (X, Facebook,
+   TikTok) or `fill` left it empty. Check that the box holds that text.
    **A video claim** (`kind:"video"`, `assets[0]` = `{path, sha256}`): upload
    it before typing (below), then type the text.
 4. Press the post button once. For a video, only after the upload shows its
@@ -182,29 +183,20 @@ post, find, link comment, record with `result`.
    - `track`: search `music.track` in Sounds and use it when found (volume as
      above). Not found: keep the original and report `found:false`.
 
+   Spend at most 15 browser calls on sound, several commands in one call with
+   `steps`. Not done by then: close the editor and keep the original sound.
    An editor that breaks or is missing is not a failure: keep the original
    sound and say so in the note. Never fail the post for music. Close the
    editor with the choice saved, then snapshot that the preview is still there.
 5. **Cover** (see "Cover"): in "Edit cover" / "Chỉnh ảnh bìa", the "Upload" /
    "Tải lên" tab takes the image; confirm. Null `cover`: skip.
-6. Click into the caption box and replace its default text (usually the file
-   name) with `body`, exactly. Snapshot and check it holds that text.
-   TikTok Studio's caption box is a Draft.js editor, and these all fail
-   there: `fill`; pasting a multi-line block at once (it keeps only the last
-   lines); `keyboard type` (it corrupts Vietnamese diacritics); select-all
-   then Delete (it crashes the composer with "Something went wrong"). The
-   box's `innerText` is not proof: on 2026-12-13 a caption written with
-   `execCommand('insertText')` read back complete (317/317 characters), yet
-   the live post kept only its last line (the link). Draft.js keeps its own
-   state, and only input it handles as real typing or a real paste reaches
-   it. No method is proven yet. Try in this order: `keyboard inserttext` one
-   line at a time with `press Enter` between lines (`press Escape` after a
-   hashtag line); if that fails, stop with `fail needs_person` and
-   `reason:"caption_editor"`. Before posting, read `innerText` back and
-   compare it with `body`; a difference is one retry, then
-   `fail needs_person` with `reason:"layout_changed"`. If the composer shows
-   "Something went wrong", reload the upload page once and stop: that is
-   `fail needs_person`, never a second upload. Put no link in the caption.
+6. Caption: the box shows a default text (usually the file name). Replace all
+   of it with `body` in one step, as in "Put text in an editor box" below.
+   `same:true` is the check; do not clear the box first and do not type.
+   `same:false` twice is `fail needs_person` with `reason:"caption_editor"`.
+   If the composer shows "Something went wrong", reload the upload page once
+   and stop: that is `fail needs_person`, never a second upload. Put no link
+   in the caption.
 7. "AI-generated content" / "Nội dung do AI tạo" is off by default (owner,
    2026-12-13): if it shows on (TikTok may keep the last post's choice),
    switch it off; turn it on only when the owner asked for it on this post.
@@ -226,6 +218,38 @@ post, find, link comment, record with `result`.
     fails the claim. No `link`: skip, and leave `link_comment` out.
 11. `marketing_record {intent_id, url, platform_id: <id>, result}`. The record
     is once per claim, so it comes after step 10 to carry `link_comment`.
+
+## Put text in an editor box
+
+X, Facebook and TikTok write in an editor that keeps its own copy of the text
+(TikTok's is Draft.js), so what the page shows is not proof. `fill`, typing,
+`execCommand` and select-all then Delete lose lines, break Vietnamese accents
+or crash it. One paste over a full selection works: it replaces the old text
+and keeps line breaks, accents, emoji and hashtags (live on TikTok 2026-12-23;
+checked on Draft.js's own page).
+
+Click the box once, then `eval` this with `BODY` as the claim text written as a
+JSON string (`"line one\nline two #tag"`):
+
+```js
+(() => {
+  const body = BODY, box = document.activeElement.closest('[contenteditable="true"]') || document.querySelector('[contenteditable="true"]');
+  const flat = t => t.replace(/\s+/g, ' ').trim();
+  box.focus();
+  getSelection().selectAllChildren(box);
+  return new Promise(done => setTimeout(() => {
+    const data = new DataTransfer();
+    data.setData('text/plain', body);
+    box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    setTimeout(() => done(JSON.stringify({ same: flat(box.innerText) === flat(body), text: box.innerText })), 500);
+  }, 200));
+})()
+```
+
+`same:true`: go on. `same:false`: read `text`, run it once more, and stop with
+the step's failure when it is still false. A hashtag menu left open closes with
+`press Escape`. Then look at the box once in the next snapshot: a page that
+restores the old text did not take the paste.
 
 ## Cover
 

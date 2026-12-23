@@ -1902,7 +1902,8 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
     seekEl.addEventListener('input', () => { if (video && Number.isFinite(video.duration)) video.currentTime = (Number(seekEl.value) / 1000) * video.duration; });
     const cc = cues.length ? btn('', () => { ccOn = !ccOn; cc.setAttribute('aria-pressed', String(ccOn)); tick(); }, { icon: 'cc', iconCls: 's14', aria: 'Phụ đề riêng', pressed: false, k: 'pv:cc' }) : null;
     const mute = btn('', () => { if (!video) return; video.muted = !video.muted; mute.replaceChildren(ic(video.muted ? 'mute' : 'volume', 's14')); mute.setAttribute('aria-label', video.muted ? 'Bật tiếng' : 'Tắt tiếng'); }, { icon: 'volume', iconCls: 's14', aria: 'Tắt tiếng', k: 'pv:mute' });
-    const full = btn('', () => (video ?? box).requestFullscreen?.(), { icon: 'expand', iconCls: 's14', aria: 'Toàn màn hình', k: 'pv:full' });
+    // A frame the app does not let go full screen gets no button that does nothing.
+    const full = document.fullscreenEnabled ? btn('', () => box.requestFullscreen().catch(() => {}), { icon: 'expand', iconCls: 's14', aria: 'Toàn màn hình', k: 'pv:full' }) : null;
     setTog();
     return [cueEl, seekEl, h('div', { class: 'bar' }, togEl, timeEl, cc, mute, full)];
   };

@@ -555,7 +555,10 @@ svg.i.s16 { width: 16px; height: 16px; }
 .mk-pv { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 16px; align-items: start; }
 .mk-player { position: relative; aspect-ratio: 9 / 16; width: 100%; border-radius: 12px; overflow: hidden; background: var(--mk-media, #000); color: var(--mk-on-media, #fff); isolation: isolate; }
 .mk-player img, .mk-player video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-player:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+.mk-player:fullscreen :is(img, video) { object-fit: contain; }
 .mk-player .big { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; min-height: 0; border-radius: 50%; border: 0; padding: 0; background: rgba(255, 255, 255, .92); color: var(--mk-on-light, #111); display: grid; place-items: center; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
+.mk-player .big[hidden] { display: none; }
 .mk-player .big:hover { background: var(--mk-on-media, #fff); }
 .mk-player .big svg { width: 22px; height: 22px; fill: currentColor; stroke: none; margin-left: 3px; }
 .mk-player .load { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }

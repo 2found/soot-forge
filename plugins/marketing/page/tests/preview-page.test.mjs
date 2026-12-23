@@ -48,7 +48,7 @@ async function desk(w, o = {}) {
     if (c.mode === 'view') { const out = await w.view(c.input); return (await o.view?.(c.input, out)) ?? out; }
     if (c.mode === 'ask') return { text: 'ok' };
     throw new Error(c.mode);
-  });
+  }, { fullscreen: o.fullscreen });
   await d.flush();
   return d;
 }
@@ -86,6 +86,9 @@ test('approval: cover first, no byte read until Phát; hooks, facts and the post
   for (const name of ['Phát video', 'Phát', 'Phụ đề riêng', 'Tắt tiếng', 'Toàn màn hình']) if (name !== 'Phụ đề riêng') assert.ok(d.find(`[aria-label="${name}"]`), name);
   assert.equal(d.find('[aria-label="Phụ đề riêng"]'), null, 'no captions, no caption button');
   assert.equal(d.find('video'), null);
+  const fixed = await desk(w, { fullscreen: false });
+  await open(fixed, /Ep 1/);
+  assert.equal(fixed.find('[aria-label="Toàn màn hình"]'), null, 'a frame that cannot go full screen offers no such button');
 
   await press(d, k(d, 'pv:play'));
   const media = d.calls.filter(c => c.mode === 'media');
