@@ -30,12 +30,12 @@
           "http://127.0.0.1:7788/healthz"
         ],
         "mode": "read",
-        "timeout": "120s"
+        "timeout": "240s"
       }
     },
     {
       "name": "check",
-      "description": "Probe every configured endpoint, trying one that does not answer or answers 5xx once more a few seconds later, and answer one JSON object: ok, targets [{name, status, latency_ms, healthy}], down, notify, wake and a one-line summary. notify and wake are true only when a target is still unreachable or answers 5xx, so a schedule with wake_when {\"notify\": true} wakes a model only on trouble. A 4xx is not healthy but does not notify (the service is up; the configured URL or its auth is wrong).",
+      "description": "Probe every configured endpoint, trying one that does not answer or answers 5xx once more 15 seconds later, and answer one JSON object: ok, targets [{name, status, latency_ms, healthy}], down, notify, wake and a one-line summary. notify and wake are true only when a target is still unreachable or answers 5xx, so a schedule with wake_when {\"notify\": true} wakes a model only on trouble. A 4xx is not healthy but does not notify (the service is up; the configured URL or its auth is wrong).",
       "run": {
         "program": "tools/probe",
         "args": [
@@ -43,7 +43,7 @@
           "http://127.0.0.1:7788/healthz"
         ],
         "mode": "read",
-        "timeout": "120s"
+        "timeout": "240s"
       }
     }
   ],

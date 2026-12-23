@@ -5,8 +5,8 @@
 # event: one URL in argv (pack.json), or the granted env HEALTH_TARGETS,
 # "name=url" pairs separated by spaces or commas. HEALTH_TARGETS wins when set.
 # A target that does not answer, or answers 5xx, is tried once more after
-# RETRY_SECONDS before it counts: one lost packet or a service restarting is
-# not an outage. Each target prints one line: "<name> status=<code> latency_ms=<n>" or
+# RETRY_SECONDS before it counts, and that second try may take longer: one lost
+# packet, a restart or a slow half minute is not an outage. Each target prints one line: "<name> status=<code> latency_ms=<n>" or
 # "<name> unreachable". Bodies and redirect destinations are never read or
 # printed. Needs only sh and curl, so the pack works right after install.
 #
@@ -22,7 +22,8 @@
 set -uf
 
 MAX_TARGETS=16
-RETRY_SECONDS=4
+RETRY_SECONDS=${HEALTH_RETRY_SECONDS:-15}
+case "$RETRY_SECONDS" in ''|*[!0-9]*|???*) RETRY_SECONDS=15 ;; esac
 
 fail() { printf '%s\n' "$1" >&2; exit 1; }
 
@@ -72,20 +73,20 @@ emit() { # name code ms ("" code = unreachable)
   items="${items:+$items,}$item"
 }
 
-ask() { # url; sets out and code
-  out=$(curl --silent --output /dev/null --max-time 3 --max-redirs 0 \
+ask() { # url max-seconds; sets out and code
+  out=$(curl --silent --output /dev/null --max-time "$2" --max-redirs 0 \
     --proto '=http,https' --write-out '%{http_code} %{time_total}' -- "$1" 2>/dev/null)
   code=${out%% *}
 }
 
 probe() { # name url
-  ask "$2"
+  ask "$2" 3
   case "$code" in
     ''|000|5??)
       # One wait serves every target of the run, so 16 dead ones still fit
       # the tool's timeout.
       [ "$waited" -eq 1 ] || { sleep "$RETRY_SECONDS"; waited=1; }
-      ask "$2" ;;
+      ask "$2" 10 ;;
   esac
   secs=${out#* }
   if [ -z "$out" ] || [ "$code" = "000" ]; then
