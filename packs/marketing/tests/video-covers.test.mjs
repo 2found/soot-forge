@@ -223,6 +223,35 @@ test('claim: a cover file that changed after the save is cover_changed; the post
   } finally { cleanup(root); }
 });
 
+test('a video file that is gone: scheduling refuses and writes nothing; at the claim the post is held; the file back and a new time send it', async () => {
+  const root = campaign();
+  try {
+    const w = await world(root);
+    const { tiktok } = ids(await w.import());
+    const file = join(root, `${FOLDER}/tiktok/s1-H1-tiktok.mp4`);
+    const p = w.post(tiktok);
+    assert.equal((await w.call('check', { id: tiktok, revision: p.revision, verdict: 'pass', reasons: [] })).verdict, 'pass');
+    rmSync(file);
+    const no = await w.err(w.call('schedule', { id: tiktok, scheduled_at: new Date(T0 - MIN).toISOString() }));
+    assert.equal(no.code, 'video_missing');
+    assert.match(no.message, /s1-H1-tiktok\.mp4/);
+    assert.deepEqual([w.post(tiktok).state, w.store.data.queue.length], ['ready', 0]);
+
+    put(root, `${FOLDER}/tiktok/s1-H1-tiktok.mp4`, 'video bytes');
+    await w.call('schedule', { id: tiktok, scheduled_at: new Date(T0 - MIN).toISOString() });
+    rmSync(file); // the library moved after the post was queued
+    assert.equal((await w.call('claim', { id: tiktok, action: 'publish' })).refused.code, 'video_missing');
+    assert.deepEqual([w.post(tiktok).state, w.post(tiktok).brief.review.refusal.code, w.store.data.publish_log.length], ['refused', 'video_missing', 0], 'held, and no upload was tried');
+
+    const at = new Date(T0 + 2 * H).toISOString();
+    assert.equal((await w.err(w.page('edit', { ref: tiktok, revision: p.revision, at }))).code, 'video_missing', 'a new time alone does not queue a post with no file');
+    put(root, `${FOLDER}/tiktok/s1-H1-tiktok.mp4`, 'video bytes');
+    await w.page('edit', { ref: tiktok, revision: p.revision, at });
+    w.now = T0 + 2 * H + MIN;
+    assert.ok((await w.call('claim', { id: tiktok, action: 'publish' })).claim);
+  } finally { cleanup(root); }
+});
+
 test('held cover_changed: a save with only a new time re-hashes the stored cover, so the next claim goes out', async () => {
   const root = campaign({ images: { 'cover.jpg': jpg(1), 'spot-0.jpg': jpg(2) } });
   try {

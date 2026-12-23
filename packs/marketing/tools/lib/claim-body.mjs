@@ -5,14 +5,22 @@ import { CLAIM_TTL_MS } from './claim.mjs';
 import { claimAssets } from './video.mjs';
 import { profileOf } from './ops.mjs';
 import { checkCover, noteRefusal } from './review-window.mjs';
+import { missingVideo, missingVideoText } from './video-file.mjs';
 
 const iso = ms => new Date(ms).toISOString();
 
 /**
  * The cover the owner chose, as the claim carries it: re-hashed now. A file that changed, moved or is no longer an image
  * is `cover_changed` (the post is held: `brief.review.refusal`); no chosen cover is `{cover: null}` (the Poster keeps TikTok's default).
+ * The cut itself comes first: a video that is no longer there is `video_missing`, held the same way.
  */
 export async function claimCover(store, p, env, now) {
+  const gone = await missingVideo(store, p, env);
+  if (gone) {
+    const refused = { code: 'video_missing', reason: missingVideoText(gone) };
+    await noteRefusal(store, p, refused.code, refused.reason, now);
+    return { refused };
+  }
   const c = p.brief?.review?.cover;
   if (!c) return { cover: null };
   try {

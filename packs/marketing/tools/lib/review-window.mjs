@@ -10,6 +10,7 @@ import { fail, eq } from './store.mjs';
 import { autoChecks, platformOf } from './guard.mjs';
 import { inQuiet, DEFAULT_QUIET } from './time.mjs';
 import { libraryRoot, resolveInside, segments } from './root.mjs';
+import { requireVideo } from './video-file.mjs';
 import { guardInputs, hashOf, channel, schedule, getSettings, STATE_LABEL } from './ops.mjs';
 
 const MIN = 60_000, HOUR = 60 * MIN;
@@ -175,6 +176,7 @@ export async function edit(input, deps) {
     const ch = await channel(store, p.channel);
     if (ch.publisher === 'hand') fail('handoff_channel', `Kênh ${ch.key} do bạn tự đăng; bài không xếp lịch ở đây.`);
   }
+  if (at) await requireVideo(store, p, env);
   const video = p.kind === 'video';
   const stored = p.brief?.review?.cover;
   // A held post re-checks its stored cover too (a `cover_changed` hold is cleared by re-saving the same file).

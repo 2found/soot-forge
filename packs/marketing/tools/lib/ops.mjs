@@ -8,6 +8,7 @@ import { nextSlot, inQuiet, DEFAULT_QUIET } from './time.mjs';
 import { contentHash, signClaim, INTENT_STALE_MS } from './claim.mjs';
 import { metricsRows } from './page.mjs';
 import { claimBody, claimCover, storedCover } from './claim-body.mjs';
+import { requireVideo } from './video-file.mjs';
 import { keepResult } from './video-result.mjs';
 import { windowOf, earliestAuto, vnWhen, noteRefusal } from './review-window.mjs';
 import { campaignExists, draftCampaign } from './campaign.mjs';
@@ -312,13 +313,12 @@ export async function takenTimes(store, chKey, now, own, action = 'publish') {
 }
 
 /** `owner`: a person's own time (reschedule, post now, a saved edit) may be sooner than the review lead; an agent's may not. */
-export async function schedule(input, { store, now }, { owner = false } = {}) {
+export async function schedule(input, { store, now, env }, { owner = false } = {}) {
   const p = await post(store, input.id);
   if (!['ready', 'pulled', 'failed', 'scheduled'].includes(p.state)) fail('not_ready', `Chỉ xếp lịch bài đã kiểm tra; bài đang ${STATE_LABEL[p.state]}.`);
-  if (p.state === 'pulled' || p.state === 'failed') {
-    const last = await latestCheck(store, p);
-    if (!last || last.verdict !== 'pass' || last.content_hash !== p.content_hash) fail('not_ready', 'Bài cần Editor kiểm tra lại.');
-  }
+  const last = ['pulled', 'failed'].includes(p.state) ? await latestCheck(store, p) : undefined;
+  if (last !== undefined && (last?.verdict !== 'pass' || last.content_hash !== p.content_hash)) fail('not_ready', 'Bài cần Editor kiểm tra lại.');
+  await requireVideo(store, p, env);
   const ch = await channel(store, p.channel);
   if (ch.publisher === 'hand') fail('handoff_channel', `Kênh ${ch.key} do người sáng lập tự đăng: để bài ở bàn Marketing làm việc giao tay, không xếp lịch.`);
   const settings = await getSettings(store);
