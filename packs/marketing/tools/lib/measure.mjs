@@ -29,7 +29,7 @@ async function part(name, call) {
 function detail(name, out) {
   if (name === 'gsc') return { rows: out.rows ?? out.metrics ?? undefined, status: out.status };
   if (name === 'campaign') return { campaigns: (out.campaigns ?? []).length, outcomes: out.outcomes ?? [], tell: out.tell ?? [], tokens_due: out.tokens_due ?? [] };
-  return { rows: out.rows, videos: out.videos, ...(out.why ? { why: out.why } : {}) };
+  return { rows: out.rows, videos: out.videos, ...(out.top?.length ? { top: out.top.slice(0, 5) } : {}), ...(out.why ? { why: out.why } : {}) };
 }
 
 /** The products named in products.json, or none when the library cannot be read. */

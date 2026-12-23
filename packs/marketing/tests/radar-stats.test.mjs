@@ -112,6 +112,18 @@ test('video_stats reads published video posts and a channel handle through yt-dl
   assert.equal(h.inputs.find(i => i.key === 'tiktok').starving, false);
 });
 
+test("video_stats with no handles reads the team's own TikTok accounts, hand-posted videos too, and top names the most viewed", async () => {
+  const w = world({ YT_DLP_BIN: stub(mkdtempSync(join(tmpdir(), 'ytdlp-'))) });
+  const account = (key, account, extra = {}) => w.store.insert('channels', { key, platform: 'tiktok', kind: 'video', account, paused: false, paused_reason: null, ...extra });
+  await account('tiktok-a', '@lohi2com');
+  await account('tiktok', '@old', { paused: true, paused_reason: 'retired' });
+  await account('tiktok-b', 'x; rm -rf /');
+  const out = await w.call('video_stats', {});
+  assert.deepEqual([out.ok, out.status, out.rows, out.errors], [true, 'ok', 2, []], 'no published post is needed; a retired or malformed account is not read');
+  assert.ok(out.top.length === 2 && out.top[0].views >= out.top[1].views && out.top.every(v => /^https:/.test(v.url) && typeof v.title === 'string'), JSON.stringify(out.top));
+  assert.deepEqual((await w.call('video_stats', { handles: [] })).status, 'idle', 'an empty list reads no account');
+});
+
 test('video_stats non-happy: no yt-dlp is one plain need, a failing video is listed, nothing to read says so, a bad handle is refused', async () => {
   const w = world({ YT_DLP_BIN: '/nonexistent/yt-dlp' });
   await published(w, 'https://www.tiktok.com/@lohi2com/video/111');

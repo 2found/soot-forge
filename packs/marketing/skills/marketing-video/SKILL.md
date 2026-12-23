@@ -20,7 +20,8 @@ says where a team run differs and how the files reach the desk.
 A channel grows on what already worked there, so the week's video comes from the
 channel's own plan before it comes from a blog post:
 1. Read the video channel's docs (`file_read channels/<channel>/docs`, its series
-   plans and decisions) and `video_stats`. A line the owner makes by hand is the
+   plans and decisions) and `video_stats` (`top`: the account's most viewed videos,
+   hand-posted ones too). A line the owner makes by hand is the
    owner's: leave it. A line planned for the team, or for nobody, is yours.
 2. An `asked` video item already waiting (`items`, format video) is this week's.
    With none, take the next episode of the plan that has no campaign folder and no item yet,

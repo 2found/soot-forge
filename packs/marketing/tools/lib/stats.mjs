@@ -1,7 +1,7 @@
 // TikTok and YouTube numbers without a login: `yt-dlp --skip-download --dump-json <url>` prints view, like, comment and repost
-// counts for any public video. The tool reads the videos of published posts (and, optionally, the latest videos of a channel
-// handle) into `metrics` (source tiktok|youtube, one row per url and day). No credential, never posts; without yt-dlp it
-// answers one plain need instead of failing.
+// counts for any public video. The tool reads the latest videos of the team's own TikTok accounts (a video the owner posted
+// by hand counts like one the team posted) and the videos of published posts into `metrics` (source tiktok|youtube, one row
+// per url and day). No credential, never posts; without yt-dlp it answers one plain need instead of failing.
 import { execFile } from 'node:child_process';
 import { fail, eq } from './store.mjs';
 import { setSetting } from './ops.mjs';
@@ -31,16 +31,29 @@ export function ytdlp(bin, args, { timeoutMs = 90_000, exec = execFile } = {}) {
 }
 const int = v => (Number.isFinite(v) && v >= 0 ? Math.round(v) : null);
 
+/** The team's TikTok accounts as handles: every channel with an @account, a signed-out one too (reading needs no login). */
+async function ownHandles(store) {
+  const rows = await store.query('channels', [eq('platform', 'tiktok')], { limit: 50 });
+  return rows.filter(c => c.paused_reason !== 'retired' && /^@[A-Za-z0-9._]{2,24}$/.test(c.account ?? '')).slice(0, 5).map(c => ({ url: `https://www.tiktok.com/${c.account}`, limit: 10 }));
+}
+
+const TOP = 12;
+/** The videos read, the most viewed first, with what they are about: the numbers alone do not say which line works. */
+const topOf = found => [...new Map(found.map(f => [f.url, f])).values()].filter(f => int(f.j.view_count) !== null)
+  .sort((a, b) => b.j.view_count - a.j.view_count).slice(0, TOP)
+  .map(({ url, j }) => ({ url, title: String(j.description || j.title || '').replace(/\s+/g, ' ').slice(0, 120), posted: /^\d{8}$/.test(j.upload_date ?? '') ? j.upload_date.replace(/(....)(..)(..)/, '$1-$2-$3') : null, views: int(j.view_count), likes: int(j.like_count), comments: int(j.comment_count) }));
+
 /**
- * video_stats {handles?: [{url, limit?}], days?}: published video posts plus the latest `limit` (≤ 10) videos of a channel
- * handle url. One row per video and day; a second read of the day replaces the first (never doubles).
+ * video_stats {handles?: [{url, limit?}], limit?}: the latest videos of the team's own accounts (or of `handles`: `limit`
+ * ≤ 10 each) plus published video posts. One row per video and day; a second read of the day replaces the first (never
+ * doubles). `top` names the most viewed.
  */
 export async function video_stats(input, { store, now, env, exec }) {
   const bin = env.YT_DLP_BIN || 'yt-dlp';
   const day = new Date(now).toISOString().slice(0, 10);
   const posts = (await store.query('posts', [eq('state', 'published')], { limit: 300 })).filter(p => p.url && platformOfUrl(p.url));
   const targets = new Map(posts.map(p => [p.url, { url: p.url, platform: platformOfUrl(p.url), post: p.ref }]));
-  const handles = Array.isArray(input.handles) ? input.handles : [];
+  const handles = Array.isArray(input.handles) ? input.handles : await ownHandles(store);
   if (handles.length > 5) fail('invalid_request', 'At most 5 handles.');
   for (const h of handles) {
     if (!SAFE_URL.test(String(h?.url)) || !platformOfUrl(h.url)) fail('invalid_request', 'A handle is a https tiktok.com or youtube.com address.');
@@ -49,12 +62,6 @@ export async function video_stats(input, { store, now, env, exec }) {
   const limit = Math.min(Math.max(Number(input.limit) || 20, 1), 40);
   const errors = [];
   const found = [];
-  for (const t of [...targets.values()].slice(0, limit)) {
-    const r = await ytdlp(bin, ['--skip-download', '--dump-json', '--no-warnings', '--no-playlist', t.url], { exec });
-    if (r.missing) return missing(store, now);
-    if (r.error) { errors.push({ url: t.url, error: r.error }); continue; }
-    found.push({ ...t, j: r.rows[0] });
-  }
   for (const h of handles) {
     const n = Math.min(Math.max(Number(h.limit) || 5, 1), 10);
     const r = await ytdlp(bin, ['--skip-download', '--dump-json', '--no-warnings', '--playlist-end', String(n), h.url], { exec, timeoutMs: 180_000 });
@@ -64,6 +71,13 @@ export async function video_stats(input, { store, now, env, exec }) {
       const url = String(j.webpage_url ?? '');
       if (SAFE_URL.test(url) && platformOfUrl(url)) found.push({ url, platform: platformOfUrl(url), j });
     }
+  }
+  // A post its account's list already answered is not read twice.
+  for (const t of [...targets.values()].filter(x => !found.some(f => f.url === x.url)).slice(0, limit)) {
+    const r = await ytdlp(bin, ['--skip-download', '--dump-json', '--no-warnings', '--no-playlist', t.url], { exec });
+    if (r.missing) return missing(store, now);
+    if (r.error) { errors.push({ url: t.url, error: r.error }); continue; }
+    found.push({ ...t, j: r.rows[0] });
   }
   let rows = 0;
   const seen = new Set();
@@ -78,7 +92,7 @@ export async function video_stats(input, { store, now, env, exec }) {
   }
   const why = rows ? null : errors.length ? 'read_failed' : 'no_videos';
   await setSetting(store, 'video_stats', { state: 'ok', at: new Date(now).toISOString(), rows, errors: errors.length, ...(why ? { why } : {}) });
-  return { ok: true, status: 'ok', rows, videos: seen.size, errors, ...(why ? { why, message: why === 'read_failed' ? 'yt-dlp không đọc được video nào (xem errors).' : 'Không tìm thấy video nào để đọc.' } : {}), notify: false, wake: false };
+  return { ok: true, status: 'ok', rows, videos: seen.size, top: topOf(found), errors, ...(why ? { why, message: why === 'read_failed' ? 'yt-dlp không đọc được video nào (xem errors).' : 'Không tìm thấy video nào để đọc.' } : {}), notify: false, wake: false };
 }
 
 async function missing(store, now) {

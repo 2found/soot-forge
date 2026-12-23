@@ -2275,7 +2275,7 @@
     {
       "name": "video_stats",
       "title": "Đọc số video TikTok/YouTube",
-      "description": "Read view, like, comment and repost counts of published TikTok and YouTube video posts (and optionally the latest videos of a channel handle) with yt-dlp, no login, into metrics. Without yt-dlp it says how to install it.",
+      "description": "Read view, like, comment and repost counts into metrics with yt-dlp, no login: the latest videos of the team's own TikTok accounts (or of handles) and published video posts. top: the most viewed, with title and date. Without yt-dlp it says how to install it.",
       "parameters": {
         "type": "object",
         "properties": {
