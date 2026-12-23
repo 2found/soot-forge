@@ -1,0 +1,5 @@
+{
+  "plugins": [
+    "vibe_cf"
+  ]
+}

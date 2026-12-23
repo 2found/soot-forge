@@ -1,0 +1,26 @@
+{
+  "server": {
+    "listen": "127.0.0.1:0"
+  },
+  "plugins_dir": "plugins",
+  "soots": [
+    "soots/forge/soot.json"
+  ],
+  "default_soot": "forge",
+  "execution": {
+    "max_turns": 6,
+    "max_tool_calls": 4
+  },
+  "ai": {
+    "providers": {
+      "claude-code": {
+        "type": "claude-code",
+        "cache_retention": "long"
+      }
+    },
+    "model": {
+      "provider": "claude-code",
+      "name": "claude-sonnet-5-5"
+    }
+  }
+}

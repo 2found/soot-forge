@@ -1,0 +1,17 @@
+{
+  "name": "CSKH xử lý chuyên sâu",
+  "description": "Xử lý ca khó: gom dữ kiện, soạn hướng giải quyết, chỉ hỏi thành viên phần quyết định nó không tự làm được.",
+  "plugins": [
+    "live-chat",
+    "team-cs"
+  ],
+  "chat": {
+    "publish": "reply",
+    "mode": "interactive",
+    "handoff": "members"
+  },
+  "execution": {
+    "max_turns": 16,
+    "max_tool_calls": 14
+  }
+}

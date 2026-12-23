@@ -1,0 +1,4938 @@
+{
+  "name": {
+    "vi": "Marketing",
+    "en": "Marketing"
+  },
+  "description": {
+    "vi": "Kỹ năng và công cụ của một đội marketing: theo dõi nguồn, viết, duyệt, đăng và rút kinh nghiệm.",
+    "en": "The know-how and tools of a marketing team that researches, writes, reviews, publishes and learns."
+  },
+  "keywords": {
+    "vi": [
+      "marketing",
+      "quảng cáo",
+      "nội dung",
+      "chiến dịch",
+      "mạng xã hội"
+    ],
+    "en": [
+      "marketing",
+      "ads",
+      "content",
+      "campaign",
+      "social"
+    ]
+  },
+  "tools": [
+    {
+      "name": "radar_feeds",
+      "title": "Xem nguồn tin theo dõi",
+      "description": "List the radar's sources (Reddit, Hacker News, dev.to, Medium, Lobsters, Product Hunt, vendor blogs, X searches) with when each was last read, its last error and how many new items it found.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "radar_scan",
+      "title": "Quét nguồn tin",
+      "description": "Read the sources that are due (each at most every 15 minutes; Reddit one feed per scan) and store new items once per URL. Returns the newest untriaged items. Not available from a customer conversation.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "feeds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 48
+            },
+            "minItems": 1,
+            "maxItems": 40,
+            "description": "Feed ids from radar_feeds; omit for all."
+          },
+          "max_new": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "default": 30,
+            "description": "How many new items to return."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "radar_items",
+      "title": "Xem tin mới từ nguồn",
+      "description": "List radar items by triage status (default new), optionally by feed, an accent-insensitive text query, or the last N hours.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "kept",
+              "dismissed",
+              "used"
+            ],
+            "default": "new"
+          },
+          "feeds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 48
+            },
+            "minItems": 1,
+            "maxItems": 40,
+            "description": "Feed ids from radar_feeds; omit for all."
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "since_hours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 720
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 25
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "radar_mark",
+      "title": "Phân loại tin",
+      "description": "Triage radar items in one call: each item kept (with the angle as note), dismissed, or used once written about. All or nothing: an unknown or repeated id changes none.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Every item to triage, each once.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^RI-[0-9A-F]{8}$"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "new",
+                    "kept",
+                    "dismissed",
+                    "used"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "description": "For a kept item: product, angle and why now, one line."
+                }
+              },
+              "required": [
+                "id",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "cms_list",
+      "title": "Xem bài trên blog",
+      "description": "List the newest posts of a CMS site in every status (draft, published, archived) with revision, live flag and public URL. Check it before drafting so you never duplicate a topic.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "The hub's site id for a blog (social_channels lists this team's sites)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          }
+        },
+        "required": [
+          "site"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "cms_read",
+      "title": "Đọc một bài trên blog",
+      "description": "Read the latest revision of a CMS post: body_markdown, revision, status and preview_url (a signed page showing exactly this revision, for anyone who reviews it before it goes live).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "The hub's site id for a blog (social_channels lists this team's sites)."
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 96,
+            "description": "URL slug, lowercase words joined by single hyphens. Give each language its own slug (…-en, …-vi)."
+          }
+        },
+        "required": [
+          "site",
+          "slug"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "cms_save",
+      "title": "Lưu bản nháp blog",
+      "description": "Save a CMS draft revision; it never goes live (cms_publish does that). New post: expected_revision 0. Edit: the revision cms_read returned. Body is Markdown, at most 40000 bytes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "The hub's site id for a blog (social_channels lists this team's sites)."
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 96,
+            "description": "URL slug, lowercase words joined by single hyphens. Give each language its own slug (…-en, …-vi)."
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A fresh UUID per change. Reuse it only to retry the exact same change after an unknown outcome."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "One or two sentences shown in blog lists and link previews."
+          },
+          "body_markdown": {
+            "type": "string",
+            "maxLength": 40000
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "vi"
+            ]
+          }
+        },
+        "required": [
+          "site",
+          "slug",
+          "request_id",
+          "expected_revision",
+          "title",
+          "summary",
+          "body_markdown",
+          "language"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        },
+        "max_input_bytes": 49152
+      }
+    },
+    {
+      "name": "social_channels",
+      "title": "Xem kênh mạng xã hội",
+      "description": "Show each social channel: its length limit, whether the hub can post to it, and what you may do there.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "social_queue",
+      "title": "Hàng đợi mạng xã hội của hub (đã nghỉ)",
+      "description": "RETIRED. The hub social queue takes no new posts and answers {error:{code:\"retired\"}}. Save a social post as a draft of the posts chain instead (draft_save, or item_save for an item), then check and schedule it; the Poster posts it. Rows the hub already holds are still drained by release_due.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A fresh UUID per change. Reuse it only to retry the exact same change after an unknown outcome."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "x",
+              "facebook",
+              "tiktok"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "vi"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "link": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "https link the post points to, usually the CMS post URL."
+          },
+          "media_note": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "site": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "maxLength": 64,
+                "description": "The hub's site id for a blog (social_channels lists this team's sites)."
+              },
+              "slug": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "maxLength": 96,
+                "description": "URL slug, lowercase words joined by single hyphens. Give each language its own slug (…-en, …-vi)."
+              }
+            },
+            "required": [
+              "site",
+              "slug"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "request_id",
+          "channel",
+          "language",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "social_queue"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 16384
+      }
+    },
+    {
+      "name": "social_list",
+      "title": "Xem bản nháp mạng xã hội",
+      "description": "List social posts, newest first, optionally by channel or status. Uncertain Facebook posts are looked up on the Page first. approved means released for X and waiting for the browser poster on the operator's computer. approval_asked_at is set on a draft whose revision waits for an operator's decision in Nest.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "x",
+              "facebook",
+              "tiktok"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "publishing",
+              "published",
+              "uncertain",
+              "failed",
+              "discarded"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "social_update",
+      "title": "Sửa bản nháp mạng xã hội",
+      "description": "Edit or discard a draft, approved or failed social post. Pass the revision you listed. Changing an approved post takes it back from the X poster (it becomes a draft again). A publisher may reopen an uncertain post as draft once a human confirmed it was not posted.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^SP-[0-9A-F]{8}$"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "media_note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "discarded"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "expected_revision"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        },
+        "max_input_bytes": 32768
+      }
+    },
+    {
+      "name": "cms_publish",
+      "title": "Đăng hoặc gỡ bài blog",
+      "description": "Take one reviewed CMS revision live (status published) or take a live post down (archived). Runs at once; it is public. Copy site, slug, revision and title from cms_read of that same revision; the hub refuses anything else.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "The hub's site id for a blog (social_channels lists this team's sites)."
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 96,
+            "description": "URL slug, lowercase words joined by single hyphens. Give each language its own slug (…-en, …-vi)."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The revision you reviewed; it must still be the latest."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The revision's title, exactly as cms_read returned it."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "archived"
+            ],
+            "default": "published"
+          }
+        },
+        "required": [
+          "site",
+          "slug",
+          "revision",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "preflight": true,
+        "stdin": "context",
+        "mode": "write",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "cms_autopublish",
+      "title": "Đăng blog không cần duyệt (trang được phép)",
+      "description": "Like cms_publish, for the sites the founder lets go live with no approval: take one reviewed CMS revision live (status published) or take a live post down (archived), at once and public. It asks a person unless the founder's standing rule covers this call: grants.rules {op: marketing_cms_autopublish, when: {product, site}} matches the run's product and this site. So call it only for a site the team's rules free; every other site goes in the weekly publish_bundle. While MARKETING_AUTOPUBLISH_SITES is still set (the old setup, one release), an unasked call must also name a listed site, or it is refused with site_not_autopublish and nothing is published. Copy site, slug, revision and title from cms_read of that same revision; the hub refuses anything else.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "The hub's site id; it must be listed in MARKETING_AUTOPUBLISH_SITES."
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 96,
+            "description": "The post's slug, as cms_read returned it."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The revision you reviewed; it must still be the latest."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The revision's title, exactly as cms_read returned it."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "archived"
+            ],
+            "default": "published"
+          }
+        },
+        "required": [
+          "site",
+          "slug",
+          "revision",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "cms_autopublish"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "resource": "marketing_hub",
+        "timeout": "30s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        },
+        "approval": "operator"
+      }
+    },
+    {
+      "name": "social_publish",
+      "title": "Đăng bài lên mạng xã hội",
+      "description": "Post one reviewed social draft to its connected channel (X is posted by the browser poster on the operator's computer). Runs at once; it is public. Copy channel, text and link from social_list exactly: the hub refuses anything that differs from the queued post.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^SP-[0-9A-F]{8}$"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "x",
+              "facebook",
+              "tiktok"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "The queued text, exactly as social_list returned it."
+          },
+          "link": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500,
+            "description": "The queued link, or null when the post has none."
+          }
+        },
+        "required": [
+          "id",
+          "expected_revision",
+          "channel",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "preflight": true,
+        "stdin": "context",
+        "mode": "write",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        },
+        "max_input_bytes": 32768
+      }
+    },
+    {
+      "name": "social_record",
+      "title": "Ghi link bài đã đăng tay",
+      "description": "Record a post a human made by hand (TikTok, or a channel the hub is not connected to) with its public URL.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^SP-[0-9A-F]{8}$"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "id",
+          "expected_revision",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "content_stats",
+      "title": "Xem số liệu bài",
+      "description": "What this team shipped in the last days, per site: articles that went live (with URL), drafts in progress and social posts published by channel. The hub counts what went out, not who read it: visits is always null.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 64,
+            "description": "One site; all of this team's sites when left out."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "How many days back; 7 when left out."
+          }
+        },
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "soot",
+        "args": [
+          "tool-forward",
+          "--binding-env",
+          "MARKETING_HUB"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "resource": "marketing_hub",
+        "timeout": "20s",
+        "max_output_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+        }
+      }
+    },
+    {
+      "name": "draft_save",
+      "title": "Lưu bản nháp",
+      "description": "Save a post draft in the plugin's own storage (no hub): article, social, video or reply. A new draft needs request_id; an edit needs id and expected_revision. Returns the brief lint (title 30–60, meta 120–160, slug, ≥2 internal links, keyword). Never publishes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^P-[0-9A-F]{10}$"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "article",
+              "social",
+              "video",
+              "reply"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9-]{1,32}$"
+          },
+          "campaign": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "parent": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "For kind \"reply\": the saved reply (R-…) it answers; only safe replies, or the fixed support pointer for an account question."
+          },
+          "brief": {
+            "type": "object",
+            "properties": {
+              "keyword": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "meta": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "slug": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "series": {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^[a-z0-9-]{1,64}$"
+              },
+              "internal_links": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "subreddit": {
+                "type": "string",
+                "maxLength": 21,
+                "pattern": "^[A-Za-z0-9_]{2,21}$"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 40000
+          },
+          "link": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "awareness": {
+            "type": "string",
+            "enum": [
+              "unaware",
+              "problem",
+              "choosing"
+            ],
+            "description": "nấc 1/2/3 the post speaks to; from the plan brief. Optional."
+          },
+          "asset_ids": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "channel",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "draft_save"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144,
+        "max_input_bytes": 65536
+      }
+    },
+    {
+      "name": "items",
+      "title": "Xem bài",
+      "description": "List posts from plugin storage by state, channel, campaign or an accent-insensitive search.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "checking",
+              "refused",
+              "ready",
+              "scheduled",
+              "publishing",
+              "published",
+              "failed",
+              "pulled",
+              "unpublishing",
+              "removed",
+              "uncertain"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9-]{1,32}$"
+          },
+          "campaign": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "items"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "check",
+      "title": "Kiểm tra bài",
+      "description": "The Editor's check of one exact revision: the automatic guard (facts from served sources, no personal data, platform rules, no duplicate, internal links open: a 404 fails) and your verdict. Any automatic failure forces fail; the post becomes ready or refused with its reason.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^P-[0-9A-F]{10}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail"
+            ]
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "verdict"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "check"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "schedule",
+      "title": "Xếp lịch đăng",
+      "description": "Queue a checked post. Without scheduled_at it takes the next free slot under the channel cap, spacing and quiet hours.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^P-[0-9A-F]{10}$"
+          },
+          "scheduled_at": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "schedule"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "due",
+      "title": "Xem việc đến giờ",
+      "description": "What is due (publish, reply, unpublish; late items never post on their own), needs (Cần bạn items) and ask, the one ready Cần bạn item to file now (refile: true files the sign-in again after a pick). wake/notify only for new work or a need not yet raised; resolves_need when none is left. The dispatch schedule passes schedule: true and skip: channels a tool chain publishes. With channel: {id, action} of the one due publish there for marketing_claim, or {done: true}. With platform: the same over every tiktok-* account.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "refile": {
+            "type": "boolean"
+          },
+          "schedule": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9-]{1,32}$"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok"
+            ]
+          },
+          "skip": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            }
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "due"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "rerun": "safe",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "claim",
+      "title": "Nhận lượt đăng",
+      "description": "Claim one due post (publish), reply (reply) or removal (unpublish) for its publisher. Re-runs the guard, checks pause, cap, spacing, quiet hours, staleness and the Editor's verdict on this exact content, writes the intent record, then returns a signed claim; otherwise a refusal with its reason (done: true). With verify_first the publisher must look for an earlier post (find) and never post again.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^P-[0-9A-F]{10}$"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish",
+              "unpublish",
+              "reply"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "claim"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144,
+        "secret_env": {
+          "MARKETING_CLAIM_KEY": "{{cred:MARKETING_CLAIM_KEY}}"
+        },
+        "approval": "operator"
+      }
+    },
+    {
+      "name": "record",
+      "title": "Ghi đã đăng",
+      "description": "Record the publisher's result for a claim: the live URL. A tool chain passes the publisher's answer as is. A post returns the outcome {id: post_published, ref: url}; a reply or removal returns none.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "platform_id": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "result": {
+            "type": "object",
+            "description": "The Poster's report: mode, track, artist, wanted, found, link_comment, cover, note."
+          }
+        },
+        "required": [
+          "intent_id"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "record"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "fail",
+      "title": "Ghi lần đăng lỗi",
+      "description": "Record that a claimed action did not happen (failed: retried later), needs a person (reason signed_out, layout_changed or captcha: pauses only that channel) or is uncertain (never claimed again until a person answers).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "needs_person",
+              "uncertain"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "platform": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "intent_id",
+          "status",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "fail"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "pause",
+      "title": "Tạm dừng đăng",
+      "description": "Pause or resume publishing on every channel or on one channel. Writing and checking go on while paused.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9-]{1,32}$"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "signed_in": {
+            "type": "boolean",
+            "description": "True with channel and paused true once you saw the person signed in on a channel paused as signed_out: its sign-in item ends; it stays paused until the person chooses Bật."
+          }
+        },
+        "required": [
+          "paused"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "pause"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "page_view",
+      "title": "Xem bàn Marketing",
+      "description": "The Marketing desk and the Chiến dịch page. Desk: {view: summary|today|content|item|channels|channel|library|numbers, product?, stage?, live?, cursor?, ref?, key?, node?, week?, approvals?, with_summary?}; codes and arguments only, a missing number is null with a why code. Chiến dịch: {page: campaigns, campaign?}; the older posts/queue models: {page, filter?, id?}.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "string",
+            "enum": [
+              "posts",
+              "queue",
+              "campaigns"
+            ]
+          },
+          "campaign": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+          },
+          "filter": {
+            "type": "string",
+            "enum": [
+              "all",
+              "need",
+              "draft",
+              "ready",
+              "waiting",
+              "published",
+              "refused",
+              "removed"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^P-[0-9A-F]{10}$"
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "today",
+              "content",
+              "item",
+              "channels",
+              "channel",
+              "library",
+              "numbers"
+            ]
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "idea",
+              "making",
+              "approval",
+              "scheduled",
+              "live"
+            ]
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 8,
+            "pattern": "^[0-9]{1,6}$"
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 13,
+            "pattern": "^(MK-[0-9A-Z]{6}|P-[0-9A-F]{10})$"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 48,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}:(blog|x|facebook|tiktok|reddit|community|newsletter)$"
+          },
+          "node": {
+            "type": "string",
+            "maxLength": 180,
+            "pattern": "^(product|posts|channel|series|campaigns|campaign|radar|metrics|other)(:[A-Za-z0-9._/-]{1,170})?$"
+          },
+          "week": {
+            "type": "string",
+            "maxLength": 8,
+            "pattern": "^[0-9]{4}-W[0-9]{2}$"
+          },
+          "cards": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "approvals": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object"
+            }
+          },
+          "with_summary": {
+            "type": "boolean",
+            "description": "Desk: also return `summary`."
+          },
+          "with_path": {
+            "type": "boolean"
+          },
+          "live": {
+            "type": "string",
+            "enum": [
+              "all"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "page_view"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "20s",
+        "max_output_bytes": 1048576,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        },
+        "max_input_bytes": 65536
+      }
+    },
+    {
+      "name": "page_action",
+      "title": "Đổi bàn Marketing",
+      "description": "Desk actions; never publish. Ops: stop {ref}; drop {id} (a draft or waiting post nobody will finish); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {product, format, topic, series?, channels?}; scan {}; setup {product}; reply_done {ref}; export {ref} (newsletter); subscribers {product, list} (replace recipients; answers a count). Bind: set_limits {channel, browser_profile|null}; add_account {product, handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}. Older ops: the enum.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "pull",
+              "restore",
+              "reschedule",
+              "unpublish",
+              "post_now",
+              "drop",
+              "confirm_posted",
+              "confirm_not_posted",
+              "set_limits",
+              "pause",
+              "resume",
+              "campaign_save",
+              "campaign_refresh",
+              "stop",
+              "rules",
+              "confirm",
+              "mark",
+              "create",
+              "scan",
+              "setup",
+              "reply_done",
+              "export",
+              "subscribers",
+              "add_account",
+              "edit",
+              "review_window"
+            ]
+          },
+          "campaign": {
+            "type": "object"
+          },
+          "campaign_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+          },
+          "request_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^P-[0-9A-F]{10}$"
+          },
+          "scheduled_at": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 48,
+            "pattern": "^[a-z0-9-]{1,32}(:(blog|x|facebook|tiktok|reddit|community|newsletter))?$"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "cap_per_day": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "spacing_min": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10080
+          },
+          "reply_cap_per_day": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "channel",
+              "account"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 12,
+            "pattern": "^(MK-[0-9A-Z]{6}|R-[0-9A-F]{10}|P-[0-9A-F]{10})$"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "posted",
+              "not_posted",
+              "sent"
+            ]
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "vi",
+              "en"
+            ]
+          },
+          "file": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^channels/[a-z0-9][a-z0-9-]{0,79}/radar/[0-9]{4}-[0-9]{2}-[0-9]{2}\\.md$"
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "onboard": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "yes",
+              "no",
+              null
+            ]
+          },
+          "product": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+            "description": "setup: {id, name, site?, langs?, about?, blog?, channels?}"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "blog",
+              "social",
+              "video",
+              "community",
+              "newsletter",
+              "launch"
+            ]
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "series": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+          },
+          "channels": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "enum": [
+                "blog",
+                "x",
+                "facebook",
+                "tiktok",
+                "community",
+                "newsletter"
+              ]
+            }
+          },
+          "quiet": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "maxLength": 5
+              },
+              "to": {
+                "type": "string",
+                "maxLength": 5
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "max_len": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "target": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "maxLength": 64
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "week",
+              "topic",
+              "changelog",
+              "paste"
+            ]
+          },
+          "changelog": {
+            "type": "string",
+            "maxLength": 20000
+          },
+          "list": {
+            "type": "string",
+            "maxLength": 100000,
+            "description": "subscribers: an address a line."
+          },
+          "browser_profile": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "handle": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "publisher": {
+            "type": "string",
+            "enum": [
+              "browser",
+              "hand"
+            ]
+          },
+          "post": {
+            "type": "string",
+            "maxLength": 12,
+            "pattern": "^P-[0-9A-F]{10}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 5000
+          },
+          "cover": {
+            "type": "object"
+          },
+          "music": {
+            "type": "object"
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "lead_h": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 72
+          },
+          "lock_min": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 120
+          }
+        },
+        "required": [
+          "op",
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "page_action"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 262144,
+        "secret_env": {
+          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}",
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        },
+        "max_input_bytes": 131072
+      }
+    },
+    {
+      "name": "facts_sync",
+      "title": "Đọc giá và số liệu",
+      "description": "Read the product's served price/config source into facts; the guard accepts only prices and offers found there within 24 hours. url is optional: the source the schedule set is remembered. Without one, write with no prices or offers.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "facts_sync"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "gsc_sync",
+      "title": "Đọc Search Console",
+      "description": "Read Search Console numbers for published posts. No site: every products.json site as sc-domain:<host>; one it cannot read is named and skipped. A missing or revoked Google sign-in answers needs_person.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 28
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "gsc_sync"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 262144,
+        "secret_env": {
+          "GSC_GOOGLE": "{{cred:GSC_GOOGLE}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    },
+    {
+      "name": "seo_brief",
+      "title": "Gợi ý từ khoá tìm kiếm",
+      "description": "Search queries worth a post (impressions ≥ 20 and position 8–20 or CTR under 1 %) and the published posts' 14-day numbers (null when not read yet).",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "seo_brief"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "plan",
+      "title": "Kế hoạch bài hôm nay",
+      "description": "The daily content plan. wake: true is the schedule, tool-only: it queues a checked draft nobody scheduled, and wakes the Writer only for a free blog slot or a published post still to share on a signed-in social channel. Without wake it is the Writer's ready brief (query: a subject asked for): topic, keyword, angle, real novels with links, internal_links, titles to avoid, social (posts to share per channel). Saves the catalog it was given.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "wake": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9-]{1,32}$"
+          },
+          "facts_url": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "depth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "awareness": {
+            "type": "string",
+            "enum": [
+              "unaware",
+              "problem",
+              "choosing"
+            ],
+            "description": "nấc 1/2/3 of the handed topic; returned in the brief."
+          },
+          "catalog": {
+            "type": "object",
+            "properties": {
+              "feed": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "genres": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "search": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "page": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "links": {
+                "type": "array",
+                "maxItems": 6,
+                "items": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "plan"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "rerun": "safe",
+        "timeout": "60s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "channels_probe",
+      "title": "Xem kênh còn đăng nhập không",
+      "description": "Tool chain around the browser: with no result it names the next paused social channel's check page ({action: navigate, url, profile?}, the browser-use_control input) or {done: true}; with the page's result it decides signed in or out, unpauses only a person-confirmed channel that is signed in, and sends a confirmed-but-signed-out one back to its sign-in card.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "result": {},
+          "resource": {
+            "type": "object"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "channels_probe"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "rerun": "safe",
+        "timeout": "20s",
+        "max_output_bytes": 16384
+      }
+    },
+    {
+      "name": "report",
+      "title": "Báo cáo hằng ngày",
+      "description": "The Editor's daily report in at most six plain Vietnamese lines: what went out, the top posts by clicks or sign-ups, what the plan does next, stale drafts (once). Say the lines as they are. Adds one line when the 14-day mix by awareness level (nấc 1/2/3) is lopsided.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "report"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 16384
+      }
+    },
+    {
+      "name": "radar_read",
+      "title": "Đọc nguồn tin",
+      "description": "Read-only radar for a tool-only schedule: seed the sources table (new keys only), read the sources that are due (https feeds, oldest first), keep each new item once in signals. Items off topic (keywords, lang vi) are kept as dismissed and never reach the model. A source answering 429 rests a day and a network error (no HTTP status) rests it 6 h, neither counted; after 3 failures in a row (another HTTP error, or a page that is not a feed) it is switched off and reported in skipped, then read once more every 14 days (a good read turns it back on); retire switches named sources off for good. When no source is left on the answer has starving: true, starving_reason and message, and a scheduled read notifies once (summary says to raise ONE report_blocker) until a source is on again. Wakes the triage Soot only when enough new signals arrived since the last wake, at most once per wake_gap_hours (default 20), counted from the last wake the triage Soot answered (a wake the host refused counts nothing; the batch may wake again 6 h later), with at most 15 of the best new signals (the surplus is dismissed).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "keywords": {
+            "type": "array",
+            "maxItems": 60,
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "vi",
+              "any"
+            ]
+          },
+          "max_items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 15
+          },
+          "wake_gap_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 168
+          },
+          "retire": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "string",
+              "maxLength": 48
+            }
+          },
+          "sources": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "maxLength": 48
+                },
+                "kind": {
+                  "type": "string",
+                  "maxLength": 24
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 400
+                }
+              },
+              "required": [
+                "key",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "per_call": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "min_hours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "wake_at": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "schedule": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "radar_read"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "90s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    },
+    {
+      "name": "signals_list",
+      "title": "Xem tín hiệu thị trường",
+      "description": "List market signals by state (default new, at most 15 at a time) for one product: ref, source, title, url, a short summary, the note; a triaged signal also shows its score (0–3) and action when scored. Without product, a run about a product lists that product's signals and those of no product. For the radar triage and the weekly review.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "kept",
+              "dismissed",
+              "used"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "signals_list"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "20s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "signals_mark",
+      "title": "Phân loại tín hiệu",
+      "description": "Triage signals in one call, all or nothing: kept (with a one-line note: the angle and why now), dismissed or used. The weekly review also scores each kept signal: score 0–3 (0 noise, 1 weak, 2 worth a piece, 3 act this week) and action (blog, video, social, seo, watch or none); an action that makes a piece (blog, video, social, seo) needs score 2 or 3.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "pattern": "^RS-[0-9A-F]{8}$"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "kept",
+                    "dismissed",
+                    "used"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "score": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "blog",
+                    "video",
+                    "social",
+                    "seo",
+                    "watch",
+                    "none"
+                  ]
+                }
+              },
+              "required": [
+                "ref",
+                "state"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "signals_mark"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "video_stats",
+      "title": "Đọc số video TikTok/YouTube",
+      "description": "Read view, like, comment and repost counts into metrics with yt-dlp, no login: the latest videos of the team's own TikTok accounts (or of handles) and published video posts. top: the most viewed, with title and date. Without yt-dlp it says how to install it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "handles": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                }
+              },
+              "required": [
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "video_stats"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "600s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "geo_record",
+      "title": "Ghi kết quả kiểm tra GEO",
+      "description": "Record one GEO check: a fixed customer question asked to one AI answer engine, whether the product was mentioned and which sources were cited. One row per product, engine, question and day; recording it again the same day updates that row.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          },
+          "engine": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,31}$"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "day": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "mentioned": {
+            "type": "boolean"
+          },
+          "cited": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "excerpt": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "product",
+          "engine",
+          "question",
+          "mentioned"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "geo_record"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "preflight": true,
+        "rerun": "safe",
+        "timeout": "20s",
+        "max_output_bytes": 16384
+      }
+    },
+    {
+      "name": "measure",
+      "title": "Đo kết quả (Search Console, chiến dịch, video)",
+      "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, no campaign key, no yt-dlp) is reported as missing data, never as a failure. Once a week it notifies with what changed, and in the first week of a month it names the products whose GEO check is due (record it with geo_record).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 28
+          },
+          "schedule": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": true
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "measure"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "rerun": "safe",
+        "timeout": "600s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "GSC_GOOGLE": "{{cred:GSC_GOOGLE}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}",
+          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
+        }
+      }
+    },
+    {
+      "name": "inputs_health",
+      "title": "Xem đội còn thiếu gì",
+      "description": "Which inputs of the marketing stage are starving, in plain Vietnamese (Search Console, market signals, TikTok and YouTube numbers). Market signals starve when every radar source is off, even with old signals stored. Read-only. posts.awareness is the 14-day mix of posts by awareness level (unaware, problem, choosing, chua_gan = untagged) with a one-line note when one nấc is over 70% of the tagged posts or a nấc has none while 5 or more were tagged.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "inputs_health"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "20s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "text_due",
+      "title": "Xem kênh chữ nào nhận bài",
+      "description": "Whether a product has a text channel (X, Facebook) a post can go to today: signed in, not paused, fewer than 7 drafts waiting. The first step of the daily text run, so no model wakes when nothing could go out. Read only. Without product, the run's own.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "text_due"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "20s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "channels_setup",
+      "title": "Thiết lập kênh",
+      "description": "For a tool-only schedule: create missing channels (browser ones paused until signed in) and fill only unset caps, account, profile, rules, quiet hours, stale_after_h, the product name and the writer Soot. from_products adds a tiktok-<handle> channel per TikTok account in products.json. Never unpauses or overwrites an edit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 32,
+                  "pattern": "^[a-z0-9-]{1,32}$"
+                },
+                "account": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "cap_per_day": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 50
+                },
+                "spacing_min": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10080
+                },
+                "reply_cap_per_day": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 50
+                },
+                "rules": {
+                  "type": "object"
+                },
+                "profile": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Browser profile the Publisher drives; the claim carries it."
+                },
+                "publisher": {
+                  "type": "string",
+                  "enum": [
+                    "browser",
+                    "hand"
+                  ]
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "quiet_hours": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "maxLength": 5
+              },
+              "to": {
+                "type": "string",
+                "maxLength": 5
+              },
+              "tz": {
+                "type": "string",
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "tz"
+            ],
+            "additionalProperties": false
+          },
+          "stale_after_h": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 72
+          },
+          "project": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "writer": {
+            "type": "string",
+            "maxLength": 63
+          },
+          "from_products": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "channels"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "channels_setup"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144,
+        "secret_env": {
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    },
+    {
+      "name": "raised",
+      "title": "Ghi đã hỏi bạn",
+      "description": "Mark due.needs items as filed with report_blocker (their key), so the dispatch schedule does not wake again for them.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        },
+        "required": [
+          "keys"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "raised"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "answer",
+      "title": "Làm theo câu trả lời của bạn",
+      "description": "The person picked an option on a due.ask item: pass its key and the option label exactly (with url when they sent the live link). It applies the pick; then file the next due.ask.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "option": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "option"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "answer"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "replies_sync",
+      "title": "Đọc phản hồi",
+      "description": "For the replies schedule: read watched Reddit threads by RSS, drop reader handles after 30 days, list replies to classify and channels to read. wake/notify only when there is something to do.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "replies_sync"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "reply_save",
+      "title": "Lưu phản hồi",
+      "description": "Save replies the Publisher read on one social channel with their class: safe (answer via draft_save kind reply, check, schedule), complaint, money, account, flagged (never answered; one Cần bạn item each; account also gets the fixed support pointer as a draft) or spam (ignored). Marks the channel's notifications read.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9-]{1,32}$"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 16,
+                  "pattern": "^R-[0-9A-F]{10}$"
+                },
+                "reply_url": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "thread_url": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "parent_post": {
+                  "type": "string",
+                  "maxLength": 16
+                },
+                "author_handle": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "class": {
+                  "type": "string",
+                  "enum": [
+                    "safe",
+                    "complaint",
+                    "money",
+                    "account",
+                    "flagged",
+                    "spam"
+                  ]
+                }
+              },
+              "required": [
+                "class"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "reply_save"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "video_import",
+      "title": "Nhận video đã dựng",
+      "description": "Read a finished 2build marketing-video (mvf) campaign folder under MARKETING_ROOT, the team's one data root (pretest decision: Micro Fish judge numbers or an agent-panel round; 08-delivery/<script>-<canvas>/ files, QA, captions, poster, platform copy; older 08-delivery layouts too) and save one kind \"video\" draft per channel (X, Facebook, TikTok: the 9x16 cut with the platform's own caption; a TikTok draft carries the running campaign's TikTok link) with its assets. A render failure or a hook under the pretest bar stays a draft with the reason. Re-import updates the same drafts. Never publishes. Takes the session's result {request_id, campaign, channels, ...} (claude-code_watch emit \"result\"), or watch's emit \"job\" answer {job, result} / {job, notify} and records the job's end in the Claude Code ledger (settings.video_jobs, the desk's Nội dung): done with its drafts, or failed with the reason and the session's last words, answered {ok: false, notify: true, error: \"job_failed: ...\"}.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 31
+          },
+          "campaign": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "mvf campaign folder relative to MARKETING_ROOT, e.g. channels/<channel>/campaigns/<slug> (holds campaign.json). A leading \"<root folder name>/\" from an older layout is accepted."
+          },
+          "script": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "description": "Script id; default the pretest winner."
+          },
+          "hook": {
+            "type": "string",
+            "pattern": "^H[0-9]{1,2}$",
+            "description": "Default the pretest winner's hook."
+          },
+          "canvas": {
+            "type": "string",
+            "pattern": "^[0-9]{1,2}x[0-9]{1,2}$"
+          },
+          "channels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "maxLength": 32,
+              "pattern": "^[a-z0-9-]{1,32}$"
+            }
+          },
+          "parent": {
+            "type": "string",
+            "maxLength": 16,
+            "pattern": "^P-[0-9A-F]{10}$",
+            "description": "The source post (blog article) the video was cut from."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "mvf's FAIL line when the render or export failed."
+          },
+          "job": {
+            "type": "object",
+            "description": "claude-code_watch's job (emit \"job\"): {id, key, title, state, error, last_text, ...}."
+          },
+          "result": {
+            "type": "object",
+            "description": "The session's result with emit \"job\": {request_id, campaign, channels, parent, ...}."
+          },
+          "notify": {
+            "type": "boolean",
+            "description": "Set by claude-code_watch on a failed job; ignored."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "video_import"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "2m",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    },
+    {
+      "name": "video_brief",
+      "title": "Chọn bài để dựng video",
+      "description": "Tool-only, no model. Picks the next source for a video that has none yet on these channels: an asked plan item, then a signal Radar kept and graded for video (score 2+), then a blog post that went live through the hub, then a published article, at most one brief per every_days for each product and video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the product, one brief per fire: the account whose turn is next. With work it answers exactly the input of claude-code_start: {key: \"video-<product>-<slug>\", title, dir (MARKETING_ROOT itself, where mvf runs), prompt}. The prompt tells Claude Code to read the 2build marketing-video skill (MVF_SKILL), run every mvf command with MVF_MARKETING_DIR=<root> MVF_LIBRARY=<root>/.mvf-library (so the video's files and mvf's reusable library stay under the root), make ONE short Vietnamese vertical video unattended (brief answered from the source, script approved as delegated after the pretest, nothing posted or committed) and write the result file {request_id, campaign (relative to MARKETING_ROOT), channels, parent}, which chains into marketing_video_import; on failure {ok: false, error}. Nothing to do: {done: true, reason}. A missing MARKETING_ROOT or skill is refused as not_configured; an unknown product, a missing video channel folder or a product with no TikTok account as not_found.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          },
+          "channels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "maxLength": 32,
+              "pattern": "^[a-z0-9-]{1,32}$"
+            },
+            "description": "The video channels the video is for, e.g. [\"tiktok-acme\", \"facebook-acme\"]; at most one TikTok account. Left out: every TikTok account of the product, in turn."
+          },
+          "every_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "At most one brief per this many local days for each product and video channel; default 1."
+          },
+          "source_state": {
+            "type": "string",
+            "enum": [
+              "published",
+              "scheduled",
+              "ready"
+            ],
+            "description": "The state a source article is in; default published."
+          }
+        },
+        "required": [
+          "product"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "video_brief"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    },
+    {
+      "name": "video_job",
+      "title": "Ghi việc Claude Code",
+      "description": "Tool-only, chained after claude-code_start with input_from previous: records the start's answer in the Claude Code ledger (settings.video_jobs) the desk's Nội dung shows. A started or already running job is running {id, key, title, started_at, log}; a busy answer (waiting: \"busy\") started nothing, so the entry is waiting and the brief's slot and source are freed for the next fire. Answers {ok: true, state, key}.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean"
+          },
+          "already": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 101
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "log": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "result_path": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "runtime_job": {
+            "type": "object",
+            "description": "claude-code_start's runtime_job: the job as Nest shows it ({id, conversation_id}), kept so the desk can open its chat.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 101
+              },
+              "conversation_id": {
+                "type": "string",
+                "maxLength": 128
+              }
+            },
+            "additionalProperties": false
+          },
+          "runtime_job_error": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "claude-code_start's runtime_job_error: why the runtime has no record of the job; ignored when runtime_job is given."
+          },
+          "waiting": {
+            "type": "string",
+            "enum": [
+              "busy"
+            ]
+          },
+          "running": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "video_job"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "20s",
+        "max_output_bytes": 16384
+      }
+    },
+    {
+      "name": "campaign_save",
+      "title": "Lưu chiến dịch",
+      "description": "Create or update a campaign {name, goal{metric,target}, channels, starts, ends, token_budget}; makes one UTM short link per channel through the product api (PRODUCT_API_URL, needs PRODUCT_ADMIN_KEY). Saving again fills links that failed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "goal": {
+            "type": "object",
+            "properties": {
+              "metric": {
+                "type": "string",
+                "enum": [
+                  "signups",
+                  "first_topups",
+                  "clicks",
+                  "published"
+                ]
+              },
+              "target": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "metric",
+              "target"
+            ],
+            "additionalProperties": false
+          },
+          "channels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,32}$"
+            }
+          },
+          "starts": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "ends": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "token_budget": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "landing": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "stopped"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "goal",
+          "channels",
+          "starts",
+          "ends"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "campaign_save"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
+        }
+      }
+    },
+    {
+      "name": "campaign_report",
+      "title": "Đọc số chiến dịch",
+      "description": "Read clicks and attributed signups per channel from the product api for running campaigns (or one id) and store them for Chiến dịch. Returns new signups as lead outcomes to record; with {id, tokens_used} also says when 80% of the token budget is used.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+          },
+          "tokens_used": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "campaign_report"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
+        }
+      }
+    },
+    {
+      "name": "campaign_verify",
+      "title": "Kiểm tra khoá chiến dịch",
+      "description": "Check the saved admin key with one read-only request: state ok, wrong_key or no_role.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "campaign_verify"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 4096,
+        "secret_env": {
+          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
+        }
+      }
+    },
+    {
+      "name": "publish_bundle",
+      "title": "Lên lịch gói đăng",
+      "description": "Ask the founder ONCE for one source and everything made from it: the blog in each language and its social posts (gói đăng). The approval card shows every post with its words and about when it goes out. After Duyệt this only records the approved set; release_due publishes each post at its slot with the approved revision, and a post changed since is never published. Copy revision, title and text from cms_read / social_list (with no hub, from item_save: its revision, no ids). Community posts and newsletters go in the same bundle with title/subject and body; they, TikTok and posts saved with no hub become the founder's hand-offs after Duyệt. A post for a channel the product cannot post to is left out (skipped). Never call cms_publish or social_publish yourself.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "maxLength": 9,
+            "pattern": "^MK-[0-9A-Z]{6}$"
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          },
+          "posts": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "blog",
+                    "x",
+                    "facebook",
+                    "tiktok",
+                    "community",
+                    "newsletter"
+                  ]
+                },
+                "lang": {
+                  "type": "string",
+                  "enum": [
+                    "vi",
+                    "en"
+                  ]
+                },
+                "site": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "description": "blog: the hub site id."
+                },
+                "slug": {
+                  "type": "string",
+                  "maxLength": 96,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "description": "blog: this language's slug."
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^(SP-[0-9A-F]{8}|MK-[0-9A-Z]{6}\\.(vi|en))$",
+                  "description": "social: the hub post id; leave it out for a post saved with no hub (it becomes the founder's hand-off)."
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The revision the founder approves (the hub's, or item_save's revision for a part saved only as files); it must still be the latest when it goes out."
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "blog: the revision title, as cms_read returned it; community: the post title, as item_save saved it."
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 10000,
+                  "description": "social: the queued text, exactly as social_list returned it."
+                },
+                "link": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 500
+                },
+                "not_before": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "Optional ISO time; the post goes at its channel's first slot after it."
+                },
+                "body": {
+                  "type": "string",
+                  "maxLength": 40000,
+                  "description": "community / newsletter: the body, exactly as item_save saved it."
+                },
+                "subject": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "newsletter: the subject."
+                },
+                "preheader": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 200,
+                  "description": "newsletter: the preheader."
+                }
+              },
+              "required": [
+                "channel",
+                "lang",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "ref",
+          "product",
+          "posts"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "publish_bundle"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "preflight": true,
+        "approval": "operator",
+        "timeout": "60s",
+        "max_output_bytes": 65536,
+        "max_input_bytes": 65536,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    },
+    {
+      "name": "release_due",
+      "title": "Đăng bài đến giờ",
+      "description": "The tool-only schedule (every 5 minutes, no model): publishes the due posts of approved bundles through the hub with the approved revision, and writes approved blogs of a product without a hub blog into its site folder (state written). Re-checks revision and words first (a change holds it), writes an intent before each hub call or file, looks a lost answer up instead of sending again, holds a slot missed by more than 6 hours. notify is true only when a post newly needs the founder; then raise ONE report_blocker listing them.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "release_due"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    },
+    {
+      "name": "library_scan",
+      "title": "Quét thư mục marketing",
+      "description": "Refresh the desk's index of the marketing library (MARKETING_ROOT): items, video campaigns, radars, videos.csv. Lists hub blog posts that no library item names (hub_only: \"chưa có tệp\"). hub: false skips that hub read.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "hub": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "library_scan"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "rerun": "safe",
+        "timeout": "60s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    },
+    {
+      "name": "file_read",
+      "title": "Đọc tệp trong thư mục marketing",
+      "description": "Read one text file (or list one folder) inside the marketing library (MARKETING_ROOT), read-only: products.json, <product>/brand.md, an item's files, a radar. path is relative to the library; no path lists the top folder. Refuses anything outside the library, a link that leaves it, hidden files and files over 256 KiB; long files come in pages (offset, max_chars, next_offset).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 262144
+          },
+          "max_chars": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 49152
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "file_read"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "20s",
+        "max_output_bytes": 65536,
+        "secret_env": {
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    },
+    {
+      "name": "item_save",
+      "title": "Lưu bài vào thư mục marketing",
+      "description": "The Writer's one save for a piece of content: writes content/<product>/<day>-<slug>/ (meta.json, <lang>.md, <channel>.<lang>.txt) AND the hub drafts (cms_save per language, social_queue/social_update per post). Saving the same text again changes nothing; a changed text moves the hub revision, so an approval in waiting no longer covers it. Pass ref when the desk gave one (Tạo nội dung). Use this instead of cms_save / social_queue.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "maxLength": 9,
+            "pattern": "^MK-[0-9A-Z]{6}$"
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "blog",
+              "social",
+              "video",
+              "community",
+              "newsletter",
+              "launch"
+            ]
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "series": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "campaign": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "langs": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "properties": {
+                "lang": {
+                  "type": "string",
+                  "enum": [
+                    "vi",
+                    "en"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "summary": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "body": {
+                  "type": "string",
+                  "maxLength": 40000
+                },
+                "slug": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+                }
+              },
+              "required": [
+                "lang",
+                "title",
+                "body"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "posts": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "x",
+                    "facebook",
+                    "tiktok"
+                  ]
+                },
+                "lang": {
+                  "type": "string",
+                  "enum": [
+                    "vi",
+                    "en"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 5000
+                },
+                "link": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "channel",
+                "lang",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reopen": {
+            "type": "boolean",
+            "description": "Only when the founder asked to reopen an item stopped on the desk."
+          },
+          "community": {
+            "type": "object",
+            "description": "A community post (format community) or a launch's Show HN part: where, title and body.",
+            "properties": {
+              "target": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9:_-]{0,63}$"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "reddit",
+                          "hn",
+                          "devto",
+                          "other"
+                        ]
+                      },
+                      "sub": {
+                        "type": "string",
+                        "maxLength": 24
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "rules": {
+                        "type": "string",
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "body": {
+                "type": "string",
+                "maxLength": 20000
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "vi",
+                  "en"
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          "newsletter": {
+            "type": "object",
+            "description": "A newsletter (format newsletter). sending: true only when the Editor asked email to send the approved one.",
+            "properties": {
+              "subject": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "preheader": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "body": {
+                "type": "string",
+                "maxLength": 40000
+              },
+              "lang": {
+                "type": "string",
+                "enum": [
+                  "vi",
+                  "en"
+                ]
+              },
+              "sending": {
+                "type": "boolean"
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "pretest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "A Micro Fish pre-test of this revision: asked, done (verdict go|fix|stop, n, score 0-10, up to 3 reasons), failed or unavailable.",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "asked",
+                  "done",
+                  "failed",
+                  "unavailable"
+                ]
+              },
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "go",
+                  "fix",
+                  "stop"
+                ]
+              },
+              "n": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "reasons": {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              },
+              "conversation_id": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 32
+              }
+            },
+            "required": [
+              "state"
+            ],
+            "additionalProperties": false
+          },
+          "waiting": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "The one question the team is waiting on the founder for (the same words as the report_blocker). The desk shows the item as Chờ bạn trả lời. null clears it once answered."
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Video only: what the video is about (the scene, the point, the chapter it comes from). A video item with no words is an ask to the Producer, and video_brief takes it first."
+          }
+        },
+        "required": [
+          "product"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "item_save"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "90s",
+        "max_output_bytes": 65536,
+        "max_input_bytes": 131072,
+        "secret_env": {
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
+    }
+  ],
+  "needs": {
+    "runtime": [
+      "browser.profiles.read",
+      "browser.profiles.report",
+      "jobs.read"
+    ],
+    "env": [
+      "PRODUCT_API_URL",
+      "YT_DLP_BIN",
+      "PATH",
+      "HOME",
+      "MVF_SKILL",
+      "SOOT_BROWSER_PROFILES",
+      "SOOT_BROWSER_PROFILE",
+      "MARKETING_AUTOPUBLISH_SITES"
+    ],
+    "env_info": {
+      "MARKETING_AUTOPUBLISH_SITES": {
+        "title": "Trang blog được đăng không cần duyệt (cũ)",
+        "description": "Cách cũ, còn một bản phát hành: mã trang (site id) được lên ngay, cách nhau bằng dấu phẩy. Cách mới là quy tắc duyệt sẵn cho công cụ marketing_cms_autopublish với điều kiện {product, site}; khi đã có quy tắc thì để trống biến này."
+      },
+      "PRODUCT_API_URL": {
+        "title": "Địa chỉ API của sản phẩm",
+        "description": "Địa chỉ máy chủ của sản phẩm mà đội đọc số liệu và nội dung. Ví dụ: https://api.example.com."
+      },
+      "YT_DLP_BIN": {
+        "title": "Chương trình tải video",
+        "description": "Đường dẫn tới chương trình yt-dlp trên máy chủ, dùng để tải video tham khảo. Để trống thì dùng bản có sẵn trên máy."
+      },
+      "MVF_SKILL": {
+        "title": "Kỹ năng dựng video (2build marketing-video)",
+        "description": "Đường dẫn tuyệt đối tới SKILL.md của kỹ năng marketing-video (2build) trên máy này, để việc dựng video tự động đọc nó. Để trống thì dùng 2build/skills/marketing-video/SKILL.md cạnh thư mục marketing (bố cục kho cũ) nếu có."
+      }
+    },
+    "credentials": {
+      "PRODUCT_AGENT_KEY": {
+        "title": "Khoá riêng của Soot này cho API sản phẩm",
+        "description": "Khoá API mà trang quản trị sản phẩm của bạn tạo riêng cho Soot này, chỉ để tạo liên kết chiến dịch và đọc số lượt bấm, đăng ký theo chiến dịch. Chỉ gửi tới địa chỉ API của sản phẩm. Không dán khoá vào chat.",
+        "from": "operator",
+        "optional": true
+      },
+      "PRODUCT_ADMIN_KEY": {
+        "title": "Khoá dùng chung (cũ, không cần nữa)",
+        "description": "Khoá dùng chung đời cũ. Không cần nhập: khoá riêng của Soot này cho API sản phẩm đã thay nó; Soot chỉ dùng khoá cũ khi chưa có khoá riêng.",
+        "from": "operator",
+        "optional": true
+      },
+      "MARKETING_HUB": {
+        "title": "Máy chủ đăng bài",
+        "description": "Kết nối tới Máy chủ đăng bài của bạn: các trang, kênh và quyền đăng của đội này. Lấy ở trang quản trị của Máy chủ đăng bài; nhập trong Nest, không nhập trong chat. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay.",
+        "optional": true
+      },
+      "MARKETING_CLAIM_KEY": {
+        "title": "Khoá đăng bài của Máy chủ đăng bài",
+        "description": "Khoá do Máy chủ đăng bài cấp cho đội này, để mỗi lượt đăng được ký và Máy đăng chỉ đăng đúng bài bạn đã duyệt. Chép từ trang quản trị của Máy chủ đăng bài; Máy đăng dùng cùng khoá này. Nhập trong Nest, không nhập trong chat.",
+        "from": "operator",
+        "optional": true
+      },
+      "GSC_GOOGLE": {
+        "title": "Google Search Console",
+        "description": "Đăng nhập Google trong Nest để Soot đọc số hiển thị, lượt bấm và vị trí của các bài đã đăng (chỉ quyền đọc Search Console).",
+        "from": "operator",
+        "optional": true,
+        "oauth": {
+          "provider": "google",
+          "scopes": [
+            "https://www.googleapis.com/auth/webmasters.readonly"
+          ]
+        }
+      },
+      "MARKETING_ROOT": {
+        "title": "Thư mục marketing",
+        "description": "Thư mục nơi bàn Marketing giữ sản phẩm, giọng văn, bài và danh sách người nhận bản tin; đội chỉ đọc và ghi trong thư mục này. Mặc định là thư mục riêng của đội; chọn thư mục khác nếu bạn muốn mở nó bằng Finder.",
+        "from": "operator",
+        "optional": true,
+        "default": "team_folder"
+      }
+    }
+  },
+  "settings": {
+    "MARKETING_HUB": {
+      "type": "string",
+      "sensitive": true,
+      "scope": "nest",
+      "title": "Máy chủ đăng bài",
+      "description": "Kết nối tới Máy chủ đăng bài của bạn (trang, kênh, quyền đăng). Một giá trị cho cả Nest: mọi Soot dùng plugin này đọc cùng một khoá trong Kho khóa. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay."
+    },
+    "MARKETING_CLAIM_KEY": {
+      "type": "string",
+      "sensitive": true,
+      "scope": "nest",
+      "title": "Khoá đăng bài của Máy chủ đăng bài",
+      "description": "Khoá do Máy chủ đăng bài cấp cho đội, để mỗi lượt đăng được ký và chỉ bài bạn đã duyệt được đăng. Một giá trị cho cả Nest, giữ trong Kho khóa."
+    },
+    "PRODUCT_AGENT_KEY": {
+      "type": "string",
+      "sensitive": true,
+      "scope": "product",
+      "title": "Khoá API sản phẩm cho marketing",
+      "description": "Khoá API mà trang quản trị của sản phẩm tạo cho đội marketing, chỉ để tạo liên kết chiến dịch và đọc lượt bấm, đăng ký theo chiến dịch. Mỗi sản phẩm một khoá, giữ trong Kho khóa."
+    }
+  },
+  "roles": {
+    "radar": {
+      "tools": [
+        "radar_read",
+        "radar_feeds",
+        "radar_items",
+        "radar_mark",
+        "signals_list",
+        "signals_mark",
+        "gsc_sync",
+        "seo_brief",
+        "video_stats",
+        "campaign_report",
+        "content_stats",
+        "inputs_health",
+        "text_due",
+        "file_read",
+        "measure",
+        "geo_record"
+      ],
+      "settings": [
+        "MARKETING_HUB",
+        "PRODUCT_AGENT_KEY"
+      ]
+    },
+    "desk": {
+      "tools": [
+        "page_view",
+        "page_action",
+        "channels_setup",
+        "channels_probe",
+        "items",
+        "file_read",
+        "schedule",
+        "publish_bundle",
+        "release_due",
+        "cms_list",
+        "cms_read",
+        "cms_save",
+        "cms_publish",
+        "cms_autopublish",
+        "social_list",
+        "library_scan",
+        "inputs_health",
+        "text_due",
+        "content_stats",
+        "signals_list",
+        "answer",
+        "raised",
+        "pause",
+        "item_save",
+        "draft_save",
+        "check",
+        "plan",
+        "seo_brief",
+        "facts_sync",
+        "report",
+        "due",
+        "claim",
+        "record",
+        "fail",
+        "replies_sync",
+        "reply_save",
+        "video_brief",
+        "video_job",
+        "video_import",
+        "video_stats"
+      ],
+      "settings": [
+        "MARKETING_HUB",
+        "MARKETING_CLAIM_KEY",
+        "PRODUCT_AGENT_KEY"
+      ]
+    }
+  },
+  "interface": {
+    "pieces": [
+      {
+        "id": "desk",
+        "slot": "rail",
+        "order": 400,
+        "label": {
+          "vi": "Marketing",
+          "en": "Marketing"
+        },
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\"/><path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\"/><path d=\"M8 6v8\"/></svg>",
+        "access": "operator",
+        "data": {
+          "view_tool": "page_view",
+          "action_tool": "page_action",
+          "ask": true,
+          "queries": {
+            "approvals": {
+              "source": "approval",
+              "tool": "publish_bundle",
+              "ref_field": "ref"
+            },
+            "team_waits": {
+              "source": "attention"
+            }
+          }
+        },
+        "bundle": "page/"
+      },
+      {
+        "id": "campaigns",
+        "slot": "project.tab",
+        "tab": {
+          "id": "marketing",
+          "label": {
+            "vi": "Marketing",
+            "en": "Marketing"
+          }
+        },
+        "order": 530,
+        "label": {
+          "vi": "Chiến dịch",
+          "en": "Campaigns"
+        },
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>",
+        "access": "operator",
+        "data": {
+          "view_tool": "page_view",
+          "action_tool": "page_action"
+        },
+        "bundle": "campaigns/"
+      }
+    ]
+  },
+  "storage": {
+    "version": 10,
+    "tables": [
+      {
+        "name": "settings",
+        "description": "Cài đặt chung: giờ yên tĩnh, xếp lịch, ngưỡng bài lỡ giờ.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "value",
+            "type": "json"
+          }
+        ]
+      },
+      {
+        "name": "channels",
+        "description": "Các kênh đăng bài: bật hay dừng, giới hạn mỗi ngày.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "publisher",
+            "type": "text"
+          },
+          {
+            "name": "cap_per_day",
+            "type": "integer"
+          },
+          {
+            "name": "spacing_min",
+            "type": "integer"
+          },
+          {
+            "name": "reply_cap_per_day",
+            "type": "integer"
+          },
+          {
+            "name": "paused",
+            "type": "boolean"
+          },
+          {
+            "name": "paused_reason",
+            "type": "text"
+          },
+          {
+            "name": "rules",
+            "type": "json"
+          },
+          {
+            "name": "account",
+            "type": "text"
+          },
+          {
+            "name": "platform",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "sources",
+        "description": "Nguồn Soot đọc để tìm ý viết bài.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "last_read_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "last_error",
+            "type": "text"
+          },
+          {
+            "name": "fails",
+            "type": "integer"
+          },
+          {
+            "name": "retry_after",
+            "type": "timestamp"
+          },
+          {
+            "name": "disabled_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": false
+          }
+        ]
+      },
+      {
+        "name": "signals",
+        "description": "Ý tưởng Soot nhặt từ các nguồn.",
+        "columns": [
+          {
+            "name": "source",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "search": true
+          },
+          {
+            "name": "url",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "summary",
+            "type": "text",
+            "search": true
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "score",
+            "type": "number"
+          },
+          {
+            "name": "ref",
+            "type": "text",
+            "unique": true
+          },
+          {
+            "name": "note",
+            "type": "text"
+          },
+          {
+            "name": "found_at",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "action",
+            "type": "text",
+            "index": true
+          }
+        ]
+      },
+      {
+        "name": "posts",
+        "description": "Mọi bài viết và bài đăng, trạng thái, liên kết.",
+        "columns": [
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "request_id",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "channel",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "campaign",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "parent",
+            "type": "text"
+          },
+          {
+            "name": "brief",
+            "type": "json"
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "search": true
+          },
+          {
+            "name": "body",
+            "type": "text",
+            "search": true
+          },
+          {
+            "name": "link",
+            "type": "text"
+          },
+          {
+            "name": "asset_ids",
+            "type": "json"
+          },
+          {
+            "name": "content_hash",
+            "type": "text"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "reason",
+            "type": "text"
+          },
+          {
+            "name": "url",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "platform_id",
+            "type": "text"
+          },
+          {
+            "name": "revision",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "name": "author_soot",
+            "type": "text"
+          },
+          {
+            "name": "awareness",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "assets",
+        "description": "Ảnh và video đi kèm bài.",
+        "columns": [
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "post",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "path",
+            "type": "text"
+          },
+          {
+            "name": "meta",
+            "type": "json"
+          },
+          {
+            "name": "pretest",
+            "type": "json"
+          }
+        ]
+      },
+      {
+        "name": "checks",
+        "description": "Kết quả kiểm bài trước khi xếp lịch.",
+        "columns": [
+          {
+            "name": "post",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "revision",
+            "type": "integer"
+          },
+          {
+            "name": "content_hash",
+            "type": "text"
+          },
+          {
+            "name": "checker_soot",
+            "type": "text"
+          },
+          {
+            "name": "verdict",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "auto",
+            "type": "json"
+          },
+          {
+            "name": "reasons",
+            "type": "json"
+          },
+          {
+            "name": "at",
+            "type": "timestamp",
+            "index": true
+          }
+        ]
+      },
+      {
+        "name": "queue",
+        "description": "Hàng đợi: bài nào đăng lên kênh nào, lúc nào.",
+        "columns": [
+          {
+            "name": "post",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "channel",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "action",
+            "type": "text"
+          },
+          {
+            "name": "scheduled_at",
+            "type": "timestamp",
+            "index": true
+          },
+          {
+            "name": "intent_id",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "intent_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "attempts",
+            "type": "integer"
+          },
+          {
+            "name": "wait_reason",
+            "type": "text"
+          },
+          {
+            "name": "verify",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "name": "publish_log",
+        "description": "Nhật ký mỗi lần đăng hoặc thử đăng.",
+        "columns": [
+          {
+            "name": "post",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "channel",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "action",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "intent_id",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "body",
+            "type": "text"
+          },
+          {
+            "name": "link",
+            "type": "text"
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "platform_id",
+            "type": "text"
+          },
+          {
+            "name": "reason",
+            "type": "text"
+          },
+          {
+            "name": "at",
+            "type": "timestamp",
+            "required": true,
+            "index": true
+          }
+        ]
+      },
+      {
+        "name": "replies",
+        "description": "Bình luận Soot đọc và cách xử lý.",
+        "columns": [
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "channel",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "thread_url",
+            "type": "text"
+          },
+          {
+            "name": "reply_url",
+            "type": "text"
+          },
+          {
+            "name": "parent_post",
+            "type": "text"
+          },
+          {
+            "name": "author_handle",
+            "type": "text"
+          },
+          {
+            "name": "text",
+            "type": "text"
+          },
+          {
+            "name": "class",
+            "type": "text"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "reply_post",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "metrics",
+        "description": "Số liệu theo ngày: lượt hiển thị, lượt bấm, lượt xem.",
+        "columns": [
+          {
+            "name": "url",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "source",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "day",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "query",
+            "type": "text"
+          },
+          {
+            "name": "impressions",
+            "type": "integer"
+          },
+          {
+            "name": "clicks",
+            "type": "integer"
+          },
+          {
+            "name": "position",
+            "type": "number"
+          },
+          {
+            "name": "views",
+            "type": "integer"
+          },
+          {
+            "name": "likes",
+            "type": "integer"
+          },
+          {
+            "name": "comments",
+            "type": "integer"
+          },
+          {
+            "name": "reposts",
+            "type": "integer"
+          }
+        ]
+      },
+      {
+        "name": "facts",
+        "description": "Thông tin về sản phẩm (giá, tính năng) bài được phép nêu.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "value",
+            "type": "json"
+          },
+          {
+            "name": "source_url",
+            "type": "text"
+          },
+          {
+            "name": "fetched_at",
+            "type": "timestamp"
+          }
+        ]
+      },
+      {
+        "name": "campaigns",
+        "description": "Các chiến dịch: mục tiêu, ngân sách token, kết quả.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "name",
+            "type": "text"
+          },
+          {
+            "name": "goal",
+            "type": "json"
+          },
+          {
+            "name": "channels",
+            "type": "json"
+          },
+          {
+            "name": "starts",
+            "type": "timestamp"
+          },
+          {
+            "name": "ends",
+            "type": "timestamp"
+          },
+          {
+            "name": "token_budget",
+            "type": "integer"
+          },
+          {
+            "name": "tokens_used",
+            "type": "integer"
+          },
+          {
+            "name": "state",
+            "type": "text"
+          },
+          {
+            "name": "landing",
+            "type": "text"
+          },
+          {
+            "name": "report",
+            "type": "json"
+          },
+          {
+            "name": "leads",
+            "type": "integer"
+          },
+          {
+            "name": "budget_told",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "name": "links",
+        "description": "Liên kết theo dõi của chiến dịch, kênh, bài.",
+        "columns": [
+          {
+            "name": "code",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "campaign",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "channel",
+            "type": "text"
+          },
+          {
+            "name": "post",
+            "type": "text"
+          },
+          {
+            "name": "target",
+            "type": "text"
+          },
+          {
+            "name": "url",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "attention",
+        "description": "Việc đã báo bạn, để không báo lặp.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "ref",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "reason",
+            "type": "text"
+          },
+          {
+            "name": "raised_at",
+            "type": "timestamp"
+          }
+        ]
+      },
+      {
+        "name": "library",
+        "description": "Chỉ mục thư viện marketing: các tệp dưới MARKETING_ROOT (bài, chiến dịch video, radar, số liệu) để bàn Marketing mở nhanh, không đọc đĩa mỗi lần.",
+        "columns": [
+          {
+            "name": "path",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "channel",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "series",
+            "type": "text"
+          },
+          {
+            "name": "campaign",
+            "type": "text"
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "search": true
+          },
+          {
+            "name": "mtime",
+            "type": "timestamp"
+          },
+          {
+            "name": "sha",
+            "type": "text"
+          },
+          {
+            "name": "ref",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "meta",
+            "type": "json"
+          }
+        ]
+      },
+      {
+        "name": "bundles",
+        "description": "Gói đăng người sáng lập đã duyệt: một nguồn và mọi bài làm từ nó, đúng bản đã duyệt.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "posts",
+            "type": "json"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "approved_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "verified",
+            "type": "boolean"
+          },
+          {
+            "name": "by",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "releases",
+        "description": "Lượt đăng của từng bài trong gói đã duyệt: giờ lên, bản đã duyệt, ý định trước mỗi lần gọi hub và kết quả.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "bundle",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "channel",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "lang",
+            "type": "text"
+          },
+          {
+            "name": "site",
+            "type": "text"
+          },
+          {
+            "name": "slug",
+            "type": "text"
+          },
+          {
+            "name": "hub_id",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "revision",
+            "type": "integer"
+          },
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "text_hash",
+            "type": "text"
+          },
+          {
+            "name": "not_before",
+            "type": "timestamp"
+          },
+          {
+            "name": "slot_at",
+            "type": "timestamp",
+            "index": true
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "intent_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "outcome",
+            "type": "json"
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "reason",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "geo_checks",
+        "description": "Kiểm tra GEO hằng tháng: câu hỏi của khách hỏi công cụ trả lời AI, sản phẩm có được nhắc và dẫn nguồn không.",
+        "columns": [
+          {
+            "name": "product",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "engine",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "question",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "day",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "mentioned",
+            "type": "boolean"
+          },
+          {
+            "name": "cited",
+            "type": "json"
+          },
+          {
+            "name": "excerpt",
+            "type": "text"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          }
+        ]
+      }
+    ]
+  },
+  "outcomes": [
+    {
+      "id": "post_published",
+      "label": {
+        "vi": "Bài đã đăng",
+        "en": "Post published"
+      },
+      "unit": "post"
+    },
+    {
+      "id": "lead",
+      "label": {
+        "vi": "Khách tiềm năng",
+        "en": "Lead"
+      },
+      "unit": "lead"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-// Copied into each standalone owner pack by sync-owner-support.mjs.
+// Copied into each standalone owner plugin by sync-owner-support.mjs.
 // No runtime state, credential cache, sibling import or automatic retry.
 export const MAX_RESPONSE_BYTES = 60 * 1024;
 const reads = new Set(['list', 'get', 'audit', 'sheets.status']);
@@ -11,22 +11,22 @@ function unknown() {
   return error;
 }
 
-// The tool names each owner pack gives its read and write operation.
+// The tool names each owner plugin gives its read and write operation.
 const owners = new Map([
   ['website-chat', new Map([['website_view', 'view'], ['website_action', 'action']])],
   ['live-chat-sheets', new Map([['view', 'view'], ['action', 'action']])],
 ]);
 
-export async function callOwner(pack, tool, call, endpoint, token, {fetcher = fetch, timeoutMs = 12000} = {}) {
-  const mode = owners.get(pack)?.get(tool);
-  if (!mode || call?.api_version !== 'soot/v1' || call?.hook !== 'tool.call' || call.operation !== `${pack}_${tool}` ||
+export async function callOwner(plugin, tool, call, endpoint, token, {fetcher = fetch, timeoutMs = 12000} = {}) {
+  const mode = owners.get(plugin)?.get(tool);
+  if (!mode || call?.api_version !== 'soot/v1' || call?.hook !== 'tool.call' || call.operation !== `${plugin}_${tool}` ||
       typeof call.soot !== 'string' || !call.soot) throw new Error('Invalid operation binding');
   const input = call.input;
-  const allowed = pack === 'live-chat-sheets' ? ['action', 'site_id', 'binding', 'request_id'] :
+  const allowed = plugin === 'live-chat-sheets' ? ['action', 'site_id', 'binding', 'request_id'] :
     ['action', 'site_id', 'request_id', 'expected_revision', 'revision', 'after', 'limit', 'config', 'binding'];
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !allowed.includes(k))) throw new Error('Invalid operation');
   const read = reads.has(input.action);
-  if (pack === 'live-chat-sheets' && ![...sheetsActions, 'sheets.status'].includes(input.action) ||
+  if (plugin === 'live-chat-sheets' && ![...sheetsActions, 'sheets.status'].includes(input.action) ||
       mode === 'view' && !read || mode === 'action' && input.action !== 'sheets.status' && (read || !websiteActions.has(input.action) && !sheetsActions.has(input.action))) throw new Error('Invalid action');
   for (const key of ['site_id', 'request_id', 'binding']) {
     if (key in input && (typeof input[key] !== 'string' || !input[key] || input[key].length > (key === 'binding' ? 512 : 100) || /[\x00-\x1f]/.test(input[key]))) throw new Error('Invalid identifier');

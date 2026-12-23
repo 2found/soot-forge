@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit real-model generation via the pack envelope, with host measurements."""
+"""Explicit real-model generation via the plugin envelope, with host measurements."""
 import argparse
 import json
 from pathlib import Path
@@ -43,7 +43,7 @@ report={'status':'FAIL','request':call,'before':snapshot(),
         'host_profile':{k:v for k,v in json.loads(binding).items() if k in ('backend','text_backend','vae_backend','max_pixels','max_vram_gib','max_ram_gib','timeout_sec')}}
 (root/'request.json').write_text(json.dumps(call,indent=2)+'\n')
 try:
-    cmd=[str(repo/'packs/image-gen/tools/run'),'generate']
+    cmd=[str(repo/'plugins/image-gen/tools/run'),'generate']
     if sys.platform=='darwin':cmd=['/usr/bin/time','-l',*cmd]
     started=time.monotonic()
     result=subprocess.run(cmd,input=json.dumps(call),capture_output=True,text=True,env=env,timeout=1800)

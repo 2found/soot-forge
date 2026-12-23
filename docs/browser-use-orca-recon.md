@@ -24,8 +24,8 @@ Tauri + Chromium + Node đang chạy của Soot.
   `internal/transport/httpapi/conversations/{interfaces,interface_stream}.go`.
 - Forge: HEAD `6924617cf746aee6a424e872812fb1bb1f397705`, **có thay đổi chưa commit**
   từ lần review trước; benchmark dùng file adapter thực tế, SHA-256 nằm trong JSON.
-  [Manifest](../packs/browser-use/pack.json) ghim agent-browser `0.38.2`,
-  cloakbrowser `0.5.10` trong [adapter/package.json](../packs/browser-use/adapter/package.json).
+  [Manifest](../plugins/browser-use/soot-plugin.json) ghim agent-browser `0.38.2`,
+  cloakbrowser `0.5.10` trong [adapter/package.json](../plugins/browser-use/adapter/package.json).
 - Kiểm tra thêm source agent-browser `v0.38.2`, commit
   [`39a74c70d7759d5a6de7a22c04570bb626bbd081`](https://github.com/vercel-labs/agent-browser/tree/39a74c70d7759d5a6de7a22c04570bb626bbd081).
 
@@ -47,8 +47,8 @@ React → hàng đợi tuần tự → Tauri command → Soot interface POST + d
 
 Đây là một browser thật ở host với **surface ảnh điều khiển từ xa**, không phải
 web document native nằm trong vùng sidebar. Cùng một đường hiện dùng cho desktop
-local và kết nối remote. Pack sở hữu adapter/skill, còn renderer nằm ở Soot Desktop
-và proxy/receipt nằm ở Soot host; chỉ sửa pack sẽ không giải quyết hết độ mượt.
+local và kết nối remote. Plugin sở hữu adapter/skill, còn renderer nằm ở Soot Desktop
+và proxy/receipt nằm ở Soot host; chỉ sửa plugin sẽ không giải quyết hết độ mượt.
 
 Các điểm đã xác nhận trong code:
 
@@ -91,7 +91,7 @@ Tái lập từ Forge với Node 24+ và npm/npx trên PATH:
 
 ```sh
 node scripts/benchmark-browser-input.mjs \
-  "$PWD/packs/browser-use/adapter/browser.mjs" \
+  "$PWD/plugins/browser-use/adapter/browser.mjs" \
   /tmp/browser-use-input-benchmark.json
 ```
 
@@ -110,7 +110,7 @@ là độ trễ end-to-end, hoặc tốc độ sau khi một tối ưu productio
 2. **Backend có thể thay thế:**
    [`browser-backend.ts`](https://github.com/stablyai/orca/blob/62878c3b0c8a64519fa219b0282da9b64d83c540/src/main/browser/browser-backend.ts)
    tách tạo/đóng page khỏi automation. Offscreen backend đăng ký WebContents vào
-   cùng manager. Hữu ích để Soot giữ contract pack trong khi đổi surface.
+   cùng manager. Hữu ích để Soot giữ contract plugin trong khi đổi surface.
 3. **Định danh và vòng đời rõ:** persistent registry tránh remount làm reload
    page; target được kiểm tra lại khi thực thi. Orca vẫn có CLI process cho một
    số agent command, không phải toàn bộ automation đã bỏ subprocess.

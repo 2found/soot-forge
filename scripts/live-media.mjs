@@ -6,7 +6,7 @@ import { mkdir, readFile, writeFile, cp } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { createServer } from 'node:net';
 import { randomBytes } from 'node:crypto';
-import { archivePack } from './archive.mjs';
+import { archivePlugin } from './archive.mjs';
 import { materialize, readCatalog } from './catalog.mjs';
 
 const exec = promisify(execFile);
@@ -29,37 +29,37 @@ const workspace = join(output, 'workspace');
 const files = join(workspace, 'files');
 await mkdir(files, { recursive: true });
 await mkdir(join(workspace, 'soots'));
-const packs = ['office', 'ocr', 'tts', 'google-workspace', 'video-editor'];
-// Whole packs; Google Workspace stays read-only for this lane.
+const plugins = ['office', 'ocr', 'tts', 'google-workspace', 'video-editor'];
+// Whole plugins; Google Workspace stays read-only for this lane.
 const selections = { office: ['office'], ocr: ['ocr'], tts: ['tts'], 'google-workspace': ['google-workspace:read'], 'video-editor': ['video-editor'] };
-// The host grants exactly what each pack's needs name (workspace, env:NAME); operator needs are entered in Nest.
+// The host grants exactly what each plugin's needs name (workspace, env:NAME); operator needs are entered in Nest.
 const grants = {}, toolHosts = {}, credentials = {};
-for (const id of packs) {
-  const manifest = JSON.parse(await readFile(join(repo, 'packs', id, 'pack.json')));
+for (const id of plugins) {
+  const manifest = JSON.parse(await readFile(join(repo, 'plugins', id, 'soot-plugin.json')));
   const sourced = Object.fromEntries(Object.entries(manifest.needs?.credentials ?? {}).filter(([, need]) => (need.from ?? 'operator') !== 'operator').map(([name, need]) => [name, need.from]));
   grants[id] = { credentials: sourced, ...(manifest.needs?.env?.length ? { env: manifest.needs.env } : {}) };
   toolHosts[id] = { workspace: files };
   // Operator needs are entered in Nest; this headless lane binds them from the environment instead.
   if (id === 'google-workspace') credentials[id] = { GOOGLE_WORKSPACE_BINDING: { env: 'SOOT_MEDIA_GOOGLE_WORKSPACE_BINDING',
     operations: manifest.tools.filter(tool => selections[id][0].endsWith(':read') ? tool.run.mode === 'read' : true).map(tool => `${id}_${tool.name}`) } };
-  const definition = { id, soul: 'SOUL.md', mission: 'mission.md', packs: selections[id] };
+  const definition = { id, soul: 'SOUL.md', mission: 'mission.md', plugins: selections[id] };
   if (options.provider) definition.model = { provider: options.provider, ...(options.model ? { name: options.model } : {}), fallbacks: [] };
   await writeFile(join(workspace, 'soots', `${id}.json`), JSON.stringify(definition, null, 2));
 }
 await writeFile(join(workspace, 'soots/SOUL.md'), 'You are a Soot. Complete authorized tasks using selected tools. Preserve originals, exact words and evidence. Report missing prerequisites and unknown effects honestly. Never invent a tool result.\n');
-await writeFile(join(workspace, 'soots/mission.md'), 'Exercise the selected pack on the supplied local fixtures. Call real tools and return concrete paths/hashes and measured findings. Keep final answers concise.\n');
+await writeFile(join(workspace, 'soots/mission.md'), 'Exercise the selected plugin on the supplied local fixtures. Call real tools and return concrete paths/hashes and measured findings. Keep final answers concise.\n');
 const listener = createServer();
 await new Promise(r => listener.listen(0, '127.0.0.1', r));
 const port = listener.address().port;
 await new Promise(r => listener.close(r));
-const config = { server: { listen: `127.0.0.1:${port}`, token_env: 'SOOT_MEDIA_RUNTIME_TOKEN', data_dir: 'data' }, packs_dir: 'packs',
-  default_soot: 'office', soots: packs.map(id => `soots/${id}.json`), grants: { packs: grants }, tool_hosts: toolHosts, credentials,
+const config = { server: { listen: `127.0.0.1:${port}`, token_env: 'SOOT_MEDIA_RUNTIME_TOKEN', data_dir: 'data' }, plugins_dir: 'plugins',
+  default_soot: 'office', soots: plugins.map(id => `soots/${id}.json`), grants: { plugins: grants }, tool_hosts: toolHosts, credentials,
   execution: { max_turns: 24, max_tool_calls: 40, tool_timeout: '6m', subagents: 0, advisor: false, memory_consolidation: false, todo_nudges: 0 } };
 const configFile = join(workspace, 'deployment.json');
 await writeFile(configFile, JSON.stringify(config, null, 2));
 const ffmpeg = (await exec('which', ['ffmpeg'])).stdout.trim();
 const ffprobe = (await exec('which', ['ffprobe'])).stdout.trim();
-const env = { ...process.env, SOOT_MEDIA_RUNTIME_TOKEN: randomBytes(32).toString('hex'), SOOT_PACK_PYTHON: join(output, 'runtimes/shared/bin/python'),
+const env = { ...process.env, SOOT_MEDIA_RUNTIME_TOKEN: randomBytes(32).toString('hex'), SOOT_PLUGIN_PYTHON: join(output, 'runtimes/shared/bin/python'),
   SOOT_VIDEO_BINDING: JSON.stringify({ ffmpeg, ffprobe }),
   SOOT_OCR_BINDING: JSON.stringify({ base_url: 'http://127.0.0.1:1/v1', model: 'deepseek-ai/DeepSeek-OCR-2' }),
   SOOT_MEDIA_GOOGLE_WORKSPACE_BINDING: JSON.stringify({ access_token: 'expired-synthetic-fixture', expires_at: 1 }),
@@ -70,17 +70,17 @@ if (options['google-binding-file']) env.SOOT_MEDIA_GOOGLE_WORKSPACE_BINDING = aw
 if (options['hyperframes-cli']) env.SOOT_HYPERFRAMES_BINDING = JSON.stringify({ node: process.execPath, cli: resolve(options['hyperframes-cli']), ffmpeg, ffprobe,
   ...(options['hyperframes-browser'] ? { browser: resolve(options['hyperframes-browser']) } : {}) });
 const invoke = (program, args, extra={}) => exec(program, args, { cwd: workspace, env, timeout: 420_000, maxBuffer: 2*1024*1024, ...extra });
-// Use the official installer on release-like archives: no direct pack path mounts.
+// Use the official installer on release-like archives: no direct plugin path mounts.
 const catalog = await readCatalog(repo);
-for (const id of packs) {
+for (const id of plugins) {
   const archive = join(output, `${id}.tar.gz`);
-  const prepared = await materialize(catalog.packs.find(p => p.id === id), repo, join(output, 'materialized'));
-  await archivePack(prepared, archive, id);
+  const prepared = await materialize(catalog.plugins.find(p => p.id === id), repo, join(output, 'materialized'));
+  await archivePlugin(prepared, archive, id);
   const installation = await invoke(binary, ['add', archive, '--config', configFile, '--json']);
   await writeFile(join(output, `${id}-install.json`), installation.stdout);
-  const installed = join(workspace, 'packs', id);
+  const installed = join(workspace, 'plugins', id);
   const runtimeDir = join(output, 'runtimes/shared');
-  if (id === packs[0]) await invoke('uv', ['venv', '--python', '3.12', runtimeDir]);
+  if (id === plugins[0]) await invoke('uv', ['venv', '--python', '3.12', runtimeDir]);
   if (id !== 'tts') await invoke('uv', ['pip', 'install', '--require-hashes', '--python', join(runtimeDir, 'bin/python'), '-r', join(installed, 'requirements.lock')]);
   console.log(`Installed/prepared ${id} through soot add`);
 }

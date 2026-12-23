@@ -3,7 +3,7 @@
   "name": "Office",
   "soul": "SOUL.md",
   "mission": "mission.md",
-  "packs": [
+  "plugins": [
     "office"
   ]
 }

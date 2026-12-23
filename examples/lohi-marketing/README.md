@@ -2,17 +2,17 @@
 
 A local Soot workspace that writes, checks and publishes Lohi's blog with no
 marketing hub and no person in the loop. The team is split by **job**, not by
-pack: Ops (the `lohi-editor` id, which owns the browser profile and claim key),
-Writer, Analyst, Radar and an optional Video Soot share the [marketing pack](../../packs/marketing/README.md)'s own storage. The
-[Lohi blog publisher](packs/lohi-blog/README.md), a local pack that ships with
+plugin: Ops (the `lohi-editor` id, which owns the browser profile and claim key),
+Writer, Analyst, Radar and an optional Video Soot share the [marketing plugin](../../plugins/marketing/README.md)'s own storage. The
+[Lohi blog publisher](plugins/lohi-blog/README.md), a local plugin that ships with
 this recipe, puts posts on **lohi2.com/blog** (the 2found hub CMS, site `lohi`); `blog.lohi2.com` is retired and only redirects.
 
-**Needs Soot 0.13.21 or later**: marketing declares `run.rerun` and the packs raise Cần bạn cards (`raise`/`settle`); the teams and the company file need 0.13.19. The recipe uses schedule `then` chains, optional
+**Needs Soot 0.13.21 or later**: marketing declares `run.rerun` and the plugins raise Cần bạn cards (`raise`/`settle`); the teams and the company file need 0.13.19. The recipe uses schedule `then` chains, optional
 credentials (a quiet `skipped`), the workspace `env` field, the `marketing:tools=`
-pack selector and schedule catch-up; an older runtime refuses the deployment or
-cannot run the `marketing-blog` and `marketing-probe` chains. The marketing pack
+plugin selector and schedule catch-up; an older runtime refuses the deployment or
+cannot run the `marketing-blog` and `marketing-probe` chains. The marketing plugin
 (storage version 5) also declares table `description`s, which Soot 0.13.13
-refuses in `pack.json`: update Soot first.
+refuses in `soot-plugin.json`: update Soot first.
 
 **The blog is lohi2.com/blog.** `setup.mjs` defaults to `--blog cms`: the `marketing-blog` chain publishes to the hub CMS
 with the operator credential `MARKETING_HUB` (a publisher token for site `lohi`), and until it is entered `blog-ready`
@@ -54,10 +54,10 @@ TikTok and YouTube numbers (`marketing-video-stats`, 07:30) come from `yt-dlp` i
 `metrics`, without a login. Install it once (`brew install yt-dlp`); until then the
 Vòng lặp says "chưa có số TikTok" and nothing fails. Tests use a stub binary.
 
-**Slot for `lohi-ops`.** If `examples/lohi-marketing/packs/lohi-ops/` exists when
+**Slot for `lohi-ops`.** If `examples/lohi-marketing/plugins/lohi-ops/` exists when
 `setup.mjs` runs, it is copied like `lohi-blog` (without tests) and its optional
-`deployment.fragment.json` is merged: `grants` (`packs`, `approvals`), `soot_packs` (`{"lohi-editor": ["lohi-ops:tools=..."]}`
-replacing that pack's ref on the Soot), `schedules` into the recurring work in `recurring.json` (an existing id is kept
+`deployment.fragment.json` is merged: `grants` (`plugins`, `approvals`), `soot_plugins` (`{"lohi-editor": ["lohi-ops:tools=..."]}`
+replacing that plugin's ref on the Soot), `schedules` into the recurring work in `recurring.json` (an existing id is kept
 unless it is listed in `replace_schedules`). Absent, nothing changes.
 
 ```text
@@ -76,12 +76,12 @@ on request  Video: marketing-video ─▶ mvf (2build) ─▶ marketing_video_im
 | file | what it is |
 | --- | --- |
 | `setup.mjs` | builds the workspace from this recipe and generates the claim key |
-| `deployment.example.json` | product `Lohi`, the Soots, the shared Editor/Video workspace, pack grants, `grants.approvals: {"marketing_claim": "auto"}`; no schedules (the runtime refuses the key) |
+| `deployment.example.json` | product `Lohi`, the Soots, the shared Editor/Video workspace, plugin grants, `grants.approvals: {"marketing_claim": "auto"}`; no schedules (the runtime refuses the key) |
 | `recurring.example.json` | the recurring work (the schedules named in this README), one entry per recurring task: id, name, Soot, cadence, tool chain, wake rule and text |
 | `soots/lohi-*/` | Ops, Writer, Analyst, Radar and Video: each a `soot.json` (small daily token budget) and its `MISSION.md` |
 | `soots/SOUL.md` | the Lohi brief; setup copies it into every Soot folder |
-| `packs/small-business` (Forge) | scoreboard, goal check-in, watch and review to Ops, the weekly opportunities to the Analyst (never `decide`), `topic_next` to the Writer; five schedules `scoreboard`, `opportunities`, `builds-watch`, `opportunity-cards`, `results-review` |
-| `packs/lohi-blog/` | the Lohi-only blog publisher, a local pack: it is not in the Forge catalog |
+| `plugins/small-business` (Forge) | scoreboard, goal check-in, watch and review to Ops, the weekly opportunities to the Analyst (never `decide`), `topic_next` to the Writer; five schedules `scoreboard`, `opportunities`, `builds-watch`, `opportunity-cards`, `results-review` |
+| `plugins/lohi-blog/` | the Lohi-only blog publisher, a local plugin: it is not in the Forge catalog |
 
 The topic comes from the tool, not a Soot: `marketing_plan` reads Lohi's public
 catalog (`/novel/discovery/feed`, `genres`, `/novel/novels/search`) and the
@@ -92,7 +92,7 @@ real novels with their links. `marketing_check` fails a draft whose
 ## Decisions in this recipe
 
 - **No publish approval.** Lohi's founder asked for posts to go out
-  without a click. The pack keeps `marketing_claim` behind an operator
+  without a click. The plugin keeps `marketing_claim` behind an operator
   approval. This host alone sets it to `auto`. Every guard still runs inside
   the claim: facts, personal data, platform rules, duplicates, the Editor's
   verdict on that exact content, pause, caps, spacing and quiet hours. A model
@@ -159,8 +159,8 @@ real novels with their links. `marketing_check` fails a draft whose
 
 ## From numbers to a decision to a result
 
-The [small-business pack](../../packs/small-business/README.md) keeps the goals and closes the
-circle around the blog. The pack is product-neutral and Lohi is only config here
+The [small-business plugin](../../plugins/small-business/README.md) keeps the goals and closes the
+circle around the blog. The plugin is product-neutral and Lohi is only config here
 (`SCOREBOARD_URL`, `PRODUCT_REPO`, the Lohi brief).
 
 ```text
@@ -184,8 +184,8 @@ reads the plan's `topic_posts` (keywords of the newest posts): the topic is `han
 with its keyword exists, then `written` with the post id, and returns to the queue if the 48 h hold ends with no post.
 A workspace whose `marketing-plan` schedule has no `topic_sync` step keeps topics `handed` and returns them to the queue after 48 h.
 
-A workspace that still runs the removed company-loop pack moves its history with `history_import`
-([Moving from company-loop](../../packs/small-business/README.md#moving-from-company-loop)). Its recurring tasks named `company-*`
+A workspace that still runs the removed company-loop plugin moves its history with `history_import`
+([Moving from company-loop](../../plugins/small-business/README.md#moving-from-company-loop)). Its recurring tasks named `company-*`
 are replaced by the five above: `setup.mjs --recurring` creates the new ones and does not remove the old, so stop those first.
 
 Set the product checkout when you set up the workspace (no default, never the real tree
@@ -212,7 +212,7 @@ node examples/lohi-marketing/setup.mjs /tmp/scratch-ws --blog git --blog-remote 
 cd ~/.soot/lohi-marketing && soot start
 ```
 
-`setup.mjs` copies the packs and Soots, writes `deployment.json` and `recurring.json`, and generates
+`setup.mjs` copies the plugins and Soots, writes `deployment.json` and `recurring.json`, and generates
 the Editor's claim key once (never printed, never overwritten). If the runtime
 knows the workspace `env` field, the host settings (`PRODUCT_API_URL`,
 `SOOT_BROWSER_PERSISTENT_SOOTS`, `LOHI_BLOG_TARGET` from `--blog`, and `LOHI_BLOG_REMOTE` from `--blog-remote` with `--blog git`)
@@ -255,9 +255,9 @@ What only a person can do, each one Cần bạn card or one command:
    instead: an SSH key that can push to the blog repo, `git`, `go`, `2server` and a signed-in `gcloud`.)
 4. **Campaigns (optional):** an API key with role `agent_mod` from Lohi's
    admin UI, stored in Nest as `PRODUCT_ADMIN_KEY`.
-5. **Videos (optional):** `soot add 2found/soot-forge/packs/2build`, run
-   setup again (it adds the Video Soot once the pack is there), and
-   `python3 packs/2build/marketing-video/tools/mvf.py doctor` until READY, then
+5. **Videos (optional):** `soot add 2found/soot-forge/plugins/2build`, run
+   setup again (it adds the Video Soot once the plugin is there), and
+   `python3 plugins/2build/marketing-video/tools/mvf.py doctor` until READY, then
    `soot grant marketing` and `soot grant browser-use`.
 
 Check the accounts in the `marketing-channels` schedule (the X handle, the

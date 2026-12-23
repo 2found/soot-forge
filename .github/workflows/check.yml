@@ -1,4 +1,4 @@
-name: Check packs
+name: Check plugins
 on:
   pull_request:
   push:
@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.sha }}
-          # storage-compat.test.mjs compares pack storage with the previous release tag.
+          # storage-compat.test.mjs compares plugin storage with the previous release tag.
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -30,7 +30,7 @@ jobs:
       - run: node --test scripts/*.test.mjs
       - run: node scripts/validate.mjs --remote
   runners:
-    # Pack runners execute source code. Keep this off the contributor PR path,
+    # Plugin runners execute source code. Keep this off the contributor PR path,
     # preserving the existing trust boundary; no provider credentials required.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -49,15 +49,15 @@ jobs:
           python-version: '3.12'
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - run: python -m venv /tmp/forge-test-python
-      - run: /tmp/forge-test-python/bin/pip install --require-hashes -r packs/office/requirements.lock
-      - run: corepack enable && corepack pnpm --dir packs/live-chat-sheets install --frozen-lockfile --ignore-scripts
-      # Pack node tests may import root devDependencies (e.g. ajv).
+      - run: /tmp/forge-test-python/bin/pip install --require-hashes -r plugins/office/requirements.lock
+      - run: corepack enable && coreplugin pnpm --dir plugins/live-chat-sheets install --frozen-lockfile --ignore-scripts
+      # Plugin node tests may import root devDependencies (e.g. ajv).
       - run: npm ci --ignore-scripts
-      - run: npm ci --prefix packs/browser-use/adapter --ignore-scripts --no-audit --no-fund
-      - run: node scripts/test-packs.mjs --python /tmp/forge-test-python/bin/python --report /tmp/pack-tests.json
+      - run: npm ci --prefix plugins/browser-use/adapter --ignore-scripts --no-audit --no-fund
+      - run: node scripts/test-plugins.mjs --python /tmp/forge-test-python/bin/python --report /tmp/plugin-tests.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pack-runner-test-report
-          path: /tmp/pack-tests.json
+          name: plugin-runner-test-report
+          path: /tmp/plugin-tests.json
           if-no-files-found: ignore

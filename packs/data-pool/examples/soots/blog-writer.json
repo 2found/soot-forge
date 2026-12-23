@@ -1,7 +1,0 @@
-{
-  "id": "blog-writer",
-  "name": "Blog Writer",
-  "packs": [
-    "data-pool:read"
-  ]
-}

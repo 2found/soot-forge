@@ -1,7 +1,0 @@
-{
-  "id": "support",
-  "name": "Support",
-  "packs": [
-    "data-pool:read"
-  ]
-}

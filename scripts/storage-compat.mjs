@@ -1,6 +1,6 @@
-// Mirrors the runtime's CompareStorage (2agent internal/config/pack_storage.go):
-// a pack may only add tables or columns, and any change to its storage must
-// raise storage.version. A runtime refuses a pack that breaks this with
+// Mirrors the runtime's CompareStorage (2agent internal/config/plugin_storage.go):
+// a plugin may only add tables or columns, and any change to its storage must
+// raise storage.version. A runtime refuses a plugin that breaks this with
 // storage_incompatible and keeps the old version, so the release would never
 // reach a host. Checked against the previous release tag, in CI and locally.
 import { execFileSync } from 'node:child_process';
@@ -44,9 +44,9 @@ export function baseTag(root, version) {
 export async function storageRefusals(root, base, paths) {
   const out = [];
   for (const path of paths) {
-    const next = JSON.parse(await readFile(join(root, path, 'pack.json'), 'utf8')).storage;
+    const next = JSON.parse(await readFile(join(root, path, 'soot-plugin.json'), 'utf8')).storage;
     let prev;
-    try { prev = JSON.parse(git(root, 'show', `${base}:${path}/pack.json`)).storage; } catch { continue; } // new pack
+    try { prev = JSON.parse(git(root, 'show', `${base}:${path}/soot-plugin.json`)).storage; } catch { continue; } // new plugin
     const why = compareStorage(prev, next);
     if (why) out.push(`${path}: ${why} (against ${base}); raise storage.version and only add tables or columns`);
   }

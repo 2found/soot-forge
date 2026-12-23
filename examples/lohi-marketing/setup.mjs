@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds a Lohi marketing workspace from this recipe and does every setup step a
-// person does not have to: copies the packs and Soots, writes deployment.json
+// person does not have to: copies the plugins and Soots, writes deployment.json
 // (host settings in `env` once the runtime supports it), generates the claim
 // key. What is left for a person is printed at the end.
 //
@@ -16,7 +16,7 @@
 // The blog is lohi2.com/blog: `--blog cms` (the default) publishes to the 2found hub CMS, site lohi, with the
 // operator credential MARKETING_HUB. `--blog git` is the old blog.lohi2.com repository and needs `--blog-remote`.
 //
-// The Video Soot is added when the workspace already has the 2build pack
+// The Video Soot is added when the workspace already has the 2build plugin
 // (--video insists, --no-video leaves it out).
 //
 // Safe to run again: existing files are replaced from the recipe, the claim key
@@ -84,19 +84,19 @@ function runtimeKnowsEnv(soot) {
 
 const RECEIPT = '.soot-source.json';
 const forgeVersion = JSON.parse(readFileSync(join(forge, 'package.json'), 'utf8')).version;
-/** A pack manifest has no top-level version; the release it came from is in the receipt URL, its data shape in storage.version. */
+/** A plugin manifest has no top-level version; the release it came from is in the receipt URL, its data shape in storage.version. */
 const releaseOf = dir => { try { return /\/download\/v?([0-9][0-9.]*)\//.exec(JSON.parse(readFileSync(join(dir, RECEIPT), 'utf8')).repository)?.[1] ?? ''; } catch { return ''; } };
-const storageOf = dir => { try { const v = JSON.parse(readFileSync(join(dir, 'pack.json'), 'utf8')).storage?.version; return typeof v === 'number' ? v : 0; } catch { return 0; } };
+const storageOf = dir => { try { const v = JSON.parse(readFileSync(join(dir, 'soot-plugin.json'), 'utf8')).storage?.version; return typeof v === 'number' ? v : 0; } catch { return 0; } };
 const newer = (a, b) => a.localeCompare(b, 'en', { numeric: true }) > 0;
 
 /**
- * A pack Forge already installed (it has the install receipt) is left alone unless the recipe's copy is newer: wiping it
- * would drop the receipt and dev-only files would make `soot updates` say the pack was edited on this host. Otherwise
- * the pack is copied as the release archive ships it (scripts/archive.mjs), and a receipt that is there is kept.
+ * A plugin Forge already installed (it has the install receipt) is left alone unless the recipe's copy is newer: wiping it
+ * would drop the receipt and dev-only files would make `soot updates` say the plugin was edited on this host. Otherwise
+ * the plugin is copied as the release archive ships it (scripts/archive.mjs), and a receipt that is there is kept.
  */
-export function installPack(forgeDir, out, id) {
-  const to = join(out, 'packs', id);
-  const from = join(forgeDir, 'packs', id);
+export function installPlugin(forgeDir, out, id) {
+  const to = join(out, 'plugins', id);
+  const from = join(forgeDir, 'plugins', id);
   const receipt = join(to, RECEIPT);
   // Kept only when the installed copy is the recipe's release or newer: an older release, or an older data shape, is replaced.
   if (existsSync(receipt) && !(releaseOf(to) && newer(forgeVersion, releaseOf(to))) && storageOf(from) <= storageOf(to)) return 'kept';
@@ -129,28 +129,28 @@ export const recurringTask = ({ id, name, soot, group, project, every, cron, at,
 });
 
 /**
- * An optional local pack of this recipe: copied (without tests) when the recipe has it, its fragment merged in: grants into the host,
+ * An optional local plugin of this recipe: copied (without tests) when the recipe has it, its fragment merged in: grants into the host,
  * schedules into `recurring` (returned; the input list is not changed).
  */
-export function installLocalPack(out, id, { host, recurring = [], from = join(here, 'packs', id) }) {
-  if (!existsSync(join(from, 'pack.json'))) return { installed: false, recurring };
-  rmSync(join(out, 'packs', id), { recursive: true, force: true });
-  cpSync(from, join(out, 'packs', id), { recursive: true, filter: s => !/[\\/](tests|node_modules)([\\/]|$)/.test(s) });
+export function installLocalPlugin(out, id, { host, recurring = [], from = join(here, 'plugins', id) }) {
+  if (!existsSync(join(from, 'soot-plugin.json'))) return { installed: false, recurring };
+  rmSync(join(out, 'plugins', id), { recursive: true, force: true });
+  cpSync(from, join(out, 'plugins', id), { recursive: true, filter: s => !/[\\/](tests|node_modules)([\\/]|$)/.test(s) });
   const file = join(from, 'deployment.fragment.json');
   if (!existsSync(file)) return { installed: true, recurring };
   const frag = JSON.parse(readFileSync(file, 'utf8'));
-  host.grants = { ...host.grants, packs: { ...host.grants?.packs, ...(frag.grants?.packs ?? {}) }, approvals: { ...host.grants?.approvals, ...(frag.grants?.approvals ?? {}) } };
-  return { installed: true, soot_packs: frag.soot_packs, recurring: mergeSchedules(recurring, frag) };
+  host.grants = { ...host.grants, plugins: { ...host.grants?.plugins, ...(frag.grants?.plugins ?? {}) }, approvals: { ...host.grants?.approvals, ...(frag.grants?.approvals ?? {}) } };
+  return { installed: true, soot_plugins: frag.soot_plugins, recurring: mergeSchedules(recurring, frag) };
 }
 
 export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, productRepo, csRuntimeUrl, soot = 'soot', home, env = runtimeKnowsEnv(soot), connection = findConnection() } = {}) {
   if (!['cms', 'git'].includes(blog)) throw new Error('--blog is cms or git.');
   const out = resolve(dir);
-  // The Video Soot selects the 2build pack, which comes from 2found/2build, not
+  // The Video Soot selects the 2build plugin, which comes from 2found/2build, not
   // from this setup. Without it the whole workspace would fail to load, so the
-  // Soot is added only when the pack is there (asked for, or by default).
-  const has2build = existsSync(join(out, 'packs', '2build', 'pack.json'));
-  if (video && !has2build) throw new Error('Video Soot cần pack 2build: chạy `soot add 2found/soot-forge/packs/2build` trong workspace rồi chạy lại setup (hoặc bỏ --video).');
+  // Soot is added only when the plugin is there (asked for, or by default).
+  const has2build = existsSync(join(out, 'plugins', '2build', 'soot-plugin.json'));
+  if (video && !has2build) throw new Error('Video Soot cần plugin 2build: chạy `soot add 2found/soot-forge/plugins/2build` trong workspace rồi chạy lại setup (hoặc bỏ --video).');
   video ??= has2build;
   const host = JSON.parse(readFileSync(join(here, 'deployment.example.json'), 'utf8'));
   host.server = { ...host.server, listen: `127.0.0.1:${port}` };
@@ -159,20 +159,20 @@ export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, produ
     delete host.tool_hosts?.['lohi-video'];
   }
   // `toolbox` (the Video Soot's bash) is provided by the Soot runtime: selected in its soot.json, never installed.
-  const packs = ['marketing', 'browser-use', 'small-business'];
+  const plugins = ['marketing', 'browser-use', 'small-business'];
   const hostEnv = { ...HOST_ENV, LOHI_BLOG_TARGET: blog, ...(blogRemote && blog === 'git' ? { LOHI_BLOG_REMOTE: blogRemote } : {}), ...(productRepo ? { PRODUCT_REPO: productRepo } : {}), ...(csRuntimeUrl ? { CS_RUNTIME_URL: csRuntimeUrl } : {}), ...(connection ? { LOHI_CONNECTION: connection } : {}) };
   // The weekly numbers read the token use per team from this workspace's own soot CLI: it needs the deployment file's absolute path.
   hostEnv.LOOP_SOOT_CONFIG = join(out, 'deployment.json');
   if (env) host.env = hostEnv;
-  mkdirSync(join(out, 'packs'), { recursive: true });
+  mkdirSync(join(out, 'plugins'), { recursive: true });
   mkdirSync(join(out, 'soots'), { recursive: true });
-  for (const id of packs) installPack(forge, out, id);
-  rmSync(join(out, 'packs', 'lohi-blog'), { recursive: true, force: true });
-  cpSync(join(here, 'packs', 'lohi-blog'), join(out, 'packs', 'lohi-blog'), { recursive: true, filter: s => !/[\\/]tests([\\/]|$)/.test(s) });
-  // The slot for the Ops publisher pack (`lohi-ops`, built apart): when the recipe ships packs/lohi-ops it is copied like lohi-blog
-  // and its optional deployment.fragment.json ({grants: {packs, approvals}, soot_packs: {<soot>: [refs]}, schedules, replace_schedules}) is
+  for (const id of plugins) installPlugin(forge, out, id);
+  rmSync(join(out, 'plugins', 'lohi-blog'), { recursive: true, force: true });
+  cpSync(join(here, 'plugins', 'lohi-blog'), join(out, 'plugins', 'lohi-blog'), { recursive: true, filter: s => !/[\\/]tests([\\/]|$)/.test(s) });
+  // The slot for the Ops publisher plugin (`lohi-ops`, built apart): when the recipe ships plugins/lohi-ops it is copied like lohi-blog
+  // and its optional deployment.fragment.json ({grants: {plugins, approvals}, soot_plugins: {<soot>: [refs]}, schedules, replace_schedules}) is
   // merged in. Absent: nothing changes.
-  const ops = installLocalPack(out, 'lohi-ops', { host, recurring: JSON.parse(readFileSync(join(here, 'recurring.example.json'), 'utf8')).schedules });
+  const ops = installLocalPlugin(out, 'lohi-ops', { host, recurring: JSON.parse(readFileSync(join(here, 'recurring.example.json'), 'utf8')).schedules });
   // Each Soot is a folder (soots/<id>/soot.json + MISSION.md); the shared Lohi brief soots/SOUL.md goes into each one.
   const soul = join(here, 'soots', 'SOUL.md');
   const addSoot = (from, id) => {
@@ -180,20 +180,20 @@ export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, produ
     cpSync(soul, join(out, 'soots', id, 'SOUL.md'));
   };
   for (const f of host.soots) addSoot(join(here, dirname(f)), basename(dirname(f)));
-  // A local pack may bring its own Soots (packs/<id>/soots/<soot>/): they join the workspace's soots/.
-  const packSoots = join(out, 'packs', 'lohi-ops', 'soots');
-  if (ops.installed && existsSync(packSoots)) {
-    for (const id of readdirSync(packSoots)) {
-      if (!existsSync(join(packSoots, id, 'soot.json'))) continue;
-      addSoot(join(packSoots, id), id);
+  // A local plugin may bring its own Soots (plugins/<id>/soots/<soot>/): they join the workspace's soots/.
+  const pluginSoots = join(out, 'plugins', 'lohi-ops', 'soots');
+  if (ops.installed && existsSync(pluginSoots)) {
+    for (const id of readdirSync(pluginSoots)) {
+      if (!existsSync(join(pluginSoots, id, 'soot.json'))) continue;
+      addSoot(join(pluginSoots, id), id);
       if (!host.soots.includes(`soots/${id}/soot.json`)) host.soots.push(`soots/${id}/soot.json`);
     }
-    rmSync(packSoots, { recursive: true, force: true });
+    rmSync(pluginSoots, { recursive: true, force: true });
   }
-  if (ops.soot_packs) for (const [id, refs] of Object.entries(ops.soot_packs)) {
+  if (ops.soot_plugins) for (const [id, refs] of Object.entries(ops.soot_plugins)) {
     const file = join(out, 'soots', id, 'soot.json');
     const soot = JSON.parse(readFileSync(file, 'utf8'));
-    soot.packs = [...soot.packs.filter(r => !refs.some(x => x.split(':')[0] === r.split(':')[0])), ...refs];
+    soot.plugins = [...soot.plugins.filter(r => !refs.some(x => x.split(':')[0] === r.split(':')[0])), ...refs];
     writeFileSync(file, JSON.stringify(soot, null, 2) + '\n');
   }
   writeFileSync(join(out, 'deployment.json'), JSON.stringify(host, null, 2) + '\n');
@@ -201,8 +201,8 @@ export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, produ
   const recurring = ops.recurring.map(recurringTask);
   writeFileSync(join(out, 'recurring.json'), JSON.stringify(recurring, null, 2) + '\n');
   const key = claimKeyFile('lohi-editor', { home, credentialsDir: host.ai?.credentials_dir });
-  if (ops.installed) packs.push('lohi-ops');
-  return { out, packs, video, blog, env, hostEnv, connection: Boolean(connection), recurring: recurring.length, keyMade: ensureClaimKey(key), key };
+  if (ops.installed) plugins.push('lohi-ops');
+  return { out, plugins, video, blog, env, hostEnv, connection: Boolean(connection), recurring: recurring.length, keyMade: ensureClaimKey(key), key };
 }
 
 /**
@@ -295,11 +295,11 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
     r = build(dir, { port, video: args.includes('--no-video') ? false : args.includes('--video') || undefined, blog, blogRemote, productRepo, csRuntimeUrl });
   } catch (e) { console.error(e.message); process.exit(2); }
   console.log(`Workspace: ${r.out}`);
-  console.log(`Packs: ${r.packs.join(', ')}, lohi-blog (kèm ${r.keyMade ? 'khoá ký lượt đăng vừa tự sinh' : 'khoá ký lượt đăng đã có'}, không in ra).`);
+  console.log(`Plugins: ${r.plugins.join(', ')}, lohi-blog (kèm ${r.keyMade ? 'khoá ký lượt đăng vừa tự sinh' : 'khoá ký lượt đăng đã có'}, không in ra).`);
   if (!r.env) console.log(`Runtime chưa có \`env\`: khởi động với ${Object.entries(r.hostEnv).map(([k, v]) => `${k}=${v}`).join(' ')}`);
-  if (r.video) console.log('Video Soot: có (pack 2build đã cài).');
+  if (r.video) console.log('Video Soot: có (plugin 2build đã cài).');
   else if (args.includes('--no-video')) console.log('Không có Video Soot (--no-video).');
-  else console.log('Video Soot: chưa thêm vì workspace chưa có pack 2build. Muốn làm video: `soot add 2found/soot-forge/packs/2build` rồi chạy lại setup.');
+  else console.log('Video Soot: chưa thêm vì workspace chưa có plugin 2build. Muốn làm video: `soot add 2found/soot-forge/plugins/2build` rồi chạy lại setup.');
   console.log(r.connection ? 'Kết nối 2server: đã tìm thấy và ghi vào env (LOHI_CONNECTION).' : 'Kết nối 2server: chưa thấy .2server/connection.yaml; blog-ready sẽ báo một thẻ Cần bạn.');
   if (blog === 'cms') console.log(`Blog: lohi2.com/blog qua CMS của hub (LOHI_BLOG_TARGET=cms). Nhập MARKETING_HUB cho lohi-editor trong Nest; chưa có thì blog-ready báo một thẻ Cần bạn.${blogRemote ? ' --blog-remote bị bỏ qua.' : ''}`);
   else console.log(blogRemote ? 'Blog: kho git blog.lohi2.com (LOHI_BLOG_TARGET=git); đã ghi LOHI_BLOG_REMOTE theo --blog-remote.' : 'Blog: kho git (LOHI_BLOG_TARGET=git) chưa chọn (không có --blog-remote); Soot sẽ không đăng blog và blog-ready báo một thẻ Cần bạn.');

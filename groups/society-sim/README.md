@@ -2,14 +2,14 @@
 
 A society of persona Soots meets the thing you need a reaction to — a post, a video script, an article, a product page, a price, a campaign — in a shared feed, among ordinary posts. Each persona is its own Soot: it opens the feed in rounds, skips or finishes what it sees, likes, shares, comments, follows and posts, and sees what the others did. Afterwards every persona is interviewed, an expert panel records findings, and the analyst writes a cited report from deterministic statistics.
 
-Members: Analyst (entry) and Expert panel. The persona Soots are not in the template: the [Micro Fish](../../packs/micro-fish/README.md) driver adds them to the workspace from a persona library, as many as the brief's audience asks for. There are no credentials to bind.
+Members: Analyst (entry) and Expert panel. The persona Soots are not in the template: the [Micro Fish](../../plugins/micro-fish/README.md) driver adds them to the workspace from a persona library, as many as the brief's audience asks for. There are no credentials to bind.
 
 ```sh
 soot teams template add ./society-sim-group_VERSION.tar.gz --sha256 CHECKSUM
 soot teams template create groups.d/society-sim --name sim --output ./sim --ai-config /private/ai.json
-node ./sim/packs/micro-fish/tools/driver.mjs populate brief.json --workspace ./sim
+node ./sim/plugins/micro-fish/tools/driver.mjs populate brief.json --workspace ./sim
 (cd ./sim && soot serve --config deployment.json) &
-node ./sim/packs/micro-fish/tools/driver.mjs run brief.json --workspace ./sim --out ./runs
+node ./sim/plugins/micro-fish/tools/driver.mjs run brief.json --workspace ./sim --out ./runs
 ```
 
 From Claude Code, copy or link [`claude-code/micro-fish`](claude-code/micro-fish/SKILL.md) to `~/.claude/skills/micro-fish`. You install Soot and set the model in `~/.soot/config.json`; Claude writes the brief, runs the simulation, checks the report against the tally and stops the runtime.

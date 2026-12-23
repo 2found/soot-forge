@@ -1,5 +1,5 @@
-// Builds the browser-mode website chat widget (packs/website-chat/widget/):
-//  - copies the shared chat frame from packs/live-chat/widget/ byte for byte
+// Builds the browser-mode website chat widget (plugins/website-chat/widget/):
+//  - copies the shared chat frame from plugins/live-chat/widget/ byte for byte
 //    (frame.html with its asset paths made relative), so both widgets show
 //    the same UI; scripts/widget-assets.test.mjs proves the copies are equal;
 //  - with --package, vendors the SDK's browser-mode channel
@@ -42,8 +42,8 @@ export const relativeFrame = html => html.replaceAll('/public/widget/', './');
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   if (!(args.length === 0 || (args.length === 2 && args[0] === '--package'))) throw new Error('Usage: node scripts/sync-web-chat.mjs [--package /path/to/@tofound/soot-sdk]');
-  const source = resolve('packs/live-chat/widget');
-  const target = resolve('packs/website-chat/widget');
+  const source = resolve('plugins/live-chat/widget');
+  const target = resolve('plugins/website-chat/widget');
   for (const file of SHARED_FRAME) await copyFile(join(source, file), join(target, file));
   await writeFile(join(target, 'frame.html'), relativeFrame(await readFile(join(source, 'frame.html'), 'utf8')));
   console.log(`Copied the shared chat frame (${SHARED_FRAME.length + 1} files).`);

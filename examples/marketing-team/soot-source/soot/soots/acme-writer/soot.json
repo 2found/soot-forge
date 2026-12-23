@@ -3,7 +3,7 @@
   "name": "Writer",
   "description": "Writes article drafts and channel-native social posts from the editor's angle, with every product claim checked.",
   "model": "pro",
-  "packs": [
+  "plugins": [
     "acme-marketing",
     "knowledge:pools=acme-products"
   ],

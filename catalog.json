@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "2found/soot-forge",
-  "packs": [
+  "plugins": [
     {
       "id": "health",
       "name": "Health",
@@ -11,7 +11,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/health"
+        "path": "plugins/health"
       }
     },
     {
@@ -23,7 +23,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/server-care"
+        "path": "plugins/server-care"
       }
     },
     {
@@ -36,7 +36,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/vibe_cf"
+        "path": "plugins/vibe_cf"
       }
     },
     {
@@ -48,7 +48,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/browser-use"
+        "path": "plugins/browser-use"
       }
     },
     {
@@ -60,7 +60,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/chat-channels"
+        "path": "plugins/chat-channels"
       }
     },
     {
@@ -72,7 +72,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/cs-console"
+        "path": "plugins/cs-console"
       }
     },
     {
@@ -84,7 +84,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/website-chat"
+        "path": "plugins/website-chat"
       }
     },
     {
@@ -97,7 +97,7 @@
       "source": {
         "kind": "github",
         "repository": "2found/2build",
-        "path": "packs/2build",
+        "path": "plugins/2build",
         "ref": "457762a7e27f44dd2df72ddcd775233878c85cea",
         "version": "1.138.1"
       }
@@ -112,7 +112,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/artifacts"
+        "path": "plugins/artifacts"
       }
     },
     {
@@ -124,7 +124,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/casework"
+        "path": "plugins/casework"
       }
     },
     {
@@ -137,7 +137,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/crm"
+        "path": "plugins/crm"
       }
     },
     {
@@ -150,7 +150,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/data-pool"
+        "path": "plugins/data-pool"
       }
     },
     {
@@ -162,7 +162,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/data-pool-console"
+        "path": "plugins/data-pool-console"
       }
     },
     {
@@ -174,7 +174,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/email"
+        "path": "plugins/email"
       }
     },
     {
@@ -187,7 +187,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/librarian"
+        "path": "plugins/librarian"
       }
     },
     {
@@ -199,7 +199,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/live-chat"
+        "path": "plugins/live-chat"
       }
     },
     {
@@ -212,7 +212,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/live-chat-sheets"
+        "path": "plugins/live-chat-sheets"
       }
     },
     {
@@ -225,32 +225,32 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/team-cs"
+        "path": "plugins/team-cs"
       }
     },
     {
       "id": "lohi-cs",
       "name": "Lohi CS (deprecated)",
-      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/packs) on 2026-11-18; not updated here. Lohi's customer care tools and skills on team-cs: the reader's own wallet, plan, top-ups, chapters and audio through the host-signed principal.",
+      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/plugins) on 2026-11-18; not updated here. Lohi's customer care tools and skills on team-cs: the reader's own wallet, plan, top-ups, chapters and audio through the host-signed principal.",
       "tags": [
         "communication",
         "support"
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/lohi-cs"
+        "path": "plugins/lohi-cs"
       }
     },
     {
       "id": "lohi-character",
       "name": "Lohi Character (deprecated)",
-      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/packs) on 2026-11-18; not updated here. The generic character Soot that plays a Lohi novel room's linh thể, bounded by the asker's own chapter, always honest that it is an AI.",
+      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/plugins) on 2026-11-18; not updated here. The generic character Soot that plays a Lohi novel room's linh thể, bounded by the asker's own chapter, always honest that it is an AI.",
       "tags": [
         "communication"
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/lohi-character"
+        "path": "plugins/lohi-character"
       }
     },
     {
@@ -262,7 +262,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/research"
+        "path": "plugins/research"
       }
     },
     {
@@ -275,7 +275,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/website"
+        "path": "plugins/website"
       }
     },
     {
@@ -288,7 +288,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/writing"
+        "path": "plugins/writing"
       }
     },
     {
@@ -300,7 +300,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/router-care"
+        "path": "plugins/router-care"
       }
     },
     {
@@ -313,7 +313,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/marketing"
+        "path": "plugins/marketing"
       }
     },
     {
@@ -326,7 +326,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/small-business"
+        "path": "plugins/small-business"
       }
     },
     {
@@ -340,7 +340,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/claude-code"
+        "path": "plugins/claude-code"
       }
     },
     {
@@ -354,7 +354,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/micro-fish"
+        "path": "plugins/micro-fish"
       }
     },
     {
@@ -369,7 +369,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/office"
+        "path": "plugins/office"
       }
     },
     {
@@ -383,7 +383,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/ocr"
+        "path": "plugins/ocr"
       }
     },
     {
@@ -397,7 +397,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/tts"
+        "path": "plugins/tts"
       }
     },
     {
@@ -414,7 +414,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/google-workspace"
+        "path": "plugins/google-workspace"
       }
     },
     {
@@ -428,7 +428,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/video-editor"
+        "path": "plugins/video-editor"
       }
     },
     {
@@ -445,7 +445,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/image-gen"
+        "path": "plugins/image-gen"
       }
     },
     {
@@ -458,32 +458,32 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/voc"
+        "path": "plugins/voc"
       }
     },
     {
       "id": "2found-knowledge",
       "name": "2found knowledge",
-      "description": "Routing and playbooks for the 2found website reception: which product fits which need, sales and support playbooks; product facts come from knowledge_search, not this pack.",
+      "description": "Routing and playbooks for the 2found website reception: which product fits which need, sales and support playbooks; product facts come from knowledge_search, not this plugin.",
       "tags": [
         "communication",
         "support"
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/2found-knowledge"
+        "path": "plugins/2found-knowledge"
       }
     },
     {
       "id": "lohi-ops",
       "name": "Lohi ops (deprecated)",
-      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/packs) on 2026-11-18; not updated here. Lohi operations tools and skills: catalog health and quality, request/edit/violation queues, enrichment, Litrans, comments, App Store reviews, SEO, pricing.",
+      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/plugins) on 2026-11-18; not updated here. Lohi operations tools and skills: catalog health and quality, request/edit/violation queues, enrichment, Litrans, comments, App Store reviews, SEO, pricing.",
       "tags": [
         "operations"
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/lohi-ops"
+        "path": "plugins/lohi-ops"
       }
     },
     {
@@ -496,19 +496,19 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/social-poster"
+        "path": "plugins/social-poster"
       }
     },
     {
       "id": "lohi-brand",
       "name": "Lohi brand (deprecated)",
-      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/packs) on 2026-11-18; not updated here. The Lohi brand skill for the marketing team: scope and hub site, readers and language, voice, claims, signal sources, cadence caps and channels.",
+      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/plugins) on 2026-11-18; not updated here. The Lohi brand skill for the marketing team: scope and hub site, readers and language, voice, claims, signal sources, cadence caps and channels.",
       "tags": [
         "marketing"
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/lohi-brand"
+        "path": "plugins/lohi-brand"
       }
     },
     {
@@ -520,7 +520,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/2novel-brand"
+        "path": "plugins/2novel-brand"
       }
     },
     {
@@ -532,7 +532,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/2found-brand"
+        "path": "plugins/2found-brand"
       }
     },
     {
@@ -544,7 +544,7 @@
       ],
       "source": {
         "kind": "bundled",
-        "path": "packs/soot-brand"
+        "path": "plugins/soot-brand"
       }
     }
   ],

@@ -1,21 +1,21 @@
 # Consumer setup: media workspace
 
 Copy this example into your own workspace, rename `deployment.example.json` to
-`deployment.json` and install only the packs you need with `soot add --config
+`deployment.json` and install only the plugins you need with `soot add --config
 deployment.json`. This example intentionally contains Soot definitions and host
-configuration **outside** distributable packs. Installation grants nothing;
-`grants.packs` is the one place the host grants what each pack's `needs` ask
-for, and each Soot's `packs` selects whole packs. Remove unused Soots and
-grants. Add the `toolbox` pack if the Soot needs to author specs rather than
+configuration **outside** distributable plugins. Installation grants nothing;
+`grants.plugins` is the one place the host grants what each plugin's `needs` ask
+for, and each Soot's `plugins` selects whole plugins. Remove unused Soots and
+grants. Add the `toolbox` plugin if the Soot needs to author specs rather than
 consume supplied files.
 
-Each host environment variable below is read only by the tools of the pack that
+Each host environment variable below is read only by the tools of the plugin that
 declares it in `needs`:
 
 - `PYTHON_EXECUTABLE` is `from: python`: the runtime prepares it from each
-  pack's `requirements.lock` with `uv`, and no grant is needed. Optional
-  `SOOT_PACK_PYTHON`: absolute path of a host-built interpreter
-  **outside packs_dir**, shared by the media packs, used instead.
+  plugin's `requirements.lock` with `uv`, and no grant is needed. Optional
+  `SOOT_PLUGIN_PYTHON`: absolute path of a host-built interpreter
+  **outside plugins_dir**, shared by the media plugins, used instead.
 - `FILE_ROOT` is granted as `workspace`: each Soot works in its own workspace
   folder (use separate Soots for unrelated tenants).
 - `SOOT_OFFICE_BINDING`: optional converter binding JSON for `office`.
@@ -29,7 +29,7 @@ declares it in `needs`:
 - `GOOGLE_WORKSPACE_BINDING`: scoped Google credential JSON, entered per Soot in
   Nest (`from: operator`), so it has no grant here.
 
-See each installed pack README for exact binding shapes and explicit dependency
+See each installed plugin README for exact binding shapes and explicit dependency
 preparation. Prefer host credential files in production rather than literal
 values or shell history. Never store real `.env`, tokens or model/provider
 credentials here. `soot check --show --secrets` proves local availability, not

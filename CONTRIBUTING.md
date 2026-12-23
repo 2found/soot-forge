@@ -1,29 +1,29 @@
-# Share a pack through a pull request
+# Share a plugin through a pull request
 
 Fork `2found/soot-forge`, make your changes and open a GitHub pull request.
-Choose a stable lowercase pack ID. The ID must match `pack.json`; changing it
-creates a different pack. Metadata must describe the skills and tools the pack actually
+Choose a stable lowercase plugin ID. The ID must match `soot-plugin.json`; changing it
+creates a different plugin. Metadata must describe the skills and tools the plugin actually
 contains, dependencies the user must prepare, and the credentials it declares in `needs`.
 
-## 1. Bundle the pack here
+## 1. Bundle the plugin here
 
-Place `pack.json`, skills, tools and a README in `packs/my-pack/`, then add:
+Place `soot-plugin.json`, skills, tools and a README in `plugins/my-plugin/`, then add:
 
 ```json
 {
-  "id": "my-pack",
-  "name": "My pack",
-  "description": "A concrete description of what the pack does.",
+  "id": "my-plugin",
+  "name": "My plugin",
+  "description": "A concrete description of what the plugin does.",
   "tags": ["research"],
-  "source": { "kind": "bundled", "path": "packs/my-pack" }
+  "source": { "kind": "bundled", "path": "plugins/my-plugin" }
 }
 ```
 
-Use the [Soot pack authoring guide](https://github.com/2found/2agent/blob/main/docs/authoring-packs.md).
-A pack is the folder `packs/<id>/` (the folder name is the id). `pack.json` holds `name`, `description`, `tools`, optional `needs` and `interface`, with no `id`, `api_version`, `label` or `skills`; skills are `skills/<name>/SKILL.md` with frontmatter `name` (= folder) and `description`; `capabilities` and `use` are rejected. Paths stay inside the pack. No symlinks, secrets,
+Use the [Soot plugin authoring guide](https://github.com/2found/2agent/blob/main/docs/authoring-plugins.md).
+A plugin is the folder `plugins/<id>/` (the folder name is the id). `soot-plugin.json` holds `name`, `description`, `tools`, optional `needs` and `interface`, with no `id`, `api_version`, `label` or `skills`; skills are `skills/<name>/SKILL.md` with frontmatter `name` (= folder) and `description`; `capabilities` and `use` are rejected. Paths stay inside the plugin. No symlinks, secrets,
 vendored dependencies, compiled binaries or runtime state. Tools are installed
 as source; explain how to prepare their executable on the user's platform.
-Packs own skills/tools, not the Soot's soul, mission, schedules or host grants.
+Plugins own skills/tools, not the Soot's soul, mission, schedules or host grants.
 Every executable tool states `run.mode` (`read`, `write` or `repair`); a tool named like a change is not `read`. No `run.env`: inherited names go in `needs.env`.
 Every `{{cred:NAME}}` is declared in `needs.credentials` (`title`, `description`, `from`: `operator`, `workspace`, `data_pool` or `env:VAR`) and every declared credential is used. An interface `view_tool` is a read tool.
 
@@ -34,46 +34,46 @@ commit SHA** (not `main`, a tag or `HEAD`):
 
 ```json
 {
-  "id": "my-pack",
-  "name": "My pack",
-  "description": "A concrete description of what the pack does.",
+  "id": "my-plugin",
+  "name": "My plugin",
+  "description": "A concrete description of what the plugin does.",
   "tags": ["research"],
   "source": {
     "kind": "github",
     "repository": "your-name/your-repository",
-    "path": "packs/my-pack",
+    "path": "plugins/my-plugin",
     "ref": "REPLACE_WITH_A_FULL_REVIEWED_COMMIT_SHA",
     "version": "1.2.3"
   }
 }
 ```
 
-The folder must be publicly fetchable and contain `pack.json` declaring the
+The folder must be publicly fetchable and contain `soot-plugin.json` declaring the
 same ID. You must have permission to redistribute its source in Forge release
-archives; document its license in the pack. Updating the pack is another PR
+archives; document its license in the plugin. Updating the plugin is another PR
 changing the pinned commit and `version`. `version` is the stable SemVer of the
 release the commit belongs to; the repository must have a tag `v<version>` at
 exactly that commit, which CI checks. The 2build entry in `catalog.json` is a real example.
-The installer uses `https://github.com/owner/repo/tree/<commit>/packs/my-pack`.
+The installer uses `https://github.com/owner/repo/tree/<commit>/plugins/my-plugin`.
 
-## A pack that moved into the Soot runtime
+## A plugin that moved into the Soot runtime
 
 What explains or operates a Soot runtime feature ships with the runtime, so it
 cannot drift from the binary; business and domain knowledge stays here. When a
-pack moves into the runtime, its entry stays listed and installable for older
+plugin moves into the runtime, its entry stays listed and installable for older
 runtimes, marked:
 
 ```json
-{ "id": "my-pack", "name": "My pack (deprecated)", "stability": "deprecated", "runtime_provides": "0.22.0", … }
+{ "id": "my-plugin", "name": "My plugin (deprecated)", "stability": "deprecated", "runtime_provides": "0.22.0", … }
 ```
 
-`runtime_provides` is the first Soot runtime version that carries the pack; that
+`runtime_provides` is the first Soot runtime version that carries the plugin; that
 runtime ignores an installed copy, and a preset or team template that still lists
-it gets the runtime's. When only some skills move, the pack stays live and names
+it gets the runtime's. When only some skills move, the plugin stays live and names
 them: `"runtime_skills": {"coordinator-mail": "0.22.0"}` (each must be one of its
 own skills). Do not change a deprecated copy: change the runtime's. Remove the
 entry and its folder once no supported runtime predates `runtime_provides`, and add
-the id to `RUNTIME_PACKS` in `scripts/catalog.mjs` so presets and templates can
+the id to `RUNTIME_PLUGINS` in `scripts/catalog.mjs` so presets and templates can
 still select it; `soot`, `soot-nest` and `nest-lead` went this way (runtime ≥ 0.22.0).
 
 ## Review and checks
@@ -81,8 +81,8 @@ still select it; `soot`, `soot-nest` and `nest-lead` went this way (runtime ≥ 
 Run `node --test scripts/*.test.mjs` and `node scripts/validate.mjs` locally.
 For the full check, use `node scripts/validate.mjs --soot /path/to/soot --remote`.
 CI fetches linked source at the reviewed SHA and validates its tree against
-the exported public pack schema. The optional local --soot check additionally
-uses the official Soot installer against a temporary library. It never executes a pack's
+the exported public plugin schema. The optional local --soot check additionally
+uses the official Soot installer against a temporary library. It never executes a plugin's
 tools or dependency scripts and has read-only repository permissions.
 
 PR checks reject duplicate IDs, duplicate skill or tool names, unknown metadata fields, moving external refs,
@@ -93,14 +93,14 @@ handwritten schema. The official installer remains the semantic authority.
 Before accepting a PR, review the source, attribution/license, dependencies,
 effects and credential requirements. Inclusion is discovery, not a security
 certification or permission grant. The user remains responsible for selecting
-packs and granting `needs`.
+plugins and granting `needs`.
 
 ## Maintainer release
 
 Push a stable `vX.Y.Z` tag only after validation. The release workflow builds
 deterministic source archives for every catalog entry, records `SHA256SUMS` and
 uploads them to the matching GitHub release. Soot verifies GitHub's SHA-256
-asset digest at creation. Preserve the default pack IDs required by General;
+asset digest at creation. Preserve the default plugin IDs required by General;
 release Forge before a Soot binary whose defaults reference it.
 
 The website consumes a generated catalog snapshot from this file. Refresh it

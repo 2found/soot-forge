@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real file/FFmpeg tests plus transport fixtures; no model or Google claims.
 
-Run with the prepared Office pack interpreter. Missing dependencies, fonts or
+Run with the prepared Office plugin interpreter. Missing dependencies, fonts or
 FFmpeg are prerequisites that fail, never silently skipped. Network fixtures
 replace only service transport; production validation/receipts still execute.
 """
@@ -28,11 +28,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 REPO = Path(__file__).resolve().parent.parent
 MODULES = {}
-for pack in ("office", "ocr", "tts", "google-workspace", "video-editor"):
-    spec = importlib.util.spec_from_file_location(pack.replace("-", "_"), REPO / "packs" / pack / "tools/runner.py")
+for plugin in ("office", "ocr", "tts", "google-workspace", "video-editor"):
+    spec = importlib.util.spec_from_file_location(plugin.replace("-", "_"), REPO / "plugins" / plugin / "tools/runner.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    MODULES[pack] = module
+    MODULES[plugin] = module
 office, ocr, tts, google, video = (MODULES[p] for p in ("office", "ocr", "tts", "google-workspace", "video-editor"))
 from common import ToolError, Uncertain
 
@@ -52,7 +52,7 @@ def wav_bytes(duration=.25):
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(24000)
-        w.writeframes(b"".join(struct.pack("<h", round(4000*math.sin(2*math.pi*440*i/24000)))
+        w.writeframes(b"".join(struct.plugin("<h", round(4000*math.sin(2*math.pi*440*i/24000)))
                               for i in range(round(duration*24000))))
     return data.getvalue()
 
@@ -134,7 +134,7 @@ class MediaTests(unittest.TestCase):
         call = {"api_version": "soot/v1", "hook": "tool.call", "soot": "test",
                 "operation": "office_compose", "input": {"format": "docx", "spec": doc, "output": "out.docx"},
                 "future_v1_field": {"allowed": True}}
-        run = REPO / "packs/office/tools/run"
+        run = REPO / "plugins/office/tools/run"
         result = subprocess.run([str(run), "compose"], input=json.dumps(call), text=True, capture_output=True,
                                 env={"FILE_ROOT": str(self.root), "PYTHON_EXECUTABLE": sys.executable})
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -368,7 +368,7 @@ class MediaTests(unittest.TestCase):
         doc.save(self.root / "large.docx")
         call = {"api_version": "soot/v1", "hook": "tool.call", "soot": "test",
                 "operation": "office_inspect", "input": {"path": "large.docx", "limit": 100}}
-        result = subprocess.run([str(REPO / "packs/office/tools/run"), "inspect"],
+        result = subprocess.run([str(REPO / "plugins/office/tools/run"), "inspect"],
                                 input=json.dumps(call), text=True, capture_output=True,
                                 env={"FILE_ROOT": str(self.root), "PYTHON_EXECUTABLE": sys.executable})
         self.assertEqual(result.returncode, 1)
@@ -651,12 +651,12 @@ class MediaTests(unittest.TestCase):
 
     def test_workspace_public_wrapper_uses_new_identity_and_rejects_expired_auth(self):
         call={"api_version":"soot/v1","hook":"tool.call","soot":"test","operation":"google-workspace_sheets_read","input":{"spreadsheet_id":"spreadsheet_123","range":"Sheet1!A1"}}
-        result=subprocess.run([str(REPO/'packs/google-workspace/tools/run'),'sheets_read'],input=json.dumps(call),text=True,capture_output=True,
+        result=subprocess.run([str(REPO/'plugins/google-workspace/tools/run'),'sheets_read'],input=json.dumps(call),text=True,capture_output=True,
                               env={"FILE_ROOT":str(self.root),"PYTHON_EXECUTABLE":sys.executable,"GOOGLE_WORKSPACE_BINDING":'{"access_token":"synthetic","expires_at":1}'})
         self.assertEqual(result.returncode,1)
         self.assertIn('expired',result.stderr)
         call['operation']='google-doc_read'
-        result=subprocess.run([str(REPO/'packs/google-workspace/tools/run'),'sheets_read'],input=json.dumps(call),text=True,capture_output=True,
+        result=subprocess.run([str(REPO/'plugins/google-workspace/tools/run'),'sheets_read'],input=json.dumps(call),text=True,capture_output=True,
                               env={"FILE_ROOT":str(self.root),"PYTHON_EXECUTABLE":sys.executable})
         self.assertIn('operation mismatch',result.stderr)
 

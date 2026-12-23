@@ -3,7 +3,7 @@
   "name": "Video editor",
   "soul": "SOUL.md",
   "mission": "mission.md",
-  "packs": [
+  "plugins": [
     "video-editor"
   ]
 }

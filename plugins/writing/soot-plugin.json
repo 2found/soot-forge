@@ -1,0 +1,91 @@
+{
+  "name": {
+    "vi": "Viết nội dung",
+    "en": "Writing"
+  },
+  "description": {
+    "vi": "Soạn và chỉnh sửa nội dung theo nhiệm vụ của bạn.",
+    "en": "Draft and edit content for your mission."
+  },
+  "keywords": {
+    "vi": [
+      "viết",
+      "bài viết",
+      "copy",
+      "soạn thảo"
+    ],
+    "en": [
+      "writing",
+      "copy",
+      "draft",
+      "article"
+    ]
+  },
+  "tools": [
+    {
+      "name": "export",
+      "description": "Export a draft (artifact ref or inline text) as a validated Markdown or sanitized HTML artifact. Returns an artifact ref.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "html"
+            ]
+          },
+          "source_format": {
+            "type": "string",
+            "enum": [
+              "markdown",
+              "html",
+              "text"
+            ],
+            "description": "Defaults to format. How to interpret the draft content."
+          },
+          "ref": {
+            "type": "string",
+            "pattern": "^art_[0-9a-f]{32}$",
+            "description": "Draft artifact ref from artifacts/create or a producer plugin. Mutually exclusive with text."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 65536,
+            "description": "Inline draft content, mutually exclusive with ref."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Optional output file name hint (sanitized to a basename)."
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "bin/soot-writing",
+        "args": [
+          "export"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "resource": "artifacts_store",
+        "secret_env": {
+          "ARTIFACT_STORE": "{{cred:ARTIFACT_STORE}}"
+        }
+      }
+    }
+  ],
+  "needs": {
+    "credentials": {
+      "ARTIFACT_STORE": {
+        "title": "Kho tệp xuất bản",
+        "description": "Đường dẫn tuyệt đối tới kho artifact nhận bản xuất. Bỏ trống nếu chỉ soạn nội dung trong chat.",
+        "optional": true
+      }
+    }
+  }
+}

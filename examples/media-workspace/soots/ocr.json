@@ -3,7 +3,7 @@
   "name": "OCR",
   "soul": "SOUL.md",
   "mission": "mission.md",
-  "packs": [
+  "plugins": [
     "ocr"
   ]
 }

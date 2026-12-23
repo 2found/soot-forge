@@ -1,7 +1,7 @@
 {
   "name": "Radar",
   "model": "lite",
-  "packs": [
+  "plugins": [
     "marketing:tools=radar_read,signals_list,signals_mark"
   ],
   "execution": {

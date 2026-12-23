@@ -1,0 +1,7 @@
+{
+  "id": "data-manager",
+  "name": "Data Manager",
+  "plugins": [
+    "data-pool"
+  ]
+}

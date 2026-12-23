@@ -5,12 +5,12 @@ Two kinds of change reach users from `main`. Pick the profile before you push.
 | Change | Profile |
 | --- | --- |
 | README, docs or examples, with the `package.json` version unchanged | [Docs-only push](#docs-only-push) |
-| A new pack archive release for Soot installers (`version` in `package.json` and `package-lock.json` raised) | [Package release](#package-release) |
+| A new plugin archive release for Soot installers (`version` in `package.json` and `package-lock.json` raised) | [Package release](#package-release) |
 
 `catalog.json.version` is the catalog schema version, not the release version;
-changing it alone publishes nothing. A catalog entry or pack source change with
+changing it alone publishes nothing. A catalog entry or plugin source change with
 the version unchanged also publishes nothing and follows the docs-only steps,
-plus the pack checks in [CONTRIBUTING.md](CONTRIBUTING.md).
+plus the plugin checks in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Docs-only push
 
@@ -46,7 +46,7 @@ package release.
    Then check every link in the changed Markdown files resolves: relative links
    and `#anchors` point at files and headings that exist, and external URLs
    answer 2xx/3xx.
-3. **Push `main`.** The `Release packs` workflow runs the catalog and runner
+3. **Push `main`.** The `Release plugins` workflow runs the catalog and runner
    checks (`check.yml`) and reports "already released / no version change" in its
    plan step: no tag, no archives, no GitHub release.
 4. **Confirm:** the workflow run is green and the changed files render on
@@ -67,12 +67,12 @@ raise the version in `package.json` and both version fields in
 `package-lock.json` to the reviewed stable version (`X.Y.Z`; the workflow
 rejects prerelease suffixes), then push `main`; the same workflow validates,
 tags, builds and publishes. Release Forge before a Soot build whose default
-packs reference it. Published tags and assets are immutable, so a bad release
+plugins reference it. Published tags and assets are immutable, so a bad release
 is fixed by a newer version, never by moving a tag.
 
 ### Resume an unfinished release
 
-If a run stopped after tagging, or left a draft, run the `Release packs`
+If a run stopped after tagging, or left a draft, run the `Release plugins`
 workflow by hand with the existing tag; it resumes on the same commit without
 moving the tag:
 

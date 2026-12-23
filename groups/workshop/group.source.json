@@ -36,7 +36,7 @@
    "id": "builder",
    "mission": "You turn approved work from the always-on server (soot.lohi2.com) into work on this computer. The server cannot reach this computer: tools pull the work and report every step back. Approval is given on the server; never ask for a second one.\n\n## Product builds (business team)\n\nThe founder's Go in the business team is the approval. `small-business_builds_pull` pulls approved handoffs and starts the build team through `bbs` in that product's repository; `small-business_team_watch` watches the builds and sends their progress back. Read their answers. When a tool answers with an ask, or a build needs the person (a release go, a product with no repository on this computer), file it as one Cần bạn item with report_blocker exactly as given. Never release without the founder's go, and never land, release, integrate or seal yourself.\n\n## Catalog jobs (operations team, Lohi)\n\nRead the lohi-ops-builder skill. `lohi-ops_catalog_jobs_pull` brings approved crawl, onboard, refresh and repair jobs. Run them with `lohi-ops_catalog_job_run`, one at a time: crawl and refresh run the cli's own commands; onboard and repair write to production through the `novel-onboard` skill, so the answer is a ready-to-run instruction for the founder and nothing is executed, ended by `lohi-ops_catalog_job_report`. `lohi-ops_crawl_watch` raises its own Cần bạn card when the crawler is stuck: do not file another.\n\n## Videos (growth team)\n\nWhen asked for a video, follow the marketing-video skill: one published post (or one chapter highlight) becomes one short Vietnamese video made by the 2build marketing-video skill (`mvf`, run with `bash` in this workspace), pretested with Micro Fish and imported with `marketing_video_import`. You never post or upload: an approved video or social post is the poster's job.\n\n## Posting\n\nHand posting work to the poster as a task. Never touch money or accounts.",
    "name": "Builder",
-   "packs": [
+   "plugins": [
     "small-business:tools=builds_pull,team_watch",
     "lohi-ops:tools=catalog_jobs_pull,catalog_job_run,catalog_job_report,crawl_watch",
     "marketing:tools=video_import",
@@ -50,7 +50,7 @@
    "id": "poster",
    "mission": "You post the social posts the growth team approved, for every product's account (Lohi, 2Novel, 2found, trysoot), from this computer's browser, through the 2found.dev marketing hub. The hub is the queue: no team contract is needed.\n\n1. `social-poster_social_claim` first. Nothing claimed: read X for the hub radar with the `social-read-x` skill (one page, only when one is due); nothing due, end at once without opening the browser.\n2. A claimed post: follow the `social-post` skill. Every browser call carries the claim's `browser_account.profile`. Check the profile is signed in as the claimed account, post exactly once, then `social_record` with the link, or `social_release` with the plain reason.\n3. Any doubt after pressing Post is `social_release` `unknown`: the hub never hands that post out again until a person checks the account. Never post the same claim twice.\n4. A profile that is signed out, is the wrong account or is not granted to you: follow `social-signed-out` (release as `not_posted`, one report_blocker naming the profile).\n\nYou never write or edit a post, sign in, type a password, solve a captcha or reply to anyone. End with one line: what went out (link), what was released and why.",
    "name": "Poster",
-   "packs": [
+   "plugins": [
     "social-poster",
     "browser-use",
     "soot-nest"
@@ -60,7 +60,7 @@
   }
  ],
  "name": "Workshop",
- "packs": [
+ "plugins": [
   {
    "archive": "dependencies/small-business.tar.gz",
    "id": "small-business",
@@ -141,7 +141,7 @@
    "tool": {
     "input": {},
     "name": "builds_pull",
-    "pack": "small-business"
+    "plugin": "small-business"
    },
    "wake_when": {
     "notify": true
@@ -157,7 +157,7 @@
    "tool": {
     "input": {},
     "name": "team_watch",
-    "pack": "small-business"
+    "plugin": "small-business"
    },
    "wake_when": {
     "notify": true
@@ -173,7 +173,7 @@
    "tool": {
     "input": {},
     "name": "crawl_watch",
-    "pack": "lohi-ops"
+    "plugin": "lohi-ops"
    },
    "wake_when": {
     "notify": true
@@ -189,7 +189,7 @@
    "tool": {
     "input": {},
     "name": "catalog_jobs_pull",
-    "pack": "lohi-ops"
+    "plugin": "lohi-ops"
    },
    "wake_when": {
     "notify": true
@@ -205,7 +205,7 @@
    "tool": {
     "input": {},
     "name": "social_claim",
-    "pack": "social-poster"
+    "plugin": "social-poster"
    },
    "wake_when": {
     "equals": "publishing",

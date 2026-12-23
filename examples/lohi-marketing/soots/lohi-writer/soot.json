@@ -1,7 +1,7 @@
 {
   "name": "Writer",
   "model": "flash",
-  "packs": [
+  "plugins": [
     "marketing:tools=plan,draft_save,check,schedule,items",
     "small-business:tools=topic_next,topic_sync"
   ],

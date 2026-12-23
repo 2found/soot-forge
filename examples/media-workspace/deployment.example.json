@@ -3,7 +3,7 @@
     "listen": "127.0.0.1:7789",
     "data_dir": "data"
   },
-  "packs_dir": "packs",
+  "plugins_dir": "plugins",
   "default_soot": "office",
   "soots": [
     "soots/office.json",
@@ -14,7 +14,7 @@
     "soots/image-gen.json"
   ],
   "grants": {
-    "packs": {
+    "plugins": {
       "office": {
         "credentials": {
           "FILE_ROOT": "workspace",

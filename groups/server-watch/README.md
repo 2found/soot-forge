@@ -5,7 +5,7 @@ Ask the Lead in Nest for a server watch. One **Server care** Soot, the team's
 every morning (07:00, Asia/Ho_Chi_Minh), triages each alert and records
 `alert_triaged`.
 
-| member | does | packs |
+| member | does | plugins |
 | --- | --- | --- |
 | Server care | health checks, alert triage, remediation requests | `server-care`, `health` |
 

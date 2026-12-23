@@ -1,0 +1,1173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Authoring shape generated from Go configuration types. Run soot check for semantic validation and cross-file grants.",
+  "properties": {
+    "$schema": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "channel": {
+      "additionalProperties": false,
+      "properties": {
+        "platforms": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "request_prefix": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "ui": {
+                "type": "object"
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "description": {
+      "oneOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "vi": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "vi"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "interface": {
+      "additionalProperties": false,
+      "properties": {
+        "pieces": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "access": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "bundle": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "data": {
+                "additionalProperties": false,
+                "properties": {
+                  "action_tool": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "actions": {
+                    "additionalProperties": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "tool": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "ask": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "queries": {
+                    "additionalProperties": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "tool": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "view_tool": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "group": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "icon": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kit": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "label": {
+                "oneOf": [
+                  {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "en": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "vi": {
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "vi"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "order": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "provides": {
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "slot": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tab": {
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "label": {
+                    "oneOf": [
+                      {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "en": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "vi": {
+                            "minLength": 1,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "vi"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "renderers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "bundle": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "subject": {
+          "additionalProperties": false,
+          "properties": {
+            "view_tool": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "tool_area": {
+          "additionalProperties": false,
+          "properties": {
+            "access": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "action_tool": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "aspect_height": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "aspect_width": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "capabilities": {
+              "additionalProperties": false,
+              "properties": {
+                "input": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "pacing": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "stream": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "kind": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "max_width": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "min_width": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "resizable": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "stream": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "view_tool": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "tool_areas": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "access": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "action_tool": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "aspect_height": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "aspect_width": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "capabilities": {
+                "additionalProperties": false,
+                "properties": {
+                  "input": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "pacing": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "stream": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "max_width": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "min_width": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "resizable": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "stream": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "view_tool": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "width": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "keywords": {
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "vi": {
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "name": {
+      "description": "What Nest calls the plugin: a plain string or {vi, en}, at most 48 characters. The plugin id is its folder name; its skills are skills/\u003cname\u003e/SKILL.md (Agent Skills).",
+      "oneOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "vi": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "vi"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "needs": {
+      "additionalProperties": false,
+      "description": "What the plugin's tools need from the host: credentials they reference as {{cred:NAME}} and env variables they inherit. Installing shows these; nothing reaches the tools until the operator enters or the host grants them.",
+      "properties": {
+        "credentials": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "check": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "description": {
+                "maxLength": 500,
+                "type": "string"
+              },
+              "from": {
+                "description": "Where the value comes from: operator (default, entered per Soot in Nest), workspace (the Soot's workspace folder), data_pool (the shared pool connection), env:VAR (a host environment variable).",
+                "pattern": "^(operator|workspace|data_pool|env:[A-Za-z_][A-Za-z0-9_]*)$",
+                "type": "string"
+              },
+              "oauth": {
+                "additionalProperties": false,
+                "properties": {
+                  "provider": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "scopes": {
+                    "items": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "optional": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "title": {
+                "description": "What the operator is asked for in Nest, e.g. \"Khoá API Google\".",
+                "maxLength": 80,
+                "type": "string"
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "env": {
+          "description": "Host environment variables the plugin's tools inherit once the host grants them, such as TZ.",
+          "items": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "hosts": {
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "runtime": {
+          "description": "Runtime API scopes the plugin's tools call back through SOOT_RUNTIME_URL and SOOT_RUNTIME_TOKEN, such as goals.read or goals.checkin. Nothing is issued until the host grants them.",
+          "items": {
+            "enum": [
+              "goals.read",
+              "goals.checkin",
+              "data.read",
+              "data.insert"
+            ],
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "outcomes": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "oneOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "en": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "vi": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "vi"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "void_on": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "void_window": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "programs": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "check_op": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "install_op": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "oneOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "en": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "vi": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "vi"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "size_mb": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "storage": {
+      "type": "object"
+    },
+    "tools": {
+      "description": "Tools the plugin provides. A Soot selecting \"\u003cplugin\u003e:read\" gets only those whose mode is read.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "output": {
+            "additionalProperties": false,
+            "properties": {
+              "pick": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "parameters": {
+            "additionalProperties": {},
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "run": {
+            "additionalProperties": false,
+            "description": "Fixed executable settings; omitted selects a native host tool. Model input never changes argv/environment.",
+            "properties": {
+              "approval": {
+                "description": "operator holds each call until an operator approves that exact input in Nest (Cần duyệt); the approval runs the call once. Use for actions a human must sign off, such as publishing.",
+                "enum": [
+                  "operator"
+                ],
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "args": {
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "background": {
+                "description": "The tool can be slow (a crawl, a build, a long upload): offer the Soot async, to start it as a background job and collect it with job_wait. Omitted: every call runs inline, and the Soot is not shown the option.",
+                "type": "boolean"
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "directory": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "env": {
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "http": {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "type": "object"
+                  },
+                  "headers": {
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "method": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "timeout": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "max_input_bytes": {
+                "description": "Raise the 16 KiB model-input limit (bytes of JSON input) for a tool whose parameters legitimately carry more text, such as a document draft. Up to 128 KiB; keep blobs out of tool input.",
+                "maximum": 131072,
+                "minimum": 1,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "max_output_bytes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "mode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "parameters": {
+                "additionalProperties": {},
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "preauthorized": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "preflight": {
+                "description": "With stdin context: the tool answers hook tool.preflight without changing anything. Exit 0 with a short summary (text, or JSON {\"preview\":\"…\"}); exit 1 refuses with a message. Used before filing an approval (summary on the approval card, a refusal goes to the Soot instead) and in place of the call in a dry run (soot eval, soot tool call), so evals see what a write tool would do.",
+                "type": "boolean"
+              },
+              "program": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "rerun": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resource": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "resource_fields": {
+                "description": "Explicit top-level scalar input fields hashed into the effect resource key; @soot selects the host-bound Soot identity. Omitted keeps exclusive resource-wide admission. Use only when the backend independently enforces cross-key grants, consistency and uncertainty.",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "maxItems": 4,
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "uniqueItems": true
+              },
+              "secret_env": {
+                "additionalProperties": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "stdin": {
+                "description": "context delivers a soot/v1 tool.call envelope with model JSON input through stdin.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "timeout": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "description": "Short name of the action for people, shown in Nest approvals.",
+                "maxLength": 80,
+                "type": "string"
+              },
+              "verify_target": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "program"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "title": {
+            "description": "Short name of the action for people, shown in Nest approvals, e.g. \"Đăng bài lên CMS\". The description stays the model's instruction.",
+            "maxLength": 80,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "maxItems": 128,
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "title": "Soot plugin",
+  "type": "object"
+}

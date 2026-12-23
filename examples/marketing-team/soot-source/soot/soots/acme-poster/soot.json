@@ -3,7 +3,7 @@
   "name": "Poster",
   "description": "Posts reviewed social posts from the browser on your computer, exactly as written, and records the URLs.",
   "model": "flash",
-  "packs": [
+  "plugins": [
     "acme-marketing",
     "browser-use"
   ],

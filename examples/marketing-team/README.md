@@ -18,12 +18,12 @@ computer, or a Soot runtime on your server (both in preview).
 
 To get a team like this without a repository, ask the Lead in Nest: it builds
 one from the [Marketing team template](../../groups/marketing-team/README.md),
-whose members use the product-neutral [marketing pack](../../packs/marketing/README.md)
+whose members use the product-neutral [marketing plugin](../../plugins/marketing/README.md)
 and a marketing hub. This example stays for a team you keep in git, with your
-own procedure pack.
+own procedure plugin.
 
 It follows the workflow 2found runs on its own runtime, with 2found's own feed
-reader and CMS hub swapped for Forge packs. What it learned in production is in
+reader and CMS hub swapped for Forge plugins. What it learned in production is in
 the design notes at the end.
 
 ## Who does what
@@ -52,9 +52,9 @@ and [Data Pool](https://trysoot.com/docs/data-pool/index.md). It holds:
 | `soot/source.json` | the four Soots, the `acme-marketing` group, two schedules; the products pool is a public pool you fill from your site (see below) |
 | `soot/soots/acme-*/MISSION.md` | **your company**: audience, sources, channels, languages, daily limit |
 | `soot/soots/acme-*/SOUL.md` | each role's character |
-| `soot/packs/acme-marketing/` | **the procedure**, as skills: shared workspace, radar, writing, review and publishing, posting |
+| `soot/plugins/acme-marketing/` | **the procedure**, as skills: shared workspace, radar, writing, review and publishing, posting |
 
-The split is deliberate. Procedure lives in the pack's skills, written once.
+The split is deliberate. Procedure lives in the plugin's skills, written once.
 Your company lives in the missions. Product facts live in neither: they come
 from your website's `llms.txt`, kept in a public pool of the data pool and read
 through `knowledge_search`, so the team never
@@ -65,10 +65,10 @@ claims something your site does not say.
 Steps 3 and 4 use the `soot` CLI, which is not publicly downloadable today: it
 needs access to Soot's private repository, and the Nest desktop app does not
 install it. With Nest alone, build the same team by hand from these files:
-install the Forge packs under **Pack**, create the four Soots with these
+install the Forge plugins under **Plugin**, create the four Soots with these
 missions and souls, then the group and the two schedules (see
 [orchestration](https://trysoot.com/docs/orchestration/index.md)), and paste
-the five skills into the editor's and teammates' instructions or a pack of
+the five skills into the editor's and teammates' instructions or a plugin of
 your own.
 
 1. **Copy and rename.** Copy `soot-source/` into your repository. Replace the
@@ -77,17 +77,17 @@ your own.
 2. **Point it at your company.** Edit the lines marked `Edit these lines` in
    the four missions and the schedules' `timezone`. Make a pool named
    `acme-products` (renamed with your prefix) and mark it public. Fill it from
-   your site with the [librarian](../../packs/librarian/README.md) pack (it
+   your site with the [librarian](../../plugins/librarian/README.md) plugin (it
    reads your `llms.txt`, a page listing your product pages; see
    [llms.txt](https://llmstxt.org)), or by hand in the Library page.
-3. **Install the packs** the Soots borrow (`host_packs`) in your host (Nest or a
+3. **Install the plugins** the Soots borrow (`host_plugins`) in your host (Nest or a
    server runtime):
 
    ```sh
-   soot add 2found/soot-forge/packs/research
-   soot add 2found/soot-forge/packs/data-pool   # then connect it: packs/data-pool/README.md
-   soot add 2found/soot-forge/packs/website     # only to publish through a CMS with its contract
-   soot add 2found/soot-forge/packs/browser-use # only where you are logged into your accounts
+   soot add 2found/soot-forge/plugins/research
+   soot add 2found/soot-forge/plugins/data-pool   # then connect it: plugins/data-pool/README.md
+   soot add 2found/soot-forge/plugins/website     # only to publish through a CMS with its contract
+   soot add 2found/soot-forge/plugins/browser-use # only where you are logged into your accounts
    ```
 4. **Deploy:** `soot bundle --refresh ./soot-source`, then
    `soot source deploy ./soot-source` for Nest on this computer. For a
@@ -149,8 +149,8 @@ change: the gate is the host's.
 
 ## Verification
 
-`soot bundle --refresh soot-source` validates the source (4 Soots, 1 pack,
+`soot bundle --refresh soot-source` validates the source (4 Soots, 1 plugin,
 1 group, 2 schedules). The workflow is the one 2found runs daily on its own
 runtime. This generic copy has not yet been run end to end with the Forge
-`research`, `website` and `browser-use` packs. Run step 6 on your host and read
+`research`, `website` and `browser-use` plugins. Run step 6 on your host and read
 the report before you rely on the schedule.

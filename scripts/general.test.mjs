@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { readCatalog, RUNTIME_PACKS } from './catalog.mjs';
+import { readCatalog, RUNTIME_PLUGINS } from './catalog.mjs';
 import { deriveVersion, validatePreset, readGeneral, releaseArchive, buildGeneral } from './general.mjs';
 
 const root = join(import.meta.dirname, '..');
@@ -41,7 +41,7 @@ test('the release integer grows with the Forge version and refuses what it canno
     assert.throws(() => deriveVersion(bad), /General/, String(bad));
 });
 
-test('General is the 2agent template, every pack fetched from Forge and no 2build', async () => {
+test('General is the 2agent template, every plugin fetched from Forge and no 2build', async () => {
   // Digests of general/* (the General Soot definition).
   const sources = { 'soot.json': '45ca491b47f5eaebb7ef7af5fcebe39d919cd8ba389ba08b1a249d24b8e85017',
     'SOUL.md': '6de82b1f293c93a51ea1c93d7acde732041ffd2e81b638cc1d9b7f1be076b60f',
@@ -51,13 +51,13 @@ test('General is the 2agent template, every pack fetched from Forge and no 2buil
   assert.deepEqual(Object.values(preset.sources).map(source => source.github_latest), Array(preset.install.length).fill('2found/soot-forge'));
   // 2build's engineering workflows (autopilot, qa, browse via its own CLI) are
   // not General's: 25 skills in every prompt's index, read for the wrong job.
-  assert.ok(!preset.install.includes('2build') && !preset.packs.includes('2build') && !preset.sources['2build']);
-  assert.ok(preset.nest.packs.includes('nest-lead') && !preset.packs.includes('nest-lead'));
+  assert.ok(!preset.install.includes('2build') && !preset.plugins.includes('2build') && !preset.sources['2build']);
+  assert.ok(preset.nest.plugins.includes('nest-lead') && !preset.plugins.includes('nest-lead'));
   // Image generation needs a local diffusion model many hosts (a server
   // above all) cannot run: installed for an owner to turn on, never selected.
-  assert.ok(preset.install.includes('image-gen') && !preset.packs.includes('image-gen'));
-  // The data pool is on by default: both packs are installed, and the host's data_pool block (not General's pack list) attaches the tools.
-  assert.ok(['data-pool', 'data-pool-console'].every(id => preset.install.includes(id) && !preset.packs.includes(id)));
+  assert.ok(preset.install.includes('image-gen') && !preset.plugins.includes('image-gen'));
+  // The data pool is on by default: both plugins are installed, and the host's data_pool block (not General's plugin list) attaches the tools.
+  assert.ok(['data-pool', 'data-pool-console'].every(id => preset.install.includes(id) && !preset.plugins.includes(id)));
 });
 
 test('the creation preset must resolve from this repository alone', async () => {
@@ -67,14 +67,14 @@ test('the creation preset must resolve from this repository alone', async () => 
     p => { delete p.sources.vibe_cf; },
     p => { p.sources.extra = { github_latest: '2found/soot-forge' }; },
     p => { p.install.push('not-in-the-catalog'); },
-    p => { p.packs.push('not-installed'); },
-    p => { p.packs.push('Bad Selector'); },
-    p => { p.packs.push('nest-lead'); },
-    p => { p.nest.packs.push('toolbox:write'); },
-    p => { p.nest.packs.push('not-installed'); },
+    p => { p.plugins.push('not-installed'); },
+    p => { p.plugins.push('Bad Selector'); },
+    p => { p.plugins.push('nest-lead'); },
+    p => { p.nest.plugins.push('toolbox:write'); },
+    p => { p.nest.plugins.push('not-installed'); },
     p => { p.version = 2; },
     p => { p.sources.toolbox = null; },
-    ...RUNTIME_PACKS.map(id => p => { p.install.push(id); p.sources[id] = { github_latest: '2found/soot-forge' }; }),
+    ...RUNTIME_PLUGINS.map(id => p => { p.install.push(id); p.sources[id] = { github_latest: '2found/soot-forge' }; }),
     p => { p.install.push(p.install[0]); },
   ];
   for (const mutate of mutations) {
@@ -85,15 +85,15 @@ test('the creation preset must resolve from this repository alone', async () => 
 
 test('toolbox, soot, soot-nest and nest-lead are provided by the Soot runtime: General selects them and Forge neither carries nor installs them', async () => {
   const { preset } = await readGeneral(root, catalog);
-  assert.ok(preset.packs.includes('toolbox') && preset.packs.includes('soot'));
-  assert.deepEqual(preset.nest.packs, ['soot-nest', 'nest-lead']);
-  for (const id of RUNTIME_PACKS) {
+  assert.ok(preset.plugins.includes('toolbox') && preset.plugins.includes('soot'));
+  assert.deepEqual(preset.nest.plugins, ['soot-nest', 'nest-lead']);
+  for (const id of RUNTIME_PLUGINS) {
     assert.ok(!preset.install.includes(id) && !(id in (preset.sources ?? {})), id);
-    assert.ok(!catalog.packs.some(pack => pack.id === id), id);
+    assert.ok(!catalog.plugins.some(plugin => plugin.id === id), id);
   }
 });
 
-test('the release archive is a bounded soot/release-v1 definition with no pack files, byte for byte reproducible', async () => {
+test('the release archive is a bounded soot/release-v1 definition with no plugin files, byte for byte reproducible', async () => {
   const { files, preset } = await readGeneral(root, catalog);
   const archive = releaseArchive('0.3.0', files, preset);
   assert.deepEqual(archive, releaseArchive('0.3.0', files, preset));
@@ -104,11 +104,11 @@ test('the release archive is a bounded soot/release-v1 definition with no pack f
   for (const entry of entries) assert.deepEqual([entry.type, entry.mode, entry.uid, entry.gid, entry.mtime], ['0', 0o600, 0, 0, 0], entry.name);
 
   const manifest = JSON.parse(entries[0].content);
-  assert.deepEqual(Object.keys(manifest), ['api_version', 'id', 'version', 'source_version', 'packs_dir', 'soots', 'nest', 'files']);
+  assert.deepEqual(Object.keys(manifest), ['api_version', 'id', 'version', 'source_version', 'plugins_dir', 'soots', 'nest', 'files']);
   assert.deepEqual({ ...manifest, files: undefined }, { api_version: 'soot/release-v1', id: 'general', version: 3000, source_version: '0.3.0',
-    packs_dir: 'packs', soots: ['soots/general/soot.json'], nest: preset.nest, files: undefined });
+    plugins_dir: 'plugins', soots: ['soots/general/soot.json'], nest: preset.nest, files: undefined });
   assert.deepEqual(Object.keys(manifest.files), entries.slice(1).map(entry => entry.name.slice('files/'.length)));
-  assert.ok(Object.keys(manifest.files).every(path => path.startsWith('soots/general/')), 'no pack files');
+  assert.ok(Object.keys(manifest.files).every(path => path.startsWith('soots/general/')), 'no plugin files');
   for (const entry of entries.slice(1)) {
     const listed = manifest.files[entry.name.slice('files/'.length)];
     assert.deepEqual(listed, { sha256: sha256(entry.content), bytes: entry.content.length });

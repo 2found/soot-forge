@@ -1,0 +1,7 @@
+{
+  "id": "blog-writer",
+  "name": "Blog Writer",
+  "plugins": [
+    "data-pool:read"
+  ]
+}

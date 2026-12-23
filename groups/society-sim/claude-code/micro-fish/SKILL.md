@@ -17,7 +17,7 @@ the user through the missing lines in step 2 and run `doctor` again.
 
 ## 2. What the user sets up (you only guide)
 
-- **Soot** on PATH (`soot version` works) and **Node.js 22+**: the pack's
+- **Soot** on PATH (`soot version` works) and **Node.js 22+**: the plugin's
   tools run on node.
 - **The AI model** in `~/.soot/config.json`. A run is many short persona sessions, so a
   fast, cheap model fits best. For example, with OpenCode
@@ -76,7 +76,7 @@ before deleting it.
 
 ## 4. Write the brief
 
-The brief is a JSON file; the pack's README (`packs/micro-fish/README.md` in
+The brief is a JSON file; the plugin's README (`plugins/micro-fish/README.md` in
 the workspace) has the full shape. What you decide:
 
 - `sim`: a new id. `goal`: the decision in one sentence, in the audience's
@@ -87,7 +87,7 @@ the workspace) has the full shape. What you decide:
   video or image goes in as an honest description of what is seen and heard,
   in order; say in your report that nobody saw the footage.
 - `platform` and `context`: where it will run and what it competes with.
-  `vi-short-video` ships with the pack; for another platform, market or
+  `vi-short-video` ships with the plugin; for another platform, market or
   language, write 12–20 ordinary posts of that platform as
   `[{account, content}]`, spanning things people finish and things they skip.
 - `audience`: `n` and filters over the persona library (`age`, `sex`, `zone`,

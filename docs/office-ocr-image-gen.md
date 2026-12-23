@@ -50,14 +50,14 @@ files. The tested Soot binary was dev commit `756a14dfdd8dcdf5d46fcafd17985e10ba
 Local evidence: `/tmp/soot-forge-office-ocr-20261010/report.json`, rendered PDFs
 and PNGs beside it. Each public tool result includes byte count and SHA-256.
 The Office interpreter was `/tmp/soot-forge-review-live-02/runtimes/office/bin/python`
-(Python 3.12.3 with the pack's prepared dependencies).
+(Python 3.12.3 with the plugin's prepared dependencies).
 
 ## Image generation
 
-Pack: `image-gen`. Selected diffusion file is exactly
+Plugin: `image-gen`. Selected diffusion file is exactly
 `qwen_image_2.1_turbo_Q4_K_M.gguf`, not another quantization. Source:
 [Abiray's conversion](https://huggingface.co/Abiray/Qwen-Image-2.1-Turbo-GGUF/tree/912070141874687f049212a50b710570882c61c7).
-Diffusion, encoder and VAE revisions, byte counts and hashes are in the pack's
+Diffusion, encoder and VAE revisions, byte counts and hashes are in the plugin's
 `model.json`; tools verify them before inference. The 8-step schedule comes
 from the [official Turbo checkpoint](https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo/blob/d65dbc9a7e8f6b5479e33dee6030eaab2a906509/model_index.json).
 Its [scheduler](https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo/blob/d65dbc9a7e8f6b5479e33dee6030eaab2a906509/scheduler/scheduler_config.json)
@@ -76,7 +76,7 @@ installer was built from Soot commit `ec7df0e8b2d789cecc083fe597dae43547396f1d`
 with a temporary Go workspace selecting the current 2ai checkout. An earlier
 validation attempt used the older live-journey binary and rejected the existing
 data-pool `resource_fields` metadata; the current installer supports that field
-and passed the complete gate. No pack field was removed to make it pass.
+and passed the complete gate. No plugin field was removed to make it pass.
 The support-copy gate includes image-gen, and the trusted Python runner lane
 now includes its tests.
 
@@ -115,7 +115,7 @@ bytes were identical: SHA-256
 Visual inspection confirmed the requested red ceramic teapot, wooden table,
 soft window daylight and absence of text.
 
-That CPU-stage profile was the earlier pack default. It completed without additional net
+That CPU-stage profile was the earlier plugin default. It completed without additional net
 system swap usage in this run. The machine already had swap in use, and other
 applications/cache conditions differed between runs; these are practical
 single-draft measurements, not a controlled speed comparison or a zero-swap
@@ -127,8 +127,8 @@ Evidence: `/tmp/soot-forge-qwen-turbo-512-20261010/` (baseline) and
 `/tmp/soot-forge-qwen-turbo-512-optimized-20261010/` (final), with PNG, request,
 receipt, system snapshots, native log and native footprint samples. The
 separate Pillow-only environment is `/tmp/soot-forge-image-gen-python`; weights
-are `/tmp/soot-forge-qwen-models`, outside all pack trees. The deterministic
-pack archive was approximately 37 KiB; the selected model files total 9.89 GB.
+are `/tmp/soot-forge-qwen-models`, outside all plugin trees. The deterministic
+plugin archive was approximately 37 KiB; the selected model files total 9.89 GB.
 
 Reproduce with the prepared host binding and a new evidence directory:
 
@@ -157,11 +157,11 @@ peaked at 5.6 GiB while other builds/model experiments ran. System swap grew;
 do not extrapolate a no-swap budget from this shared-load run. An earlier FP16
 reference edit took 262.1 s, but the runs were not controlled comparisons.
 
-Real DeepSeek-OCR-2 4-bit recognition through the pack passed on M1 Pro 16 GB:
+Real DeepSeek-OCR-2 4-bit recognition through the plugin passed on M1 Pro 16 GB:
 the Vietnamese source sentence “Báo cáo tiếng Việt: Tổng ngân sách 1.650.000 đồng.”
 was reproduced exactly, in 7.16 s including cold load. MLX server physical
 footprint peaked at 6.8 GiB and rested at 2.5 GiB. The tested model conversion
-and working single-worker server versions are recorded in `packs/ocr/README.md`.
+and working single-worker server versions are recorded in `plugins/ocr/README.md`.
 The HTTP client now avoids duplicating the chat template's image placeholder
 and accepts a host-owned token limit for bounded output reservations.
 
@@ -172,11 +172,11 @@ journey had no console errors. All owned browser/runtime/Vite/OCR processes
 were stopped afterward. Forge media tests (58) and image runtime tests (10)
 passed after these changes. The Soot native fresh-Nest lane remains blocked
 until stable Forge release assets for Office/OCR/image-gen are published;
-the local isolated journeys use explicit pack directories/archives.
+the local isolated journeys use explicit plugin directories/archives.
 
 ## Real-provider Nest retest and optimization (2026-10-10)
 
-All three media pack manifests were verified on the remote Forge `main`
+All three media plugin manifests were verified on the remote Forge `main`
 (commit `4204abf845a5005e69999d7885e576f8b966d3e5`). The latest stable release
 `v0.1.0` still lacked the Office/OCR/image-gen archives. New local changes are
 not a published release; fresh General/Nest installation remains dependent on

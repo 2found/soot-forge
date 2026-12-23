@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Opt-in real file + LibreOffice journeys through the public pack wrappers."""
+"""Opt-in real file + LibreOffice journeys through the public plugin wrappers."""
 import argparse
 import hashlib
 import json
@@ -23,11 +23,11 @@ env = {"FILE_ROOT": str(root), "PYTHON_EXECUTABLE": sys.executable,
 report = {"status":"FAIL", "interpreter":sys.executable,"cases":[], "live_scan_ocr":"NOT RUN: no real DeepSeek OCR binding supplied"}
 
 
-def call(pack, operation, input, fail=None):
+def call(plugin, operation, input, fail=None):
     started=time.monotonic()
     envelope={"api_version":"soot/v1","hook":"tool.call","soot":"office-ocr-qa",
-              "operation":f"{pack}_{operation}","input":input}
-    result=subprocess.run([str(repo/"packs"/pack/"tools/run"),operation],input=json.dumps(envelope),
+              "operation":f"{plugin}_{operation}","input":input}
+    result=subprocess.run([str(repo/"plugins"/plugin/"tools/run"),operation],input=json.dumps(envelope),
                           capture_output=True,text=True,env=env,timeout=200)
     if fail:
         assert result.returncode == 1, (operation,result.stderr)
@@ -36,7 +36,7 @@ def call(pack, operation, input, fail=None):
     else:
         assert result.returncode == 0, (operation,result.stderr)
         response=json.loads(result.stdout)
-    report["cases"].append({"pack":pack,"operation":operation,"input":input,"exit_code":result.returncode,
+    report["cases"].append({"plugin":plugin,"operation":operation,"input":input,"exit_code":result.returncode,
                             "seconds":round(time.monotonic()-started,3),"result":response})
     return response
 

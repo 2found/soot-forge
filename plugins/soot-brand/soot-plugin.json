@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "name": {
+    "en": "Soot brand",
+    "vi": "Thương hiệu Soot"
+  },
+  "description": {
+    "en": "The Soot brand skill for the marketing team.",
+    "vi": "Kỹ năng thương hiệu Soot cho đội marketing."
+  },
+  "keywords": {
+    "en": [
+      "soot",
+      "brand",
+      "marketing"
+    ],
+    "vi": [
+      "soot",
+      "thương hiệu"
+    ]
+  }
+}

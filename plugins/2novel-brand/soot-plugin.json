@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "name": {
+    "en": "2Novel brand",
+    "vi": "Thương hiệu 2Novel"
+  },
+  "description": {
+    "en": "The 2Novel brand skill for the marketing team.",
+    "vi": "Kỹ năng thương hiệu 2Novel cho đội marketing."
+  },
+  "keywords": {
+    "en": [
+      "2novel",
+      "brand",
+      "marketing"
+    ],
+    "vi": [
+      "2novel",
+      "thương hiệu"
+    ]
+  },
+  "tools": []
+}

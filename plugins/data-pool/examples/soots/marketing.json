@@ -1,0 +1,7 @@
+{
+  "id": "marketing",
+  "name": "Marketing",
+  "plugins": [
+    "data-pool:read"
+  ]
+}

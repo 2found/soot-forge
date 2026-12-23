@@ -3,7 +3,7 @@
   "name": "Radar",
   "description": "Reads the forums, blogs and searches your audience uses and writes a short daily brief of what is worth writing.",
   "model": "flash",
-  "packs": [
+  "plugins": [
     "acme-marketing",
     "research"
   ],

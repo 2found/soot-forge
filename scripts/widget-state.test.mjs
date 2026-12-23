@@ -39,7 +39,7 @@ function frameFixture() {
     setTimeout: (fn, ms) => { timers.set(++timerID, fn); delays.set(timerID, ms); return timerID; }, clearTimeout: id => timers.delete(id),
     setInterval: fn => { intervals.set(++timerID, fn); return timerID; }, clearInterval: id => intervals.delete(id),
     addEventListener: (type, fn) => handlers.set(type, fn) };
-  const source = readFileSync(new URL('../packs/live-chat/widget/frame.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../plugins/live-chat/widget/frame.js', import.meta.url), 'utf8');
   runInNewContext(source.replace(/^import .*;\n/gm, ''), context);
   const receive = (type, extra = {}) => handlers.get('message')({ source: parent, origin: 'https://site.example',
     data: { soot_chat: 1, nonce: 'fixture-nonce', type, ...extra } });

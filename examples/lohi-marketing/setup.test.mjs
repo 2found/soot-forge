@@ -44,10 +44,10 @@ test('build: the blog goes to the CMS (lohi2.com/blog) by default; --blog git ne
   assert.throws(() => build(tmp(), { env: true, video: false, connection: null, home: tmp(), blog: 'ftp' }), /--blog/);
   // The installed publisher can use the CMS credential and the target; the host grants both names.
   const host = JSON.parse(readFileSync(join(cms.out, 'deployment.json'), 'utf8'));
-  const pack = JSON.parse(readFileSync(join(cms.out, 'packs', 'lohi-blog', 'pack.json'), 'utf8'));
-  assert.deepEqual(pack.needs.env.filter(e => !host.grants.packs['lohi-blog'].env.includes(e)), [], 'every env the publisher asks for is granted');
-  assert.ok(pack.needs.credentials.MARKETING_HUB && pack.tools.filter(t => t.name !== 'catalog').every(t => t.run.secret_env.MARKETING_HUB));
-  assert.ok(!existsSync(join(cms.out, 'packs', 'lohi-blog', 'tests')));
+  const plugin = JSON.parse(readFileSync(join(cms.out, 'plugins', 'lohi-blog', 'soot-plugin.json'), 'utf8'));
+  assert.deepEqual(plugin.needs.env.filter(e => !host.grants.plugins['lohi-blog'].env.includes(e)), [], 'every env the publisher asks for is granted');
+  assert.ok(plugin.needs.credentials.MARKETING_HUB && plugin.tools.filter(t => t.name !== 'catalog').every(t => t.run.secret_env.MARKETING_HUB));
+  assert.ok(!existsSync(join(cms.out, 'plugins', 'lohi-blog', 'tests')));
   assert.match(personSteps().find(s => /blog/i.test(s)), /MARKETING_HUB/);
   assert.match(personSteps({ blog: 'git' }).find(s => /blog/i.test(s)), /kho git/);
 });
@@ -61,14 +61,14 @@ test('recipe: no Soot guidance names blog.lohi2.com; the blog is lohi2.com/blog'
   assert.match(readFileSync(join(import.meta.dirname, 'soots', 'SOUL.md'), 'utf8'), /https:\/\/lohi2\.com\/blog/);
 });
 
-test('build: the Forge packs are copied exactly as the release archive ships them (so the runtime adopts them by digest)', async () => {
+test('build: the Forge plugins are copied exactly as the release archive ships them (so the runtime adopts them by digest)', async () => {
   const { build } = await import('./setup.mjs');
-  const { packFiles } = await import('../../scripts/archive.mjs');
+  const { pluginFiles } = await import('../../scripts/archive.mjs');
   const { join: j, resolve: r } = await import('node:path');
   const out = build(tmp(), { env: true, video: false, connection: null, home: tmp() }).out;
   for (const id of ['marketing', 'browser-use', 'small-business']) {
-    const want = (await packFiles(r(import.meta.dirname, '..', '..', 'packs', id))).sort();
-    const got = (await packFiles(j(out, 'packs', id), { slim: false })).sort();
+    const want = (await pluginFiles(r(import.meta.dirname, '..', '..', 'plugins', id))).sort();
+    const got = (await pluginFiles(j(out, 'plugins', id), { slim: false })).sort();
     assert.deepEqual(got, want, `${id}: installed files differ from the release archive's`);
   }
 });
@@ -86,21 +86,21 @@ test('build: --product-repo has no default; small-business gets the scoreboard a
   assert.equal(JSON.parse(readFileSync(join(set.out, 'deployment.json'), 'utf8')).env.PRODUCT_REPO, '/tmp/scratch-product');
 });
 
-test('build: the Video Soot is added only when the workspace has the 2build pack (a missing pack would stop the whole workspace loading)', async () => {
+test('build: the Video Soot is added only when the workspace has the 2build plugin (a missing plugin would stop the whole workspace loading)', async () => {
   const { build } = await import('./setup.mjs');
   const { readFileSync, existsSync } = await import('node:fs');
   const soots = out => JSON.parse(readFileSync(join(out, 'deployment.json'), 'utf8')).soots;
   const bare = build(tmp(), { env: true, connection: null, home: tmp() });
   assert.equal(bare.video, false);
-  assert.ok(!soots(bare.out).some(f => f.includes('lohi-video')), 'no 2build pack: no Video Soot');
+  assert.ok(!soots(bare.out).some(f => f.includes('lohi-video')), 'no 2build plugin: no Video Soot');
   assert.ok(!existsSync(join(bare.out, 'soots', 'lohi-video')));
-  assert.throws(() => build(tmp(), { env: true, video: true, connection: null, home: tmp() }), /pack 2build/, '--video without the pack is refused');
+  assert.throws(() => build(tmp(), { env: true, video: true, connection: null, home: tmp() }), /plugin 2build/, '--video without the plugin is refused');
   const dir = tmp();
-  mkdirSync(join(dir, 'packs', '2build'), { recursive: true });
-  writeFileSync(join(dir, 'packs', '2build', 'pack.json'), '{}');
-  const withPack = build(dir, { env: true, connection: null, home: tmp() });
-  assert.equal(withPack.video, true);
-  assert.ok(soots(withPack.out).some(f => f.includes('lohi-video')));
+  mkdirSync(join(dir, 'plugins', '2build'), { recursive: true });
+  writeFileSync(join(dir, 'plugins', '2build', 'soot-plugin.json'), '{}');
+  const withPlugin = build(dir, { env: true, connection: null, home: tmp() });
+  assert.equal(withPlugin.video, true);
+  assert.ok(soots(withPlugin.out).some(f => f.includes('lohi-video')));
   assert.equal(build(dir, { env: true, video: false, connection: null, home: tmp() }).video, false, '--no-video wins');
 });
 
@@ -114,14 +114,14 @@ test('personSteps: the build step asks for --product-repo only when it was not g
   assert.match(first, /\/tmp\/ws\/recurring\.json/);
 });
 
-test('recipe: every env a Forge pack asks for is granted (a missing name holds the pack update for a person)', async () => {
+test('recipe: every env a Forge plugin asks for is granted (a missing name holds the plugin update for a person)', async () => {
   const { readFileSync } = await import('node:fs');
   const { resolve: r } = await import('node:path');
   const host = JSON.parse(readFileSync(r(import.meta.dirname, 'deployment.example.json'), 'utf8'));
   for (const id of ['small-business', 'marketing', 'browser-use']) {
-    const pack = JSON.parse(readFileSync(r(import.meta.dirname, '..', '..', 'packs', id, 'pack.json'), 'utf8'));
-    const granted = host.grants.packs?.[id]?.env ?? [];
-    assert.deepEqual((pack.needs?.env ?? []).filter(e => !granted.includes(e)), [], `${id}: env not granted by the recipe`);
+    const plugin = JSON.parse(readFileSync(r(import.meta.dirname, '..', '..', 'plugins', id, 'soot-plugin.json'), 'utf8'));
+    const granted = host.grants.plugins?.[id]?.env ?? [];
+    assert.deepEqual((plugin.needs?.env ?? []).filter(e => !granted.includes(e)), [], `${id}: env not granted by the recipe`);
   }
 });
 
@@ -133,14 +133,14 @@ test('build: the lean team (Ops, Writer, Analyst, Radar) is installed with its m
   const ids = ['lohi-analyst', 'lohi-catalog', 'lohi-editor', 'lohi-finance', 'lohi-radar', 'lohi-writer'];
   assert.deepEqual(host.soots.sort(), ids.map(id => `soots/${id}/soot.json`));
   for (const id of ids) for (const f of ['soot.json', 'SOUL.md', 'MISSION.md']) assert.ok(existsSync(join(r.out, 'soots', id, f)), `${id}/${f}`);
-  // The op-catalog Soot comes from the lohi-ops pack: its files leave the pack dir, its approvals reach the host.
-  assert.ok(!existsSync(join(r.out, 'packs', 'lohi-ops', 'soots')));
+  // The op-catalog Soot comes from the lohi-ops plugin: its files leave the plugin dir, its approvals reach the host.
+  assert.ok(!existsSync(join(r.out, 'plugins', 'lohi-ops', 'soots')));
   assert.equal(host.grants.approvals['lohi-ops_appstore_post'], 'operator');
   assert.equal(host.grants.approvals['lohi-ops_comments_resolve'], 'operator');
   assert.equal(host.env.LOOP_SOOT_CONFIG, join(r.out, 'deployment.json'));
   assert.equal(host.env.LOOP_SOOT_BIN, undefined, 'no machine path baked in: the CLI is found on PATH');
-  assert.ok(existsSync(join(r.out, 'packs', 'lohi-ops', 'pack.json')), 'the recipe ships lohi-ops: it is installed');
-  assert.ok(r.packs.includes('lohi-ops'));
+  assert.ok(existsSync(join(r.out, 'plugins', 'lohi-ops', 'soot-plugin.json')), 'the recipe ships lohi-ops: it is installed');
+  assert.ok(r.plugins.includes('lohi-ops'));
   assert.ok(!host.tool_hosts['lohi-video']);
   // The deployment carries no schedules (the runtime refuses the key); the recurring work is recurring.json, one task body each.
   assert.equal(host.schedules, undefined);
@@ -149,7 +149,7 @@ test('build: the lean team (Ops, Writer, Analyst, Radar) is installed with its m
   assert.ok(recurring.every(t => t.assignee_kind === 'soot' && host.soots.includes(`soots/${t.assignee}/soot.json`)), 'no recurring task points at a left-out Soot');
   const sids = recurring.map(t => t.repeat.schedule_id);
   assert.equal(new Set(sids).size, sids.length, 'one task per schedule id');
-  const ops = JSON.parse(readFileSync(join(import.meta.dirname, 'packs', 'lohi-ops', 'deployment.fragment.json'), 'utf8'));
+  const ops = JSON.parse(readFileSync(join(import.meta.dirname, 'plugins', 'lohi-ops', 'deployment.fragment.json'), 'utf8'));
   for (const id of ['marketing-plan', 'marketing-blog', 'scoreboard', ...ops.schedules.map(s => s.id)]) assert.ok(sids.includes(id), id);
 });
 
@@ -194,25 +194,25 @@ test('createRecurring: lists the recurring tasks, POSTs only the missing schedul
   await assert.rejects(createRecurring(dir, { url: 'http://x/', token: 'bad', fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ message: 'unauthorized' }) }) }), /401 unauthorized/);
 });
 
-test('installLocalPack: the lohi-ops slot copies the pack without tests and merges its fragment; a missing pack or a duplicate schedule changes nothing', async () => {
-  const { installLocalPack } = await import('./setup.mjs');
+test('installLocalPlugin: the lohi-ops slot copies the plugin without tests and merges its fragment; a missing plugin or a duplicate schedule changes nothing', async () => {
+  const { installLocalPlugin } = await import('./setup.mjs');
   const { existsSync } = await import('node:fs');
-  const out = tmp(); mkdirSync(join(out, 'packs'), { recursive: true });
-  const host = { grants: { packs: { marketing: { env: ['PATH'] } } } };
+  const out = tmp(); mkdirSync(join(out, 'plugins'), { recursive: true });
+  const host = { grants: { plugins: { marketing: { env: ['PATH'] } } } };
   const recurring = [{ id: 'marketing-gsc' }, { id: 'marketing-report' }];
-  assert.deepEqual(installLocalPack(out, 'lohi-ops', { host, recurring, from: join(tmp(), 'nope') }), { installed: false, recurring });
+  assert.deepEqual(installLocalPlugin(out, 'lohi-ops', { host, recurring, from: join(tmp(), 'nope') }), { installed: false, recurring });
   const src = tmp();
   mkdirSync(join(src, 'tests'), { recursive: true });
-  writeFileSync(join(src, 'pack.json'), '{}'); writeFileSync(join(src, 'tests', 'x.mjs'), '');
-  writeFileSync(join(src, 'deployment.fragment.json'), JSON.stringify({ grants: { packs: { 'lohi-ops': { env: ['PATH'] } } }, soot_packs: { 'lohi-editor': ['lohi-ops'] }, replace_schedules: ['marketing-gsc'], schedules: [{ id: 'marketing-gsc', note: 'new' }, { id: 'marketing-report', note: 'dup' }, { id: 'ops-new' }] }));
-  const r = installLocalPack(out, 'lohi-ops', { host, recurring, from: src });
+  writeFileSync(join(src, 'soot-plugin.json'), '{}'); writeFileSync(join(src, 'tests', 'x.mjs'), '');
+  writeFileSync(join(src, 'deployment.fragment.json'), JSON.stringify({ grants: { plugins: { 'lohi-ops': { env: ['PATH'] } } }, soot_plugins: { 'lohi-editor': ['lohi-ops'] }, replace_schedules: ['marketing-gsc'], schedules: [{ id: 'marketing-gsc', note: 'new' }, { id: 'marketing-report', note: 'dup' }, { id: 'ops-new' }] }));
+  const r = installLocalPlugin(out, 'lohi-ops', { host, recurring, from: src });
   assert.equal(r.installed, true);
-  assert.ok(existsSync(join(out, 'packs', 'lohi-ops', 'pack.json')) && !existsSync(join(out, 'packs', 'lohi-ops', 'tests')));
-  assert.ok(host.grants.packs['lohi-ops'] && host.grants.packs.marketing);
+  assert.ok(existsSync(join(out, 'plugins', 'lohi-ops', 'soot-plugin.json')) && !existsSync(join(out, 'plugins', 'lohi-ops', 'tests')));
+  assert.ok(host.grants.plugins['lohi-ops'] && host.grants.plugins.marketing);
   assert.equal(host.schedules, undefined, 'schedules never reach the deployment');
   assert.deepEqual(r.recurring.map(s => [s.id, s.note]), [['marketing-report', undefined], ['marketing-gsc', 'new'], ['ops-new', undefined]], 'replace_schedules swaps; an existing id never doubles');
   assert.deepEqual(recurring.map(s => s.id), ['marketing-gsc', 'marketing-report'], 'the input list is left as it was');
-  assert.deepEqual(r.soot_packs, { 'lohi-editor': ['lohi-ops'] });
+  assert.deepEqual(r.soot_plugins, { 'lohi-editor': ['lohi-ops'] });
 });
 
 test('recipe: no workspace env name starts with SOOT_ (the runtime reserves them and refuses the whole deployment)', async () => {
@@ -221,6 +221,6 @@ test('recipe: no workspace env name starts with SOOT_ (the runtime reserves them
   const r = build(tmp(), { env: true, video: false, connection: null, home: tmp() });
   const host = JSON.parse(readFileSync(join(r.out, 'deployment.json'), 'utf8'));
   for (const name of Object.keys(host.env)) if (name !== 'SOOT_BROWSER_PERSISTENT_SOOTS') assert.doesNotMatch(name, /^SOOT_/, name);
-  for (const g of Object.values(host.grants.packs)) for (const name of g.env ?? []) if (name !== 'SOOT_BROWSER_PERSISTENT_SOOTS') assert.doesNotMatch(name, /^SOOT_/, name);
+  for (const g of Object.values(host.grants.plugins)) for (const name of g.env ?? []) if (name !== 'SOOT_BROWSER_PERSISTENT_SOOTS') assert.doesNotMatch(name, /^SOOT_/, name);
   assert.ok('LOOP_SOOT_CONFIG' in host.env && !('LOOP_SOOT_CONFIG' in HOST_ENV));
 });

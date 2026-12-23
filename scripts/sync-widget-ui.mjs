@@ -7,7 +7,7 @@ if (args.length !== 2 || args[0] !== '--package') throw new Error('Usage: node s
 const root = resolve(args[1]);
 const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
 if (pkg.name !== '@tofound/ui') throw new Error('Expected @tofound/ui package');
-const target = resolve('packs/live-chat/widget');
+const target = resolve('plugins/live-chat/widget');
 const existing = JSON.parse(await readFile(join(target,'ui-manifest.json'), 'utf8'));
 const files = {};
 for (const [name, source] of [['agent.css','dist/styles/agent.css'], ['agent-behavior.js','dist/components/agent/behavior.js']]) {

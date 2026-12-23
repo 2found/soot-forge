@@ -1,0 +1,27 @@
+{
+  "plugins_dir": "plugins",
+  "server": {
+    "listen": "127.0.0.1:7788",
+    "data_dir": "data",
+    "workers": 2
+  },
+  "ai": {
+    "model": {
+      "provider": "demo",
+      "stream": true
+    }
+  },
+  "soots": [
+    "soots/helper/soot.json"
+  ],
+  "credentials": {
+    "helper": {
+      "ARTIFACT_STORE": {
+        "env": "SOOT_TEST_ARTIFACT_STORE",
+        "operations": [
+          "writing_export"
+        ]
+      }
+    }
+  }
+}

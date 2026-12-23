@@ -3,7 +3,7 @@
     "listen": "127.0.0.1:7790",
     "data_dir": "data"
   },
-  "packs_dir": "packs",
+  "plugins_dir": "plugins",
   "project": "Lohi",
   "default_soot": "lohi-editor",
   "soots": [
@@ -18,7 +18,7 @@
     "approvals": {
       "marketing_claim": "auto"
     },
-    "packs": {
+    "plugins": {
       "lohi-blog": {
         "env": [
           "LOHI_BLOG_TARGET",

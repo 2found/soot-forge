@@ -2,7 +2,7 @@
 
 Implemented the input/adapter and viewer-stream recommendations from
 [browser-use-orca-recon.md](browser-use-orca-recon.md). Browser automation remains
-an optional pack. Tauri, CloakBrowser and agent-browser remain in place; agent
+an optional plugin. Tauri, CloakBrowser and agent-browser remain in place; agent
 work does not require an open viewer. No Orca code was copied.
 
 ## Changes
@@ -108,7 +108,7 @@ not inferred from this fixture.
 
 ## Installation
 
-On the Soot host, from the installed browser-use pack:
+On the Soot host, from the installed browser-use plugin:
 
 ```sh
 npm install -g --install-links ./adapter
@@ -116,6 +116,6 @@ npm install -g --install-links ./adapter
 
 Node 24+ and the chosen npm prefix's executable directory must be on the host
 PATH. `npm-shrinkwrap.json` pins transitive dependencies for the copied global
-install. This is an explicit operator step; pack installation executes nothing.
+install. This is an explicit operator step; plugin installation executes nothing.
 Do not install dependencies inside an immutable configuration generation.
-Existing installations must reinstall the adapter when updating this pack.
+Existing installations must reinstall the adapter when updating this plugin.

@@ -3,7 +3,7 @@
   "name": "Image generation",
   "soul": "SOUL.md",
   "mission": "mission.md",
-  "packs": [
+  "plugins": [
     "image-gen"
   ]
 }

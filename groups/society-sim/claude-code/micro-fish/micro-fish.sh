@@ -17,11 +17,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 die() { echo "micro-fish: $*" >&2; exit 1; }
 running() { [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; }
-# packs_dir: the workspace's pack dir — deployment.json packs_dir, default packs, packs.d only if packs is absent.
-packs_dir() {
+# plugins_dir: the workspace's plugin dir — deployment.json plugins_dir, default plugins, plugins.d only if plugins is absent.
+plugins_dir() {
   local dir
-  dir=$(node -e 'let d = {}; try { d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); } catch {}; console.log(d.packs_dir ?? "packs")' "$DEPLOY")
-  [[ -d "$WS/$dir" || ! -d "$WS/packs.d" ]] || dir="packs.d"
+  dir=$(node -e 'let d = {}; try { d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); } catch {}; console.log(d.plugins_dir ?? "plugins")' "$DEPLOY")
+  [[ -d "$WS/$dir" || ! -d "$WS/plugins.d" ]] || dir="plugins.d"
   echo "$WS/$dir"
 }
 
@@ -87,7 +87,7 @@ setup() {
     delete d.listen; delete d.run_timeout; delete d.workers;
     d.server = { ...(d.server || {}), listen: `127.0.0.1:${port}`, run_timeout: "15m", workers: 8 };
     fs.writeFileSync(file, JSON.stringify(d, null, 2) + "\n");' "$DEPLOY" "$PORT"
-  [[ -f "$(packs_dir)/micro-fish/tools/driver.mjs" ]] || die "the installed micro-fish pack has no driver; this release predates Micro Fish 2 — rerun with --from <soot-forge checkout>"
+  [[ -f "$(plugins_dir)/micro-fish/tools/driver.mjs" ]] || die "the installed micro-fish plugin has no driver; this release predates Micro Fish 2 — rerun with --from <soot-forge checkout>"
   soot check --config "$DEPLOY" | tail -1
   echo "workspace created: $WS"
 }
@@ -106,7 +106,7 @@ start() {
   die "server not ready after 30s; see $LOG"
 }
 
-driver() { node "$(packs_dir)/micro-fish/tools/driver.mjs" "$@" --workspace "$WS"; }
+driver() { node "$(plugins_dir)/micro-fish/tools/driver.mjs" "$@" --workspace "$WS"; }
 
 # run <brief.json> [--parallel n] [--no-report]: one simulation, start to report.
 # Adds the brief's personas as Soots first; the runtime reads its roster at

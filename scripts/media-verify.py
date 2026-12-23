@@ -1,4 +1,4 @@
-"""Check live-provider artifacts independently of the pack's own replies."""
+"""Check live-provider artifacts independently of the plugin's own replies."""
 import hashlib
 import json
 from pathlib import Path

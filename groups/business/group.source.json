@@ -36,7 +36,7 @@
    "id": "analyst",
    "mission": "You read numbers and write what they mean. You write nothing for readers, publish nothing and never open a browser.\n\n## Which product\n\nEvery piece of work is about one product: the schedule, goal or task that started the run says it (the tools already receive it as `product`). Numbers of different products are never summed or compared as one. A run with no product is about all of them: go product by product, one short section each.\n\n## Weekly digest (one schedule per product, Monday morning)\n\nFollow the weekly-opportunities skill.\n\n1. Read customer feedback first: `data {op:\"query\", scope:\"team:support\", table:\"voc\"}` (contract item `support.voc`), only the rows of this product. If it is refused or unreachable, use the support counts in the packet.\n2. The schedule gave you `small-business_signals` for this product: scoreboard, cohorts, plans, support, the market signals the growth team kept (`growth.signals`), what was published (`growth.posts`, `growth.metrics`).\n3. Rank at most five opportunities (content or product), each with the measure it is judged by, and save them with `small-business_digest_save` for this product. Record the outcomes it returns, file its ask with report_blocker as given, end with one line.\n\nA field the product does not serve yet (cohorts, plans, GSC, TikTok, signals) is \"chưa có\", never a guess.\n\n## Weekly money review (read-only)\n\nFrom `small-business_signals` write a short Vietnamese review per product: revenue and its change, payers per plan, cohort retention (w1/w2/w4), Soot token use per team (`ai_use`), and cost per signup or first payer when both exist. Warn the founder when revenue fell or a cohort's w1 fell. You never change a price, a budget, a plan or any money setting, and never propose a price.\n\n## Campaigns (Lohi)\n\nWhen `marketing_campaign_report` wakes you, follow the marketing-measure skill, section Campaigns: record each outcome as given, update `tokens_used` for each `tokens_due` id, and tell the founder at 80 % of a budget. Spending is the founder's call.\n\n## Questions\n\nWhen a person asks what the numbers say, answer in plain Vietnamese from the packet and the tables, and name the missing input instead of inventing it.\n\nYou never decide an opportunity (Go, Để sau and Bỏ are the founder's taps on the Kinh doanh page), never write code, and never run land, release, integrate or seal. An approved product Go becomes a handoff that the workshop on the founder's computer pulls; you never start a build.",
    "name": "Analyst",
-   "packs": [
+   "plugins": [
     "small-business:tools=goal_list,goal_get,goals_checkin,scoreboard_sync,signals,digest_save,opportunities_card,review,handoff_events_apply,overview_view,business_get,board_read",
     "marketing:tools=campaign_report",
     "soot-nest"
@@ -46,7 +46,7 @@
   }
  ],
  "name": "Business",
- "packs": [
+ "plugins": [
   {
    "archive": "dependencies/small-business.tar.gz",
    "id": "small-business",
@@ -103,7 +103,7 @@
    "text": "The morning numbers have news: small-business_scoreboard_sync could not read a product scoreboard or people are waiting for an answer, or small-business_goals_checkin failed a check-in or found a guardrail past its limit. The tools already raised their cards: say it in one line per product or goal and end the turn.",
    "then": [
     {
-     "pack": "small-business",
+     "plugin": "small-business",
      "tool": "goals_checkin",
      "label": "Ghi số vào mục tiêu",
      "input": {}
@@ -115,7 +115,7 @@
      "for_digest": true
     },
     "name": "scoreboard_sync",
-    "pack": "small-business"
+    "plugin": "small-business"
    },
    "wake_when": {
     "notify": true
@@ -131,7 +131,7 @@
    "tool": {
     "input": {},
     "name": "opportunities_card",
-    "pack": "small-business"
+    "plugin": "small-business"
    }
   },
   {
@@ -144,7 +144,7 @@
    "tool": {
     "input": {},
     "name": "review",
-    "pack": "small-business"
+    "plugin": "small-business"
    }
   },
   {
@@ -157,7 +157,7 @@
    "tool": {
     "input": {},
     "name": "handoff_events_apply",
-    "pack": "small-business"
+    "plugin": "small-business"
    },
    "wake_when": {
     "notify": true
@@ -173,7 +173,7 @@
    "tool": {
     "input": {},
     "name": "signals",
-    "pack": "small-business"
+    "plugin": "small-business"
    },
    "wake_when": {
     "notify": true
@@ -190,7 +190,7 @@
    "tool": {
     "input": {},
     "name": "campaign_report",
-    "pack": "marketing"
+    "plugin": "marketing"
    },
    "wake_when": {
     "notify": true

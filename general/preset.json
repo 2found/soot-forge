@@ -40,7 +40,7 @@
       "github_latest": "2found/soot-forge"
     }
   },
-  "packs": [
+  "plugins": [
     "common",
     "toolbox",
     "browser-use",
@@ -51,7 +51,7 @@
     "ocr"
   ],
   "nest": {
-    "packs": [
+    "plugins": [
       "soot-nest",
       "nest-lead"
     ]

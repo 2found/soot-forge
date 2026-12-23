@@ -1,8 +1,8 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { archivePack } from './archive.mjs';
-import { safePath, RUNTIME_PACKS } from './catalog.mjs';
+import { archivePlugin } from './archive.mjs';
+import { safePath, RUNTIME_PLUGINS } from './catalog.mjs';
 
 export async function readGroups(root) {
   const catalog = JSON.parse(await readFile(join(root, 'groups.json'), 'utf8'));
@@ -25,9 +25,9 @@ export async function readGroups(root) {
   return catalog;
 }
 const stability = e => (e.stability === undefined && e.audience === undefined) || (e.stability === 'experimental' && e.audience === 'internal') || (e.stability === 'deprecated' && [undefined, 'internal'].includes(e.audience));
-// A member selects a pack whole ("id"), read-only ("id:read") or narrowed to named tools ("id:tools=a,b"), as the runtime's PackRef reads it.
-const PACK_REF = /^[a-z0-9][a-z0-9_-]{0,47}(:read|:tools=[a-z0-9_]{1,64}(,[a-z0-9_]{1,64})*)?$/;
-export const refPack = u => u.split(':')[0];
+// A member selects a plugin whole ("id"), read-only ("id:read") or narrowed to named tools ("id:tools=a,b"), as the runtime's PluginRef reads it.
+const PLUGIN_REF = /^[a-z0-9][a-z0-9_-]{0,47}(:read|:tools=[a-z0-9_]{1,64}(,[a-z0-9_]{1,64})*)?$/;
+export const refPlugin = u => u.split(':')[0];
 export const refTools = u => (u.split(':')[1] ?? '').startsWith('tools=') ? u.split(':')[1].slice(6).split(',') : null;
 export function validateGroup(t) {
   const ident = v => typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(v);
@@ -36,28 +36,28 @@ export function validateGroup(t) {
   // The team contract is retired: the runtime read only its budget. A profile's team_daily_tokens is the budget and a
   // created team shares tables through groups.<id>.shares.
   if (t && t.contract !== undefined) throw new Error('contract is retired: set profiles[].team_daily_tokens');
-  keys(t,['api_version','id','name','description','root','members','default','packs','bindings','inputs','profiles','schedules']);
+  keys(t,['api_version','id','name','description','root','members','default','plugins','bindings','inputs','profiles','schedules']);
   const v3 = t.api_version === 'soot/group-template/v3';
   const v2 = t.api_version === 'soot/group-template/v2' || v3;
-  if ((t.api_version !== 'soot/group-template/v1' && !v2) || !ident(t.id) || !text(t.name,80) || !text(t.description,400) || !Array.isArray(t.members) || !t.members.length || t.members.length > 32 || !Array.isArray(t.packs) || t.packs.length > 32 || !Array.isArray(t.default) || !Array.isArray(t.bindings) || t.bindings.length > 128) throw new Error('Invalid group bounds');
-  const packs = new Set();
-  for (const p of t.packs) { keys(p,['id','archive','sha256']); if (!ident(p.id) || packs.has(p.id) || !/^[a-f0-9]{64}$/.test(p.sha256) || p.archive !== `dependencies/${p.id}.tar.gz`) throw new Error('Invalid group dependency'); packs.add(p.id); }
+  if ((t.api_version !== 'soot/group-template/v1' && !v2) || !ident(t.id) || !text(t.name,80) || !text(t.description,400) || !Array.isArray(t.members) || !t.members.length || t.members.length > 32 || !Array.isArray(t.plugins) || t.plugins.length > 32 || !Array.isArray(t.default) || !Array.isArray(t.bindings) || t.bindings.length > 128) throw new Error('Invalid group bounds');
+  const plugins = new Set();
+  for (const p of t.plugins) { keys(p,['id','archive','sha256']); if (!ident(p.id) || plugins.has(p.id) || !/^[a-f0-9]{64}$/.test(p.sha256) || p.archive !== `dependencies/${p.id}.tar.gz`) throw new Error('Invalid group dependency'); plugins.add(p.id); }
   const members = new Set();
   for (const m of t.members) {
-    keys(m,['id','name','role','soul','mission','packs','channels']);
-    if (!ident(m.id) || m.id === 'self' || members.has(m.id) || !text(m.name,80) || !text(m.role,300) || !text(m.soul,8192) || !text(m.mission,16384) || !Array.isArray(m.packs) || m.packs.length > 32 || m.packs.some(u => typeof u !== 'string' || !PACK_REF.test(u) || !(packs.has(refPack(u)) || RUNTIME_PACKS.includes(refPack(u)))) || new Set(m.packs.map(refPack)).size !== m.packs.length) throw new Error('Invalid group member'); members.add(m.id);
+    keys(m,['id','name','role','soul','mission','plugins','channels']);
+    if (!ident(m.id) || m.id === 'self' || members.has(m.id) || !text(m.name,80) || !text(m.role,300) || !text(m.soul,8192) || !text(m.mission,16384) || !Array.isArray(m.plugins) || m.plugins.length > 32 || m.plugins.some(u => typeof u !== 'string' || !PLUGIN_REF.test(u) || !(plugins.has(refPlugin(u)) || RUNTIME_PLUGINS.includes(refPlugin(u)))) || new Set(m.plugins.map(refPlugin)).size !== m.plugins.length) throw new Error('Invalid group member'); members.add(m.id);
     if (m.channels && (!Array.isArray(m.channels) || m.channels.length > 8 || new Set(m.channels.map(c => c.id)).size !== m.channels.length)) throw new Error('Invalid channels');
     for (const c of m.channels ?? []) { keys(c,['id','name']); if (!ident(c.id) || !text(c.name,80)) throw new Error('Invalid channel'); }
   }
   if ((!members.has(t.root) && !(v2 && t.root === '')) || new Set(t.default).size !== t.default.length || t.default.some(id => id === t.root || !members.has(id))) throw new Error('Invalid group roster');
   for (const b of t.bindings) { keys(b,['member','name','purpose']); if (!members.has(b.member) || !text(b.name,80) || !text(b.purpose,500)) throw new Error('Invalid binding requirement'); }
-  validateV2(t, v2, v3, members, packs, ident, keys, text);
+  validateV2(t, v2, v3, members, plugins, ident, keys, text);
   return t;
 }
 // v2 adds what a lead asks for (inputs), the budgets it offers (profiles) and
 // the cycles the team's lead runs (schedules); the runtime re-checks all of it.
 const TIERS = ['flash', 'lite', 'pro', 'max'];
-function validateV2(t, v2, v3, members, packs, ident, keys, text) {
+function validateV2(t, v2, v3, members, plugins, ident, keys, text) {
   if (!v2) { if (t.inputs || t.profiles || t.schedules) throw new Error('inputs, profiles and schedules need soot/group-template/v2'); return; }
   const list = (v, max) => v === undefined || (Array.isArray(v) && v.length <= max);
   if (!list(t.inputs,16) || !list(t.profiles,8) || !list(t.schedules,8)) throw new Error('Invalid group v2 bounds');
@@ -76,7 +76,7 @@ function validateV2(t, v2, v3, members, packs, ident, keys, text) {
       if (!hours || +hours < 1 || +hours > 744 || (s.at !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(s.at)) || (s.timezone !== undefined && (s.at === undefined || !text(s.timezone,64)))) throw new Error(`Invalid schedule ${s.id}`);
     }
     if ((s.paused !== undefined && typeof s.paused !== 'boolean') || (s.input !== undefined && (!s.input || typeof s.input !== 'object' || Array.isArray(s.input))) || (s.output_schema !== undefined && (!s.output_schema || typeof s.output_schema !== 'object' || Array.isArray(s.output_schema)))) throw new Error(`Invalid schedule ${s.id}`);
-    if (v3) validateChain(s, members, packs, keys, text);
+    if (v3) validateChain(s, members, plugins, keys, text);
     schedules.add(s.id);
   }
   const profiles = new Set();
@@ -91,25 +91,25 @@ function validateV2(t, v2, v3, members, packs, ident, keys, text) {
   if (v3) checkChainGrants(t);
 }
 // v3: a schedule may run a member's tool chain without a model turn. The chain runs with that member's own grants, so
-// the member selects every pack (and, when narrowed, every tool) the chain calls; a v3 chain without a member is refused
-// here because no member is named to hold the team's packs (the Lead is in no team).
+// the member selects every plugin (and, when narrowed, every tool) the chain calls; a v3 chain without a member is refused
+// here because no member is named to hold the team's plugins (the Lead is in no team).
 const TOOL = /^[a-z0-9][a-z0-9_]{0,63}$/;
-function validateChain(s, members, packs, keys, text) {
+function validateChain(s, members, plugins, keys, text) {
   const bad = why => { throw new Error(`Invalid schedule ${s.id}: ${why}`); };
   if (s.tool === undefined) { if (s.member !== undefined || s.then !== undefined || s.wake_when !== undefined) bad('member, then and wake_when need a tool'); return; }
-  keys(s.tool, ['pack', 'name', 'input']);
+  keys(s.tool, ['plugin', 'name', 'input']);
   if (typeof s.member !== 'string' || !members.has(s.member)) bad('a tool chain names the member that runs it');
   if (s.tool.input !== undefined && (!s.tool.input || typeof s.tool.input !== 'object' || Array.isArray(s.tool.input))) bad('tool input is an object');
   if (s.then !== undefined && (!Array.isArray(s.then) || s.then.length > 8)) bad('then is at most 8 steps');
-  const steps = [{ pack: s.tool.pack, tool: s.tool.name }];
+  const steps = [{ plugin: s.tool.plugin, tool: s.tool.name }];
   for (const step of s.then ?? []) {
-    keys(step, ['pack', 'tool', 'label', 'input_from', 'input']);
+    keys(step, ['plugin', 'tool', 'label', 'input_from', 'input']);
     if (step.input_from !== undefined && step.input_from !== 'previous') bad('input_from is previous');
     if (step.input !== undefined && (!step.input || typeof step.input !== 'object' || Array.isArray(step.input))) bad('step input is an object');
     if (step.label !== undefined && !text(step.label, 80)) bad('step label');
     steps.push(step);
   }
-  for (const step of steps) if (!packs.has(step.pack) || !TOOL.test(step.tool)) bad(`${step.pack}.${step.tool} is not a tool of a template pack`);
+  for (const step of steps) if (!plugins.has(step.plugin) || !TOOL.test(step.tool)) bad(`${step.plugin}.${step.tool} is not a tool of a template plugin`);
   if (s.wake_when !== undefined) {
     keys(s.wake_when, ['notify', 'path', 'equals']);
     if ((s.wake_when.notify !== undefined && typeof s.wake_when.notify !== 'boolean') || (s.wake_when.equals !== undefined && !s.wake_when.path)) bad('wake_when');
@@ -119,31 +119,31 @@ function validateChain(s, members, packs, keys, text) {
 function checkChainGrants(t) {
   for (const s of t.schedules ?? []) {
     if (!s.tool) continue;
-    const refs = t.members.find(m => m.id === s.member).packs;
-    for (const step of [{ pack: s.tool.pack, tool: s.tool.name }, ...(s.then ?? []).map(x => ({ pack: x.pack, tool: x.tool }))]) {
-      const ref = refs.find(r => refPack(r) === step.pack);
-      if (!ref) throw new Error(`Schedule ${s.id}: member ${s.member} does not select pack ${step.pack}`);
+    const refs = t.members.find(m => m.id === s.member).plugins;
+    for (const step of [{ plugin: s.tool.plugin, tool: s.tool.name }, ...(s.then ?? []).map(x => ({ plugin: x.plugin, tool: x.tool }))]) {
+      const ref = refs.find(r => refPlugin(r) === step.plugin);
+      if (!ref) throw new Error(`Schedule ${s.id}: member ${s.member} does not select plugin ${step.plugin}`);
       const only = refTools(ref);
-      if (only && !only.includes(step.tool)) throw new Error(`Schedule ${s.id}: member ${s.member} selects only ${only.join(',')} of ${step.pack}, not ${step.tool}`);
+      if (only && !only.includes(step.tool)) throw new Error(`Schedule ${s.id}: member ${s.member} selects only ${only.join(',')} of ${step.plugin}, not ${step.tool}`);
     }
   }
 }
-// Release groups pin the exact pack archives emitted by this same release.
+// Release groups pin the exact plugin archives emitted by this same release.
 // Source templates contain no credentials and no install hooks.
-export async function buildGroups(root, dist, work, version, packs) {
+export async function buildGroups(root, dist, work, version, plugins) {
   const catalog = await readGroups(root), groups = [], sums = [];
   for (const entry of catalog.groups) {
     const template = JSON.parse(await readFile(join(root, entry.source), 'utf8'));
     const dir = join(work,'groups',entry.id); await mkdir(join(dir,'dependencies'),{recursive:true});
-    for (const dep of template.packs) {
-      const pack = packs.find(p => p.id === dep.id); if (!pack) throw new Error(`Missing group dependency ${dep.id}`);
-      const bytes = await readFile(join(dist,`${dep.id}-pack_${version}.tar.gz`));
+    for (const dep of template.plugins) {
+      const plugin = plugins.find(p => p.id === dep.id); if (!plugin) throw new Error(`Missing group dependency ${dep.id}`);
+      const bytes = await readFile(join(dist,`${dep.id}-plugin_${version}.tar.gz`));
       dep.sha256 = createHash('sha256').update(bytes).digest('hex');
-      if (dep.sha256 !== pack.archive.sha256) throw new Error('Dependency digest mismatch');
+      if (dep.sha256 !== plugin.archive.sha256) throw new Error('Dependency digest mismatch');
       await writeFile(join(dir,dep.archive),bytes);
     }
     await writeFile(join(dir,'group.json'),JSON.stringify(validateGroup(template),null,2)+'\n');
-    const filename = `${entry.id}-group_${version}.tar.gz`; await archivePack(dir,join(dist,filename),entry.id);
+    const filename = `${entry.id}-group_${version}.tar.gz`; await archivePlugin(dir,join(dist,filename),entry.id);
     const sha256 = createHash('sha256').update(await readFile(join(dist,filename))).digest('hex');
     const archive = { url:`https://github.com/2found/soot-forge/releases/download/v${version}/${filename}`,sha256 };
     // root: "" asks the installer for the team's Đầu mối (a member role).

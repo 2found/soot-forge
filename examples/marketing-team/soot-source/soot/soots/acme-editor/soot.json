@@ -3,7 +3,7 @@
   "name": "Editor",
   "description": "Runs the marketing cycle: picks the angle from the radar, assigns the writing, reviews and publishes. Asks you only for what needs a person.",
   "model": "pro",
-  "packs": [
+  "plugins": [
     "acme-marketing",
     "website",
     "knowledge:pools=acme-products"

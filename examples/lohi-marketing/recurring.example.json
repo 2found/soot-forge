@@ -1,5 +1,5 @@
 {
-  "_comment": "The recipe's recurring work, one entry per recurring task (a deployment has no schedules). setup.mjs merges packs/lohi-ops/deployment.fragment.json (schedules, replace_schedules) in and writes recurring.json, the ready-to-POST bodies for POST /v1/workspace/tasks; `node setup.mjs --recurring <ws>` creates them on a running runtime.",
+  "_comment": "The recipe's recurring work, one entry per recurring task (a deployment has no schedules). setup.mjs merges plugins/lohi-ops/deployment.fragment.json (schedules, replace_schedules) in and writes recurring.json, the ready-to-POST bodies for POST /v1/workspace/tasks; `node setup.mjs --recurring <ws>` creates them on a running runtime.",
   "schedules": [
     {
       "id": "marketing-plan",
@@ -7,7 +7,7 @@
       "soot": "lohi-writer",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "small-business",
+        "plugin": "small-business",
         "name": "topic_next",
         "input": {
           "chain": true
@@ -20,7 +20,7 @@
       "cron": "7 8-21/3 * * *",
       "then": [
         {
-          "pack": "marketing",
+          "plugin": "marketing",
           "tool": "plan",
           "label": "Lập kế hoạch bài",
           "input": {
@@ -41,7 +41,7 @@
           "input_from": "previous"
         },
         {
-          "pack": "small-business",
+          "plugin": "small-business",
           "tool": "topic_sync",
           "label": "Đối chiếu chủ đề với bài",
           "input_from": "previous"
@@ -53,7 +53,7 @@
       "name": "Đăng bài đến giờ",
       "soot": "lohi-editor",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "due",
         "input": {
           "schedule": true,
@@ -76,7 +76,7 @@
       "cron": "*/10 7-22 * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "due",
         "input": {
           "schedule": true,
@@ -85,19 +85,19 @@
       },
       "then": [
         {
-          "pack": "marketing",
+          "plugin": "marketing",
           "tool": "claim",
           "label": "Nhận lượt đăng",
           "input_from": "previous"
         },
         {
-          "pack": "lohi-blog",
+          "plugin": "lohi-blog",
           "tool": "publish",
           "label": "Đăng lên blog",
           "input_from": "previous"
         },
         {
-          "pack": "marketing",
+          "plugin": "marketing",
           "tool": "record",
           "label": "Ghi bài đã đăng",
           "input_from": "previous"
@@ -112,19 +112,19 @@
       "cron": "*/15 7-22 * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "channels_probe",
         "input": {}
       },
       "then": [
         {
-          "pack": "browser-use",
+          "plugin": "browser-use",
           "tool": "control",
           "label": "Mở trang kiểm tra",
           "input_from": "previous"
         },
         {
-          "pack": "browser-use",
+          "plugin": "browser-use",
           "tool": "control",
           "label": "Đọc trang",
           "input": {
@@ -137,13 +137,13 @@
           }
         },
         {
-          "pack": "marketing",
+          "plugin": "marketing",
           "tool": "channels_probe",
           "label": "Quyết định đã đăng nhập chưa",
           "input_from": "previous"
         },
         {
-          "pack": "browser-use",
+          "plugin": "browser-use",
           "tool": "control",
           "label": "Đóng trình duyệt",
           "input": {
@@ -160,7 +160,7 @@
       "cron": "0 21 * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "report",
         "input": {}
       },
@@ -174,7 +174,7 @@
       "at": "05:20",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "channels_setup",
         "input": {
           "project": "Lohi",
@@ -234,7 +234,7 @@
       "soot": "lohi-editor",
       "every": "2h",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "replies_sync",
         "input": {}
       },
@@ -251,7 +251,7 @@
       "at": "06:00",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "gsc_sync",
         "input": {
           "site": "sc-domain:lohi2.com",
@@ -268,7 +268,7 @@
       "at": "07:00",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "campaign_report",
         "input": {}
       },
@@ -285,7 +285,7 @@
       "at": "06:30",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "lohi-blog",
+        "plugin": "lohi-blog",
         "name": "ready",
         "input": {}
       },
@@ -302,7 +302,7 @@
       "at": "06:15",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "small-business",
+        "plugin": "small-business",
         "name": "scoreboard_sync",
         "input": {
           "for_digest": true
@@ -314,7 +314,7 @@
       "text": "Reads the product scoreboard with a tool, then checks the goals of the Kinh doanh page in from it. A refused key or readers waiting for a person are Cần bạn cards the host raises from the tool result (raise/settle). You are woken only when a guardrail crossed its limit or a step failed: say which in one line and end the turn.",
       "then": [
         {
-          "pack": "small-business",
+          "plugin": "small-business",
           "tool": "goals_checkin",
           "label": "Ghi số vào mục tiêu",
           "input": {}
@@ -328,7 +328,7 @@
       "cron": "30 8 * * 1",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "small-business",
+        "plugin": "small-business",
         "name": "scoreboard_sync",
         "input": {
           "for_digest": true
@@ -336,7 +336,7 @@
       },
       "then": [
         {
-          "pack": "small-business",
+          "plugin": "small-business",
           "tool": "signals",
           "label": "Gom tín hiệu",
           "input": {}
@@ -354,7 +354,7 @@
       "cron": "*/30 7-23 * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "small-business",
+        "plugin": "small-business",
         "name": "team_watch",
         "input": {}
       },
@@ -370,7 +370,7 @@
       "cron": "*/10 7-23 * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "small-business",
+        "plugin": "small-business",
         "name": "opportunities_card",
         "input": {}
       },
@@ -383,7 +383,7 @@
       "cron": "0 8 * * 1",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "small-business",
+        "plugin": "small-business",
         "name": "review",
         "input": {}
       },
@@ -396,7 +396,7 @@
       "cron": "20 6 * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "radar_read",
         "input": {
           "schedule": true,
@@ -471,7 +471,7 @@
       "at": "07:30",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "marketing",
+        "plugin": "marketing",
         "name": "video_stats",
         "input": {}
       },
@@ -484,7 +484,7 @@
       "cron": "0 9 * * 1",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
-        "pack": "small-business",
+        "plugin": "small-business",
         "name": "signals",
         "input": {}
       },

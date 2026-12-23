@@ -529,8 +529,8 @@
       "maxLength": 64,
       "type": "string"
     },
-    "packs": {
-      "description": "Everything the Soot can do. \"office\" grants all of a pack's skills and tools, \"office:read\" its skills and read-only tools, \"office:tools=plan,draft\" its skills and the named tools. Built in: \"knowledge\" (every host knowledge pool), \"knowledge:pools=docs,faq\", \"feedback:to=\u003csoot\u003e\" (record_feedback). A Soot deployed from a repository asks the host for any pack its repository does not ship; the host allows it in grants.sources.",
+    "plugins": {
+      "description": "Everything the Soot can do. \"office\" grants all of a plugin's skills and tools, \"office:read\" its skills and read-only tools, \"office:tools=plan,draft\" its skills and the named tools. Built in: \"knowledge\" (every host knowledge pool), \"knowledge:pools=docs,faq\", \"feedback:to=\u003csoot\u003e\" (record_feedback). A Soot deployed from a repository asks the host for any plugin its repository does not ship; the host allows it in grants.sources.",
       "items": {
         "anyOf": [
           {

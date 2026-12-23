@@ -1,4 +1,4 @@
-// Opt-in real-provider test of installed Go packs. All writes stay in a NEW
+// Opt-in real-provider test of installed Go plugins. All writes stay in a NEW
 // temporary fixture directory; no email, publication or external mutation.
 import {execFile, spawn} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -6,7 +6,7 @@ import {mkdir, readFile, writeFile, readdir} from 'node:fs/promises';
 import {resolve, join} from 'node:path';
 import {createServer} from 'node:net';
 import {randomBytes, createHash} from 'node:crypto';
-import {archivePack} from './archive.mjs';
+import {archivePlugin} from './archive.mjs';
 import {materialize, readCatalog} from './catalog.mjs';
 
 const args={};
@@ -21,15 +21,15 @@ const env={...process.env,FORGE_REVIEW_TOKEN:randomBytes(32).toString('hex'),FOR
 const config=join(output,'deployment.json');
 await writeFile(join(output,'SOUL.md'),'You are a Soot. Exercise authorized local fixtures with real tools. Preserve exact bytes and report observed tool results. Do not invent success.\n');
 await writeFile(join(output,'MISSION.md'),'Verify installed artifact/writing/casework tools. No external writes or messages.\n');
-await writeFile(join(output,'review.json'),JSON.stringify({id:'review',soul:'SOUL.md',mission:'MISSION.md',packs:['artifacts','writing','casework'],model:{provider:args.provider,name:args.model,fallbacks:[]}}));
-await writeFile(config,JSON.stringify({server:{listen:`127.0.0.1:${port}`,token_env:'FORGE_REVIEW_TOKEN',data_dir:'data'},packs_dir:'packs',default_soot:'review',soots:['review.json'],credentials:{review:{ARTIFACT_STORE:{env:'FORGE_REVIEW_STORE',operations:['artifacts_read','artifacts_create','artifacts_remove','writing_export']},ARTIFACT_EXPORT:{env:'FORGE_REVIEW_EXPORT',operations:['artifacts_remove']}}},execution:{max_turns:16,max_tool_calls:24,tool_timeout:'30s',subagents:0,advisor:false,memory_consolidation:false,todo_nudges:0}}));
+await writeFile(join(output,'review.json'),JSON.stringify({id:'review',soul:'SOUL.md',mission:'MISSION.md',plugins:['artifacts','writing','casework'],model:{provider:args.provider,name:args.model,fallbacks:[]}}));
+await writeFile(config,JSON.stringify({server:{listen:`127.0.0.1:${port}`,token_env:'FORGE_REVIEW_TOKEN',data_dir:'data'},plugins_dir:'plugins',default_soot:'review',soots:['review.json'],credentials:{review:{ARTIFACT_STORE:{env:'FORGE_REVIEW_STORE',operations:['artifacts_read','artifacts_create','artifacts_remove','writing_export']},ARTIFACT_EXPORT:{env:'FORGE_REVIEW_EXPORT',operations:['artifacts_remove']}}},execution:{max_turns:16,max_tool_calls:24,tool_timeout:'30s',subagents:0,advisor:false,memory_consolidation:false,todo_nudges:0}}));
 const invoke=(program,argv)=>execute(program,argv,{cwd:output,env,timeout:420000,maxBuffer:2*1024*1024});
 const catalog=await readCatalog(root);
 for(const [id,name] of [['artifacts','soot-artifacts'],['writing','soot-writing'],['casework','soot-case']]){
-  const source=await materialize(catalog.packs.find(p=>p.id===id),root,join(output,'materialized'));
-  const archive=join(output,`${id}.tar.gz`);await archivePack(source,archive,id);
+  const source=await materialize(catalog.plugins.find(p=>p.id===id),root,join(output,'materialized'));
+  const archive=join(output,`${id}.tar.gz`);await archivePlugin(source,archive,id);
   await writeFile(join(output,`${id}-install.json`),(await invoke(binary,['add',archive,'--config',config,'--json'])).stdout);
-  const installed=join(output,'packs',id);await mkdir(join(installed,'bin'),{recursive:true});
+  const installed=join(output,'plugins',id);await mkdir(join(installed,'bin'),{recursive:true});
   // Explicit operator preparation after installation, never shipped binaries.
   await execute('go',['build','-o',join(installed,'bin',name),'.'],{cwd:join(installed,'runner'),env,timeout:120000,maxBuffer:1024*1024});
   console.log(`Installed and operator-built ${id}`);
@@ -41,7 +41,7 @@ const headers={Authorization:`Bearer ${env.FORGE_REVIEW_TOKEN}`},api=`http://127
 try{
   for(let i=0;i<100;i++){if(runtime.exitCode!==null)throw Error('Soot runtime exited');try{if((await fetch(`${api}/v1/conversations/soots`,{headers})).ok)break;}catch{}if(i===99)throw Error('Runtime not ready');await new Promise(r=>setTimeout(r,200));}
   const started=Date.now();
-  const prompt='Use real tools, in this exact fixture journey: artifacts_create a text/plain artifact with data_b64 "UmV2aWV3" and name original.txt (these bytes spell Review). writing_export format markdown, text exactly "Review", name kept.md. They should share the same content hash but have different refs. artifacts_read both. artifacts_remove ONLY the first artifact ref, then artifacts_read the writing ref again to prove it is preserved. Then casework_upsert title "Pack review", summary "Local artifact and writing tool journey", status "resolved"; casework_read the record. Report the actual refs/hashes and case state. All actions are authorized solely in this temporary fixture; do not send messages.';
+  const prompt='Use real tools, in this exact fixture journey: artifacts_create a text/plain artifact with data_b64 "UmV2aWV3" and name original.txt (these bytes spell Review). writing_export format markdown, text exactly "Review", name kept.md. They should share the same content hash but have different refs. artifacts_read both. artifacts_remove ONLY the first artifact ref, then artifacts_read the writing ref again to prove it is preserved. Then casework_upsert title "Plugin review", summary "Local artifact and writing tool journey", status "resolved"; casework_read the record. Report the actual refs/hashes and case state. All actions are authorized solely in this temporary fixture; do not send messages.';
   const result=JSON.parse((await invoke(binary,['run','--config',config,'--soot','review','--json','--timeout','6m',prompt])).stdout);
   await writeFile(join(output,'run.json'),JSON.stringify(result,null,2));
   if(result.state!=='completed')throw Error('Core journey did not complete');

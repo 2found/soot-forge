@@ -3,7 +3,7 @@
   "name": "Google Workspace",
   "soul": "SOUL.md",
   "mission": "mission.md",
-  "packs": [
+  "plugins": [
     "google-workspace"
   ]
 }

@@ -1,7 +1,0 @@
-{
-  "id": "marketing",
-  "name": "Marketing",
-  "packs": [
-    "data-pool:read"
-  ]
-}

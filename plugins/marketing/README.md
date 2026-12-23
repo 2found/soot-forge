@@ -1,0 +1,413 @@
+# Marketing
+
+The know-how and the tools of a marketing team that researches, writes, reviews,
+publishes and learns for one product. It is product-neutral: what the product
+is, who it is for and how it sounds come from the team's brief (`team.brief` in
+team memory, asked by the lead Soot when it builds the team) and from a product's own
+skill, never from this plugin. Installing it grants nothing.
+
+Needs Soot 0.13.14 or later (storage version 4 declares table `description`s; Soot 0.13.13 refuses them).
+
+**Needs Soot ≥ the next core release** (the one after 0.25.x that ships the approval query source and `nest://needs/approve/<id>`): the Marketing desk declares `data.queries.approvals {source: "approval"}`, which an older runtime refuses with the whole plugin (strict decoding).
+
+| skill | for | tools |
+| --- | --- | --- |
+| `marketing-radar` | the Soot that watches sources (hub teams) | `radar_feeds`, `radar_scan`, `radar_items`, `radar_mark` |
+| (plan) | a hubless team's topic and brief: a tool, not a Soot | `plan` (`{wake:true,…}` from a schedule wakes the Writer only when a blog slot is free; `{}` returns the brief of real novels and links) |
+| `marketing-write` | writers | `item_save` on the desk; `cms_list`, `cms_read`, `cms_save`, `social_channels`, `social_queue`, `social_list`, `social_update` otherwise |
+| `marketing-edit` | the editor (review, voice rules, the desk's asks, Micro Fish pre-test, newsletter send) | `item_save {pretest}`; with other plugins `micro-fish_tally`, `email_send` |
+| `marketing-publish` | the editor, or a publisher | `publish_bundle`, `release_due`, `library_scan` on the desk; `cms_publish`, `cms_autopublish`, `social_publish`, `social_record` otherwise |
+| `marketing-measure` | the editor or the lead's review | `content_stats`, `gsc_sync`, `seo_brief`, the desk's `today.learn` |
+
+A Soot selects the plugin whole (`"plugins": ["marketing"]`); `"marketing:read"` gives all skills and only the read-mode tools (`radar_feeds`, `radar_items`, `cms_list`, `cms_read`, `social_channels`, `social_list`, `content_stats`). The roles in the table are separated by each Soot's mission and by the hub token, not by selecting parts of the plugin.
+
+The [growth](../../groups/growth/group.source.json) team template (Biên tập and
+Người viết, for any product in `products.json`; Biên tập is its lead) is the
+current way to run these; the older [Marketing
+team](../../groups/marketing-team/README.md) template, deprecated, put them
+together like this: a lead Soot leads, a radar, a writer and an editor work on tasks, keep
+shared records in the team tables `signals` and `content`, and keep the brief,
+voice rules and lessons in team memory. Nothing goes live without an editor's
+review task.
+
+## The hub
+
+Every hub tool forwards its call, unchanged, with `soot tool-forward --binding-env
+MARKETING_HUB` to a marketing hub service (`cms_autopublish` checks its site list first, then sends the same `cms_publish` call itself): a CMS for each product's blog, a
+social queue with platform adapters, a radar of sources and the publish log.
+The contract is public: each tool's name, parameters and read/write mode are in
+[`soot-plugin.json`](soot-plugin.json), and the hub receives exactly those calls. 2found runs
+its own hub privately; any service that answers the same `soot/v1` tool calls
+works.
+
+`MARKETING_HUB` is an operator credential declared in `soot-plugin.json` `needs`: enter it per Soot in Nest (Cài đặt → Kết nối) as
+`{"service_url": "https://…/api/hub", "service_token": "…"}`. The token is the
+hub's client for this team: the hub decides which sites it writes for, which
+channels it queues and whether it may publish, so a writer's token cannot
+publish and one team cannot touch another product's posts. Tokens never go
+through chat and never ship in a template.
+
+## Publishing
+
+`cms_publish` and `social_publish` are public. Whether a person approves each
+one first is the host's approval policy: the plugin and the template never relax
+it. The hub refuses a call that cannot go out (a moved revision, text that is not
+the draft, a channel without credentials, an account that posts only for another
+product, TikTok) and posts nothing; the publisher then hands the post to a
+person in **Cần bạn**. An uncertain post is never published again.
+
+**Sites that go live without approval.** A host's approval policy is per tool
+and cannot read the input, so a site the founder lets publish with no approval
+goes through its own tool: `cms_autopublish` takes the same input as
+`cms_publish` (publish one reviewed revision, or `status: "archived"` to take a
+live post down) and sends the same hub call, but only for the site ids listed in
+the plugin setting `MARKETING_AUTOPUBLISH_SITES` (`needs.env`, comma-separated,
+e.g. `blog-xu-huong,docs`). Any other site, and every site when the setting is
+unset or empty, is refused with `site_not_autopublish` before the hub is called,
+and nothing is published. Grant the setting in the deployment
+(`grants.plugins.marketing.env` plus the value in the host's environment), leave
+`cms_autopublish` auto and keep `cms_publish` (`grants.approvals.marketing_cms_publish:
+operator`) and `publish_bundle` guarded for every other site. The hub still
+decides what the team's token may publish. Other answers: `refused` (the hub's
+reason), `unauthorized`, `rate_limited`, `not_configured` (no hub binding) and
+`unknown_outcome` (no answer: `cms_read` before trying again, never send twice).
+
+`content_stats` counts what went out — articles, drafts, social posts by
+channel — and never who read it (`visits` is `null`). Reader numbers come from a
+product's own data plugin when it has one.
+
+Tests: `node --test plugins/marketing/tests/*.test.mjs` (no network, no posts).
+
+## The Marketing desk
+
+The `desk` piece (`slot: "rail"`, order 400, label **Marketing**) is the
+founder's one screen for the team's work: **Hôm nay** (why a post has not gone
+out, most urgent first; what is being made; today's slots; what just went
+out), **Nội dung** (every item by stage: idea, making, approval, scheduled,
+live), **Kênh đăng** (who posts where, a matrix of products by channel, each
+cell a sheet with the fix, the pace and what waits), **Thư viện** (the marketing
+folder: posts, video series and campaigns, radars, `videos.csv`) and **Số liệu**
+(the week per product and channel). A product switch narrows every tab. The
+page is built on the kit (`_kit/piece.css`, `--kit-*` tokens, light and dark)
+from `page/src/` into the classic script `page/app.js` by
+`node plugins/marketing/page/tests/build.mjs` (`--check` fails when it is stale).
+Anything not measured reads "—" with a reason, never 0.
+
+Reads are `page_view {view: summary|today|content|item|channels|channel|library|numbers}`;
+`with_summary: true` returns the header's summary in the same answer, so a
+refresh reads the hub once. The hub admits each client a fixed number of calls
+a minute; a refused call (429) reads as `rate_limited` ("hết lượt đọc trong
+phút này"), not as a hub that is down.
+writes are `page_action` desk ops from a press, each under its own request id:
+`stop`, `pause`/`resume` (`scope: all|channel`), `rules`, `confirm` (an
+uncertain post, a video's TikTok link, a hand-off's link, a newsletter sent),
+`mark` (a radar row's Onboard?), `create`, `scan` (re-index the folder),
+`setup`, `reply_done`, `export` (phase 2, below) and `subscribers` (the pasted
+newsletter list, written to `<product>/newsletter/subscribers.csv`; it answers
+only a count). None of them publishes. **Tạo nội
+dung** writes the item, then asks the serving Soot in the founder's own thread
+(`soot.ask`, request id `ask-<ref>`) to hand it to the Writer or the Builder.
+
+**Which Soot serves it.** The host serves a plugin piece once per runtime: the
+candidates are the Soots that select this plugin, were granted `page_view`, are
+not archived and that the viewer reaches; the deployment's Lead serves when it
+is a candidate, otherwise the first candidate by id (pieces contract §2). Give
+`page_view`, `page_action` and `publish_bundle` to `marketing-editor` and not
+to the Lead, so the Editor serves the desk, runs its calls and receives its
+asks.
+
+**The library.** `MARKETING_ROOT` (optional operator credential) is the full
+path of the marketing folder: `products.json` (`[{id, name, mark?, site?,
+hub_site?, video_channels?, accounts?}]`), `content/<product>/<day>-<slug>/`
+(what `item_save` writes) and `channels/<channel>/` (`campaigns/<slug>/` with
+`campaign.json` and its numbered stage folders, `radar/<yyyy-mm-dd>.md`,
+`metrics/videos.csv`). A channel no product names shows under "Kênh khác".
+Tools never leave the folder (symlinks and `..` are refused). Without it the
+library tab says how to set it and the rest of the desk works from the hub.
+`products.json` entries may also carry `blog` (`hub`, `{dir}` or `none`),
+`blog_dir`, `targets` (`[{id, kind: reddit|hn|devto|other, sub?, name?,
+rules?}]`), `changelog` (a path in the folder), `langs` and `newsletter`.
+
+**One approval per bundle.** `publish_bundle` (`approval: operator`,
+`preflight: true`) asks the founder once for one source and everything made
+from it. Its preflight refuses a revision or a text that moved since the
+Writer saved, so no card shows a stale post. The desk never approves: its
+**Duyệt…** opens Nest's own card (`nest://needs/approve/<id>`), and it reads the
+cards through the piece's approval query (operator only), which it passes back
+to every `page_view` so the desk and **Cần bạn** agree. After Duyệt the tool
+only records the approved set. The tool-only schedule publishes it:
+
+```json
+{"id": "release", "name": "Đăng bài đến giờ", "every": "5m",
+ "text": "release_due raised posts that need the founder: raise one report_blocker listing them.",
+ "tool": {"plugin": "marketing", "name": "release_due", "input": {}}, "wake_when": {"notify": true}}
+```
+
+and, to keep the library in step, `{"every": "30m", "tool": {"plugin":
+"marketing", "name": "library_scan", "input": {"hub": false}}}`. `release_due`
+re-checks each post's revision and words before the hub call (a change holds
+it), writes an intent first and looks a lost answer up instead of sending
+again, and holds a slot missed by more than 6 hours. X and Facebook go out at
+about their slot, when the browser poster takes them.
+
+**Known exposure: "Luôn cho phép".** Nest's approval card offers "Luôn cho
+phép". Pressing it on a `publish_bundle` card grants the tool `auto` for that
+Soot, and every later bundle is recorded with no card; `release_due` then
+publishes it. The plugin cannot refuse that grant (no core flag for it in this
+release). Do not press it unless every future bundle may go out unread, and
+revoke it in the Soot's grants if it was pressed.
+
+**Storage version 8** is additive: tables `library` (the folder's index),
+`bundles` (approved sets) and `releases` (one row per post and slot, with its
+intent); the desk's pause and per-channel pace live in `settings` keys.
+
+Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/tests/*.test.mjs plugins/marketing/campaigns/tests/*.test.mjs`.
+
+## Phase 2: more kinds, pre-test, hubless, setup, learning, replies
+
+- **Kinds.** Tạo nội dung picks one of six kinds: blog, social, video,
+  **community** (a post for a subreddit, Hacker News, dev.to or another place;
+  `item_save community {target, title, body}`), **newsletter**
+  (`item_save newsletter {subject, preheader, body}`; subscribers are pasted on
+  the desk into `<product>/newsletter/subscribers.csv` and only counted, never
+  shown) and **launch** (a
+  blog, an X post and a Show HN from the newest CHANGELOG section, one item,
+  one approval; after Duyệt the Show HN part becomes its own community item).
+  `publish_bundle` takes `community` and `newsletter` posts. Soot never posts
+  a community post: it is the founder's hand-off (copy, open the submit page,
+  paste the link; `confirm` checks the link per target, and a Reddit thread
+  joins the replies watch). A newsletter is sent by the Editor through the
+  `email` plugin after the founder approves the words, with Nest asking again
+  for the send, or exported (`export` writes `newsletter/out/<slug>.html` and
+  `.txt`) and marked sent.
+- **Pre-test.** "Thử với người đọc giả lập" on any item asks the Editor to run
+  a Micro Fish simulation of that revision (request id
+  `pretest-<ref>-<revision>`) and save the verdict with `item_save {pretest:
+  {state, verdict: go|fix|stop, n, score, reasons}}`. The verdict is advice;
+  it never blocks Duyệt. A team without the `micro-fish` plugin sees how to add
+  it.
+- **Hubless.** Without `MARKETING_HUB` the desk is a full mode, not an error:
+  `item_save` writes files, `release_due` writes approved blogs as Markdown
+  with front matter into the product's `blog_dir`, and X, Facebook, TikTok (a
+  channel set to `hand`), community and newsletter parts become hand-offs on Hôm nay. A post for a
+  channel the product cannot post to is left out of the approved bundle and
+  stays a draft.
+- **Setup.** With no product, the desk shows **Bắt đầu marketing**: a 4-step
+  sheet that writes the `products.json` entry and a `<product>/brand.md` stub
+  (`setup`); once a product exists the same sheet is **Thêm sản phẩm**. The
+  Writer reads `products.json` and `brand.md` with the read-only `file_read`
+  (inside `MARKETING_ROOT`, no links out, 256 KiB at most) and asks once to
+  fill an empty `brand.md`.
+- **Learning.** Hôm nay's "Tuần này và tuần sau" shows the week's top posts,
+  searches worth a post and the next planned topic, from Search Console,
+  campaign clicks and the plan, with the one input that is missing. The link
+  of a TikTok video a person posted is pasted on the desk (no hand-editing of
+  `videos.csv`).
+- **TikTok.** A `tiktok-<handle>` channel is posted by the browser Publisher
+  like X and Facebook: video only, 2 a day, 240 minutes apart, caption up to
+  2,200 characters, from its own named browser profile (`rules.profile`, on
+  the signed claim) and paused until the person signs that account in.
+  `channels_setup {from_products: true}` creates one per account in
+  `products.json` (`accounts.tiktok`: `[{handle, video_channel, profile}]`, or
+  the older text `lohi (lohi-truyen), other (other-folder)`). A channel set to
+  `publisher: "hand"` stays the founder's upload. `due {schedule: true,
+  platform: "tiktok"}` is the next due publish across every live `tiktok-*`
+  account (one posting chain for all of them; `channel: "tiktok-<handle>"`
+  still names one).
+- **Review window.** A post in the plugin's own chain (X, Facebook and TikTok
+  video, hubless text) is lined up at least `lead_h` hours (default 12) ahead
+  and shows under Sắp lên. Until `lock_min` minutes (default 15) before the slot
+  the owner edits it on the desk (`page_action edit`: caption, cover, TikTok
+  sound, time, or pull); a save is the owner's approval of the new revision and
+  the publish guard still runs on it. An agent never calls `edit`: it uses
+  `draft_save` and `check`. The claim carries `revision`, `cover` (re-hashed;
+  a changed file holds the post), `music` (TikTok) and `link_as` (`comment`
+  for TikTok, `caption` elsewhere). `record {result}` reports the sound, cover
+  and link comment the Poster used. Settings: `page_action review_window`.
+- **Accounts and profiles on the desk.** The TikTok cell's Tài khoản lines
+  pick their Nest browser profile (Đổi hồ sơ: `page_action set_limits
+  {channel, browser_profile}`, null unbinds) and add an account (Thêm tài
+  khoản: `page_action add_account {product, handle, browser_profile}`, which
+  creates `tiktok-<handle>` paused until that profile signs in to TikTok;
+  `products.json` is not written). The picker lists the profiles from
+  `browser.profiles.read`, marked by who may open them; one profile signs in
+  one account per platform (`profile_in_use`). Each binding is written to the
+  profile as a use (`TikTok @handle · <product>`, linking `nest://piece/desk`),
+  which Kho khóa shows as "Dùng cho". The field is `browser_profile`, never
+  `profile`: the host checks a top-level `profile` against the calling Soot's
+  grants because it names a profile that call opens; a binding opens nothing,
+  and the Publisher's own browser call is the one checked.
+- **Videos with Claude Code.** `video_brief` (tool only) picks the next source
+  for a video and answers the exact input of the claude-code plugin's
+  `claude-code_start`; left without `channels` it covers every TikTok account
+  of the product, the account whose turn is next, one brief per fire. A
+  missing `MARKETING_ROOT` or skill is a thrown `not_configured`, an unknown
+  product or folder `not_found`, so the chain fails loudly; nothing to do is
+  `{done: true, reason}`. Set `MVF_SKILL` to the 2build marketing-video
+  `SKILL.md` when it is not at `2build/skills/marketing-video/SKILL.md` beside the
+  marketing folder. The brief's `dir` is `MARKETING_ROOT` itself, the team's one data
+  root (the team folder unless the operator chose another in Kho khóa; there is no
+  second FILE_ROOT): mvf runs with `MVF_MARKETING_DIR=<root> MVF_LIBRARY=<root>/.mvf-library`,
+  the campaign lands in `channels/<channel>/campaigns/<slug>/`, and `marketing_video_import`
+  reads `campaign` relative to the root and mvf's `08-delivery/<script>-<canvas>/delivery.json`
+  (older `08-delivery/<script>/<canvas>/` layouts too). `claude-code`'s CLAUDE_CODE_DIRS must
+  hold the root.
+  The two chains, run by the video Soot (`claude-code` and
+  `marketing:tools=video_brief,video_job,video_import`):
+  - a few times a day `marketing_video_brief {product}` → `claude-code_start`
+    → `marketing_video_job` (each `input_from: "previous"`). `video_job`
+    keeps the `runtime_job` (`{id, conversation_id}`) start answered, so Hôm nay
+    can read the job through the runtime (`jobs.read`: step, chat to open; a
+    failed job is a blocker; an unreachable runtime leaves the ledger row and
+    sets `partial: true`), and
+    writes the Claude Code ledger (`settings.video_jobs`): running with its id,
+    log and start time; a busy machine (`waiting: "busy"`) is waiting and frees
+    the brief's slot so the next fire briefs again;
+  - every 10 minutes `claude-code_watch {key_prefix: "video-", emit: "job"}` →
+    `marketing_video_import` with `wake_when: "notify"`. The import records the
+    end: done with its drafts, or failed with the reason and the session's
+    last words, answered `{ok: false, notify: true, error: "job_failed: …"}`
+    so the failure reaches the owner. The older `emit: "result"` recipe still
+    imports and records the end by request id.
+
+  The desk's Nội dung has a Claude Code card from the ledger (running, waiting,
+  done, failed with its reason). A running job's log is read only when it ends.
+  The desk's TikTok cell has one line per account with its own state and one
+  action (Đăng nhập, Bật lại, Tạm dừng); pause and resume act on the account's
+  channel row (`page_action {op: pause|resume, scope: "account", channel:
+  "tiktok-<handle>"}`), the row `due` and `claim` read. A signed-out account
+  is a Hôm nay blocker and counts in Kênh cần sửa, with or without a hub.
+- **The legacy `tiktok` row is retired.** TikTok posts per account only:
+  `channel("tiktok")` no longer creates a row (`tiktok_account_required`), and
+  `draft_save`, `video_import` and `channels_setup` refuse it. A one-time repair
+  (`settings.legacy_tiktok`, run by `channels_setup`, `due`, `release_due` and
+  the desk's actions) moves each post on an old `tiktok` row, with its queue,
+  publish_log and reply rows, to the `tiktok-<handle>` that exactly one account
+  matches (the account whose `video_channel` is the folder the post was cut in,
+  else the product's only account), then pauses the row with reason `retired`:
+  no sign-in card, never resumed, nothing deleted. A post no single account
+  matches stays on the retired row.
+- **Sign-in probe for account profiles.** `channels_probe` checks a paused
+  channel that has its own browser profile only when the calling Soot holds
+  that profile (`SOOT_BROWSER_PROFILES`, filled by the host once the plugin's env
+  grant includes it), and its navigate answer carries `profile` for
+  `browser-use_control`. Run the probe chain on the Soot granted the TikTok
+  profiles (the Poster): `channels_probe {}` → `browser-use_control` (input
+  from previous) → `browser-use_control {action: "command", args: ["snapshot",
+  "-i", "-c"]}` → `channels_probe` (input from previous) → `browser-use_control
+  {action: "close"}`. A channel with a publish in flight is skipped. Granting
+  `SOOT_BROWSER_PROFILES` to this plugin also makes the host check every
+  `profile` a marketing tool is given against the caller's grants. The plugin
+  also declares `SOOT_BROWSER_PROFILE` (the same grant): without it the host
+  refuses every marketing tool in a task bound to a profile
+  (`browser_profile_unsupported`), so a bound Poster could not claim, record
+  or fail a post.
+- **"Signed in" is the profile's, in Nest.** The plugin declares `needs.runtime:
+  [browser.profiles.read, browser.profiles.report]` (contract browser-profiles
+  §3a). `fail {status: "needs_person", reason: "signed_out"}` keeps when the
+  pause began (`rules.signed_out_at`) and tells Nest that the platform's site
+  (`x.com`, `facebook.com`, `reddit.com`, `tiktok.com`) is signed out on the
+  channel's profile (`profile_report` in the answer). `due` resumes a channel
+  paused `signed_out` once its profile has that site signed in after the pause
+  (`resumed`), and the card settles. A sign-in card is one per profile (group
+  `signin:<profile>`) whose Đăng nhập link is
+  `nest://settings/browser?profile=<id>&sign_in=<host>`; "Đã đăng nhập …" stays
+  as an option, never the recommended one. The desk shows each account's
+  sign-in from Nest ("Đã đăng nhập · …", "Đã đăng xuất · …"); without the
+  grant it shows "—" with why and a Cấp quyền link (the Soot's sheet), and
+  `due` resumes nothing (`sign_in_unread: "no_grant"`).
+- **Replies.** "Cần trả lời" on Hôm nay lists replies saved by the replies
+  schedule that need the founder, plus the drafted safe replies; `reply_done`
+  marks one answered and closes its Cần bạn item.
+- **Words.** The desk uses plain names: máy chủ đăng bài (the hub), máy đăng
+  (the browser poster), Người viết, Biên tập, Người dựng video. Skills and tool
+  descriptions keep the internal names.
+- **Needs** the Soot runtime that sends `piece.teams` and `piece.plugins` in a
+  piece's tool context (the core release after 0.25.x) for the Quyền link,
+  the pre-test offer and the email send button; with an older runtime those
+  read as unknown and the desk still works.
+
+## Reader awareness (nấc 1/2/3)
+
+A topic from small-business may carry `awareness` (`unaware` = nấc 1, the reader does not know the problem; `problem` = nấc 2, knows it, not how to solve it; `choosing` = nấc 3, picking whom to buy from). `plan` keeps it with the handed topic, returns it in the Writer's brief, and the Writer saves it on the post with `draft_save {awareness}` (storage version 7: nullable `posts.awareness`). `inputs_health` (`posts.awareness`) and the daily `report` show the 14-day mix by level; untagged posts count as `chua_gan`, never guessed. One line of note appears when one nấc is above 70% of the tagged posts, or a nấc has no post while at least 5 were tagged.
+
+## Publishing without a hub
+
+With no `MARKETING_HUB` bound (it is optional), the plugin keeps its own work in
+its storage (`plugin:marketing`, version 1: posts, checks, queue, publish_log,
+metrics, facts, channels, settings and the tables later phases fill). The
+Marketing desk shows these posts as its items (Nội dung, with the `P-…` ref).
+With a marketing folder, the desk runs in hubless mode (see Phase 2). The earlier **Bài viết**, **Hàng đợi** and **Kênh đăng bài** pieces
+are replaced by the desk; `page_view {page: posts|queue}` and their
+`page_action` ops still answer for an older client. **Chiến dịch**
+(`campaigns`, `slot: "project.tab"`, `tab: {id: "marketing"}`) stays, from its
+own bundle `campaigns/`, and shows the next step of each campaign and "Mở
+Kho khóa" when `PRODUCT_AGENT_KEY` (an `agent_marketing` key; the deprecated
+shared `PRODUCT_ADMIN_KEY` still works as a fallback) is missing.
+
+```text
+draft_save → check (guard + editor verdict) → schedule → due (tool-only schedule)
+  → claim (guard again, pause/cap/spacing/quiet hours, intent row, signed claim)
+  → publisher publish/find → record (post_published) | fail
+```
+
+- **The guard** refuses a post whose prices, percentages or "free" offers are
+  not in `facts` read from the product's served source in the last 24 hours
+  (`facts_sync`), that holds personal data, breaks the channel's rules or
+  repeats a post of the last 90 days; the reason is shown on the post and
+  nothing is posted. Pause, cap, spacing and quiet hours only make it wait.
+- **The claim** (`marketing_claim`, `approval: operator` by default) is signed
+  with `MARKETING_CLAIM_KEY` (HMAC-SHA256 over canonical JSON, 10 minutes) and
+  carries the content hash; publishers refuse anything else. A host that wants
+  autonomous publishing sets `grants.approvals: {"marketing_claim": "auto"}`; the
+  guard still runs.
+- **Once only.** The intent row is written before the claim is returned; a
+  claim re-issued after a crash says `verify_first` and the publisher looks
+  before it acts. An open intent is re-issued only after 30 minutes, longer
+  than any publisher run, so a slow deploy is never raced.
+- **Search Console.** `gsc_sync {site, days}` reads impressions, clicks and
+  position for every published URL with the operator's Google sign-in
+  (`GSC_GOOGLE`, a `google_oauth` value written by Nest's sign-in, declared
+  with `oauth {provider: "google", scopes: [webmasters.readonly]}`); a missing
+  or revoked sign-in exits 1 with the host's `needs_person` line, so the host
+  shows one "Đăng nhập Google lại" item in Cần bạn. `seo_brief` feeds the
+  radar. The `oauth` field needs Soot 0.13.10 or later: an older runtime
+  refuses the plugin (strict decoding).
+
+The hub tools above are unchanged and still forward when `MARKETING_HUB` is
+bound; the new tools never forward.
+
+## Campaigns
+
+The **Chiến dịch** piece (`campaigns`, also on the Marketing tab) and
+`campaign_save` make a campaign: a goal (`signups`, `first_topups`, `clicks`
+or `published` with a target), channels, dates, a token budget and one short
+link per channel made by the product api (`POST /admin/links`, `{code, url}`),
+tagged `utm_source=<channel>`, `utm_medium=blog|social`, `utm_campaign=<id>`.
+The api's address is the `PRODUCT_API_URL` env the host grants; its key is the
+optional operator credential `PRODUCT_AGENT_KEY` (an `agent_marketing` key; the deprecated shared `PRODUCT_ADMIN_KEY` still works as a fallback), sent only to that address.
+`draft_save {campaign}` keeps a post on the campaign's channels and gives a
+social or video post the channel's link.
+
+`campaign_report` (a daily tool-only schedule) reads
+`GET /admin/analysis/campaigns/:id?from&to`, stores the snapshot and returns new
+attributed signups as `lead` outcomes (`ref: utm:<id>:<day>`), once each. The
+Soot passes `tokens_used` (summed from its outcomes' cost shares); at 80 % of
+the budget the tool returns one `tell` for the person and never stops the
+campaign. When the api cannot be read the page keeps the Soot-side numbers
+(published, reach) and says "Chưa đọc được số đăng ký từ <product>" with
+**Thử lại**; clicks and signups show "—", never 0.
+
+## Added in friction round 2
+
+`due {channel, skip}` and `claim` answer `{done:true}` when a chain should stop quietly; `record` accepts the publisher's `ok` and `status`. `channels_probe` is the tool-only sign-in probe (start phase returns `{action:"navigate", url, profile?}`; a phase with `result` decides; end the chain with `browser-use_control {action:"close"}`). `report` builds the Editor's daily report (six lines or fewer). `plan` also reports `social` work and ranks topics by `insight`. `page_action set_limits` edits a channel's `cap_per_day`, `spacing_min` and `reply_cap_per_day`, and binds its `browser_profile`. Tools that need an optional credential answer `{ok:true, skipped:true, reason_code:'optional_credential', key}` when it is unset; campaign operations answer `needs_credential` (`link: nest://settings/setup`). `ready` and `due` and a signed-in probe set `resolves_need:true`.
+
+## Radar, comments and restarts
+
+- `text_due` is the first step of `text-daily`: it wakes the Writer only when the product has a text channel that is signed in, not paused and holds fewer than 7 drafts.
+- `item_save {format: "video", topic}` with no words of its own is an ask to the Producer: `video_brief` takes it before a graded signal or a new post.
+- A signal is about the product its source belongs to now (`<product>/radar.json`, `sources` or `retire`): moving a source moves its signals.
+- `radar_read` filters in the tool: `keywords` (accent-folded) and `lang: "vi"` keep only on-topic Vietnamese items (the rest are stored as dismissed, never read twice); it wakes the triage Soot at most once per `wake_gap_hours` (default 20), counted from the last wake the Soot answered (`signals_mark`; `signals_list` is read-only and answers nothing; a wake the host refused, e.g. for a token budget, counts nothing and the batch may wake again 6 h later), with at most 15 of the best new signals (`max_items`; `signals_list` shows no more than 15 new at a time) and dismisses the surplus with a note. A source answering 429 rests 24 h and a network error (no HTTP status: the machine offline, a timeout) rests it 6 h; neither counts as a failure. Three failures in a row (any other HTTP error, or a page that is not RSS, Atom or RDF: `not_a_feed`) switch it off (`disabled_at`); a source switched off by failures is read once more 14 days later: a good read turns it back on, an answer with an error (a 429 too) keeps it off for another 14 days, and a network error on the retry rests it 6 h and retries. All of them are named in `skipped`. `retire: [keys]` switches a source off by hand, for good (it is never retried; this also ends the retries of a source failures switched off). The `sources` table gained `fails`, `retry_after`, `disabled_at`; its `reddit_thread` and `notifications` rows (kept by `replies_sync`) are not radar feeds and are never read by `radar_read`.
+- **A radar with no source left says so.** When every radar feed is off (or none is set up), `radar_read` answers `starving: true`, `starving_reason` (`all_sources_off` or `no_sources`), a Vietnamese `message` and, for failed sources, `retry_from`. A scheduled read (`schedule: true`) answers `notify: true` with a `summary` telling the woken Soot to raise ONE `report_blocker`, once per starving spell (`settings.radar_starving`); a source back on ends the spell. A read by hand reports it and raises nothing. `inputs_health` starves the market-signals input in the same case, even with old signals stored, so the small-business's health screen shows it.
+- `plan` (wake call) adds to each `topic_posts` entry of a published post its `url`, `published_at` and, when Search Console or a campaign link measured it, `clicks` and `signups` (absent means not measured, never 0); the small-business's review scores a content post on these.
+- Restart safety: a `write` tool cut by a service restart leaves its resource "result unknown" until a person settles it. `due`, `plan`, `channels_probe` and similar keep only their own bookkeeping rows and are safe to run again, but the runtime gives `read` tools a read-only storage grant, so they stay `write` and declare `"rerun": "safe"` in `run` (runtime 0.13.21+): a restart-cut call settles itself instead of waiting in Nest. `claim`, `record`, `fail`, `pause` and the publish tools are real effects and stay writes.

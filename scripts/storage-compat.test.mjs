@@ -19,10 +19,10 @@ test('dropping or retyping storage is refused even with a version bump', () => {
   assert.match(compareStorage(v1, {version: 2, tables: [{name: 'bets', columns: []}]}), /column bets.title dropped/);
   assert.match(compareStorage(v1, {version: 2, tables: [{name: 'bets', columns: [{name: 'title', type: 'json'}]}]}), /text → json/);
   assert.match(compareStorage(v1, {version: 2, tables: [{name: 'bets', columns: [{name: 'title', type: 'text', unique: true}]}]}), /made unique/);
-  assert.equal(compareStorage(null, v1), null, 'a new pack has nothing to break');
+  assert.equal(compareStorage(null, v1), null, 'a new plugin has nothing to break');
 });
 
-test('every bundled pack keeps storage compatible with the previous release', async t => {
+test('every bundled plugin keeps storage compatible with the previous release', async t => {
   const root = resolve(import.meta.dirname, '..');
   const version = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
   const base = baseTag(root, version);
@@ -31,6 +31,6 @@ test('every bundled pack keeps storage compatible with the previous release', as
     return t.skip('no earlier release tag in this checkout');
   }
   const catalog = JSON.parse(await readFile(join(root, 'catalog.json'), 'utf8'));
-  const paths = catalog.packs.filter(p => p.source.kind === 'bundled').map(p => p.source.path);
+  const paths = catalog.plugins.filter(p => p.source.kind === 'bundled').map(p => p.source.path);
   assert.deepEqual(await storageRefusals(root, base, paths), []);
 });

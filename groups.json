@@ -77,7 +77,7 @@
     {
       "id": "marketing-team",
       "name": "Marketing team (deprecated)",
-      "description": "Deprecated, use `growth`. A radar, a writer and an editor who research, write, check, publish and learn for one product from the marketing pack's own storage, with each publish approved by you unless you say otherwise.",
+      "description": "Deprecated, use `growth`. A radar, a writer and an editor who research, write, check, publish and learn for one product from the marketing plugin's own storage, with each publish approved by you unless you say otherwise.",
       "source": "groups/marketing-team/group.source.json",
       "stability": "deprecated",
       "replaced_by": "growth"

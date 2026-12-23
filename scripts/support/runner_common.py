@@ -1,4 +1,4 @@
-"""Small public soot/v1 runner support, copied into each standalone media pack.
+"""Small public soot/v1 runner support, copied into each standalone media plugin.
 
 No Soot internals, model credentials, shell interpolation or automatic installs.
 Edit this source and run scripts/sync-media-support.py; --check detects drift.
@@ -193,7 +193,7 @@ def json_response(raw, mutation=False):
         raise ToolError("invalid JSON service response") from None
 
 
-def invoke(pack_id, operations):
+def invoke(plugin_id, operations):
     try:
         require(len(sys.argv) == 2 and sys.argv[1] in operations, "unknown operation")
         raw = sys.stdin.buffer.read(128 * 1024 + 1)
@@ -203,7 +203,7 @@ def invoke(pack_id, operations):
                 call.get("hook") == "tool.call" and isinstance(call.get("soot"), str)
                 and bool(call["soot"]), "invalid soot/v1 tool envelope")
         operation = sys.argv[1]
-        require(call.get("operation") == f"{pack_id}_{operation}", "operation mismatch")
+        require(call.get("operation") == f"{plugin_id}_{operation}", "operation mismatch")
         args = call.get("input")
         require(isinstance(args, dict), "input must be an object")
         require(len(json.dumps(args).encode()) <= 16 * 1024, "input exceeds 16 KiB")
@@ -218,7 +218,7 @@ def invoke(pack_id, operations):
         print(json.dumps({"error": str(e)}), file=sys.stderr)
         sys.exit(1)
     except ImportError:
-        print('{"error":"dependency missing; follow pack setup instructions"}', file=sys.stderr)
+        print('{"error":"dependency missing; follow plugin setup instructions"}', file=sys.stderr)
         sys.exit(1)
     except Exception:
         # Library exceptions can embed host credentials, paths or untrusted content.

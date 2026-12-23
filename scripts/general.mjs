@@ -2,21 +2,21 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-import { identifier, stableVersion, RUNTIME_PACKS } from './catalog.mjs';
+import { identifier, stableVersion, RUNTIME_PLUGINS } from './catalog.mjs';
 
 // General is the default Soot every new Soot home starts with. Its definition lives in
-// general/ and ships with each Forge release as two assets, next to the pack archives:
-//   general-release_<v>.tar.gz  a soot/release-v1 archive of the definition, without packs
-//   general-preset_<v>.json     the creation preset: which packs General installs and uses
+// general/ and ships with each Forge release as two assets, next to the plugin archives:
+//   general-release_<v>.tar.gz  a soot/release-v1 archive of the definition, without plugins
+//   general-preset_<v>.json     the creation preset: which plugins General installs and uses
 // Both are deterministic: the same sources and version always give the same bytes.
 
 const RELEASE_API = 'soot/release-v1';
 const FORGE = '2found/soot-forge';
-const PACKS_DIR = 'packs';
+const PLUGINS_DIR = 'plugins';
 const SOOT = 'soots/general/soot.json';
 // Source file in general/ -> path inside the release. The soot.json order is the manifest order.
 const DEFINITION = [['soot.json', SOOT], ['SOUL.md', 'soots/general/SOUL.md'], ['MISSION.md', 'soots/general/MISSION.md']];
-// A pack selection: a pack id, or `<id>:read` for its skills and read-mode tools only.
+// A plugin selection: a plugin id, or `<id>:read` for its skills and read-mode tools only.
 const selector = /^[a-z0-9][a-z0-9_-]{0,63}(:read)?$/;
 const LEAD = 'nest-lead';
 
@@ -38,10 +38,10 @@ function list(value, label) {
   return value;
 }
 
-// The creation preset must resolve against this repository alone: every pack it installs
+// The creation preset must resolve against this repository alone: every plugin it installs
 // is in catalog.json and is fetched from this Forge release, including 2build.
 export function validatePreset(preset, catalog) {
-  const known = new Set(catalog.packs.map(pack => pack.id));
+  const known = new Set(catalog.plugins.map(plugin => plugin.id));
   if (!preset || typeof preset !== 'object' || Array.isArray(preset) || preset.version !== 1) throw new Error('Invalid General preset version');
   const install = list(preset.install, 'install');
   for (const id of install) if (!identifier.test(id) || !known.has(id)) throw new Error(`General preset installs ${id}, which is not in catalog.json`);
@@ -52,19 +52,19 @@ export function validatePreset(preset, catalog) {
   for (const [id, source] of Object.entries(sources)) {
     if (!install.includes(id) || !source || typeof source !== 'object' || Object.keys(source).length !== 1) throw new Error(`Invalid General preset source for ${id}`);
   }
-  const packs = list(preset.packs, 'packs');
+  const plugins = list(preset.plugins, 'plugins');
   const nest = preset.nest;
   if (!nest || typeof nest !== 'object') throw new Error('Invalid General preset nest');
-  const nestPacks = list(nest.packs, 'nest.packs');
-  // `common` and the runtime-provided packs (`toolbox`, `soot`, `soot-nest`, `nest-lead`) are not installed; everything else names an installed pack.
-  for (const [label, group] of [['packs', packs], ['nest.packs', nestPacks]]) {
+  const nestPlugins = list(nest.plugins, 'nest.plugins');
+  // `common` and the runtime-provided plugins (`toolbox`, `soot`, `soot-nest`, `nest-lead`) are not installed; everything else names an installed plugin.
+  for (const [label, group] of [['plugins', plugins], ['nest.plugins', nestPlugins]]) {
     for (const item of group) {
       if (!selector.test(item)) throw new Error(`Invalid General preset ${label} selection: ${item}`);
       const id = item.replace(/:read$/, '');
-      if (id !== 'common' && !RUNTIME_PACKS.includes(id) && !install.includes(id)) throw new Error(`General preset ${label} selects ${id}, which it does not install`);
+      if (id !== 'common' && !RUNTIME_PLUGINS.includes(id) && !install.includes(id)) throw new Error(`General preset ${label} selects ${id}, which it does not install`);
     }
   }
-  if (packs.some(item => item.replace(/:read$/, '') === LEAD)) throw new Error(`Only the default Soot may select ${LEAD}`);
+  if (plugins.some(item => item.replace(/:read$/, '') === LEAD)) throw new Error(`Only the default Soot may select ${LEAD}`);
   return preset;
 }
 
@@ -105,7 +105,7 @@ function releaseManifest(version, files, preset) {
     [path, { sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length }]));
   return {
     api_version: RELEASE_API, id: 'general', version: deriveVersion(version), source_version: version,
-    packs_dir: PACKS_DIR, soots: [SOOT], nest: { packs: preset.nest.packs }, files: sorted,
+    plugins_dir: PLUGINS_DIR, soots: [SOOT], nest: { plugins: preset.nest.plugins }, files: sorted,
   };
 }
 

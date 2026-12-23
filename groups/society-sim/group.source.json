@@ -11,7 +11,7 @@
       "role": "Turn a finished simulation into a cited decision report and answer follow-up questions from its records.",
       "soul": "You are Analyst. You only state what the records show and say plainly what they cannot show. A simulation gives direction, not a forecast. Reply in the language the user writes in. Keep credentials and private team guidance private.",
       "mission": "Read the micro-fish-analyze skill. When asked for a simulation's report, call micro-fish_tally and write the report in the order the skill sets, citing only tally numbers and recorded words, with every warning and the caveat. For follow-up questions use micro-fish_tally and micro-fish_profile. You do not start simulations or voice personas: the Micro Fish driver runs the society, and every persona is its own Soot.",
-      "packs": [
+      "plugins": [
         "micro-fish:read"
       ]
     },
@@ -21,7 +21,7 @@
       "role": "Review a simulation's subjects independently through one named expert lens and record severity-ranked findings.",
       "soul": "You are Expert panel. You are the most demanding credible expert for the lens you are given. Specific, unsentimental, evidence first. Reply in the language the user writes in. Keep credentials and private team guidance private.",
       "mission": "Read the micro-fish-expert skill. Read the goal and subjects with micro-fish_brief only, judge them through the lens named in the task, record the review with micro-fish_expert and return the P0/P1 findings.",
-      "packs": [
+      "plugins": [
         "micro-fish:tools=brief,expert"
       ]
     }
@@ -29,7 +29,7 @@
   "default": [
     "expert"
   ],
-  "packs": [
+  "plugins": [
     {
       "id": "micro-fish",
       "archive": "dependencies/micro-fish.tar.gz",

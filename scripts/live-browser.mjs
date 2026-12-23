@@ -1,4 +1,4 @@
-// Opt-in installed-pack journey: real Soot/provider/Chromium, local fixture only.
+// Opt-in installed-plugin journey: real Soot/provider/Chromium, local fixture only.
 import {execFile,spawn} from 'node:child_process';
 import {promisify} from 'node:util';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
@@ -7,7 +7,7 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {materialize,readCatalog} from './catalog.mjs';
-import {archivePack} from './archive.mjs';
+import {archivePlugin} from './archive.mjs';
 
 const options={};for(let i=2;i<process.argv.length;i+=2){if(!['--soot','--output','--provider','--model','--desktop'].includes(process.argv[i])||!process.argv[i+1])throw Error('Usage: node scripts/live-browser.mjs --soot BINARY --output NEW_DIRECTORY --provider ID --model NAME');options[process.argv[i].slice(2)]=process.argv[i+1];}
 for(const key of ['soot','output','provider','model'])if(!options[key])throw Error(`Missing ${key}`);
@@ -28,12 +28,12 @@ try {
  await mkdir(join(output,'soots','review'),{recursive:true});
  await writeFile(join(output,'soots','review','SOUL.md'),'Use real tools on the authorized local fixture. Never invent success.\n');
  await writeFile(join(output,'soots','review','MISSION.md'),'Verify the conversation browser. No external writes or messages.\n');
- await writeFile(join(output,'soots','review','soot.json'),JSON.stringify({packs:['browser-use'],model:{provider:options.provider,name:options.model,fallbacks:[]},chat:{}}));
- await writeFile(config,JSON.stringify({server:{listen:`127.0.0.1:${port}`,token_env:'FORGE_BROWSER_TOKEN',data_dir:'data'},packs_dir:'packs',default_soot:'review',soots:['soots/review/soot.json'],grants:{packs:{'browser-use':{env:['PATH','HOME']}}},execution:{max_turns:16,max_tool_calls:24,tool_timeout:'90s',subagents:0,advisor:false,memory_consolidation:false,todo_nudges:0}}));
- const catalog=await readCatalog(root),source=await materialize(catalog.packs.find(p=>p.id==='browser-use'),root,join(output,'materialized'));
- const archive=join(output,'browser-use.tar.gz');await archivePack(source,archive,'browser-use');
+ await writeFile(join(output,'soots','review','soot.json'),JSON.stringify({plugins:['browser-use'],model:{provider:options.provider,name:options.model,fallbacks:[]},chat:{}}));
+ await writeFile(config,JSON.stringify({server:{listen:`127.0.0.1:${port}`,token_env:'FORGE_BROWSER_TOKEN',data_dir:'data'},plugins_dir:'plugins',default_soot:'review',soots:['soots/review/soot.json'],grants:{plugins:{'browser-use':{env:['PATH','HOME']}}},execution:{max_turns:16,max_tool_calls:24,tool_timeout:'90s',subagents:0,advisor:false,memory_consolidation:false,todo_nudges:0}}));
+ const catalog=await readCatalog(root),source=await materialize(catalog.plugins.find(p=>p.id==='browser-use'),root,join(output,'materialized'));
+ const archive=join(output,'browser-use.tar.gz');await archivePlugin(source,archive,'browser-use');
  await writeFile(join(output,'install.json'),(await invoke(binary,['add',archive,'--config',config,'--json'])).stdout);
- await invoke('npm',['install','--global','--install-links','--ignore-scripts','--no-audit','--no-fund','--prefix',join(output,'host'),join(output,'packs/browser-use/adapter')]);
+ await invoke('npm',['install','--global','--install-links','--ignore-scripts','--no-audit','--no-fund','--prefix',join(output,'host'),join(output,'plugins/browser-use/adapter')]);
  runtime=spawn(binary,['serve','--config',config],{cwd:output,env,stdio:['ignore','pipe','pipe']});for(const pipe of [runtime.stdout,runtime.stderr])pipe.on('data',chunk=>logs+=chunk);
  api=`http://127.0.0.1:${port}`;headers={Authorization:`Bearer ${env.FORGE_BROWSER_TOKEN}`};
  for(let i=0;i<100;i++){if(runtime.exitCode!==null)throw Error('Runtime exited');try{if((await fetch(api+'/v1/conversations/soots',{headers})).ok)break;}catch{}if(i===99)throw Error('Runtime unavailable');await new Promise(r=>setTimeout(r,200));}

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readCatalog, materialize, run, checkRetiredTarget, checkRuntimeSkills } from './catalog.mjs';
-import { archivePack } from './archive.mjs';
+import { archivePlugin } from './archive.mjs';
 import { readGroups } from './groups.mjs';
 import { readFileSync } from 'node:fs';
 import { readGeneral, deriveVersion } from './general.mjs';
@@ -22,31 +22,31 @@ await readGeneral(root, catalog);
 deriveVersion(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
 const work = await mkdtemp(join(tmpdir(), 'soot-forge-validate-'));
 try {
-  const directories = (await readdir(join(root, 'packs'), { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => entry.name);
-  const bundled = catalog.packs.filter(pack => pack.source.kind === 'bundled');
-  if (directories.some(id => !bundled.some(pack => pack.id === id))) throw new Error('Every bundled pack must be listed in catalog.json');
-  for (const pack of catalog.packs) {
-    if (pack.source.kind === 'github' && !remote) continue;
-    const directory = await materialize(pack, root, work);
-    checkRuntimeSkills(pack, directory);
-    // A runtime that provides a deprecated pack refuses to install it; only an older runtime would.
-    if (soot && pack.stability !== 'deprecated') {
-      const archive = join(work, `${pack.id}.tar.gz`);
-      await archivePack(directory, archive, pack.id);
+  const directories = (await readdir(join(root, 'plugins'), { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => entry.name);
+  const bundled = catalog.plugins.filter(plugin => plugin.source.kind === 'bundled');
+  if (directories.some(id => !bundled.some(plugin => plugin.id === id))) throw new Error('Every bundled plugin must be listed in catalog.json');
+  for (const plugin of catalog.plugins) {
+    if (plugin.source.kind === 'github' && !remote) continue;
+    const directory = await materialize(plugin, root, work);
+    checkRuntimeSkills(plugin, directory);
+    // A runtime that provides a deprecated plugin refuses to install it; only an older runtime would.
+    if (soot && plugin.stability !== 'deprecated') {
+      const archive = join(work, `${plugin.id}.tar.gz`);
+      await archivePlugin(directory, archive, plugin.id);
       const deployment = join(work, 'deployment.json');
       // A runtime refuses a deployment with no Soot, so a probe Soot that selects nothing stands in.
       await mkdir(join(work, 'soots', 'probe'), { recursive: true });
       await writeFile(join(work, 'soots', 'probe', 'soot.json'), JSON.stringify({ name: 'Probe' }));
-      await writeFile(deployment, JSON.stringify({ packs_dir: `library-${pack.id}`, soots: ['soots/probe/soot.json'] }));
+      await writeFile(deployment, JSON.stringify({ plugins_dir: `library-${plugin.id}`, soots: ['soots/probe/soot.json'] }));
       await run(soot, ['add', archive, '--config', deployment, '--json'], { timeout: 30_000, maxBuffer: 1024 * 1024 });
     }
-    console.log(`Validated ${pack.id} (${pack.source.kind})${pack.stability === 'deprecated' ? `, deprecated: ships with the Soot runtime ≥ ${pack.runtime_provides}` : ''}`);
+    console.log(`Validated ${plugin.id} (${plugin.source.kind})${plugin.stability === 'deprecated' ? `, deprecated: ships with the Soot runtime ≥ ${plugin.runtime_provides}` : ''}`);
   }
   for (const entry of catalog.retired ?? []) {
-    // The loop above materialized every pack it checked; an unchecked external target is skipped with it.
-    if (catalog.packs.find(pack => pack.id === entry.into).source.kind !== 'bundled' && !remote) continue;
-    checkRetiredTarget(entry, JSON.parse(readFileSync(join(work, 'packs', entry.into, 'pack.json'), 'utf8')));
+    // The loop above materialized every plugin it checked; an unchecked external target is skipped with it.
+    if (catalog.plugins.find(plugin => plugin.id === entry.into).source.kind !== 'bundled' && !remote) continue;
+    checkRetiredTarget(entry, JSON.parse(readFileSync(join(work, 'plugins', entry.into, 'soot-plugin.json'), 'utf8')));
     console.log(`Retired ${entry.id} → ${entry.into}`);
   }
-  console.log(`Catalog valid: ${catalog.packs.length} entries; external content ${remote ? 'checked' : 'skipped (use --remote)'}`);
+  console.log(`Catalog valid: ${catalog.plugins.length} entries; external content ${remote ? 'checked' : 'skipped (use --remote)'}`);
 } finally { await rm(work, { recursive: true, force: true }); }

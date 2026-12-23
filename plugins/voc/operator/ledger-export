@@ -1,0 +1,69 @@
+#!/bin/sh
+# ledger-export — one-time operator step before voc_ledger_import (not a plugin tool; run on the runtime's machine).
+# For a host whose desk kept its feedback ledger in a soot-level table with the data tool (table `support`, as the
+# support group template's desk did before the voc ledger). Reads every row of that table through the operator API.
+# --stdout prints them as voc_ledger_import's input ({"rows": [...]}; one call takes at most 500) for a one-off tool-only task.
+# Otherwise it writes them as voc/ledger-import.json into the desk's own Files (--to; a desk schedule's call has no
+# team and reads there), where voc_ledger_import reads them when the runtime gives the plugin the files.write scope;
+# the import empties the file afterwards, since it carries contacts.
+#
+#   SOOT_API_TOKEN=<operator token> operator/ledger-export [--url http://127.0.0.1:7788] [--scope soot:desk]
+#                  [--table support] [--to soot:desk] [--dry-run | --stdout]
+#
+# --scope and --to name the desk Soot: soot:<its id> (a team created from the support template names it
+# <team>-desk, e.g. soot:support-desk). --dry-run prints the counts only (how many rows are open and already
+# answered: the ones the import closes). Deps: POSIX sh, curl, jq.
+set -eu
+err() { printf '%s\n' "$1" >&2; exit "${2:-1}"; }
+command -v curl >/dev/null 2>&1 || err 'ledger-export: curl is required'
+command -v jq   >/dev/null 2>&1 || err 'ledger-export: jq is required'
+url=${SOOT_URL:-http://127.0.0.1:7788}; scope=soot:desk; table=support; to=soot:desk; dry=0; stdout=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --url) url=$2; shift 2 ;;
+    --scope) scope=$2; shift 2 ;;
+    --table) table=$2; shift 2 ;;
+    --to) to=$2; shift 2 ;;
+    --dry-run) dry=1; shift ;;
+    --stdout) stdout=1; shift ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    *) err "ledger-export: unknown argument $1" 2 ;;
+  esac
+done
+token=${SOOT_API_TOKEN:-}
+[ -n "$token" ] || err 'ledger-export: set SOOT_API_TOKEN to the runtime operator token' 2
+url=${url%/}
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+printf '[]' > "$tmp/all.json"
+offset=0
+while :; do
+  page=$(printf '{"limit":500,"offset":%s}' "$offset" | curl -sS -m 30 -X POST \
+    "$url/v1/workspace/tables/$table/query?scope=$scope" \
+    -H "Authorization: Bearer $token" -H 'Content-Type: application/json' --data-binary @-) \
+    || err "ledger-export: runtime unreachable at $url"
+  printf '%s' "$page" > "$tmp/page.json"
+  jq -e '.rows | type == "array"' "$tmp/page.json" >/dev/null 2>&1 \
+    || err "ledger-export: $scope/$table refused: $(head -c 300 "$tmp/page.json")"
+  jq -s '.[0] + (.[1].rows | map({ref, day, kind, product, severity, status, answered, contact, summary, detail, tags, created_at}))' \
+    "$tmp/all.json" "$tmp/page.json" > "$tmp/next.json"
+  mv "$tmp/next.json" "$tmp/all.json"
+  next=$(printf '%s' "$page" | jq -r '.next_offset // 0')
+  [ "$next" -gt "$offset" ] 2>/dev/null || break
+  offset=$next
+done
+total=$(jq length "$tmp/all.json")
+[ "$total" -gt 0 ] || err "ledger-export: $scope/$table has no rows; name the desk that kept it with --scope soot:<desk id>"
+counts=$(jq -r '"rows: \(length)  open: \(map(select(.status != "done")) | length)  open and already answered (closed by the import): \(map(select(.status != "done" and .answered == "answered" and ((.kind == "lead" and ((.contact // "") != "")) | not))) | length)  open bugs: \(map(select(.status != "done" and .kind == "bug")) | length)"' "$tmp/all.json")
+if [ "$stdout" -eq 1 ] && [ "$dry" -eq 0 ]; then
+  printf '%s\n' "$counts" >&2
+  [ "$total" -le 500 ] || printf 'ledger-export: one ledger_import call takes at most 500 rows: split .rows into calls of 500 (refs already imported are skipped)\n' >&2
+  jq -c '{rows: .}' "$tmp/all.json"
+  exit 0
+fi
+printf '%s\n' "$counts"
+[ "$dry" -eq 0 ] || exit 0
+out=$(jq -c '{rows: .}' "$tmp/all.json" | curl -sS -m 30 -X PUT \
+  "$url/v1/workspace/files/content?scope=$to&path=voc/ledger-import.json" \
+  -H "Authorization: Bearer $token" --data-binary @-) || err 'ledger-export: could not write the file'
+printf '%s' "$out" | jq -e '.path // .name' >/dev/null 2>&1 || err "ledger-export: file refused: $(printf '%s' "$out" | head -c 300)"
+printf 'wrote %s voc/ledger-import.json; now run voc_ledger_import once (a one-off tool-only task of the desk)\n' "$to"

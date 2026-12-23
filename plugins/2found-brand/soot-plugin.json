@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "name": {
+    "en": "2found brand",
+    "vi": "Thương hiệu 2found"
+  },
+  "description": {
+    "en": "The 2found brand skill for the marketing team.",
+    "vi": "Kỹ năng thương hiệu 2found cho đội marketing."
+  },
+  "keywords": {
+    "en": [
+      "2found",
+      "brand",
+      "marketing"
+    ],
+    "vi": [
+      "2found",
+      "thương hiệu"
+    ]
+  },
+  "tools": []
+}

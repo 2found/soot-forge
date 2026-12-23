@@ -5,7 +5,7 @@ website the chat goes on, where the answers come from, what must go to a
 person, the tone, and which member is the team's **Đầu mối** (usually the
 Feedback desk); you approve once.
 
-| member | does | packs |
+| member | does | plugins |
 | --- | --- | --- |
 
 | Answerer | answers website visitors from the product facts, records what they ask, report or want | `live-chat` |

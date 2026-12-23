@@ -1,10 +1,10 @@
-// Builds the group release (group archives with their pinned pack dependencies and groups.json) into a directory, the
-// way scripts/build.mjs does, for tests and for `company.mjs --groups`. Only the packs the groups depend on are archived.
+// Builds the group release (group archives with their pinned plugin dependencies and groups.json) into a directory, the
+// way scripts/build.mjs does, for tests and for `company.mjs --groups`. Only the plugins the groups depend on are archived.
 import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { archivePack } from '../archive.mjs';
+import { archivePlugin } from '../archive.mjs';
 import { materialize, readCatalog } from '../catalog.mjs';
 import { buildGroups, readGroups } from '../groups.mjs';
 
@@ -15,7 +15,7 @@ import { buildGroups, readGroups } from '../groups.mjs';
  * name 1 to 32 members"); `company create` loads the lead first and is not affected.
  */
 const MIRRORED = ['marketing', 'writing', 'browser-use', 'small-business', 'research', 'health', 'lohi-ops', 'lohi-brand', '2novel-brand', '2found-brand', 'soot-brand'];
-const COMPANY_TEAMS = ['business', 'growth', 'operations']; // support is external in the company (its live-chat pack is not mirrored); finance is retired, the analyst's money review covers it
+const COMPANY_TEAMS = ['business', 'growth', 'operations']; // support is external in the company (its live-chat plugin is not mirrored); finance is retired, the analyst's money review covers it
 export async function buildLocalGroups(root, dist, version = '0.0.0', { ledByFirstMember = false } = {}) {
   await mkdir(dist, { recursive: true });
   if (ledByFirstMember) {
@@ -23,13 +23,13 @@ export async function buildLocalGroups(root, dist, version = '0.0.0', { ledByFir
     try {
       await cp(join(root, 'groups'), join(mirror, 'groups'), { recursive: true });
       const list = JSON.parse(await readFile(join(root, 'groups.json'), 'utf8'));
-      list.groups = list.groups.filter(g => COMPANY_TEAMS.includes(g.id)); // the company's teams; the others need packs the mirror leaves out
+      list.groups = list.groups.filter(g => COMPANY_TEAMS.includes(g.id)); // the company's teams; the others need plugins the mirror leaves out
       await writeFile(join(mirror, 'groups.json'), JSON.stringify(list));
       const catalog = JSON.parse(await readFile(join(root, 'catalog.json'), 'utf8'));
-      catalog.packs = catalog.packs.filter(p => MIRRORED.includes(p.id)); delete catalog.retired;
+      catalog.plugins = catalog.plugins.filter(p => MIRRORED.includes(p.id)); delete catalog.retired;
       await writeFile(join(mirror, 'catalog.json'), JSON.stringify(catalog));
-      await mkdir(join(mirror, 'packs'));
-      for (const id of MIRRORED) await cp(join(root, 'packs', id), join(mirror, 'packs', id), { recursive: true, filter: f => !/node_modules/.test(f) });
+      await mkdir(join(mirror, 'plugins'));
+      for (const id of MIRRORED) await cp(join(root, 'plugins', id), join(mirror, 'plugins', id), { recursive: true, filter: f => !/node_modules/.test(f) });
       const groups = JSON.parse(await readFile(join(mirror, 'groups.json'), 'utf8'));
       for (const g of groups.groups) {
         const file = join(mirror, g.source), t = JSON.parse(await readFile(file, 'utf8'));
@@ -41,16 +41,16 @@ export async function buildLocalGroups(root, dist, version = '0.0.0', { ledByFir
   }
   const catalog = await readCatalog(root), groups = await readGroups(root);
   const needed = new Set();
-  for (const g of groups.groups) for (const p of JSON.parse(await readFile(join(root, g.source), 'utf8')).packs) needed.add(p.id);
+  for (const g of groups.groups) for (const p of JSON.parse(await readFile(join(root, g.source), 'utf8')).plugins) needed.add(p.id);
   const work = await mkdtemp(join(tmpdir(), 'forge-local-groups-'));
   try {
     const projected = [];
-    for (const pack of catalog.packs.filter(p => needed.has(p.id))) {
-      const directory = await materialize(pack, root, work);
-      const name = `${pack.id}-pack_${version}.tar.gz`;
-      await archivePack(directory, join(dist, name), pack.id);
+    for (const plugin of catalog.plugins.filter(p => needed.has(p.id))) {
+      const directory = await materialize(plugin, root, work);
+      const name = `${plugin.id}-plugin_${version}.tar.gz`;
+      await archivePlugin(directory, join(dist, name), plugin.id);
       const sha256 = createHash('sha256').update(await readFile(join(dist, name))).digest('hex');
-      projected.push({ ...pack, archive: { url: `https://github.com/2found/soot-forge/releases/download/v${version}/${name}`, sha256 } });
+      projected.push({ ...plugin, archive: { url: `https://github.com/2found/soot-forge/releases/download/v${version}/${name}`, sha256 } });
     }
     await buildGroups(root, dist, work, version, projected);
   } finally { await rm(work, { recursive: true, force: true }); }

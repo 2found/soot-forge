@@ -1,7 +1,7 @@
 package main
 
 // Copied into standalone artifact writers. One persistent lock inode protects
-// object+metadata commits and garbage collection across packs/processes.
+// object+metadata commits and garbage collection across plugins/processes.
 // Never unlink it: kernel locks release on process death without stale claims.
 import (
 	"errors"

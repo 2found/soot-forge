@@ -1,5 +1,5 @@
 # Soot authoring schema
 
-pack.json is the generated public pack v2 schema printed by `soot schema pack` (2found/2agent); the folder name is the pack id. SOURCE.md records the baseline import revision.
+soot-plugin.json is the generated public plugin v2 schema printed by `soot schema plugin` (2found/2agent); the folder name is the plugin id. SOURCE.md records the baseline import revision.
 
-Runtime semantic validation remains soot add/check. Refresh this file with `soot schema pack > schemas/pack.json` when the public contract changes; never hand-edit it. Forge ships the schema to keep PR validation public and independent of the private runtime repository.
+Runtime semantic validation remains soot add/check. Refresh this file with `soot schema plugin > schemas/soot-plugin.json` when the public contract changes; never hand-edit it. Forge ships the schema to keep PR validation public and independent of the private runtime repository.

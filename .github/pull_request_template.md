@@ -1,13 +1,13 @@
-## Pack
+## Plugin
 
 ID and purpose:
 
-- [ ] Bundled pack under `packs/<id>`
+- [ ] Bundled plugin under `plugins/<id>`
 - [ ] Link to an external GitHub repository, pinned to a reviewed full commit
 
 ## Review
 
-- [ ] Source license permits redistribution; attribution is in the pack README
+- [ ] Source license permits redistribution; attribution is in the plugin README
 - [ ] README describes dependency preparation, capabilities, effects and credentials
 - [ ] No secrets, binaries, runtime data or automatic grants
 - [ ] Catalog entry matches the manifest ID

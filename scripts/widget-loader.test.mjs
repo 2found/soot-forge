@@ -41,7 +41,7 @@ function fixture({ saved = false, challenge = false } = {}) {
     MutationObserver: class { constructor(fn) { languageCallback = fn; } observe() {} },
     sdk: { SootChatSession }, setTimeout, clearTimeout };
   if (challenge) context.window.turnstile = { render: (_container, options) => { proofOptions = options; return 'proof-widget'; }, remove() {} };
-  const source = readFileSync(new URL('../packs/live-chat/widget/loader.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../plugins/live-chat/widget/loader.js', import.meta.url), 'utf8');
   // Substitute module loading, not widget logic. The public SDK itself has its
   // own real HTTP tests; here transport deliberately supplies delayed reads.
   runInNewContext(source.replace('import(`${base}/public/widget/browser.js`)', 'Promise.resolve(sdk)'), context);

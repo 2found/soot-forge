@@ -1,7 +1,7 @@
 {
   "name": "Analyst",
   "model": "lite",
-  "packs": [
+  "plugins": [
     "marketing:tools=report,items,inputs_health,campaign_report,campaign_save,campaign_verify,signals_list",
     "small-business:tools=scoreboard_sync,signals,digest_save,goal_list,goal_get"
   ],

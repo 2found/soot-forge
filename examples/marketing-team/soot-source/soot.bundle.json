@@ -7,10 +7,10 @@
   "package_roots": [],
   "guide_files": [],
   "template_files": [],
-  "install_root": "soot/packs.d",
+  "install_root": "soot/plugins.d",
   "source_digest": {
     "algorithm": "soot.bundle.source.v1-sha256",
     "value": "6e3094d07121e5c9403679d6354bc68bf7484df2df025149f82058d76b8c3337"
   },
-  "packs": []
+  "plugins": []
 }

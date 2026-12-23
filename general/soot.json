@@ -1,6 +1,6 @@
 {
   "$schema": "../../schemas/soot.schema.json",
-  "packs": [
+  "plugins": [
     "common"
   ]
 }

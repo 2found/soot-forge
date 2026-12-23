@@ -1,7 +1,7 @@
 {
   "name": "Finance",
   "model": "lite",
-  "packs": [
+  "plugins": [
     "small-business:tools=signals"
   ],
   "execution": {
