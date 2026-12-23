@@ -35,7 +35,7 @@ test('attention: token → callback button, url → link button, neither → pla
   assert.deepEqual(approval.buttons.map(button => [button.label, button.token]), [['Duyệt và chạy', 'k7Hq2Lm9Ap0Zx4'], ['Từ chối', 'r3Dw8Ns1Bv6Yt2']]);
   const unknown = renderItem(items.ob_5Kc0Wm33Jd, {platform: 'telegram', copy});
   assert.deepEqual(unknown.buttons, []);
-  assert.match(unknown.text, /\n\n→ Mở Nest → Cần bạn để kiểm tra$/);
+  assert.match(unknown.text, /\n\n→ Mở ứng dụng → Cần bạn để kiểm tra$/);
   const improve = renderItem(items.ob_2Hn8Pq71Ue, {platform: 'discord', copy});
   assert.match(improve.text, /```\n--- skills\/cskh\.md[\s\S]*\n```$/);
   const link = renderItem({kind: 'attention', text: 'x', attention: {choices: [{label: 'Mở', url: 'https://nest.example/a'}]}}, {platform: 'telegram', copy});

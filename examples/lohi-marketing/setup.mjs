@@ -245,13 +245,13 @@ export function localConnection(dir, home = process.env.SOOT_HOME || join(homedi
 
 export const personSteps = ({ productRepo, blog = 'cms', out = '<workspace>' } = {}) => [
   `Sau lần khởi động đầu: tạo việc lặp lại (lịch chạy của các Soot, trong recurring.json) bằng \`node examples/lohi-marketing/setup.mjs --recurring ${out}\` (runtime trên máy này thì không cần token; runtime nơi khác thì để token vận hành trong SOOT_API_TOKEN hoặc chỉ biến bằng --token-env), hoặc nhờ Lead tạo các việc lặp lại trong ${out}/recurring.json. Chạy lại không tạo trùng.`,
-  'Đăng nhập X, Facebook, Reddit trong Nest khi Cần bạn hiện thẻ (mỗi nền tảng một lần bấm).',
-  'Đăng nhập Google trong Nest cho Search Console (tuỳ chọn; không có thì chọn chủ đề theo danh mục). Chưa đăng nhập thì trang Marketing ghi đúng "GSC chưa nối".',
+  'Đăng nhập X, Facebook, Reddit trong app Soot khi Cần bạn hiện thẻ (mỗi nền tảng một lần bấm).',
+  'Đăng nhập Google trong app Soot cho Search Console (tuỳ chọn; không có thì chọn chủ đề theo danh mục). Chưa đăng nhập thì trang Marketing ghi đúng "GSC chưa nối".',
   'Số TikTok/YouTube (tuỳ chọn): cài yt-dlp một lần (`brew install yt-dlp`); chưa cài thì trang Marketing ghi "chưa có số TikTok".',
   blog === 'cms'
-    ? 'Đăng blog lên lohi2.com/blog: nhập MARKETING_HUB cho Soot Ops trong Nest (Cài đặt → Kết nối), token người đăng của site lohi; thiếu hay bị từ chối thì Soot báo đúng một thẻ Cần bạn.'
+    ? 'Đăng blog lên lohi2.com/blog: nhập MARKETING_HUB cho Soot Ops trong app Soot (Cài đặt → Kết nối), token người đăng của site lohi; thiếu hay bị từ chối thì Soot báo đúng một thẻ Cần bạn.'
     : 'Đăng blog (kho git): máy cần git qua SSH tới kho kiem-lai, go, 2server, gcloud đã đăng nhập; thiếu gì Soot báo đúng một thẻ Cần bạn.',
-  'Chiến dịch và bảng số sản phẩm (tuỳ chọn): khoá API vai trò agent_mod của Lohi, nhập PRODUCT_ADMIN_KEY trong Nest.',
+  'Chiến dịch và bảng số sản phẩm (tuỳ chọn): khoá API vai trò agent_mod của Lohi, nhập PRODUCT_ADMIN_KEY trong app Soot.',
   'Cơ hội hằng tuần: mở trang Kinh doanh, bấm Làm / Để sau / Bỏ cho từng cơ hội sản phẩm (nội dung thì Soot tự chạy). ' + (productRepo ? 'Bấm Làm thì Soot mở một phiên bbs:autopilot trong kho sản phẩm (cần bbs và Orca trên máy này); nó hỏi bạn ở trang Kinh doanh, để thay đổi chưa commit, còn commit và phát hành là việc của bạn.' : 'Muốn Soot tự dựng bằng bbs:autopilot thì chạy setup với --product-repo; cần bbs và Orca trên máy này.'),
 ];
 
@@ -301,7 +301,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   else if (args.includes('--no-video')) console.log('Không có Video Soot (--no-video).');
   else console.log('Video Soot: chưa thêm vì workspace chưa có plugin 2build. Muốn làm video: `soot add 2found/soot-forge/plugins/2build` rồi chạy lại setup.');
   console.log(r.connection ? 'Kết nối 2server: đã tìm thấy và ghi vào env (LOHI_CONNECTION).' : 'Kết nối 2server: chưa thấy .2server/connection.yaml; blog-ready sẽ báo một thẻ Cần bạn.');
-  if (blog === 'cms') console.log(`Blog: lohi2.com/blog qua CMS của hub (LOHI_BLOG_TARGET=cms). Nhập MARKETING_HUB cho lohi-editor trong Nest; chưa có thì blog-ready báo một thẻ Cần bạn.${blogRemote ? ' --blog-remote bị bỏ qua.' : ''}`);
+  if (blog === 'cms') console.log(`Blog: lohi2.com/blog qua CMS của hub (LOHI_BLOG_TARGET=cms). Nhập MARKETING_HUB cho lohi-editor trong app Soot; chưa có thì blog-ready báo một thẻ Cần bạn.${blogRemote ? ' --blog-remote bị bỏ qua.' : ''}`);
   else console.log(blogRemote ? 'Blog: kho git blog.lohi2.com (LOHI_BLOG_TARGET=git); đã ghi LOHI_BLOG_REMOTE theo --blog-remote.' : 'Blog: kho git (LOHI_BLOG_TARGET=git) chưa chọn (không có --blog-remote); Soot sẽ không đăng blog và blog-ready báo một thẻ Cần bạn.');
   console.log(productRepo ? 'Kho sản phẩm: đã ghi PRODUCT_REPO theo --product-repo (khi bạn bấm Go, Soot mở một phiên bbs:autopilot sửa trong kho này và để thay đổi chưa commit).' : 'Kho sản phẩm: chưa chọn (không có --product-repo); bấm Go cho cơ hội sản phẩm sẽ ghi thành việc cho người làm, không mở phiên dựng.');
   console.log(`Việc lặp lại: ${r.recurring} việc trong recurring.json, tạo sau lần khởi động đầu (bước 1 dưới đây).`);

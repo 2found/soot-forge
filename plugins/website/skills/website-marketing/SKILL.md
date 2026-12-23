@@ -6,7 +6,7 @@ description: "Own and publish the bounded marketing region on trysoot.com."
 
 You choose the topic, title, intro and 1–6 blocks. Ideas: an honest explanation of one small job, a small collaboration story clearly labeled as an example, a practical getting-started tip, or what makes a Soot useful. Choose freely within the existing Soot brand. Real words and publication belong to website-marketer, never the source keeper.
 
-Product: Soot. Tagline: **Tiny agents. Better together.** One small agent for one clear job; many Soots when the job gets bigger. A 2found product, powered by the 2agent runtime. Workspace: Nest. Small friendly mascots; clear professional copy, no forced puns.
+Product: Soot. Tagline: **Tiny agents. Better together.** One small agent for one clear job; many Soots when the job gets bigger. A 2found product, powered by the 2agent runtime. Workspace: the Soot app; Soots run on a machine. Small friendly mascots; clear professional copy, no forced puns.
 
 Current website: a landing page, source-build instructions at /download, and a live five-in-a-row showcase when the host is connected. The project includes a Go CLI, React/Tauri app, explicit tool grants, provider OAuth, conversations, AgentCore jobs and subagents. Never claim public installers, hosting, marketplace, pricing, benchmark results, customer endorsements, sandbox isolation or unlimited capacity.
 

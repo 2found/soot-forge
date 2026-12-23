@@ -29,7 +29,7 @@ is also the one sign-in card `due` files; do not add a second.
 
 The posting server (`MARKETING_HUB`), the claim key (`MARKETING_CLAIM_KEY`)
 and the product API key (`PRODUCT_AGENT_KEY`, one per product) are plugin
-settings kept in the vault: one value serves every Soot of the Nest that uses
+settings kept in the vault: one value serves every Soot of the machine that uses
 the plugin. They are entered once in the plugin's settings (Kho khóa), never
 per Soot and never in chat. A host that held them per Soot moves them with
 `soot migrate adopt` (the runtime stopped).
@@ -51,7 +51,7 @@ Read what is already set first; give a task only for what is open.
    posts).
 3. **X and Facebook sign-in** in the browser (`nest://settings/browser`). No
    Soot saves a browser profile; the person signs in. The sign-in runs through
-   the Lead's own browser: one press on a profile opens a large sheet in Nest on
+   the Lead's own browser: one press on a profile opens a large sheet in the Soot app on
    the site's login page, in that profile, and the person signs in there (its
    done button records the site and the account). The Lead needs no grant for
    the profile, but it must select the `browser-use` plugin; Nest adds the plugin to

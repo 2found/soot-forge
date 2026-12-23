@@ -1,4 +1,4 @@
-/* Kinh doanh (small-business). Laid over the kit (_kit/piece.css): every colour, radius and font is a Soot Deck
+/* Kinh doanh (small-business). Laid over the kit (_kit/piece.css): every colour, radius and font is a Soot app
    token with a CSS system colour fallback; no hex, no fixed radius, no inline style. */
 main { max-width: 860px; margin: 0 auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 24px; overflow-wrap: anywhere; }
 @media (max-width: 640px) { main { padding: 4px 4px 32px; gap: 20px; } }

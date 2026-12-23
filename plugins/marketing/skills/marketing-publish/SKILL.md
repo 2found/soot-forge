@@ -159,7 +159,7 @@ Do not publish an item, and ask in the hand-off below, when:
   <kênh>, <kênh>" (the person reads it as a title: name channels and a count,
   never a post id), `missing` one block per post (id, channel, the text exactly,
   and "trả lời link bài đã đăng vào cuộc trò chuyện này"), `completed` your
-  report. The person reads only Nest, so `missing` carries the text itself.
+  report. The person reads only the Soot app, so `missing` carries the text itself.
 - Items held under "When to stop and ask" go into the same `report_blocker`
   call ("Cần quyết: …") with the exact sentence in doubt and the question. With
   one decision, give two to four `options` (your pick `recommended`) and an

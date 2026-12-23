@@ -72,7 +72,7 @@ test('D1/D2 happy path: guild mention → message; button → deferred toast; re
   assert.deepEqual(sent, [{...exchange('messages', 'messages: guild mention').request.body, sender: {id: MEMBER.id, name: 'minh', username: 'minh'}}]);
   assert.equal(runtime.callsTo('/v1/channel/admission').length, 2, 'the unmentioned message never reached the host');
   assert.deepEqual(discord.callsMatching('POST', /^\/interactions\//)[0], {method: 'POST', path: '/interactions/1311111111111111111/itok/callback', body: {type: 5, data: {flags: 64}}});
-  assert.deepEqual(discord.callsMatching('PATCH', /^\/webhooks\//)[0].body.content, 'Đã được xử lý trong Nest: Bỏ.');
+  assert.deepEqual(discord.callsMatching('PATCH', /^\/webhooks\//)[0].body.content, 'Đã được xử lý trong ứng dụng: Bỏ.');
 
   const [, , , redelivery] = sseConnections();
   runtime.push(JSON.parse(redelivery.body.match(/^data: (.*)$/m)[1]));

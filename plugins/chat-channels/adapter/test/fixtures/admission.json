@@ -22,7 +22,7 @@
       "body": {
         "admitted": false,
         "reason": "unpaired",
-        "notice": "Bot này chưa được kết nối với bạn. Nếu bạn là chủ sở hữu, tạo mã ghép cặp trong Nest rồi gửi mã đó vào đây."
+        "notice": "Bot này chưa được kết nối với bạn. Nếu bạn là chủ sở hữu, tạo mã ghép cặp trong ứng dụng rồi gửi mã đó vào đây."
       }
     }
   },

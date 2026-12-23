@@ -73,7 +73,7 @@ answers `page_errors` (message, line, column) when its scripts threw or did not
 parse. For an animation, take several
 with `wait 400` between them and compare what moved.
 
-Named profiles: a person can sign a named browser profile in once (Nest ›
+Named profiles: a person can sign a named browser profile in once (the Soot app ›
 Cài đặt › Trình duyệt) and grant it to your team or to you. `browser-use_view
 {}` lists the ids you may use in `profiles` (absent when none). Pass
 `"profile": "<id>"` on a `browser-use_control` call only when the task needs

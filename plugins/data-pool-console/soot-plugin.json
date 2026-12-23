@@ -4,7 +4,7 @@
     "en": "Library"
   },
   "description": {
-    "vi": "Kho tài liệu trong Nest: xem, tìm, thêm và sửa tài liệu Soot đọc khi trả lời, qua khoá giao diện của người quản lý.",
+    "vi": "Kho tài liệu trong app Soot: xem, tìm, thêm và sửa tài liệu Soot đọc khi trả lời, qua khoá giao diện của người quản lý.",
     "en": "The Library page in Nest: browse, search, add and edit the documents Soots read, through the operator interface key."
   },
   "keywords": {
@@ -115,7 +115,7 @@
     "credentials": {
       "DATA_POOL_UI": {
         "title": "Khoá giao diện Data Pool",
-        "description": "Binding của người quản lý cho giao diện Data Pool trong Nest (khác khoá của Soot). Người vận hành tạo theo hướng dẫn trong README của plugin."
+        "description": "Binding của người quản lý cho giao diện Data Pool trong app Soot (khác khoá của Soot). Người vận hành tạo theo hướng dẫn trong README của plugin."
       }
     }
   },

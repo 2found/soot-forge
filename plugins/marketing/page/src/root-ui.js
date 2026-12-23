@@ -11,8 +11,8 @@ const KEY = 'nest://settings/setup?key=MARKETING_ROOT';
 export function rootText(/** @type {any} */ root) {
   const team = typeof root?.team === 'string' && root.team ? ` ${root.team.charAt(0).toUpperCase()}${root.team.slice(1)}` : '';
   if (!root?.ok) return { head: root?.kind === 'chosen' ? 'Thư mục marketing' : `Thư mục của đội${team}`, line: 'Không đọc được thư mục này.', bad: true };
-  if (root.kind === 'chosen') return { head: 'Thư mục bạn chọn', line: `${root.label ? `${root.label}. ` : ''}Nest không sao lưu thư mục này.`, bad: false };
-  return { head: `Thư mục của đội${team}`, line: 'Nằm trong dữ liệu Nest.', bad: false };
+  if (root.kind === 'chosen') return { head: 'Thư mục bạn chọn', line: `${root.label ? `${root.label}. ` : ''}Máy không sao lưu thư mục này.`, bad: false };
+  return { head: `Thư mục của đội${team}`, line: 'Nằm trong dữ liệu máy.', bad: false };
 }
 
 /** The "Nơi lưu" block. Null when the tool did not send a root (an older tool): the tree then says nothing about it. */

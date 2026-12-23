@@ -11,7 +11,7 @@ có những gì riêng của Soot.
 
 ## Phạm vi
 
-- Nhóm viết cho: Soot, Nest và Soot Forge (trysoot.com).
+- Nhóm viết cho: Soot, app Soot và Soot Forge (trysoot.com).
 - Site trên hub: `soot` (trysoot.com). Chỉ viết và đăng cho site này;
   hub từ chối bài cho site khác.
 
@@ -23,7 +23,7 @@ Mỗi bài có bản VI và bản EN (slug `…-vi`, `…-en`), viết riêng ch
 
 ## Giọng
 
-Dễ hiểu với người không làm kỹ thuật: kể một việc thật Soot làm, từng bước, có ảnh chụp hoặc lệnh khi cần. Ấm áp, rõ ràng, không thổi phồng. Viết "Soot", "Nest", "Lead", "Soot Forge" đúng như trên trysoot.com.
+Dễ hiểu với người không làm kỹ thuật: kể một việc thật Soot làm, từng bước, có ảnh chụp hoặc lệnh khi cần. Ấm áp, rõ ràng, không thổi phồng. Nơi Soot chạy gọi là "máy". Viết "Soot", "app Soot", "Lead", "Soot Forge" đúng như trên trysoot.com.
 
 ## Được khẳng định gì
 

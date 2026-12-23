@@ -68,7 +68,7 @@ noise.
 numbers and the queries worth a post. A post with `null` numbers has not been
 read yet: say "no data yet", never 0. Search Console data comes from the
 daily `marketing_gsc_sync` schedule; a `needs_person` answer means the Google
-sign-in must be renewed in Nest.
+sign-in must be renewed in the Soot app.
 
 ## On the Marketing desk: Tuần này và tuần sau
 
@@ -81,7 +81,7 @@ next. `inputs` names what is missing, at most two, most useful first:
 | code | means | what you do |
 |---|---|---|
 | `gsc_not_connected` | nobody signed Google in for Search Console | nothing by yourself; the desk offers the founder "Nhờ đội nối" |
-| `gsc_sign_in` | the sign-in expired or was revoked | Nest already shows "Đăng nhập Google lại" in Cần bạn; point to it, do not raise another |
+| `gsc_sign_in` | the sign-in expired or was revoked | the Soot app already shows "Đăng nhập Google lại" in Cần bạn; point to it, do not raise another |
 | `gsc_stale` | no successful read for 3 days | check that the daily `gsc_sync` schedule runs; say so in the review |
 | `no_signals` | neither Search Console nor campaign clicks have numbers | say "chưa có số liệu người đọc", never 0 |
 | `video_links` | posted TikTok videos have no link yet | the founder pastes them on the desk; mention the count once |

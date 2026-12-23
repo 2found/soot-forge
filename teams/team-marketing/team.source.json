@@ -53,7 +53,7 @@
     {
       "member": "publisher",
       "name": "MARKETING_CLAIM_KEY",
-      "purpose": "The key that signs each publish claim; publishers refuse unsigned posts. Set in Nest (Cài đặt → Kết nối); never in chat."
+      "purpose": "The key that signs each publish claim; publishers refuse unsigned posts. Set in the Soot app (Cài đặt → Kết nối); never in chat."
     }
   ],
   "inputs": [

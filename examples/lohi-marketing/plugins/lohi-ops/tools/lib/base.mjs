@@ -31,7 +31,7 @@ export async function setupNeed(deps, key) {
   const what = SETUP_WHAT[key] ?? { for: 'chạy gói lohi-ops', how: '' };
   const card = await needCard(deps.store, `setup:${key}`, {
     items: [key], sig: key, summary: `Thiếu ${key} để ${what.for}`,
-    lines: [`Mở Nest, vào Cài đặt, chọn Thiết lập, tìm ${key} và nhập giá trị (${SETUP_LINK}). ${what.how}`.trim(), 'Nhập xong, lịch tự chạy lại ở lần tới; không cần báo lại.'],
+    lines: [`Mở app Soot, vào Cài đặt, chọn Thiết lập, tìm ${key} và nhập giá trị (${SETUP_LINK}). ${what.how}`.trim(), 'Nhập xong, lịch tự chạy lại ở lần tới; không cần báo lại.'],
     options: [{ label: 'Đã nhập, kiểm tra lại' }],
   });
   return { ...quiet, notify: card.notify, wake: card.wake, ...(card.ask ? { ask: card.ask } : {}) };

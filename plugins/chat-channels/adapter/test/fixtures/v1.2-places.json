@@ -115,7 +115,7 @@
     },
     "response": {
       "status": 200,
-      "body": { "conversation": "chc_pl1dmhung02", "created": true, "reply": "Đã mở cuộc trò chuyện mới với Đầu mối. Cuộc cũ vẫn còn trong Nest." }
+      "body": { "conversation": "chc_pl1dmhung02", "created": true, "reply": "Đã mở cuộc trò chuyện mới với Đầu mối. Cuộc cũ vẫn còn trong ứng dụng." }
     }
   },
   {

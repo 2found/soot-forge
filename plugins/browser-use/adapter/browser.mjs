@@ -83,7 +83,7 @@ export function chooseProfile(input, linked, granted = grantedProfiles(), bound 
   if (asked !== undefined && (typeof asked !== 'string' || !PROFILE_ID.test(asked))) throw new Error('Invalid browser profile');
   if (bound && asked && asked !== bound) throw Object.assign(new Error(`browser_profile_bound: this task works in browser profile "${bound}" and cannot use "${asked}"; nothing ran. Omit profile, or ask a person to change the task's profile`), {decided:true});
   const name = bound || asked || linked || '';
-  if (name && !granted.has(name)) throw Object.assign(new Error(`browser_profile_not_granted: this Soot may not use browser profile "${name}"; nothing ran. Work without a profile, or ask a person to grant it in Nest › Cài đặt › Trình duyệt`), {decided:true});
+  if (name && !granted.has(name)) throw Object.assign(new Error(`browser_profile_not_granted: this Soot may not use browser profile "${name}"; nothing ran. Work without a profile, or ask a person to grant it in the Soot app › Cài đặt › Trình duyệt`), {decided:true});
   return name;
 }
 // A Soot the host lists keeps one profile across all its conversations (a

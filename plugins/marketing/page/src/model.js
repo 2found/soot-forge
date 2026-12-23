@@ -167,9 +167,9 @@ const ERRORS = {
   busy: 'Bàn đang bận. Thử lại sau vài giây.',
   owner_unavailable: 'Đội đang không nhận việc. Thử lại sau.',
   not_authorized: 'Bạn không có quyền làm việc này.',
-  unsupported: 'Bản Nest này chưa hỗ trợ việc này. Cập nhật Nest rồi thử lại.',
-  no_host: 'Màn hình này chỉ chạy trong Nest.',
-  timeout: 'Nest chưa trả lời. Bấm lại để hỏi kết quả; việc không làm hai lần.',
+  unsupported: 'Soot trên máy này chưa hỗ trợ việc này. Cập nhật Soot rồi thử lại.',
+  no_host: 'Màn hình này chỉ chạy trong app Soot.',
+  timeout: 'Máy chưa trả lời. Bấm lại để hỏi kết quả; việc không làm hai lần.',
   result_unknown: 'Chưa biết việc đã xong chưa. Bấm lại để hỏi; việc không làm hai lần.',
   request_in_flight: 'Việc này đang chạy. Chờ một chút rồi bấm lại.',
   input_too_large: 'Nội dung quá dài.',
@@ -177,7 +177,7 @@ const ERRORS = {
   tool_refused: 'Bàn chưa nhận việc này. Thử lại sau ít phút.',
   ask_failed: 'Đội chưa nhận được tin. Thử lại sau ít phút.',
   profile_in_use: 'Hồ sơ này đang dùng cho một tài khoản TikTok khác. Mỗi tài khoản một hồ sơ.',
-  browser_profile_unknown: 'Nest không còn hồ sơ trình duyệt này. Tải lại rồi chọn hồ sơ khác.',
+  browser_profile_unknown: 'Máy không còn hồ sơ trình duyệt này. Tải lại rồi chọn hồ sơ khác.',
   profiles_unread: 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.',
   handle_invalid: 'Tên tài khoản chỉ gồm chữ, số, dấu chấm và gạch dưới, 2–24 ký tự.',
   account_exists: 'Bàn đã có tài khoản TikTok này.',
@@ -267,7 +267,7 @@ const TILE = {
 };
 const BLIND = {
   hub: ['Không lấy được', 'Chưa đọc được máy chủ đăng bài'],
-  approvals_unread: ['Chưa đọc được', 'Nest chưa cho đọc thẻ duyệt'],
+  approvals_unread: ['Chưa đọc được', 'Máy chưa cho đọc thẻ duyệt'],
   search_console_not_connected: ['Chưa đo được', 'Chưa nối Search Console'],
   no_posts_yet: ['Chưa có', 'Chưa có bài nào lên'],
   // Hubless is a way of working: no máy đăng posts by itself, so no channel can stall.
@@ -470,7 +470,7 @@ export function signInText(si, now) {
   if (si.state === 'signed_out') return { text: at ? `Đã đăng xuất · ${at}` : 'Đã đăng xuất', tone: 'err' };
   if (si.state === 'never') return { text: 'Chưa đăng nhập', tone: 'wait' };
   const why = si.why === 'no_grant' ? 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.'
-    : si.why === 'browser_profile_unknown' ? 'Máy này không có hồ sơ trình duyệt này.' : 'Chưa đọc được trạng thái từ Nest.';
+    : si.why === 'browser_profile_unknown' ? 'Máy này không có hồ sơ trình duyệt này.' : 'Chưa đọc được trạng thái từ máy.';
   return { text: '—', tone: 'idle', why, grant: si.why === 'no_grant' ? si.grant ?? null : null };
 }
 /**
@@ -522,7 +522,7 @@ export function cellWhat(c, productName) {
     case 'ok': return c.via === 'browser' ? 'Máy đăng bài trên Mac này đăng qua trình duyệt, theo nhịp bên dưới.' : c.channel === 'blog' ? 'Máy chủ đăng bài đưa bài blog đã duyệt lên theo nhịp bên dưới.' : 'Máy chủ đăng bài đăng thẳng bài đã duyệt theo nhịp bên dưới.';
     case 'folder': return c.dir_ok === false ? `Thư mục site của ${productName} không ghi được. Sửa ở Bắt đầu marketing rồi bài duyệt xong mới ghi vào được.` : `Duyệt xong, bàn ghi bài blog thành file Markdown vào thư mục site của ${productName}. Bạn đưa trang lên như mọi khi; dán link bài khi trang đã lên để có số Google.`;
     case 'by_hand': return c.channel === 'community' ? 'Đội soạn bài, bạn duyệt rồi tự đăng. Soot không đăng lên Reddit, Hacker News hay dev.to. Dán link bài Reddit thì Soot theo dõi bình luận.' : `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.`;
-    case 'email': return 'Duyệt xong, bạn bấm Gửi bản tin; đội gửi qua email và Nest hỏi bạn duyệt lần gửi đó một lần nữa. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
+    case 'email': return 'Duyệt xong, bạn bấm Gửi bản tin; đội gửi qua email và app Soot hỏi bạn duyệt lần gửi đó một lần nữa. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
     case 'export': return 'Đội chưa có cách gửi email, nên duyệt xong bàn xuất bản tin ra file để bạn gửi bằng công cụ của bạn. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
     case 'no_list': return 'Chưa có danh sách người nhận. Dán danh sách vào bàn (mỗi dòng một địa chỉ); bàn chỉ đếm số người, không hiện địa chỉ ra đây.';
     case 'paused': return 'Bạn đang tạm dừng kênh này. Bài đã duyệt nằm chờ, không có gì tự lên.';

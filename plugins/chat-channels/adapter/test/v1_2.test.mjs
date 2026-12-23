@@ -251,9 +251,9 @@ test('SF-8 claim: /owner in a group is claimed (never sent as a message), replie
 
   assert.deepEqual(sent(telegram).map(params => [String(params.chat_id), params.text, params.reply_parameters?.message_id]), [
     [String(OPS.id), ex('owner-chat', 'owner chat: the linked owner sends').response.body.reply, updates[0].message.message_id],
-    [String(TEST_GROUP.id), 'Mã không đúng hoặc đã hết hạn. Tạo mã mới trong Nest → Kênh chat.', updates[1].message.message_id],
+    [String(TEST_GROUP.id), 'Mã không đúng hoặc đã hết hạn. Tạo mã mới trong ứng dụng → Kênh chat.', updates[1].message.message_id],
     [String(TEST_GROUP.id), 'Chỉ chủ sở hữu đã liên kết mới đặt được kênh này.', updates[2].message.message_id],
-    [String(TEST_GROUP.id), 'Bot này đã có kênh chủ sở hữu. Gỡ kênh cũ trong Nest trước.', updates[3].message.message_id]]);
+    [String(TEST_GROUP.id), 'Bot này đã có kênh chủ sở hữu. Gỡ kênh cũ trong ứng dụng trước.', updates[3].message.message_id]]);
   assert.equal(runtime.callsTo('/v1/channel/admission').length, 1, 'only the DM message asks admission');
   assert.equal(bodies(runtime, '/v1/channel/messages')[0].text, '/owner WXYZ-2345');
   assert.equal(await adapter.stop(), 0);
@@ -299,7 +299,7 @@ test('SF-8 targeting: owner-chat items post with their buttons, the shared group
   assert.deepEqual(tokens(posted.ob_TgApr00303), v12.ob_TgApr00303.attention.choices.map(choice => choice.token));
   assert.deepEqual(tokens(posted.ob_OcApr00201), ['oc1ApTk7Lm2Nx4', 'oc1RjTk3Rb8Vd6']);
   assert.deepEqual(tokens(posted.ob_OcGrt00203), ['oc3RjTk3Rb8Vd6']);
-  assert.match(posted.ob_OcGrt00203.text, /\n\nCấp quyền trong Nest$/);
+  assert.match(posted.ob_OcGrt00203.text, /\n\nCấp quyền trong ứng dụng$/);
   assert.deepEqual(tokens(posted.ob_TgTm000310), v12.ob_TgTm000310.attention.choices.map(choice => choice.token), 'a team decision without asker');
   assert.equal(posted.ob_TgPtr00304.chat_id, String(SHOP.id));
   assert.equal(posted.ob_TgPtr00304.text, 'Việc này cần chủ sở hữu duyệt. Mình đã báo riêng cho chủ sở hữu.');
@@ -441,7 +441,7 @@ test('revision-1 host on Discord: a v1.1 asker question is asked in place; /new 
   await until(() => posts(discord).length === 2);
   assertFits(bodies(runtime, '/v1/channel/admission')[0], ex('compat', 'compat v1.2: revision 1, a paired member').request.body);
   assertFits(bodies(runtime, '/v1/channel/conversations/resolve')[0], ex('compat', 'compat v1.2: revision 1, /new in a guild').request.body);
-  assert.equal(posts(discord)[1].content, 'Đã mở cuộc trò chuyện mới với Đầu mối. Cuộc cũ vẫn còn trong Nest.');
+  assert.equal(posts(discord)[1].content, 'Đã mở cuộc trò chuyện mới với Đầu mối. Cuộc cũ vẫn còn trong ứng dụng.');
   assert.equal(await adapter.stop(), 0);
 });
 

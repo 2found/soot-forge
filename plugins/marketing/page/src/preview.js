@@ -110,8 +110,8 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
       case 'making': return [h('div', { class: 'stripe' }), why(ic('clapper'), 'Đang dựng video', [T.elapsed(f.job?.minutes), f.job?.step].filter(Boolean).join(' · '), f.job?.conversation_id ? btn('Mở phiên', openJob, { k: 'pv:job' }) : null)];
       case 'failed': return [why(ic('x_circle'), 'Dựng video lỗi', f.job?.error || 'Phiên báo lỗi.', f.job?.conversation_id ? btn('Mở phiên', openJob, { k: 'pv:jobfail' }) : null)];
       case 'missing': return [img, why(ic('file_x'), 'Không thấy tệp video', `${base(ref()?.path ?? f.d.video?.tiktok?.file) || 'Tệp video'} không còn trong ${place()}.${f.kind === 'approval' ? ' Chưa duyệt được bài này.' : ''}`)];
-      case 'refused': return [img, why(ic('ban'), 'Nest không mở tệp này', `Tệp nằm ngoài ${place()}. Nest chỉ mở video trong thư mục đó.`, btn('Đổi thư mục ở Kho khóa', () => u.soot.open(KEY), { k: 'root:set' }))];
-      case 'big': return [img, why(ic('video'), 'Video quá lớn để xem trong Nest', `${T.bytes(ref()?.size)}, Nest xem trước tối đa 1 GB. Mở tệp bằng trình xem của máy.`, f.d.video?.tiktok?.path ? u.copyBtn(f.d.video.tiktok.path, 'Chép đường dẫn', 'pv:copy') : null)];
+      case 'refused': return [img, why(ic('ban'), 'Máy không mở tệp này', `Tệp nằm ngoài ${place()}. Máy chỉ mở video trong thư mục đó.`, btn('Đổi thư mục ở Kho khóa', () => u.soot.open(KEY), { k: 'root:set' }))];
+      case 'big': return [img, why(ic('video'), 'Video quá lớn để xem trong app Soot', `${T.bytes(ref()?.size)}, máy xem trước tối đa 1 GB. Mở tệp bằng trình xem của máy.`, f.d.video?.tiktok?.path ? u.copyBtn(f.d.video.tiktok.path, 'Chép đường dẫn', 'pv:copy') : null)];
       case 'down': return [img, why(ic('x_circle'), 'Chưa đọc được video', 'Đọc tệp không được. Thử lại sau ít phút.', btn('Thử lại', () => { f.problem = null; phase = 'idle'; start(); }, { k: 'pv:retry' }))];
       case 'loading': {
         const r = ring();
@@ -218,7 +218,7 @@ function stateLine(/** @type {any} */ d, /** @type {any} */ f, /** @type {any} *
   else if (kind === 'failed') [tone, icon, head, rest] = ['err', 'x_circle', 'Dựng lỗi', `${f.job?.ended_at ? `lúc ${M.hm(f.job.ended_at)}, ` : ''}bài chưa có video`];
   else if (kind === 'weak') [tone, icon, head, rest] = ['wait', 'alert', 'Vẫn là nháp', 'câu mở đầu chưa qua vòng thử'];
   else if (kind === 'approval' && !f.problem && f.d.video?.media) [tone, icon, head, rest] = ['wait', 'hourglass', 'Chờ bạn duyệt', d.approval?.created_at ? `Đội gửi ${M.when(d.approval.created_at, now)}` : ''];
-  if (kind === 'approval' && (f.problem === 'refused' || f.problem === 'missing' || !f.d.video?.media)) [tone, icon, head, rest] = ['wait', 'alert', 'Chưa duyệt được', f.problem === 'refused' ? 'Nest không mở được tệp video' : 'thiếu tệp video'];
+  if (kind === 'approval' && (f.problem === 'refused' || f.problem === 'missing' || !f.d.video?.media)) [tone, icon, head, rest] = ['wait', 'alert', 'Chưa duyệt được', f.problem === 'refused' ? 'Máy không mở được tệp video' : 'thiếu tệp video'];
   return h('div', { class: `mk-pvstate ${tone}`, role: 'status' }, ic(icon, 's14'), h('b', null, head), rest ? h('span', { class: 'muted' }, `· ${rest}`) : null);
 }
 
@@ -372,7 +372,7 @@ function noteForm(/** @type {any} */ s, /** @type {any} */ d, /** @type {any} */
   }, { cls: 'primary', icon: pend ? undefined : 'send', k: 'back:send' });
   return h('div', { class: 'mk-notefoot' },
     h('div', { class: 'mk-field' }, h('label', { for: 'back-note' }, 'Đội cần sửa gì?'), ta),
-    h('div', { class: 'row2' }, h('span', { class: 'note' }, pend ? `Nest mở thẻ duyệt với ghi chú này; bạn bấm Gửi lại sửa ở đó để trả bài cho ${who}.` : `Gửi cho ${who}, kèm bài này.`),
+    h('div', { class: 'row2' }, h('span', { class: 'note' }, pend ? `Máy mở thẻ duyệt với ghi chú này; bạn bấm Gửi lại sửa ở đó để trả bài cho ${who}.` : `Gửi cho ${who}, kèm bài này.`),
       btn('Hủy', close, { cls: 'quiet', k: 'back:cancel' }), send));
 }
 
@@ -391,7 +391,7 @@ export function footFor(/** @type {any} */ s, /** @type {any} */ d, /** @type {a
   const problem = problemOf(d);
   const open = () => {
     const place = T.rootWords(d.root);
-    s.form.back = { open: true, text: problem === 'missing' ? `Không thấy tệp video trong ${place}, nhập lại giúp.` : problem === 'refused' ? `Nest không mở được tệp video (ngoài ${place}), nhập lại giúp.` : '' };
+    s.form.back = { open: true, text: problem === 'missing' ? `Không thấy tệp video trong ${place}, nhập lại giúp.` : problem === 'refused' ? `Máy không mở được tệp video (ngoài ${place}), nhập lại giúp.` : '' };
     s.form.editing = true;
     u.redraw();
     document.getElementById('back-note')?.focus();
@@ -400,7 +400,7 @@ export function footFor(/** @type {any} */ s, /** @type {any} */ d, /** @type {a
   const back = btn('Gửi lại sửa', open, { cls: alone ? 'primary' : '', k: 'pv:back' });
   const out = foot.filter(x => x !== null && x !== undefined && x !== false);
   if (!out.length) return [h('span', { class: 'note' }), back];
-  if (d.video && d.state === 'approval') out[0] = h('span', { class: 'note' }, problem ? 'Đội nhập lại tệp, bài quay về Chờ duyệt.' : 'Duyệt trong thẻ duyệt của Nest, cùng các bài khác của bộ này.');
+  if (d.video && d.state === 'approval') out[0] = h('span', { class: 'note' }, problem ? 'Đội nhập lại tệp, bài quay về Chờ duyệt.' : 'Duyệt trong thẻ duyệt, cùng các bài khác của bộ này.');
   out.splice(1, 0, back);
   // A video that cannot be read is not approved from here: the one way on is back to its maker.
   if (d.state === 'approval' && problem) return out.filter(x => x?.getAttribute?.('data-k') !== 'approve');

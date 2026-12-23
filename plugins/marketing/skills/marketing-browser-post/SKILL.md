@@ -14,7 +14,7 @@ setting): use exactly that one and never another account's, so two TikTok
 accounts never share a sign-in. A named profile that is not in your
 `profiles` is `marketing_fail {status:"needs_person", reason:"signed_out"}`. Otherwise the host keeps this Soot signed in to one browser profile when
 it lists the Soot in `SOOT_BROWSER_PERSISTENT_SOOTS`. The person signs in once,
-in Nest's docked browser panel, on the login page you opened. You never sign in, type a password or a 2FA code, solve a
+in the Soot app's docked browser panel, on the login page you opened. You never sign in, type a password or a 2FA code, solve a
 captcha or switch accounts.
 
 A community post from the Marketing desk (Reddit, Hacker News, dev.to) is the

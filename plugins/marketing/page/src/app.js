@@ -219,7 +219,7 @@ function accountAction(a) {
     const sign = btn(t.label, () => soot.open(a.sign_in?.href ?? 'nest://settings/browser'), { icon: 'login', cls: 'primary', k: `acct:signin:${a.channel}` });
     // Nest's sign-in resumes the account by itself; when the desk cannot read it, the person says so with Bật lại.
     if (a.sign_in?.state) return sign;
-    const b = btn('Bật lại', () => pauseAccount(a.channel, false, b), { cls: 'quiet', icon: 'play', k: `acct:resume:${a.channel}`, title: 'Đã đăng nhập ở ngoài Nest? Bật lại tài khoản này' });
+    const b = btn('Bật lại', () => pauseAccount(a.channel, false, b), { cls: 'quiet', icon: 'play', k: `acct:resume:${a.channel}`, title: 'Đã đăng nhập ở ngoài app Soot? Bật lại tài khoản này' });
     return h('span', { class: 'acts' }, b, sign);
   }
   const b = btn(t.label, () => pauseAccount(a.channel, t.id === 'pause', b), { icon: t.id === 'pause' ? 'pause' : 'play', cls: t.id === 'resume' ? 'primary' : undefined, k: `acct:${t.id}:${a.channel}` });
@@ -247,7 +247,7 @@ function ask(text, okText, opts = {}) {
     },
   }).catch((e) => {
     // An ask needs Nest: a host without it (an older Nest, a page opened on its own) answers unsupported.
-    if (!told) toast(e?.code === 'gesture_required' ? 'Chưa gửi được cho đội. Bấm nút thêm lần nữa.' : e?.code === 'unsupported' ? 'Chỗ này chưa nhắn được đội. Mở bàn Marketing trong Nest bản mới rồi bấm lại.' : M.errorText(e), 'err');
+    if (!told) toast(e?.code === 'gesture_required' ? 'Chưa gửi được cho đội. Bấm nút thêm lần nữa.' : e?.code === 'unsupported' ? 'Chỗ này chưa nhắn được đội. Mở bàn Marketing trong app Soot bản mới rồi bấm lại.' : M.errorText(e), 'err');
     throw e;
   });
 }
@@ -995,12 +995,12 @@ function sendBlock(s, d) {
   const n = d.newsletter ?? {};
   const email = ability('email');
   const out = [];
-  if (d.state === 'sending') out.push(notice('plain', 'send', 'Chờ bạn duyệt lần gửi', `Đội đã soạn lần gửi tới ${M.num(n.subscribers ?? 0)} người. Nest hỏi bạn trong Cần bạn; thư đi khi bạn bấm duyệt ở đó.`));
+  if (d.state === 'sending') out.push(notice('plain', 'send', 'Chờ bạn duyệt lần gửi', `Đội đã soạn lần gửi tới ${M.num(n.subscribers ?? 0)} người. App Soot hỏi bạn trong Cần bạn; thư đi khi bạn bấm duyệt ở đó.`));
   else if (email === false) out.push(notice('plain', 'info', 'Đội chưa gửi được email', 'Xuất thư ra file rồi gửi bằng công cụ bạn đang dùng.', btn('Nhờ Lead thêm email', () => toLead('Thêm plugin email cho Soot chung của đội Marketing để gửi bản tin sau khi tôi duyệt.'), { cls: 'link', icon: 'send', k: 'nl:add' })));
   else if (email !== false && d.state === 'handoff' && n.subscribers) {
     // The link needs the team's id; a host that does not name the team gets the words without the link.
     const team = S.summary?.team?.id ?? null;
-    out.push(h('p', { class: 'mk-fine' }, 'Bấm Gửi thì Nest hỏi bạn duyệt lần gửi một lần nữa, vì gửi email là việc ra ngoài. Không muốn hỏi lại: đặt Gửi email là Tự làm trong ',
+    out.push(h('p', { class: 'mk-fine' }, 'Bấm Gửi thì app Soot hỏi bạn duyệt lần gửi một lần nữa, vì gửi email là việc ra ngoài. Không muốn hỏi lại: đặt Gửi email là Tự làm trong ',
       team ? btn('Quyền của đội', () => soot.open(`nest://team/${encodeURIComponent(team)}/perms`), { cls: 'link', k: 'nl:perms' }) : 'Quyền của đội', '.'));
   }
   if (n.subscribers === null || n.subscribers === undefined) out.push(subscribersBlock(s, d.product, null));
@@ -1097,7 +1097,7 @@ function sheetItem(s) {
   if (pt) body.push(pt);
   const skipped = d.state === 'approval' ? (d.plan ?? []).filter(p => ['no_account', 'channel_not_connected'].includes(p.state)) : [];
   if (skipped.length) body.push(skipWarning(d, skipped));
-  else if (d.state === 'approval') body.push(notice('plain', 'info', null, 'Đây là nguyên văn sẽ lên. Bấm Duyệt… để mở thẻ duyệt của Nest; muốn sửa thì bấm Gửi lại sửa, ghi điều cần sửa.'));
+  else if (d.state === 'approval') body.push(notice('plain', 'info', null, 'Đây là nguyên văn sẽ lên. Bấm Duyệt… để mở thẻ duyệt; muốn sửa thì bấm Gửi lại sửa, ghi điều cần sửa.'));
   if (d.state === 'granted') body.push(notice('plain', 'check_circle', 'Bạn đã duyệt', 'Đội đang xếp lịch cho từng bài. Xong thì bài hiện ở Sắp lên.'));
   if (d.state === 'revising') body.push(notice('plain', 'pen', 'Đã gửi lại cho đội', `${d.note ? `Ghi chú của bạn: “${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Bản mới về đây và chờ bạn duyệt lại.`));
   if (d.state === 'stopped') body.push(notice('plain', 'stop', 'Bạn đã dừng bài này', 'Bài không lên kênh nào. Muốn làm tiếp thì nhờ đội mở lại.'));
@@ -1147,7 +1147,7 @@ function sheetItem(s) {
   body.push(support([['Mã', d.ref], ['Thư mục', d.files], ['Thẻ duyệt', d.approval?.id], ['Bài trên máy chủ', [...d.langs.map(l => l.site && `${l.site}/${l.slug} bản ${l.revision ?? '—'}`), ...d.posts.map(p => p.id && `${p.id} bản ${p.revision ?? '—'}`)].filter(Boolean).join(', ')], ['File video', d.video?.dir]]));
 
   if (d.state === 'approval') {
-    foot.push(h('span', { class: 'note' }, skipped.length ? `Duyệt thì ${[...new Set(skipped.map(p => M.CH[p.channel]))].join(', ')} không lên.` : 'Mở thẻ duyệt của Nest.'));
+    foot.push(h('span', { class: 'note' }, skipped.length ? `Duyệt thì ${[...new Set(skipped.map(p => M.CH[p.channel]))].join(', ')} không lên.` : 'Mở thẻ duyệt.'));
     if (canStop) foot.push(stopButton(d.ref));
     foot.push(btn('Duyệt…', () => soot.open(`nest://needs/approve/${d.approval.id}`), { cls: 'primary', disabled: !d.approval?.id, k: 'approve' }));
   } else if (d.state === 'uncertain') {
@@ -1165,7 +1165,7 @@ function sheetItem(s) {
     const email = ability('email');
     const n = d.newsletter ?? {};
     const none = n.subscribers === null || n.subscribers === undefined;
-    const send = (cls) => btn('Gửi bản tin…', () => ask(`Gửi bản tin ${d.ref} (${d.title}) tới ${n.subscribers} người đăng ký qua email send. Bản này tôi đã duyệt.`, 'Đã nhờ đội gửi. Nest hỏi bạn duyệt lần gửi trong Cần bạn.', { request_id: `send-${d.ref}` }).then(() => load({ quiet: true })).catch(() => {}), { cls, icon: 'send', disabled: none, k: 'nl:send' });
+    const send = (cls) => btn('Gửi bản tin…', () => ask(`Gửi bản tin ${d.ref} (${d.title}) tới ${n.subscribers} người đăng ký qua email send. Bản này tôi đã duyệt.`, 'Đã nhờ đội gửi. App Soot hỏi bạn duyệt lần gửi trong Cần bạn.', { request_id: `send-${d.ref}` }).then(() => load({ quiet: true })).catch(() => {}), { cls, icon: 'send', disabled: none, k: 'nl:send' });
     if (n.export) {
       // Exported: the founder sends it with their own tool, so "I sent it" is the one thing left.
       const sent = btn('Đã gửi xong', async () => {
@@ -1237,7 +1237,7 @@ function profileSelect(id, list, channel, value, onPick, o = {}) {
   return sel;
 }
 /** Nest has no browser profile yet: one is made in Kho khóa, never on the desk. */
-const noProfiles = () => notice('plain', 'info', 'Nest chưa có hồ sơ trình duyệt nào', 'Tạo một hồ sơ trong Kho khóa rồi quay lại đây.', btn('Mở Kho khóa', () => soot.open('nest://settings/browser'), { k: 'acct:profiles' }));
+const noProfiles = () => notice('plain', 'info', 'Máy chưa có hồ sơ trình duyệt nào', 'Tạo một hồ sơ trong Kho khóa rồi quay lại đây.', btn('Mở Kho khóa', () => soot.open('nest://settings/browser'), { k: 'acct:profiles' }));
 const closeEditor = (s) => { s.form = {}; renderSheet(); };
 /** After a binding or a new account: the toast, then the sheet and the desk read again. */
 async function bound(s, out, name) {

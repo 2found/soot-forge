@@ -64,12 +64,12 @@
     {
       "member": "editor",
       "name": "MARKETING_CLAIM_KEY",
-      "purpose": "The key that signs each publish claim; publishers refuse unsigned posts. Set in Nest (Cài đặt → Kết nối); never in chat."
+      "purpose": "The key that signs each publish claim; publishers refuse unsigned posts. Set in the Soot app (Cài đặt → Kết nối); never in chat."
     },
     {
       "member": "editor",
       "name": "PRODUCT_ADMIN_KEY",
-      "purpose": "Optional: the product api key that makes campaign short links and reads campaign signups. Without it campaigns still save and show Soot-side numbers. Set in Nest; never in chat."
+      "purpose": "Optional: the product api key that makes campaign short links and reads campaign signups. Without it campaigns still save and show Soot-side numbers. Set in the Soot app; never in chat."
     }
   ],
   "inputs": [

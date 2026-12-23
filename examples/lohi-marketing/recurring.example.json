@@ -151,7 +151,7 @@
           }
         }
       ],
-      "text": "The sign-in check could not open the browser. If the browser is not installed say so in one line (Nest: Cài trình duyệt); do nothing else."
+      "text": "The sign-in check could not open the browser. If the browser is not installed say so in one line (the Soot app: Cài trình duyệt); do nothing else."
     },
     {
       "id": "marketing-report",

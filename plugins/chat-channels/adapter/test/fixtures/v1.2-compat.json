@@ -54,7 +54,7 @@
       "body": {
         "admitted": false,
         "reason": "unpaired",
-        "notice": "Bot này chưa được kết nối với bạn. Nếu bạn là chủ sở hữu, tạo mã ghép cặp trong Nest rồi gửi mã đó vào đây."
+        "notice": "Bot này chưa được kết nối với bạn. Nếu bạn là chủ sở hữu, tạo mã ghép cặp trong ứng dụng rồi gửi mã đó vào đây."
       }
     }
   },
@@ -90,7 +90,7 @@
     },
     "response": {
       "status": 200,
-      "body": { "conversation": "chc_88bb02cd02", "created": true, "reply": "Đã mở cuộc trò chuyện mới với Đầu mối. Cuộc cũ vẫn còn trong Nest." }
+      "body": { "conversation": "chc_88bb02cd02", "created": true, "reply": "Đã mở cuộc trò chuyện mới với Đầu mối. Cuộc cũ vẫn còn trong ứng dụng." }
     }
   },
   {

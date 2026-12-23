@@ -14,7 +14,7 @@ import { useLabel, DESK_LINK } from '../tools/lib/accounts.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const plugin = JSON.parse(readFileSync(join(root, 'soot-plugin.json'), 'utf8'));
 const PROFILES = [
-  { id: 'tt-acme', name: 'TikTok Acme', groups: ['growth'], allowed: ['poster'] },
+  { id: 'tt-acme', name: 'TikTok Acme', teams: ['growth'], allowed: ['poster'] },
   { id: 'tt-beta', name: 'TikTok Beta', soots: ['poster'], allowed: ['poster'] },
   { id: 'spare', name: 'Dự phòng' },
 ];

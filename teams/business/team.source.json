@@ -4,7 +4,7 @@
   {
    "member": "analyst",
    "name": "PRODUCT_ADMIN_KEY",
-   "purpose": "Optional: the product api key (role agent_mod) that reads the scoreboard. Without it the digest says the scoreboard is missing. Set in Nest; never in chat."
+   "purpose": "Optional: the product api key (role agent_mod) that reads the scoreboard. Without it the digest says the scoreboard is missing. Set in the Soot app; never in chat."
   }
  ],
  "default": [

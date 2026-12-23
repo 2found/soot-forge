@@ -62,7 +62,7 @@
       "body": {
         "code": "code_invalid",
         "error": "pairing code is unknown, expired or already used",
-        "reply": "Mã này không dùng được (sai, đã dùng hoặc quá 10 phút). Tạo mã mới trong Nest → Cài đặt → Kênh chat."
+        "reply": "Mã này không dùng được (sai, đã dùng hoặc quá 10 phút). Tạo mã mới trong ứng dụng → Cài đặt → Kênh chat."
       }
     }
   },
@@ -127,7 +127,7 @@
       "body": {
         "code": "already_paired",
         "error": "sender is paired to a different Nest user",
-        "reply": "Tài khoản này đã được ghép với một người dùng Nest khác. Chủ sở hữu cần thu hồi kết nối cũ trước."
+        "reply": "Tài khoản này đã được ghép với một người dùng khác. Chủ sở hữu cần thu hồi kết nối cũ trước."
       }
     }
   }

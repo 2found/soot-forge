@@ -57,7 +57,7 @@ Contact details are for following up with that person, nothing else. Never
 paste them into a team thread, a report, memory, a task title or another
 team's table. Refer to a contact by its ref (`C-…`). When someone asks to be
 forgotten, `crm_contact_forget` (and tell the person in Cần bạn that the
-conversation itself is erased through Nest).
+conversation itself is erased in the Soot app).
 
 ## Report
 

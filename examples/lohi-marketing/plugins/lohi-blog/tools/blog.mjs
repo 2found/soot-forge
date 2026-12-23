@@ -475,13 +475,13 @@ export async function readyCms(env, d) {
   const need = (key, title, how) => missing.push({ key, title, how });
   let hub = null;
   try { hub = parseHub(env.MARKETING_HUB); } catch (e) {
-    need(e.code, e.code === 'hub_missing' ? 'Chưa nối CMS của lohi2.com/blog' : 'Kết nối CMS (MARKETING_HUB) sai dạng', 'Nhập MARKETING_HUB cho Soot Ops trong Nest (Cài đặt → Kết nối): {"service_url":"https://2found.dev/api/hub","service_token":"…"}; token phải là của người đăng cho site lohi.');
+    need(e.code, e.code === 'hub_missing' ? 'Chưa nối CMS của lohi2.com/blog' : 'Kết nối CMS (MARKETING_HUB) sai dạng', 'Nhập MARKETING_HUB cho Soot Ops trong app Soot (Cài đặt → Kết nối): {"service_url":"https://2found.dev/api/hub","service_token":"…"}; token phải là của người đăng cho site lohi.');
   }
   if (hub) {
     const soot = d.soot;
     // A publish preflight changes nothing: it checks the site and the publish right before it looks for the post.
     try { await hubCall(d, hub, soot, 'cms_publish', { site: CMS_SITE, slug: 'ready-check', revision: 1, title: 'ready-check', status: 'published' }, 'tool.preflight'); } catch (e) {
-      if (e.code === 'hub_refused') need('hub_refused', 'CMS từ chối khoá MARKETING_HUB', 'Token sai hoặc đã thu hồi: nhập lại MARKETING_HUB cho Soot Ops trong Nest.');
+      if (e.code === 'hub_refused') need('hub_refused', 'CMS từ chối khoá MARKETING_HUB', 'Token sai hoặc đã thu hồi: nhập lại MARKETING_HUB cho Soot Ops trong app Soot.');
       else if (e.code === 'hub_invalid_input' && /not open to this Soot/.test(e.message)) need('hub_site', 'Token CMS không có site lohi', 'Xin quản trị hub thêm site lohi cho token này.');
       else if (e.code === 'hub_invalid_input' && /only a publisher/.test(e.message)) need('hub_publish', 'Token CMS không có quyền đăng', 'Xin quản trị hub cấp quyền đăng (publish) cho token này.');
       else if (e.code !== 'hub_invalid_input') need('hub_down', 'Chưa gọi được CMS', `Kiểm tra ${hub.origin} (${e.message}); Soot thử lại hằng ngày.`);

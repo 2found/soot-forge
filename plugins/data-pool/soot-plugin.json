@@ -416,7 +416,7 @@
     "credentials": {
       "DATA_POOL": {
         "title": "Kho dữ liệu chung",
-        "description": "Kết nối tới dịch vụ data-pool của máy chủ. Nest cấp khi bật Kho dữ liệu chung cho Soot; hoặc người vận hành gắn binding riêng cho từng Soot.",
+        "description": "Kết nối tới dịch vụ data-pool của máy chủ. Máy cấp khi bật Kho dữ liệu chung cho Soot; hoặc người vận hành gắn binding riêng cho từng Soot.",
         "from": "data_pool"
       }
     }

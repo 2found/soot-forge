@@ -380,9 +380,9 @@ const ERRORS = {
   busy: 'Bàn đang bận. Thử lại sau vài giây.',
   owner_unavailable: 'Đội đang không nhận việc. Thử lại sau.',
   not_authorized: 'Bạn không có quyền làm việc này.',
-  unsupported: 'Bản Nest này chưa hỗ trợ việc này. Cập nhật Nest rồi thử lại.',
-  no_host: 'Màn hình này chỉ chạy trong Nest.',
-  timeout: 'Nest chưa trả lời. Bấm lại để hỏi kết quả; việc không làm hai lần.',
+  unsupported: 'Soot trên máy này chưa hỗ trợ việc này. Cập nhật Soot rồi thử lại.',
+  no_host: 'Màn hình này chỉ chạy trong app Soot.',
+  timeout: 'Máy chưa trả lời. Bấm lại để hỏi kết quả; việc không làm hai lần.',
   result_unknown: 'Chưa biết việc đã xong chưa. Bấm lại để hỏi; việc không làm hai lần.',
   request_in_flight: 'Việc này đang chạy. Chờ một chút rồi bấm lại.',
   input_too_large: 'Nội dung quá dài.',
@@ -390,7 +390,7 @@ const ERRORS = {
   tool_refused: 'Bàn chưa nhận việc này. Thử lại sau ít phút.',
   ask_failed: 'Đội chưa nhận được tin. Thử lại sau ít phút.',
   profile_in_use: 'Hồ sơ này đang dùng cho một tài khoản TikTok khác. Mỗi tài khoản một hồ sơ.',
-  browser_profile_unknown: 'Nest không còn hồ sơ trình duyệt này. Tải lại rồi chọn hồ sơ khác.',
+  browser_profile_unknown: 'Máy không còn hồ sơ trình duyệt này. Tải lại rồi chọn hồ sơ khác.',
   profiles_unread: 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.',
   handle_invalid: 'Tên tài khoản chỉ gồm chữ, số, dấu chấm và gạch dưới, 2–24 ký tự.',
   account_exists: 'Bàn đã có tài khoản TikTok này.',
@@ -480,7 +480,7 @@ const TILE = {
 };
 const BLIND = {
   hub: ['Không lấy được', 'Chưa đọc được máy chủ đăng bài'],
-  approvals_unread: ['Chưa đọc được', 'Nest chưa cho đọc thẻ duyệt'],
+  approvals_unread: ['Chưa đọc được', 'Máy chưa cho đọc thẻ duyệt'],
   search_console_not_connected: ['Chưa đo được', 'Chưa nối Search Console'],
   no_posts_yet: ['Chưa có', 'Chưa có bài nào lên'],
   // Hubless is a way of working: no máy đăng posts by itself, so no channel can stall.
@@ -683,7 +683,7 @@ function signInText(si, now) {
   if (si.state === 'signed_out') return { text: at ? `Đã đăng xuất · ${at}` : 'Đã đăng xuất', tone: 'err' };
   if (si.state === 'never') return { text: 'Chưa đăng nhập', tone: 'wait' };
   const why = si.why === 'no_grant' ? 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.'
-    : si.why === 'browser_profile_unknown' ? 'Máy này không có hồ sơ trình duyệt này.' : 'Chưa đọc được trạng thái từ Nest.';
+    : si.why === 'browser_profile_unknown' ? 'Máy này không có hồ sơ trình duyệt này.' : 'Chưa đọc được trạng thái từ máy.';
   return { text: '—', tone: 'idle', why, grant: si.why === 'no_grant' ? si.grant ?? null : null };
 }
 /**
@@ -735,7 +735,7 @@ function cellWhat(c, productName) {
     case 'ok': return c.via === 'browser' ? 'Máy đăng bài trên Mac này đăng qua trình duyệt, theo nhịp bên dưới.' : c.channel === 'blog' ? 'Máy chủ đăng bài đưa bài blog đã duyệt lên theo nhịp bên dưới.' : 'Máy chủ đăng bài đăng thẳng bài đã duyệt theo nhịp bên dưới.';
     case 'folder': return c.dir_ok === false ? `Thư mục site của ${productName} không ghi được. Sửa ở Bắt đầu marketing rồi bài duyệt xong mới ghi vào được.` : `Duyệt xong, bàn ghi bài blog thành file Markdown vào thư mục site của ${productName}. Bạn đưa trang lên như mọi khi; dán link bài khi trang đã lên để có số Google.`;
     case 'by_hand': return c.channel === 'community' ? 'Đội soạn bài, bạn duyệt rồi tự đăng. Soot không đăng lên Reddit, Hacker News hay dev.to. Dán link bài Reddit thì Soot theo dõi bình luận.' : `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.`;
-    case 'email': return 'Duyệt xong, bạn bấm Gửi bản tin; đội gửi qua email và Nest hỏi bạn duyệt lần gửi đó một lần nữa. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
+    case 'email': return 'Duyệt xong, bạn bấm Gửi bản tin; đội gửi qua email và app Soot hỏi bạn duyệt lần gửi đó một lần nữa. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
     case 'export': return 'Đội chưa có cách gửi email, nên duyệt xong bàn xuất bản tin ra file để bạn gửi bằng công cụ của bạn. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
     case 'no_list': return 'Chưa có danh sách người nhận. Dán danh sách vào bàn (mỗi dòng một địa chỉ); bàn chỉ đếm số người, không hiện địa chỉ ra đây.';
     case 'paused': return 'Bạn đang tạm dừng kênh này. Bài đã duyệt nằm chờ, không có gì tự lên.';
@@ -1244,8 +1244,8 @@ const KEY = 'nest://settings/setup?key=MARKETING_ROOT';
 function rootText(/** @type {any} */ root) {
   const team = typeof root?.team === 'string' && root.team ? ` ${root.team.charAt(0).toUpperCase()}${root.team.slice(1)}` : '';
   if (!root?.ok) return { head: root?.kind === 'chosen' ? 'Thư mục marketing' : `Thư mục của đội${team}`, line: 'Không đọc được thư mục này.', bad: true };
-  if (root.kind === 'chosen') return { head: 'Thư mục bạn chọn', line: `${root.label ? `${root.label}. ` : ''}Nest không sao lưu thư mục này.`, bad: false };
-  return { head: `Thư mục của đội${team}`, line: 'Nằm trong dữ liệu Nest.', bad: false };
+  if (root.kind === 'chosen') return { head: 'Thư mục bạn chọn', line: `${root.label ? `${root.label}. ` : ''}Máy không sao lưu thư mục này.`, bad: false };
+  return { head: `Thư mục của đội${team}`, line: 'Nằm trong dữ liệu máy.', bad: false };
 }
 
 /** The "Nơi lưu" block. Null when the tool did not send a root (an older tool): the tree then says nothing about it. */
@@ -1915,8 +1915,8 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
       case 'making': return [h('div', { class: 'stripe' }), why(ic('clapper'), 'Đang dựng video', [T.elapsed(f.job?.minutes), f.job?.step].filter(Boolean).join(' · '), f.job?.conversation_id ? btn('Mở phiên', openJob, { k: 'pv:job' }) : null)];
       case 'failed': return [why(ic('x_circle'), 'Dựng video lỗi', f.job?.error || 'Phiên báo lỗi.', f.job?.conversation_id ? btn('Mở phiên', openJob, { k: 'pv:jobfail' }) : null)];
       case 'missing': return [img, why(ic('file_x'), 'Không thấy tệp video', `${base(ref()?.path ?? f.d.video?.tiktok?.file) || 'Tệp video'} không còn trong ${place()}.${f.kind === 'approval' ? ' Chưa duyệt được bài này.' : ''}`)];
-      case 'refused': return [img, why(ic('ban'), 'Nest không mở tệp này', `Tệp nằm ngoài ${place()}. Nest chỉ mở video trong thư mục đó.`, btn('Đổi thư mục ở Kho khóa', () => u.soot.open(KEY), { k: 'root:set' }))];
-      case 'big': return [img, why(ic('video'), 'Video quá lớn để xem trong Nest', `${T.bytes(ref()?.size)}, Nest xem trước tối đa 1 GB. Mở tệp bằng trình xem của máy.`, f.d.video?.tiktok?.path ? u.copyBtn(f.d.video.tiktok.path, 'Chép đường dẫn', 'pv:copy') : null)];
+      case 'refused': return [img, why(ic('ban'), 'Máy không mở tệp này', `Tệp nằm ngoài ${place()}. Máy chỉ mở video trong thư mục đó.`, btn('Đổi thư mục ở Kho khóa', () => u.soot.open(KEY), { k: 'root:set' }))];
+      case 'big': return [img, why(ic('video'), 'Video quá lớn để xem trong app Soot', `${T.bytes(ref()?.size)}, máy xem trước tối đa 1 GB. Mở tệp bằng trình xem của máy.`, f.d.video?.tiktok?.path ? u.copyBtn(f.d.video.tiktok.path, 'Chép đường dẫn', 'pv:copy') : null)];
       case 'down': return [img, why(ic('x_circle'), 'Chưa đọc được video', 'Đọc tệp không được. Thử lại sau ít phút.', btn('Thử lại', () => { f.problem = null; phase = 'idle'; start(); }, { k: 'pv:retry' }))];
       case 'loading': {
         const r = ring();
@@ -2023,7 +2023,7 @@ function stateLine(/** @type {any} */ d, /** @type {any} */ f, /** @type {any} *
   else if (kind === 'failed') [tone, icon, head, rest] = ['err', 'x_circle', 'Dựng lỗi', `${f.job?.ended_at ? `lúc ${M.hm(f.job.ended_at)}, ` : ''}bài chưa có video`];
   else if (kind === 'weak') [tone, icon, head, rest] = ['wait', 'alert', 'Vẫn là nháp', 'câu mở đầu chưa qua vòng thử'];
   else if (kind === 'approval' && !f.problem && f.d.video?.media) [tone, icon, head, rest] = ['wait', 'hourglass', 'Chờ bạn duyệt', d.approval?.created_at ? `Đội gửi ${M.when(d.approval.created_at, now)}` : ''];
-  if (kind === 'approval' && (f.problem === 'refused' || f.problem === 'missing' || !f.d.video?.media)) [tone, icon, head, rest] = ['wait', 'alert', 'Chưa duyệt được', f.problem === 'refused' ? 'Nest không mở được tệp video' : 'thiếu tệp video'];
+  if (kind === 'approval' && (f.problem === 'refused' || f.problem === 'missing' || !f.d.video?.media)) [tone, icon, head, rest] = ['wait', 'alert', 'Chưa duyệt được', f.problem === 'refused' ? 'Máy không mở được tệp video' : 'thiếu tệp video'];
   return h('div', { class: `mk-pvstate ${tone}`, role: 'status' }, ic(icon, 's14'), h('b', null, head), rest ? h('span', { class: 'muted' }, `· ${rest}`) : null);
 }
 
@@ -2177,7 +2177,7 @@ function noteForm(/** @type {any} */ s, /** @type {any} */ d, /** @type {any} */
   }, { cls: 'primary', icon: pend ? undefined : 'send', k: 'back:send' });
   return h('div', { class: 'mk-notefoot' },
     h('div', { class: 'mk-field' }, h('label', { for: 'back-note' }, 'Đội cần sửa gì?'), ta),
-    h('div', { class: 'row2' }, h('span', { class: 'note' }, pend ? `Nest mở thẻ duyệt với ghi chú này; bạn bấm Gửi lại sửa ở đó để trả bài cho ${who}.` : `Gửi cho ${who}, kèm bài này.`),
+    h('div', { class: 'row2' }, h('span', { class: 'note' }, pend ? `Máy mở thẻ duyệt với ghi chú này; bạn bấm Gửi lại sửa ở đó để trả bài cho ${who}.` : `Gửi cho ${who}, kèm bài này.`),
       btn('Hủy', close, { cls: 'quiet', k: 'back:cancel' }), send));
 }
 
@@ -2196,7 +2196,7 @@ function footFor(/** @type {any} */ s, /** @type {any} */ d, /** @type {any[]} *
   const problem = problemOf(d);
   const open = () => {
     const place = T.rootWords(d.root);
-    s.form.back = { open: true, text: problem === 'missing' ? `Không thấy tệp video trong ${place}, nhập lại giúp.` : problem === 'refused' ? `Nest không mở được tệp video (ngoài ${place}), nhập lại giúp.` : '' };
+    s.form.back = { open: true, text: problem === 'missing' ? `Không thấy tệp video trong ${place}, nhập lại giúp.` : problem === 'refused' ? `Máy không mở được tệp video (ngoài ${place}), nhập lại giúp.` : '' };
     s.form.editing = true;
     u.redraw();
     document.getElementById('back-note')?.focus();
@@ -2205,7 +2205,7 @@ function footFor(/** @type {any} */ s, /** @type {any} */ d, /** @type {any[]} *
   const back = btn('Gửi lại sửa', open, { cls: alone ? 'primary' : '', k: 'pv:back' });
   const out = foot.filter(x => x !== null && x !== undefined && x !== false);
   if (!out.length) return [h('span', { class: 'note' }), back];
-  if (d.video && d.state === 'approval') out[0] = h('span', { class: 'note' }, problem ? 'Đội nhập lại tệp, bài quay về Chờ duyệt.' : 'Duyệt trong thẻ duyệt của Nest, cùng các bài khác của bộ này.');
+  if (d.video && d.state === 'approval') out[0] = h('span', { class: 'note' }, problem ? 'Đội nhập lại tệp, bài quay về Chờ duyệt.' : 'Duyệt trong thẻ duyệt, cùng các bài khác của bộ này.');
   out.splice(1, 0, back);
   // A video that cannot be read is not approved from here: the one way on is back to its maker.
   if (d.state === 'approval' && problem) return out.filter(x => x?.getAttribute?.('data-k') !== 'approve');
@@ -2535,7 +2535,7 @@ function accountAction(a) {
     const sign = btn(t.label, () => soot.open(a.sign_in?.href ?? 'nest://settings/browser'), { icon: 'login', cls: 'primary', k: `acct:signin:${a.channel}` });
     // Nest's sign-in resumes the account by itself; when the desk cannot read it, the person says so with Bật lại.
     if (a.sign_in?.state) return sign;
-    const b = btn('Bật lại', () => pauseAccount(a.channel, false, b), { cls: 'quiet', icon: 'play', k: `acct:resume:${a.channel}`, title: 'Đã đăng nhập ở ngoài Nest? Bật lại tài khoản này' });
+    const b = btn('Bật lại', () => pauseAccount(a.channel, false, b), { cls: 'quiet', icon: 'play', k: `acct:resume:${a.channel}`, title: 'Đã đăng nhập ở ngoài app Soot? Bật lại tài khoản này' });
     return h('span', { class: 'acts' }, b, sign);
   }
   const b = btn(t.label, () => pauseAccount(a.channel, t.id === 'pause', b), { icon: t.id === 'pause' ? 'pause' : 'play', cls: t.id === 'resume' ? 'primary' : undefined, k: `acct:${t.id}:${a.channel}` });
@@ -2563,7 +2563,7 @@ function ask(text, okText, opts = {}) {
     },
   }).catch((e) => {
     // An ask needs Nest: a host without it (an older Nest, a page opened on its own) answers unsupported.
-    if (!told) toast(e?.code === 'gesture_required' ? 'Chưa gửi được cho đội. Bấm nút thêm lần nữa.' : e?.code === 'unsupported' ? 'Chỗ này chưa nhắn được đội. Mở bàn Marketing trong Nest bản mới rồi bấm lại.' : M.errorText(e), 'err');
+    if (!told) toast(e?.code === 'gesture_required' ? 'Chưa gửi được cho đội. Bấm nút thêm lần nữa.' : e?.code === 'unsupported' ? 'Chỗ này chưa nhắn được đội. Mở bàn Marketing trong app Soot bản mới rồi bấm lại.' : M.errorText(e), 'err');
     throw e;
   });
 }
@@ -3311,12 +3311,12 @@ function sendBlock(s, d) {
   const n = d.newsletter ?? {};
   const email = ability('email');
   const out = [];
-  if (d.state === 'sending') out.push(notice('plain', 'send', 'Chờ bạn duyệt lần gửi', `Đội đã soạn lần gửi tới ${M.num(n.subscribers ?? 0)} người. Nest hỏi bạn trong Cần bạn; thư đi khi bạn bấm duyệt ở đó.`));
+  if (d.state === 'sending') out.push(notice('plain', 'send', 'Chờ bạn duyệt lần gửi', `Đội đã soạn lần gửi tới ${M.num(n.subscribers ?? 0)} người. App Soot hỏi bạn trong Cần bạn; thư đi khi bạn bấm duyệt ở đó.`));
   else if (email === false) out.push(notice('plain', 'info', 'Đội chưa gửi được email', 'Xuất thư ra file rồi gửi bằng công cụ bạn đang dùng.', btn('Nhờ Lead thêm email', () => toLead('Thêm plugin email cho Soot chung của đội Marketing để gửi bản tin sau khi tôi duyệt.'), { cls: 'link', icon: 'send', k: 'nl:add' })));
   else if (email !== false && d.state === 'handoff' && n.subscribers) {
     // The link needs the team's id; a host that does not name the team gets the words without the link.
     const team = S.summary?.team?.id ?? null;
-    out.push(h('p', { class: 'mk-fine' }, 'Bấm Gửi thì Nest hỏi bạn duyệt lần gửi một lần nữa, vì gửi email là việc ra ngoài. Không muốn hỏi lại: đặt Gửi email là Tự làm trong ',
+    out.push(h('p', { class: 'mk-fine' }, 'Bấm Gửi thì app Soot hỏi bạn duyệt lần gửi một lần nữa, vì gửi email là việc ra ngoài. Không muốn hỏi lại: đặt Gửi email là Tự làm trong ',
       team ? btn('Quyền của đội', () => soot.open(`nest://team/${encodeURIComponent(team)}/perms`), { cls: 'link', k: 'nl:perms' }) : 'Quyền của đội', '.'));
   }
   if (n.subscribers === null || n.subscribers === undefined) out.push(subscribersBlock(s, d.product, null));
@@ -3413,7 +3413,7 @@ function sheetItem(s) {
   if (pt) body.push(pt);
   const skipped = d.state === 'approval' ? (d.plan ?? []).filter(p => ['no_account', 'channel_not_connected'].includes(p.state)) : [];
   if (skipped.length) body.push(skipWarning(d, skipped));
-  else if (d.state === 'approval') body.push(notice('plain', 'info', null, 'Đây là nguyên văn sẽ lên. Bấm Duyệt… để mở thẻ duyệt của Nest; muốn sửa thì bấm Gửi lại sửa, ghi điều cần sửa.'));
+  else if (d.state === 'approval') body.push(notice('plain', 'info', null, 'Đây là nguyên văn sẽ lên. Bấm Duyệt… để mở thẻ duyệt; muốn sửa thì bấm Gửi lại sửa, ghi điều cần sửa.'));
   if (d.state === 'granted') body.push(notice('plain', 'check_circle', 'Bạn đã duyệt', 'Đội đang xếp lịch cho từng bài. Xong thì bài hiện ở Sắp lên.'));
   if (d.state === 'revising') body.push(notice('plain', 'pen', 'Đã gửi lại cho đội', `${d.note ? `Ghi chú của bạn: “${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Bản mới về đây và chờ bạn duyệt lại.`));
   if (d.state === 'stopped') body.push(notice('plain', 'stop', 'Bạn đã dừng bài này', 'Bài không lên kênh nào. Muốn làm tiếp thì nhờ đội mở lại.'));
@@ -3463,7 +3463,7 @@ function sheetItem(s) {
   body.push(support([['Mã', d.ref], ['Thư mục', d.files], ['Thẻ duyệt', d.approval?.id], ['Bài trên máy chủ', [...d.langs.map(l => l.site && `${l.site}/${l.slug} bản ${l.revision ?? '—'}`), ...d.posts.map(p => p.id && `${p.id} bản ${p.revision ?? '—'}`)].filter(Boolean).join(', ')], ['File video', d.video?.dir]]));
 
   if (d.state === 'approval') {
-    foot.push(h('span', { class: 'note' }, skipped.length ? `Duyệt thì ${[...new Set(skipped.map(p => M.CH[p.channel]))].join(', ')} không lên.` : 'Mở thẻ duyệt của Nest.'));
+    foot.push(h('span', { class: 'note' }, skipped.length ? `Duyệt thì ${[...new Set(skipped.map(p => M.CH[p.channel]))].join(', ')} không lên.` : 'Mở thẻ duyệt.'));
     if (canStop) foot.push(stopButton(d.ref));
     foot.push(btn('Duyệt…', () => soot.open(`nest://needs/approve/${d.approval.id}`), { cls: 'primary', disabled: !d.approval?.id, k: 'approve' }));
   } else if (d.state === 'uncertain') {
@@ -3481,7 +3481,7 @@ function sheetItem(s) {
     const email = ability('email');
     const n = d.newsletter ?? {};
     const none = n.subscribers === null || n.subscribers === undefined;
-    const send = (cls) => btn('Gửi bản tin…', () => ask(`Gửi bản tin ${d.ref} (${d.title}) tới ${n.subscribers} người đăng ký qua email send. Bản này tôi đã duyệt.`, 'Đã nhờ đội gửi. Nest hỏi bạn duyệt lần gửi trong Cần bạn.', { request_id: `send-${d.ref}` }).then(() => load({ quiet: true })).catch(() => {}), { cls, icon: 'send', disabled: none, k: 'nl:send' });
+    const send = (cls) => btn('Gửi bản tin…', () => ask(`Gửi bản tin ${d.ref} (${d.title}) tới ${n.subscribers} người đăng ký qua email send. Bản này tôi đã duyệt.`, 'Đã nhờ đội gửi. App Soot hỏi bạn duyệt lần gửi trong Cần bạn.', { request_id: `send-${d.ref}` }).then(() => load({ quiet: true })).catch(() => {}), { cls, icon: 'send', disabled: none, k: 'nl:send' });
     if (n.export) {
       // Exported: the founder sends it with their own tool, so "I sent it" is the one thing left.
       const sent = btn('Đã gửi xong', async () => {
@@ -3553,7 +3553,7 @@ function profileSelect(id, list, channel, value, onPick, o = {}) {
   return sel;
 }
 /** Nest has no browser profile yet: one is made in Kho khóa, never on the desk. */
-const noProfiles = () => notice('plain', 'info', 'Nest chưa có hồ sơ trình duyệt nào', 'Tạo một hồ sơ trong Kho khóa rồi quay lại đây.', btn('Mở Kho khóa', () => soot.open('nest://settings/browser'), { k: 'acct:profiles' }));
+const noProfiles = () => notice('plain', 'info', 'Máy chưa có hồ sơ trình duyệt nào', 'Tạo một hồ sơ trong Kho khóa rồi quay lại đây.', btn('Mở Kho khóa', () => soot.open('nest://settings/browser'), { k: 'acct:profiles' }));
 const closeEditor = (s) => { s.form = {}; renderSheet(); };
 /** After a binding or a new account: the toast, then the sheet and the desk read again. */
 async function bound(s, out, name) {

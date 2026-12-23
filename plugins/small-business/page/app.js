@@ -42,7 +42,7 @@ function aim(w) {
 
 function answerForm(w) {
   const text = el('textarea', { id: 'note', required: true, 'aria-label': 'Điều cần đổi', placeholder: 'Nói rõ điều cần đổi…' });
-  // Deck's frame blocks a form's submit (sandbox without allow-forms): the button sends, and Ctrl/Cmd+Enter in the text.
+  // app's frame blocks a form's submit (sandbox without allow-forms): the button sends, and Ctrl/Cmd+Enter in the text.
   const send = () => { const note = text.value.trim(); if (note) act({ op: 'answer', id: w.id, action: 'redirect', note }, 'Đã gửi góp ý.'); else text.focus(); };
   text.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
   return el('div', { class: 'answer' }, text, el('div', { class: 'buttons' },

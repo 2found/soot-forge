@@ -28,7 +28,7 @@ id: 42
 
 id: 45
 event: item
-data: {"receipt_id":"ob_8Rz4Xa56Gf","seq":45,"attempt":1,"kind":"attention_resolved","chat":{"id":"123456789","kind":"dm"},"created_at":"2026-10-28T08:25:30Z","text":"Đã xử lý · Duyệt và chạy (trong Nest)","links":[],"open_url":null,"resolved":{"item":"att_apr_0c41","label":"Duyệt và chạy","by":"nest","at":"2026-10-28T08:25:29Z","edit":[{"receipt_id":"ob_9Vb3Tt20Qc","platform_message_ids":["8812"]}]}}
+data: {"receipt_id":"ob_8Rz4Xa56Gf","seq":45,"attempt":1,"kind":"attention_resolved","chat":{"id":"123456789","kind":"dm"},"created_at":"2026-10-28T08:25:30Z","text":"Đã xử lý · Duyệt và chạy (trong ứng dụng)","links":[],"open_url":null,"resolved":{"item":"att_apr_0c41","label":"Duyệt và chạy","by":"nest","at":"2026-10-28T08:25:29Z","edit":[{"receipt_id":"ob_9Vb3Tt20Qc","platform_message_ids":["8812"]}]}}
 
 # 43 and 44 belong to another chat filtered out of this fixture; the gap in
 # seq is normal and must not be treated as loss.
@@ -38,7 +38,7 @@ data: {"receipt_id":"ob_8Rz4Xa56Gf","seq":45,"attempt":1,"kind":"attention_resol
 
 id: 45
 event: item
-data: {"receipt_id":"ob_8Rz4Xa56Gf","seq":45,"attempt":1,"kind":"attention_resolved","chat":{"id":"123456789","kind":"dm"},"created_at":"2026-10-28T08:25:30Z","text":"Đã xử lý · Duyệt và chạy (trong Nest)","links":[],"open_url":null,"resolved":{"item":"att_apr_0c41","label":"Duyệt và chạy","by":"nest","at":"2026-10-28T08:25:29Z","edit":[{"receipt_id":"ob_9Vb3Tt20Qc","platform_message_ids":["8812"]}]}}
+data: {"receipt_id":"ob_8Rz4Xa56Gf","seq":45,"attempt":1,"kind":"attention_resolved","chat":{"id":"123456789","kind":"dm"},"created_at":"2026-10-28T08:25:30Z","text":"Đã xử lý · Duyệt và chạy (trong ứng dụng)","links":[],"open_url":null,"resolved":{"item":"att_apr_0c41","label":"Duyệt và chạy","by":"nest","at":"2026-10-28T08:25:29Z","edit":[{"receipt_id":"ob_9Vb3Tt20Qc","platform_message_ids":["8812"]}]}}
 
 # Connection 2 edited message 8812 but died before acking 45, so 45 comes
 # again. Editing to the same text is harmless; the adapter acks it.

@@ -1,6 +1,6 @@
 ---
 name: website-chat
-description: "Configure the Live chat on the owner's websites from chat or Nest through one scoped host authority: read, draft, publish, pause, resume and roll back."
+description: "Configure the Live chat on the owner's websites from chat or the Soot app through one scoped host authority: read, draft, publish, pause, resume and roll back."
 ---
 # Website Live chat
 
@@ -20,10 +20,10 @@ request authorizes applying it to their website. Logo, name and theme are the
 website's identity, separate from your own. Return the public embed snippet
 after publish; it contains a public site ID, never a backend credential.
 
-Google Sheet URLs do not grant access. Direct the owner to Nest to connect
+Google Sheet URLs do not grant access. Direct the owner to the Soot app to connect
 Google and select or authorize the file (the `live-chat-sheets` plugin). Export
 public committed messages only; never export private member instructions,
 tools, model previews or credential data.
 
-Nest's **Cài đặt → Live chat** edits the same gateway records, so a change made
+The Soot app's **Cài đặt → Live chat** edits the same gateway records, so a change made
 there and one made in chat meet at the revision check.

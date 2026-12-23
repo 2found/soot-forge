@@ -1,6 +1,6 @@
 ---
 name: business-setup
-description: "Set up a small business in the Nest from a template (online shop, content, SaaS, product loop): at most two questions, one proposal, and only after consent the projects, teams and recurring tasks. Load it when asked to set up a business or a workspace."
+description: "Set up a small business on the machine from a template (online shop, content, SaaS, product loop): at most two questions, one proposal, and only after consent the projects, teams and recurring tasks. Load it when asked to set up a business or a workspace."
 ---
 # Set up a business
 

@@ -217,19 +217,19 @@
     "credentials": {
       "PRODUCT_ADMIN_KEY": {
         "title": "Khoá admin sản phẩm",
-        "description": "Khoá API vai trò agent_mod của sản phẩm để đọc bảng số tổng hợp (không có dữ liệu cá nhân) ở địa chỉ SCOREBOARD_URL đơn lẻ của máy chủ. Chỉ gửi tới địa chỉ đó. Sản phẩm đã điền Khoá bảng số trong Cài đặt thì không cần. Nhập trong Nest, không nhập trong chat.",
+        "description": "Khoá API vai trò agent_mod của sản phẩm để đọc bảng số tổng hợp (không có dữ liệu cá nhân) ở địa chỉ SCOREBOARD_URL đơn lẻ của máy chủ. Chỉ gửi tới địa chỉ đó. Sản phẩm đã điền Khoá bảng số trong Cài đặt thì không cần. Nhập trong app Soot, không nhập trong chat.",
         "from": "operator",
         "optional": true
       },
       "CS_RUNTIME_TOKEN": {
         "title": "Khoá runtime Hỗ trợ",
-        "description": "Khoá vận hành của runtime Hỗ trợ (CS_RUNTIME_URL) để đọc những điều khách muốn có (bàn ghi nhận). Tuỳ chọn: không có thì gói tín hiệu bỏ phần này. Nhập trong Nest, không nhập trong chat.",
+        "description": "Khoá vận hành của runtime Hỗ trợ (CS_RUNTIME_URL) để đọc những điều khách muốn có (bàn ghi nhận). Tuỳ chọn: không có thì gói tín hiệu bỏ phần này. Nhập trong app Soot, không nhập trong chat.",
         "from": "operator",
         "optional": true
       },
       "SCOREBOARD_KEYS": {
         "title": "Khoá bảng số theo sản phẩm",
-        "description": "Mỗi sản phẩm một khoá: các dòng “mã-sản-phẩm=khoá” (xuống dòng hoặc dấu phẩy), dùng cho các địa chỉ trong SCOREBOARD_URLS. Khoá của sản phẩm nào chỉ gửi tới địa chỉ của sản phẩm đó; sản phẩm không có dòng riêng thì không gửi khoá. SCOREBOARD_URL đơn lẻ vẫn dùng PRODUCT_ADMIN_KEY. Nhập trong Nest, không nhập trong chat.",
+        "description": "Mỗi sản phẩm một khoá: các dòng “mã-sản-phẩm=khoá” (xuống dòng hoặc dấu phẩy), dùng cho các địa chỉ trong SCOREBOARD_URLS. Khoá của sản phẩm nào chỉ gửi tới địa chỉ của sản phẩm đó; sản phẩm không có dòng riêng thì không gửi khoá. SCOREBOARD_URL đơn lẻ vẫn dùng PRODUCT_ADMIN_KEY. Nhập trong app Soot, không nhập trong chat.",
         "from": "operator",
         "optional": true
       }

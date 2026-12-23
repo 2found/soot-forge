@@ -21,7 +21,7 @@ test('Vietnamese words equal the v1.5 host text, item by item', () => {
   for (const [a, want] of cases) assert.equal(wordItem(attention(a), vi).text, want, a.kind);
   const choices = [{label: 'x', action: 'approve', token: 'tok00001'}, {label: 'y', action: 'open_nest_option', value: 'Sửa'}, {label: 'Màu đỏ', action: 'answer', value: 'Màu đỏ'}, {label: 'keep', action: 'future_code'}];
   const worded = wordItem(attention({kind: 'question', subject: 's', choices}), vi).attention.choices.map(c => c.label);
-  assert.deepEqual(worded, ['Duyệt và chạy', '→ Sửa trong Nest', 'Màu đỏ', 'keep']);
+  assert.deepEqual(worded, ['Duyệt và chạy', '→ Sửa trong ứng dụng', 'Màu đỏ', 'keep']);
 });
 
 test('English words; no subject keeps the host text; resolved and pointer worded', () => {
@@ -34,7 +34,7 @@ test('English words; no subject keeps the host text; resolved and pointer worded
   assert.equal(wordItem(resolved, vi).text, 'Đã xử lý · Duyệt và chạy (Lan)\nGửi email');
   assert.equal(wordItem(resolved, en).text, 'Handled · Approve and run (Lan)\nGửi email');
   const nest = {...resolved, resolved: {...resolved.resolved, by: 'nest', label: '', action: '', name: ''}};
-  assert.equal(wordItem(nest, vi).text, 'Đã xử lý trong Nest\nGửi email');
+  assert.equal(wordItem(nest, vi).text, 'Đã xử lý trong ứng dụng\nGửi email');
   const pointer = to => ({kind: 'notice', text: 'host', notice: {reason: 'dm_pointer', item: 'a', item_kind: 'grant', to}});
   assert.equal(wordItem(pointer('asker'), vi).text, 'Mình đã nhắn riêng để xin bạn cấp quyền.');
   assert.equal(wordItem(pointer('owner'), en).text, 'This needs the owner\'s approval. I have told the owner privately.');
@@ -45,6 +45,6 @@ test('toasts: from the press action, refusal codes, already resolved; else the h
   assert.equal(wordToast(200, {result: 'applied', action: 'choose', value: 'Hoàn tiền', toast: 'host'}, en), 'Chose: Hoàn tiền.');
   assert.equal(wordToast(200, {result: 'applied', toast: 'host'}, en), 'host');
   assert.equal(wordToast(403, {code: 'not_allowed', reason: 'not_asker', toast: 'host'}, en), 'Only the person who asked can answer this.');
-  assert.equal(wordToast(409, {code: 'already_resolved', toast: 'host', resolution: {label: 'Duyệt và chạy', by: 'nest', action: 'approve'}}, vi), 'Đã được xử lý trong Nest: Duyệt và chạy.');
+  assert.equal(wordToast(409, {code: 'already_resolved', toast: 'host', resolution: {label: 'Duyệt và chạy', by: 'nest', action: 'approve'}}, vi), 'Đã được xử lý trong ứng dụng: Duyệt và chạy.');
   assert.equal(wordToast(403, {code: 'blocked'}, vi), null);
 });

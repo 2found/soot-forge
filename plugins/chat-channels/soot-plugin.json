@@ -56,11 +56,11 @@
               "en": "Telegram refused this bot token. Get a new one (@BotFather → /token) and paste it into Bot token."
             },
             "telegram_webhook_active": {
-              "vi": "Bot này đang gửi tin cho một dịch vụ khác qua webhook nên Nest không nhận được. Tắt webhook ở dịch vụ đó hoặc dùng bot riêng cho Nest; Nest tự kết nối lại.",
+              "vi": "Bot này đang gửi tin cho một dịch vụ khác qua webhook nên máy không nhận được. Tắt webhook ở dịch vụ đó hoặc dùng bot riêng cho máy; máy tự kết nối lại.",
               "en": "This bot sends its messages to another service by webhook. Turn that webhook off or use a separate bot; Nest reconnects by itself."
             },
             "telegram_poll_conflict": {
-              "vi": "Một chương trình khác (có thể là một Nest khác) đang nhận tin của bot này. Tắt nó hoặc dùng bot riêng; Nest tự thử lại.",
+              "vi": "Một chương trình khác (có thể là một máy khác) đang nhận tin của bot này. Tắt nó hoặc dùng bot riêng; máy tự thử lại.",
               "en": "Another program (maybe another Nest) is receiving this bot's messages. Stop it or use a separate bot; Nest retries by itself."
             }
           }
@@ -101,7 +101,7 @@
               "en": "Discord blocks the bot from reading messages: Message Content Intent is off. In the Developer Portal open Bot → Privileged Gateway Intents, turn it on, save, then retry."
             },
             "discord_sharding_required": {
-              "vi": "Discord yêu cầu chia kết nối khi bot ở trên 2.500 máy chủ; Soot chưa hỗ trợ. Dùng một bot riêng cho Nest.",
+              "vi": "Discord yêu cầu chia kết nối khi bot ở trên 2.500 máy chủ; Soot chưa hỗ trợ. Dùng một bot riêng cho máy.",
               "en": "Discord requires sharding above 2,500 servers, which Soot does not support. Use a separate bot."
             }
           }

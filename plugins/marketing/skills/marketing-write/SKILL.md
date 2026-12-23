@@ -161,7 +161,7 @@ approval the founder copies it, posts it and pastes the link on the desk.
 ### Newsletter (`newsletter`)
 
 One mail to the product's subscribers. The founder approves the words; after
-that the Editor sends it through email (Nest asks the founder again for the
+that the Editor sends it through email (the Soot app asks the founder again for the
 send) or the founder exports it and sends it with their own tool.
 
 - Save: `item_save {ref, product, format: "newsletter", slug, newsletter:

@@ -89,7 +89,7 @@ test('a dir outside CLAUDE_CODE_DIRS, or reached through a symlink out of it, is
 
 test('unset CLAUDE_CODE_DIRS is not_configured and says where to set it', async () => {
   const sb = sandbox({ CLAUDE_CODE_DIRS: undefined });
-  await assert.rejects(call(sb, 'start', { ...brief(), dir: sb.work }), e => e.code === 'not_configured' && /CLAUDE_CODE_DIRS/.test(e.message) && /Nest/.test(e.message));
+  await assert.rejects(call(sb, 'start', { ...brief(), dir: sb.work }), e => e.code === 'not_configured' && /CLAUDE_CODE_DIRS/.test(e.message) && /[Mm]áy/.test(e.message));
 });
 
 test('input is validated: unknown keys, bad key, long prompt, effort, timeout', async () => {

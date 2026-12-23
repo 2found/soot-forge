@@ -20,10 +20,10 @@ const WORDS = {
     },
     label: {
       approve: 'Duyệt và chạy', reject: 'Từ chối', deny_grant: 'Từ chối', done: 'Đã xử lý',
-      open_nest_check: '→ Mở Nest → Cần bạn để kiểm tra', open_nest_choose: '→ Mở Nest → Cần bạn để chọn',
-      open_nest_grant: '→ Cấp quyền trong Nest', open_nest_take_back: '→ Mở Nest để nhận lại việc',
-      open_nest_handle: '→ Mở Nest để xử lý', open_nest_error: '→ Mở Nest để xem lỗi',
-      open_nest_option: v => `→ ${v} trong Nest`, expired: 'Hết hạn',
+      open_nest_check: '→ Mở ứng dụng → Cần bạn để kiểm tra', open_nest_choose: '→ Mở ứng dụng → Cần bạn để chọn',
+      open_nest_grant: '→ Cấp quyền trong ứng dụng', open_nest_take_back: '→ Mở ứng dụng để nhận lại việc',
+      open_nest_handle: '→ Mở ứng dụng để xử lý', open_nest_error: '→ Mở ứng dụng để xem lỗi',
+      open_nest_option: v => `→ ${v} trong ứng dụng`, expired: 'Hết hạn',
     },
     toast: {
       approve: (v, a) => `Đã duyệt. ${a} chạy tiếp.`, reject: (v, a) => `Đã từ chối. ${a} sẽ không chạy việc này.`,
@@ -33,16 +33,16 @@ const WORDS = {
       host_option: v => `Đã ${String(v).toLowerCase()}.`, wait: () => 'Được rồi. Soot chạy lại từ 0 giờ UTC.',
     },
     refused: {
-      item_gone: 'Mục này không còn. Mở Nest → Cần bạn để xem.',
-      moved_on: 'Việc này vừa đổi trạng thái. Mở Nest để xem rồi chọn lại.',
+      item_gone: 'Mục này không còn. Mở ứng dụng → Cần bạn để xem.',
+      moved_on: 'Việc này vừa đổi trạng thái. Mở ứng dụng để xem rồi chọn lại.',
       not_allowed: 'Chỉ chủ sở hữu trả lời được mục này.',
       not_asker: 'Chỉ người hỏi mới trả lời được câu này.',
       not_authorized: 'Bạn không có quyền xử lý việc này.',
     },
     settled: {
-      answered: l => `Đã trả lời · ${l}`, handled: l => `Đã xử lý · ${l}`, inNest: ' (trong Nest)',
-      nestOnly: 'Đã xử lý trong Nest', plain: 'Đã xử lý',
-      already: l => `Mục này đã được xử lý: ${l}.`, alreadyNest: l => l ? `Đã được xử lý trong Nest: ${l}.` : 'Đã được xử lý trong Nest.',
+      answered: l => `Đã trả lời · ${l}`, handled: l => `Đã xử lý · ${l}`, inNest: ' (trong ứng dụng)',
+      nestOnly: 'Đã xử lý trong ứng dụng', plain: 'Đã xử lý',
+      already: l => `Mục này đã được xử lý: ${l}.`, alreadyNest: l => l ? `Đã được xử lý trong ứng dụng: ${l}.` : 'Đã được xử lý trong ứng dụng.',
     },
     pointer: {
       owner: 'Việc này cần chủ sở hữu duyệt. Mình đã báo riêng cho chủ sở hữu.',
@@ -64,10 +64,10 @@ const WORDS = {
     },
     label: {
       approve: 'Approve and run', reject: 'Decline', deny_grant: 'Decline', done: 'Handled',
-      open_nest_check: '→ Check it in Nest', open_nest_choose: '→ Choose in Nest',
-      open_nest_grant: '→ Grant it in Nest', open_nest_take_back: '→ Take it over in Nest',
-      open_nest_handle: '→ Handle it in Nest', open_nest_error: '→ See the error in Nest',
-      open_nest_option: v => `→ ${v} in Nest`, expired: 'Expired',
+      open_nest_check: '→ Check it in the app', open_nest_choose: '→ Choose in the app',
+      open_nest_grant: '→ Grant it in the app', open_nest_take_back: '→ Take it over in the app',
+      open_nest_handle: '→ Handle it in the app', open_nest_error: '→ See the error in the app',
+      open_nest_option: v => `→ ${v} in the app`, expired: 'Expired',
     },
     toast: {
       approve: (v, a) => `Approved. ${a} goes on.`, reject: (v, a) => `Declined. ${a} will not run this.`,
@@ -77,16 +77,16 @@ const WORDS = {
       host_option: v => `Done: ${v}.`, wait: () => 'All right. The Soot runs again from 00:00 UTC.',
     },
     refused: {
-      item_gone: 'This item is gone. Open Nest to see what needs you.',
-      moved_on: 'This just changed. Open Nest to look, then choose again.',
+      item_gone: 'This item is gone. Open the app to see what needs you.',
+      moved_on: 'This just changed. Open the app to look, then choose again.',
       not_allowed: 'Only the owner can answer this.',
       not_asker: 'Only the person who asked can answer this.',
       not_authorized: 'You are not allowed to handle this.',
     },
     settled: {
-      answered: l => `Answered · ${l}`, handled: l => `Handled · ${l}`, inNest: ' (in Nest)',
-      nestOnly: 'Handled in Nest', plain: 'Handled',
-      already: l => `Already handled: ${l}.`, alreadyNest: l => l ? `Handled in Nest: ${l}.` : 'Handled in Nest.',
+      answered: l => `Answered · ${l}`, handled: l => `Handled · ${l}`, inNest: ' (in the app)',
+      nestOnly: 'Handled in the app', plain: 'Handled',
+      already: l => `Already handled: ${l}.`, alreadyNest: l => l ? `Handled in the app: ${l}.` : 'Handled in the app.',
     },
     pointer: {
       owner: 'This needs the owner\'s approval. I have told the owner privately.',

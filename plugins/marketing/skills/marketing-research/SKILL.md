@@ -54,7 +54,7 @@ call. Each part answers `{ok, missing}`.
   write 0 for a number that was not read, and never raise a card for it:
   `inputs_health` names what is starving and the desk already offers the
   founder the fix once.
-- `needs_person` means a sign-in must be renewed in Nest; point to it, do not
+- `needs_person` means a sign-in must be renewed in the Soot app; point to it, do not
   raise another.
 
 ## 3. SEO data

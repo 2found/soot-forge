@@ -3786,18 +3786,18 @@
       },
       "MARKETING_HUB": {
         "title": "Máy chủ đăng bài",
-        "description": "Kết nối tới Máy chủ đăng bài của bạn: các trang, kênh và quyền đăng của đội này. Lấy ở trang quản trị của Máy chủ đăng bài; nhập trong Nest, không nhập trong chat. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay.",
+        "description": "Kết nối tới Máy chủ đăng bài của bạn: các trang, kênh và quyền đăng của đội này. Lấy ở trang quản trị của Máy chủ đăng bài; nhập trong app Soot, không nhập trong chat. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay.",
         "optional": true
       },
       "MARKETING_CLAIM_KEY": {
         "title": "Khoá đăng bài của Máy chủ đăng bài",
-        "description": "Khoá do Máy chủ đăng bài cấp cho đội này, để mỗi lượt đăng được ký và Máy đăng chỉ đăng đúng bài bạn đã duyệt. Chép từ trang quản trị của Máy chủ đăng bài; Máy đăng dùng cùng khoá này. Nhập trong Nest, không nhập trong chat.",
+        "description": "Khoá do Máy chủ đăng bài cấp cho đội này, để mỗi lượt đăng được ký và Máy đăng chỉ đăng đúng bài bạn đã duyệt. Chép từ trang quản trị của Máy chủ đăng bài; Máy đăng dùng cùng khoá này. Nhập trong app Soot, không nhập trong chat.",
         "from": "operator",
         "optional": true
       },
       "GSC_GOOGLE": {
         "title": "Google Search Console",
-        "description": "Đăng nhập Google trong Nest để Soot đọc số hiển thị, lượt bấm và vị trí của các bài đã đăng (chỉ quyền đọc Search Console).",
+        "description": "Đăng nhập Google trong app Soot để Soot đọc số hiển thị, lượt bấm và vị trí của các bài đã đăng (chỉ quyền đọc Search Console).",
         "from": "operator",
         "optional": true,
         "oauth": {
@@ -3822,14 +3822,14 @@
       "sensitive": true,
       "scope": "nest",
       "title": "Máy chủ đăng bài",
-      "description": "Kết nối tới Máy chủ đăng bài của bạn (trang, kênh, quyền đăng). Một giá trị cho cả Nest: mọi Soot dùng plugin này đọc cùng một khoá trong Kho khóa. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay."
+      "description": "Kết nối tới Máy chủ đăng bài của bạn (trang, kênh, quyền đăng). Một giá trị cho cả máy: mọi Soot dùng plugin này đọc cùng một khoá trong Kho khóa. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay."
     },
     "MARKETING_CLAIM_KEY": {
       "type": "string",
       "sensitive": true,
       "scope": "nest",
       "title": "Khoá đăng bài của Máy chủ đăng bài",
-      "description": "Khoá do Máy chủ đăng bài cấp cho đội, để mỗi lượt đăng được ký và chỉ bài bạn đã duyệt được đăng. Một giá trị cho cả Nest, giữ trong Kho khóa."
+      "description": "Khoá do Máy chủ đăng bài cấp cho đội, để mỗi lượt đăng được ký và chỉ bài bạn đã duyệt được đăng. Một giá trị cho cả máy, giữ trong Kho khóa."
     },
     "PRODUCT_AGENT_KEY": {
       "type": "string",

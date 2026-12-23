@@ -243,7 +243,7 @@ test('a lost answer: the retry sends the same request id, and a refusal frees it
   await tab(d, 'channels');
   const pause = d.find('[data-k="pause:all"]');
   await press(d, pause);
-  assert.match(text(d.app.children[2]), /Nest chưa trả lời/);
+  assert.match(text(d.app.children[2]), /[Mm]áy chưa trả lời/);
   await press(d, d.find('[data-k="pause:all"]'));
   assert.equal(seen.length, 2);
   assert.equal(seen[0], seen[1], 'the same intent after an unknown outcome reuses its request id');
@@ -278,7 +278,7 @@ test('create: one press writes the item and hands it to the Editor under ask-<re
   assert.match(ref, M.ITEM_REF);
   assert.match(sheet(d), /đội chưa nhận tin/);
   const toastText = () => text(d.find('.mk-toast') ?? d.doc.body);
-  assert.match(toastText(), /Mở bàn Marketing trong Nest/, 'a host with no ask says where it works');
+  assert.match(toastText(), /Mở bàn Marketing trong app Soot/, 'a host with no ask says where it works');
   await press(d, d.find('[data-k="cf:ask"]'));
   assert.match(toastText(), /Bấm nút thêm lần nữa/);
   await press(d, d.find('[data-k="cf:ask"]'));
@@ -601,7 +601,7 @@ test('a TikTok cell with no account offers Thêm tài khoản; with no profile i
   await press(d, d.find('[data-k="cell:acme:tiktok"]'));
   assert.match(sheet(d), /Chưa có tài khoản TikTok nào của Acme Truyện\. Thêm một tài khoản để máy đăng đăng video\./);
   await press(d, d.find('[data-k="acct:add"]'));
-  assert.match(sheet(d), /Nest chưa có hồ sơ trình duyệt nào/);
+  assert.match(sheet(d), /[Mm]áy chưa có hồ sơ trình duyệt nào/);
   assert.equal(d.find('[data-k="acct:create"]'), null, 'nothing to add an account on');
   await press(d, d.find('[data-k="acct:profiles"]'));
   assert.equal(d.opened.at(-1), 'nest://settings/browser');

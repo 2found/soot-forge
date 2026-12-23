@@ -4,7 +4,7 @@
   {
    "member": "poster",
    "name": "MARKETING_CLAIM_KEY",
-   "purpose": "The key that verifies each publish claim; the poster refuses an unsigned post. Set in Nest (Cài đặt → Kết nối); never in chat."
+   "purpose": "The key that verifies each publish claim; the poster refuses an unsigned post. Set in the Soot app (Cài đặt → Kết nối); never in chat."
   }
  ],
  "default": [

@@ -70,7 +70,7 @@
       "body": {
         "code": "already_resolved",
         "error": "the item was already settled",
-        "toast": "Đã được xử lý trong Nest: Bỏ.",
+        "toast": "Đã được xử lý trong ứng dụng: Bỏ.",
         "resolution": { "item": "att_imp_cskh", "label": "Bỏ", "by": "nest", "at": "2026-10-28T09:01:00Z" }
       }
     }
@@ -90,7 +90,7 @@
     },
     "response": {
       "status": 409,
-      "body": { "code": "moved_on", "error": "the blocker this choice answered is no longer current", "toast": "Việc này vừa đổi trạng thái. Mở Nest để xem rồi chọn lại." }
+      "body": { "code": "moved_on", "error": "the blocker this choice answered is no longer current", "toast": "Việc này vừa đổi trạng thái. Mở ứng dụng để xem rồi chọn lại." }
     }
   },
   {
@@ -121,6 +121,6 @@
         "token": "zzzzzzzzzzzzzz"
       }
     },
-    "response": { "status": 404, "body": { "code": "item_gone", "error": "no open item for this token", "toast": "Mục này không còn. Mở Nest → Cần bạn để xem." } }
+    "response": { "status": 404, "body": { "code": "item_gone", "error": "no open item for this token", "toast": "Mục này không còn. Mở ứng dụng → Cần bạn để xem." } }
   }
 ]

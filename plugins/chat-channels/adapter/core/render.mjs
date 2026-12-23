@@ -157,7 +157,7 @@ export function renderItem(item, {platform, copy = {}}) {
   const full = renderBlocks(blocks, fmt, links);
   if (full.length + tail.length <= limit) return {text: full + tail, buttons};
 
-  const more = item.open_url ? fmt.link(copy.open_in_nest || 'Nest', item.open_url) : fmt.text(copy.open_in_nest || '');
+  const more = item.open_url ? fmt.link(copy.open_in_nest || 'Soot', item.open_url) : fmt.text(copy.open_in_nest || '');
   const suffix = '\n\n' + fmt.text(copy.truncated || '…') + (more ? '\n' + more : '');
   const budget = limit - suffix.length - tail.length;
   const kept = [];

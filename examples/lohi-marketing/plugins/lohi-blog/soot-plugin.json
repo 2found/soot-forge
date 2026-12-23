@@ -214,12 +214,12 @@
     "credentials": {
       "MARKETING_CLAIM_KEY": {
         "title": "Khoá ký lượt đăng",
-        "description": "Cùng giá trị MARKETING_CLAIM_KEY đã nhập cho gói marketing của Soot này; lượt đăng không có chữ ký đúng, hết hạn hay sai nội dung bị từ chối. Nhập trong Nest, không nhập trong chat.",
+        "description": "Cùng giá trị MARKETING_CLAIM_KEY đã nhập cho gói marketing của Soot này; lượt đăng không có chữ ký đúng, hết hạn hay sai nội dung bị từ chối. Nhập trong app Soot, không nhập trong chat.",
         "from": "operator"
       },
       "MARKETING_HUB": {
         "title": "Marketing hub (CMS lohi2.com/blog)",
-        "description": "Kết nối tới hub của 2found để đăng bài lên lohi2.com/blog: {\"service_url\":\"https://2found.dev/api/hub\",\"service_token\":\"…\"}. Token phải là của người đăng (publish) cho site lohi. Chỉ dùng khi LOHI_BLOG_TARGET là cms. Nhập trong Nest, không nhập trong chat.",
+        "description": "Kết nối tới hub của 2found để đăng bài lên lohi2.com/blog: {\"service_url\":\"https://2found.dev/api/hub\",\"service_token\":\"…\"}. Token phải là của người đăng (publish) cho site lohi. Chỉ dùng khi LOHI_BLOG_TARGET là cms. Nhập trong app Soot, không nhập trong chat.",
         "from": "operator",
         "optional": true
       }

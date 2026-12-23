@@ -40,7 +40,7 @@ export function checkEntry(entry, id) {
   if (!['http:', 'https:', 'socks5:'].includes(url.protocol) || !url.hostname || url.username || url.password || (url.pathname !== '/' && url.pathname !== '') || url.search)
     throw proxyError('browser_proxy_unsupported', `the proxy of browser profile "${id}" must be http://, https:// or socks5:// host:port; nothing ran`);
   if (hasLogin && (typeof entry.username !== 'string' || typeof entry.password !== 'string' || !entry.username || !entry.password))
-    throw proxyError('browser_proxy_secret_missing', `the proxy login of browser profile "${id}" is incomplete; nothing ran. Ask a person to set it in Nest › Cài đặt › Trình duyệt`);
+    throw proxyError('browser_proxy_secret_missing', `the proxy login of browser profile "${id}" is incomplete; nothing ran. Ask a person to set it in the Soot app › Cài đặt › Trình duyệt`);
   if (hasLogin && url.protocol === 'socks5:')
     throw proxyError('browser_proxy_unsupported', `the browser cannot sign in to a SOCKS5 proxy (profile "${id}"); use an authenticated HTTP proxy. Nothing ran`);
   return url;
@@ -85,12 +85,12 @@ export async function writeLaunched(stateDir, entry) {
 export function proxyPlan({id, chosen, proxies, launched}) {
   const entry = proxies.entries.get(id) ?? null;
   if (entry?.secret_missing === true)
-    throw proxyError('browser_proxy_secret_missing', `the proxy login of browser profile "${id}" is not available; nothing ran. Ask a person to set it in Nest › Cài đặt › Trình duyệt`);
+    throw proxyError('browser_proxy_secret_missing', `the proxy login of browser profile "${id}" is not available; nothing ran. Ask a person to set it in the Soot app › Cài đặt › Trình duyệt`);
   if (entry) checkEntry(entry, id);
   const wasProxied = !!launched && launched.hash !== entryHash(null, launched.salt);
   const hostVetted = proxies.set && (chosen === 'bound' || chosen === 'asked');
   if (!entry && wasProxied && !hostVetted)
-    throw proxyError('browser_proxy_unsupported', `browser profile "${id}" was last opened through a proxy and the host gave none now, so it is not opened directly; nothing ran. Ask a person to check its proxy in Nest › Cài đặt › Trình duyệt`);
+    throw proxyError('browser_proxy_unsupported', `browser profile "${id}" was last opened through a proxy and the host gave none now, so it is not opened directly; nothing ran. Ask a person to check its proxy in the Soot app › Cài đặt › Trình duyệt`);
   const same = launched ? launched.hash === entryHash(entry, launched.salt) : !entry;
   return {entry, relaunch: !same};
 }

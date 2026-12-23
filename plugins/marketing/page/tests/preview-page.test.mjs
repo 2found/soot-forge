@@ -176,15 +176,15 @@ test('file missing, refused, too big and unreadable: each frame says why and off
   d = await desk(w, { view: patchItem(hand, approval, base), call: (c) => { if (c.mode === 'media' && c.path === MP4) throw gone('outside_root'); } });
   await open(d, /Ep 1/);
   await press(d, k(d, 'pv:play'));
-  assert.match(sheet(d), /Nest không mở tệp này.*Tệp nằm ngoài thư mục/);
-  assert.match(sheet(d), /Chưa duyệt được.*Nest không mở được tệp video/);
+  assert.match(sheet(d), /[Mm]áy không mở tệp này.*Tệp nằm ngoài thư mục/);
+  assert.match(sheet(d), /Chưa duyệt được.*[Mm]áy không mở được tệp video/);
   await press(d, k(d, 'root:set'));
   assert.deepEqual(d.opened, ['nest://settings/setup?key=MARKETING_ROOT']);
   // too big: asked of nobody
   d = await desk(w, { view: patchItem(hand, { queue: { pos: 1, total: 1, next: null } }, { ...base, media: { ...MEDIA, size: 1_400_000_000 } }) });
   await open(d, /Ep 1/);
   await press(d, k(d, 'pv:play'));
-  assert.match(sheet(d), /Video quá lớn để xem trong Nest.*1,4 GB, Nest xem trước tối đa 1 GB/);
+  assert.match(sheet(d), /Video quá lớn để xem trong app Soot.*1,4 GB, máy xem trước tối đa 1 GB/);
   assert.ok(k(d, 'pv:copy'), 'the path can be copied');
   assert.deepEqual(d.calls.filter(c => c.mode === 'media').map(c => c.path), [COVER], 'a video over 1 GB is never requested');
   assert.match(sheet(d), /Đăng tay lên TikTok/, 'the hand-off steps are there for the big one');
@@ -248,7 +248,7 @@ test('Gửi lại sửa with a card pending opens Nest\'s card with the note, 50
   const ta = d.find('#back-note');
   assert.ok(ta);
   assert.match(sheet(d), /Đội cần sửa gì\?/);
-  assert.match(sheet(d), /Nest mở thẻ duyệt với ghi chú này/);
+  assert.match(sheet(d), /[Mm]áy mở thẻ duyệt với ghi chú này/);
   ta.value = `Cắt 3 giây đầu & đổi câu mở đầu. ${'x'.repeat(600)}`;
   ta.dispatch('input');
   await press(d, k(d, 'back:send'));
@@ -357,7 +357,7 @@ test('Nơi lưu: the team folder, a chosen folder and an unreadable one; the pat
   const rootOf = (root) => (input, out) => (out.view === 'library' ? { ...out, root: input.with_path ? { ...root, path: '/data/team/MARKETING_ROOT' } : root } : out);
   let d = await desk(w, { view: rootOf({ ok: true, kind: 'team', team: 'growth', label: null }) });
   await tab(d, 'library');
-  assert.match(main(d), /Nơi lưu.*Thư mục của đội Growth.*Nằm trong dữ liệu Nest\./);
+  assert.match(main(d), /Nơi lưu.*Thư mục của đội Growth.*Nằm trong dữ liệu máy\./);
   assert.doesNotMatch(main(d), /\/data\/team/, 'no path until asked');
   assert.doesNotMatch(main(d), /sao lưu/, 'no claim the team folder is backed up');
   await press(d, k(d, 'root:copy'));
@@ -368,7 +368,7 @@ test('Nơi lưu: the team folder, a chosen folder and an unreadable one; the pat
 
   d = await desk(w, { view: rootOf({ ok: true, kind: 'chosen', team: 'growth', label: 'marketing' }) });
   await tab(d, 'library');
-  assert.match(main(d), /Thư mục bạn chọn.*marketing\. Nest không sao lưu thư mục này\./);
+  assert.match(main(d), /Thư mục bạn chọn.*marketing\. Máy không sao lưu thư mục này\./);
 
   d = await desk(w, { view: rootOf({ ok: false, kind: 'team', team: 'growth', label: null, error: 'unreadable' }) });
   await tab(d, 'library');
