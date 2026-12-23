@@ -188,8 +188,8 @@ test('pieces and programs name plugin tools with the right mode, or the plugin i
     [m => m.interface.pieces[0].tab = { id: 'marketing', label: 'Marketing' }, /tab_not_allowed/],
     [m => { m.interface.pieces[0].slot = 'project.tab'; m.interface.pieces[0].tab = { id: 'Marketing', label: 'Marketing' }; }, /tab id/],
     [m => { const [a] = m.interface.pieces; a.slot = 'project.tab'; a.tab = { id: 'marketing', label: { vi: 'Marketing' } }; m.interface.pieces.push({ ...structuredClone(a), id: 'queue', tab: { id: 'marketing', label: { vi: 'Tiếp thị' } } }); }, /tab_conflict/],
-    [m => m.interface.pieces[0].team = 'server', /group_not_allowed/],
-    [m => { m.interface.pieces[0].slot = 'settings'; m.interface.pieces[0].team = 'team'; }, /group_not_allowed/],
+    [m => m.interface.pieces[0].group = 'server', /group_not_allowed/],
+    [m => { m.interface.pieces[0].slot = 'settings'; m.interface.pieces[0].group = 'team'; }, /group_not_allowed/],
     [m => m.interface.pieces[0].order = 1000, /order/],
     [m => m.interface.pieces[0].provides = ['flow-marketing'], /flow-/],
     [m => m.interface.pieces = [], /1 to 8 pieces/],
@@ -265,7 +265,7 @@ test('team-cs ships only generic skills and role Soots that hand off to members 
   const read = async path => JSON.parse(await readFile(join(dir, path), 'utf8'));
   const manifest = await read('soot-plugin.json');
   assert.deepEqual((await readSkills(dir)).map(s => s.name).sort(), ['cs-triage', 'handoff-policy', 'person-memory', 'tone']);
-  assert.deepEqual(manifest.tools, [], 'team-cs owns no tools; product tools come from the product pack');
+  assert.deepEqual(manifest.tools, [], 'team-cs owns no tools; product tools come from the product plugin');
   const catalog = JSON.parse(await readFile(join(import.meta.dirname, '..', 'catalog.json'), 'utf8'));
   const products = catalog.plugins.filter(p => p.id !== 'team-cs' && p.id !== 'live-chat').map(p => p.id);
   for (const name of ['cs-triage', 'cs-escalation']) {
@@ -273,7 +273,7 @@ test('team-cs ships only generic skills and role Soots that hand off to members 
     assert.deepEqual(soot.plugins, ['live-chat', 'team-cs'], `${name} selects only the base and this plugin`);
     assert.equal(soot.chat?.handoff, 'members', `${name} hands chats to members`);
     assert.ok(!soot.skills, `${name} declares no skill of its own`);
-    assert.ok(!soot.plugins.some(p => products.includes(p.split(':')[0])), `${name} imports no product pack`);
+    assert.ok(!soot.plugins.some(p => products.includes(p.split(':')[0])), `${name} imports no product plugin`);
   }
   let cases = 0;
   for (const file of ['triage', 'direct-dm', 'memory']) cases += (await read(`evals/team-cs/${file}.eval.json`)).cases.length;

@@ -3,8 +3,7 @@
 > **Deprecated in Soot Forge (2026-11-18).** This is Lohi's own plugin. Its source of truth moved to the kiem-lai repository (`2found/soot/plugins/lohi-ops/`) and Lohi's server runs that copy as a local plugin. This Forge copy stays for installs that still reference it and is no longer updated.
 
 Lohi operations beyond marketing. **This directory is the source of truth** (it was a snapshot of the
-Mac's local plugin under `runtimes/mac/config/plugins/`). One plugin, two Soots on two runtimes
-([TEAMS.md](../../TEAMS.md)):
+Mac's local plugin under `runtimes/mac/config/plugins/`). One plugin, two Soots on two runtimes:
 
 - **`curator`** (operations team, server runtime soot.lohi2.com): catalog quality, duplicates, the request /
   edit / violation queues, enrichment, Litrans health, comments, App Store reviews, SEO, pricing. HTTP only.
@@ -165,7 +164,7 @@ caps; a person for onboard of a new novel (daily card) unless it reached the api
 
 ## Agent roles (least privilege)
 
-A Lohi agent key carries exactly one role ([docs/AGENT-KEYS.md](../../../../docs/AGENT-KEYS.md) in kiem-lai; the api's
+A Lohi agent key carries exactly one role (`docs/AGENT-KEYS.md` in kiem-lai; the api's
 `agent-access/policy.ts` is the authority and `GET /novel/agent/skills` serves it). Each tool declares the role it needs
 in `tools/lib/roles.mjs`, and a refused call (403) names that role, not "agent_mod".
 

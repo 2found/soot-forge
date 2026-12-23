@@ -466,7 +466,7 @@ require the current pool generation and document or policy revision. Conflicts
 preserve the draft. Agent tools also accept optional `generation`,
 `expected_revision` (write) and `expected_policy_revision` (manage) guards.
 Replays return the original receipt with `replay: true` before checking newer
-revisions. See the [interface contract](docs/nest-interface.md).
+revisions. See the [interface contract](../data-pool-console/docs/nest-interface.md).
 
 Activity retains the newest 1,000 events per pool, served in bounded pages.
 It records observed list/read/search access, document changes and grants/revokes

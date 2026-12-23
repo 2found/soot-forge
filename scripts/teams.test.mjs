@@ -163,7 +163,7 @@ test('company team teams: one team per team, roles by job, no private content ta
   assert.deepEqual(g.support.members.find(m => m.id === 'reception').plugins, ['live-chat']);
   // support is generic: no product, brand or product-specific plugin is named in it.
   const supportRaw = readFileSync(new URL('../teams/support/team.source.json', import.meta.url), 'utf8');
-  assert.doesNotMatch(supportRaw, /lohi|2novel|2found|trysoot|Lạc Phong|-brand"|-cs"|-knowledge"/i, 'no product, brand or product pack in support');
+  assert.doesNotMatch(supportRaw, /lohi|2novel|2found|trysoot|Lạc Phong|-brand"|-cs"|-knowledge"/i, 'no product, brand or product plugin in support');
   const desk = g.support.members.find(m => m.id === 'desk'), supporter = g.support.members.find(m => m.id === 'support');
   assert.match(desk.mission, /desk-ledger[\s\S]*voc_ledger_/, 'the desk files every note in the voc ledger by its skill');
   assert.doesNotMatch(desk.mission, /create_table|`support`/, 'no soot-level data table for the ledger any more');
