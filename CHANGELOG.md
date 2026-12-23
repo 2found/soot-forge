@@ -13,7 +13,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 - **browser-use: adapter 0.2.11 reads the plugin names** (`SOOT_PLUGIN_STATE`). soot-browser 0.2.10 and older read the old variable, so a newer Soot needs this one.
 - **marketing: a caption goes in with one paste.** TikTok, X and Facebook write in an editor that keeps its own copy of the text; typing lost lines and accents. The skill now pastes over the whole selection and compares what the box holds. Choosing a sound is capped at 15 browser calls.
 - **marketing: the desk's video player.** The play button leaves the picture while a video plays, full screen shows the whole video, and a frame that cannot go full screen offers no such button.
-- **2build follows its own rename** (`plugins/2build`, version 1.145.0).
+- **2build follows its own rename** (`plugins/2build`, version 1.145.1).
 
 ## 0.30.1 — 2026-12-23
 
