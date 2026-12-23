@@ -121,6 +121,23 @@ export function command(input) {
   if(args[0]==='tab' && args[1]==='new') navigationUrl(args[2]??'about:blank');
   return args;
 }
+// Commands that change nothing on the site: when no answer comes back, running
+// one again is harmless, so its loss is a plain failure and never a question for a person.
+const REPEATABLE=new Set(['open','snapshot','get','wait','errors','console','screenshot','stream','session']);
+export const repeatable=args=>REPEATABLE.has(args[0])||(args[0]==='set'&&args[1]==='viewport');
+/**
+ * What a failed agent-browser call means. Its own refusal is final: nothing was
+ * applied. A lost answer (a timeout, or "it may or may not have run") is
+ * uncertain for a command that can act on the site: a click on Post may have posted.
+ */
+export function commandFailure(args,error) {
+  let refusal;
+  try {const result=JSON.parse(error.stdout);if(result.success===false)refusal=String(result.error||'Browser command failed');}catch{}
+  const lost=refusal===undefined||/may or may not have run/i.test(refusal);
+  const failure=refusal===undefined?error:new Error(refusal);
+  failure.uncertain=lost&&!repeatable(args);
+  return failure;
+}
 // steps runs several commands in one call (fill a form, then submit) instead
 // of one model turn each; every step passes the same check as args.
 export const MAX_STEPS=32;
@@ -440,10 +457,9 @@ export async function main() {
       let stdout;
       try { ({stdout}=await agent(['--session',ident.session,'--json',...args],{env,timeout:60000,maxBuffer:2*1024*1024})); }
       catch(error) {
-        if(error.stdout) {try {const result=JSON.parse(error.stdout);if(result.success===false)throw Object.assign(new Error(result.error||'Browser command failed'),{decided:true});}catch(parsed){if(parsed.decided)throw parsed;}}
-        error.uncertain=true; throw error;
+        throw commandFailure(args,error);
       }
-      let result;try{result=JSON.parse(stdout);}catch{const error=new Error('Invalid agent-browser response');error.uncertain=!readonly;throw error;}
+      let result;try{result=JSON.parse(stdout);}catch{throw Object.assign(new Error('Invalid agent-browser response'),{uncertain:!readonly&&!repeatable(args)});}
       if(!result.success) throw new Error(result.error||'Browser command failed');
       return compact(result.data);
     };
@@ -507,7 +523,7 @@ export async function main() {
               else if(args[0]==='resize') {done.push({step:i+1,command:'resize',result:await run(['set','viewport',args[1],args[2],DENSITY])});await writeFile(join(sessionDir,'viewport.json'),JSON.stringify({width:Number(args[1]),height:Number(args[2])}),{mode:0o600});}
               else done.push({step:i+1,command:args[0],result:await run(args)});
             }
-            catch(error) {if(!done.length)throw error;result={steps:done,failed:{step:i+1,command:args[0],error:scrub(error.message,entry)}};break;}
+            catch(error) {if(!done.length||error.uncertain)throw error;result={steps:done,failed:{step:i+1,command:args[0],error:scrub(error.message,entry)}};break;}
           }
           result??={steps:done};
           break;

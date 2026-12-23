@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {identity,command,validateInput,commandSteps,compact,MAX_STEPS,localReopen,clearCache} from './browser.mjs';
+import {commandFailure,identity,command,validateInput,commandSteps,compact,MAX_STEPS,localReopen,clearCache} from './browser.mjs';
 const call={api_version:'soot/v1',hook:'tool.call',soot:'fixture',operation:'browser-use_view',event:{source:'conversation',subject:'conversation-1'}};
 test('host conversation selects stable isolated profile and daemon',()=>{
  const a=identity(call,'/nest/packs.d/browser-use');
@@ -22,6 +22,25 @@ test('steps run several checked commands in one call',()=>{
  for(const steps of [[],[['fill','@e2','x'],['open','file:///etc/passwd']],[['click','@e1','--executable-path']],[['session','list']],Array(MAX_STEPS+1).fill(['snapshot']),'snapshot',[['snapshot'],'click']])
   assert.throws(()=>validateInput({action:'command',steps}));
  assert.throws(()=>validateInput({action:'command',args:['snapshot'],steps:[['snapshot']]}),/args or steps/);
+});
+
+test('a lost answer is uncertain only for a command that can act on the site',()=>{
+ const lost='Failed to read: Resource temporarily unavailable (os error 35) (the command reached the daemon but no response came back; it may or may not have run, so it was not retried)';
+ const said=error=>Object.assign(new Error('Command failed'),{stdout:JSON.stringify({success:false,error})});
+ const timedOut=()=>Object.assign(new Error('Command failed: timed out'),{killed:true,stdout:''});
+ // A click on Post whose answer was lost may have posted: never reported as nothing applied.
+ for(const args of [['click','@e9'],['press','Enter'],['mouse','up'],['upload','#f','/a.mp4'],['eval','post()'],['tab','close','t1'],['reload']]) {
+  assert.equal(commandFailure(args,said(lost)).uncertain,true,args[0]);
+  assert.equal(commandFailure(args,timedOut()).uncertain,true,args[0]);
+  // The browser's own refusal is final.
+  assert.equal(commandFailure(args,said('Element not found')).uncertain,false,args[0]);
+ }
+ // Reading or opening a page again is harmless: it must not lock the browser for a person.
+ for(const args of [['snapshot','-i','-c'],['open','https://example.com'],['get','url'],['wait','--load','load'],['screenshot','/a.png'],['set','viewport','1','1','2']]) {
+  assert.equal(commandFailure(args,said(lost)).uncertain,false,args[0]);
+  assert.equal(commandFailure(args,timedOut()).uncertain,false,args[0]);
+ }
+ assert.match(commandFailure(['snapshot'],said(lost)).message,/may or may not have run/);
 });
 
 test('results drop the daemon launch bookkeeping',()=>{
