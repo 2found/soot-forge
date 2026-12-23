@@ -235,7 +235,7 @@ export async function uploadFile(input, fileRoot = process.env.FILE_ROOT, market
   for (const part of spec.parts) {
     at=join(at,part);
     const st=await lstat(at).catch(()=>null);
-    if (!st) throw new Error('Upload file not found');
+    if (!st) throw new Error(`Upload file not found under ${spec.root??'the workspace (FILE_ROOT)'}`);
     if (st.isSymbolicLink()) throw new Error('Upload path must not contain a symlink');
   }
   const st=await lstat(at);
