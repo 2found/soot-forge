@@ -7,11 +7,11 @@ const USE_KEY = /^[a-z0-9:._@-]{1,64}$/;
 const MAX_USES = 8;
 
 /**
- * profiles: [{id, name?, project?, groups?, soots?, allowed?, granted?}]; scopes: which of read/report the token holds.
+ * profiles: [{id, name?, project?, teams?, soots?, allowed?, granted?}]; scopes: which of read/report the token holds.
  * `fallback` answers any other origin (the hub), so one fetch serves both.
  */
 export function fakeRuntime({ profiles = [], scopes = ['read', 'report'], fallback = null, clock = () => Date.now() } = {}) {
-  const rt = { calls: [], sites: {}, uses: {}, profiles: profiles.map(p => ({ groups: [], soots: [], allowed: [], granted: false, ...p })).sort((a, b) => (a.id < b.id ? -1 : 1)) };
+  const rt = { calls: [], sites: {}, uses: {}, profiles: profiles.map(p => ({ teams: [], soots: [], allowed: [], granted: false, ...p })).sort((a, b) => (a.id < b.id ? -1 : 1)) };
   const answer = (status, body) => ({ ok: status < 300, status, json: async () => body });
   rt.fetch = async (url, init = {}) => {
     const u = new URL(url);

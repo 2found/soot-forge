@@ -7,7 +7,7 @@ description: "Set up a small business in the Nest from a template (online shop, 
 Load this when the person asks you, the Lead, to set up a business ("set up an
 online shop", "build a content business", "set up a SaaS", "set up the product
 loop"). A business here is: the **projects** it sells, the **teams** that work on
-them (each made from installed plugins with `group.create`), the **recurring
+them (each made from installed plugins with `team.create`), the **recurring
 tasks** that keep them going, **who may read what**, and one **loop team** that
 keeps the goals moving. The templates below are data: follow them, do not invent
 teams, Soots, souls or missions a template covers. Talk to the person in their
@@ -52,11 +52,11 @@ confirms it in the same proposal).
    person agrees.
 5. **After consent, in this order:**
    1. `workspace.project.save` for each new project.
-   2. `group.create` for each team with `{name, title, plugins, projects}`
+   2. `team.create` for each team with `{name, title, plugins, projects}`
       (`gated: true` when a plugin asks for env, a runtime scope or credentials,
       brings programs or moves money). Say in one line what waits in Cần bạn,
       then stop. Continue when the teams exist: read again, then
-   3. `group.projects` to point each team at its project;
+   3. `team.projects` to point each team at its project;
    4. this plugin's settings: `LOOP_TEAM`, and the scoreboard address of each
       product when the person gave one (its key is the person's, entered in the
       key vault, never in chat);

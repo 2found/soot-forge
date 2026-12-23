@@ -28,12 +28,12 @@ test('the shipped keyboard contract preserves IME, modifiers and touch newlines'
   assert.equal(isAgentTranscriptAtEnd({scrollHeight:2000,scrollTop:0,clientHeight:600}), false);
 });
 
-// The widget's SDK is the published @tofound/soot-sdk@0.4.0 dist/browser.js,
+// The widget's SDK is the @tofound/soot-sdk dist/browser.js of the matching Soot release,
 // byte for byte (live-chat-attention v1: cards, pointers, durable answers).
-const SDK_0_4_0_BROWSER_SHA256 = '6890a08a3eda3a302603810f398c2f31473b1898000020e0045fa7bd2055b80b';
-test('the widget ships the published SDK 0.4.0 browser module and the question island', async () => {
+const SDK_BROWSER_SHA256 = '60c3eb6bdd3655935f1412e23b33e249bc0107232ce9d45bed050a2ec29407ab';
+test('the widget ships the SDK browser module and the question island', async () => {
   const root = new URL('../plugins/live-chat/widget/', import.meta.url);
-  assert.equal(createHash('sha256').update(await readFile(new URL('browser.js', root))).digest('hex'), SDK_0_4_0_BROWSER_SHA256);
+  assert.equal(createHash('sha256').update(await readFile(new URL('browser.js', root))).digest('hex'), SDK_BROWSER_SHA256);
   const sdk = await import(new URL('browser.js', root));
   assert.equal(sdk.LIVE_CHAT_ATTENTION_V1, 'live-chat-attention-v1');
   // A team item (any kind but question) never becomes a card.

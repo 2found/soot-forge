@@ -48,7 +48,7 @@
   try {
     const saved = JSON.parse(localStorage.getItem(scopeStorage) || 'null');
     if (saved && typeof saved.soot === 'string' && typeof saved.nonce === 'string' &&
-        (saved.group === undefined || typeof saved.group === 'string')) selection = saved;
+        (saved.team === undefined || typeof saved.team === 'string')) selection = saved;
   } catch {}
   let scopeChoices=[];
   let switching=false;
@@ -194,7 +194,7 @@
       baseUrl: base,
       appKey: app,
       language: detectedLanguage,
-      ...(selection?{sootId:selection.soot,groupId:selection.group,storageKey:`${scopeStorage}:${selection.nonce}`} : {}),
+      ...(selection?{sootId:selection.soot,teamId:selection.team,storageKey:`${scopeStorage}:${selection.nonce}`} : {}),
       proofProvider: acquireTurnstileProof,
     }))).then(value => (session = value)).finally(() => { sessionPromise = null; });
     return sessionPromise;
@@ -218,14 +218,14 @@
         appInfo = await s.client.getAppInfo();
       }
       if(session!==s || epoch!==version)return false;
-      scopeChoices=appInfo.soots.flatMap(soot=>(soot.automatic_groups&&appInfo.capabilities?.includes('groups.auto.v1')?[{id:'auto',default:true}]:soot.groups?.length?soot.groups:[undefined]).map(group=>({value:JSON.stringify([soot.id,group?.id||'']),label:[soot.name||soot.id,group?.name].filter(Boolean).join(' · '),soot:soot.id,group:group?.id,default:group?.default})));
+      scopeChoices=appInfo.soots.flatMap(soot=>(soot.automatic_teams&&appInfo.capabilities?.includes('teams.auto.v1')?[{id:'auto',default:true}]:soot.teams?.length?soot.teams:[undefined]).map(team=>({value:JSON.stringify([soot.id,team?.id||'']),label:[soot.name||soot.id,team?.name].filter(Boolean).join(' · '),soot:soot.id,team:team?.id,default:team?.default})));
       const activeConversation=state.conversationId?await s.client.getConversation(state.conversationId):null;
       if(session!==s || epoch!==version)return false;
-      if(activeConversation&&!scopeChoices.some(x=>x.soot===activeConversation.soot&&(x.group||'')===(activeConversation.group_id||''))){
+      if(activeConversation&&!scopeChoices.some(x=>x.soot===activeConversation.soot&&(x.team||'')===(activeConversation.team_id||''))){
         const soot=appInfo.soots.find(x=>x.id===activeConversation.soot);
-        if(soot){const group=soot.groups?.find(g=>g.id===activeConversation.group_id);scopeChoices.push({value:JSON.stringify([soot.id,activeConversation.group_id||'']),label:[soot.name||soot.id,group?.name].filter(Boolean).join(' · '),soot:soot.id,group:activeConversation.group_id});}
+        if(soot){const team=soot.teams?.find(g=>g.id===activeConversation.team_id);scopeChoices.push({value:JSON.stringify([soot.id,activeConversation.team_id||'']),label:[soot.name||soot.id,team?.name].filter(Boolean).join(' · '),soot:soot.id,team:activeConversation.team_id});}
       }
-      const chosen=activeConversation?scopeChoices.find(x=>x.soot===activeConversation.soot&&(x.group||'')===(activeConversation.group_id||'')):selection?scopeChoices.find(x=>x.soot===selection.soot&&(x.group||'')===(selection.group||'')):scopeChoices.find(x=>x.default)||(scopeChoices.length===1?scopeChoices[0]:undefined);
+      const chosen=activeConversation?scopeChoices.find(x=>x.soot===activeConversation.soot&&(x.team||'')===(activeConversation.team_id||'')):selection?scopeChoices.find(x=>x.soot===selection.soot&&(x.team||'')===(selection.team||'')):scopeChoices.find(x=>x.default)||(scopeChoices.length===1?scopeChoices[0]:undefined);
       if (appInfo.widget?.position) position = appInfo.widget.position;
       frame.title = frameTitle(appInfo.widget?.name);
       resize();
@@ -389,7 +389,7 @@
       try{
         const old=await getSessionInstance();const state=old.readState();
         if(state.pendingMessage||state.pendingCreate)throw new Error('Reconcile before changing scope');
-        const next={soot:chosen.soot,group:chosen.group,nonce:crypto.randomUUID()};
+        const next={soot:chosen.soot,team:chosen.team,nonce:crypto.randomUUID()};
         localStorage.setItem(scopeStorage,JSON.stringify(next));epoch++;selection=next;session=null;initializedSession=null;
         if(!await connect())throw new Error('Scope connection failed');send('reset-done');
       }catch{selection=previousSelection;session=oldSession;try{if(selection)localStorage.setItem(scopeStorage,JSON.stringify(selection));else localStorage.removeItem(scopeStorage);}catch{}send('sync',{error:{kind:'reset'}});}finally{switching=false;}

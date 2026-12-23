@@ -172,7 +172,7 @@ export function profileChoices(W, platform) {
     const bound = rows.find(c => profileOf(c) === p.id);
     const s = host ? siteState(W.profiles, p.id, host) : { state: null };
     return { id: p.id, name: typeof p.name === 'string' && p.name ? p.name : p.id, ...(p.project ? { project: p.project } : {}),
-      granted: (p.groups ?? []).some(g => teams.has(g)) ? 'team' : allowed.length ? 'soot' : 'none', allowed: allowed.length,
+      granted: (p.teams ?? []).some(g => teams.has(g)) ? 'team' : allowed.length ? 'soot' : 'none', allowed: allowed.length,
       sign_in: { state: s.state, at: s.at ?? null }, bound: bound ? { channel: bound.key, account: bound.account ?? null } : null, href: signInLink(p.id, host) };
   });
   return { ok: true, list };

@@ -86,5 +86,5 @@ export function world({ now = Date.parse('2026-12-21T02:00:00Z'), settings = {},
 }
 
 export const PERSON = { approval: { id: 'AP-1' } };
-export const team = id => ({ group_id: id, soot: `${id}-coordinator` });
+export const team = id => ({ team_id: id, soot: `${id}-coordinator` });
 export const page = { piece: { soot: 'lead', piece: 'overview', mode: 'view', teams: ['growth'] }, viewer: { kind: 'operator', id: 'owner' } };

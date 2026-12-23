@@ -171,6 +171,8 @@ async function readBodyText(response, maxBytes) {
 /**
  * Low-level HTTP client for /public/v1 endpoints.
  * Never includes credentials or X-Soot-User headers.
+ *
+ * @deprecated Use `@tofound/soot-sdk/channel/browser` (`BrowserChannel`, channel contract §11.17). `./browser` (`/public/v1`) is removed in a later release.
  */
 export class SootPublicClient {
     #base;
@@ -280,23 +282,23 @@ export class SootPublicClient {
         return this.#request(`/conversations/${validSegment(id)}/team`, 'GET', undefined, signal, true);
     }
     // Conversations
-    createConversation(id, soot, language, signal, groupId) {
+    createConversation(id, soot, language, signal, teamId) {
         validText(id, 128);
         validText(soot, 64);
         if (language !== undefined && language !== 'en' && language !== 'vi') {
             throw new TypeError('Invalid conversation language');
         }
-        if (groupId !== undefined)
-            validText(groupId, 64);
+        if (teamId !== undefined)
+            validText(teamId, 64);
         const body = { id, soot };
         if (language)
             body.language = language;
-        if (groupId)
-            body.group_id = groupId;
+        if (teamId)
+            body.team_id = teamId;
         const send = () => this.#request('/conversations', 'POST', body, signal, true);
-        return groupId ? this.getAppInfo(signal).then(info => { if (!info.capabilities?.includes(groupId === 'auto' ? 'groups.auto.v1' : 'groups.v1'))
-            throw new TypeError('Server does not support group scope'); return send(); }).then(c => { if (c.group_id !== groupId)
-            throw new TypeError('Conversation group differs'); return c; }) : send();
+        return teamId ? this.getAppInfo(signal).then(info => { if (!info.capabilities?.includes(teamId === 'auto' ? 'teams.auto.v1' : 'teams.v1'))
+            throw new TypeError('Server does not support team scope'); return send(); }).then(c => { if (c.team_id !== teamId)
+            throw new TypeError('Conversation team differs'); return c; }) : send();
     }
     findCreatedConversation(createId, signal) {
         validText(createId, 128);
@@ -450,6 +452,8 @@ export class SootPublicClient {
 /**
  * High-level coordinator managing visitor session, durable draft/message receipts,
  * Web Lock multi-tab coordination, reconciliation, and Turnstile proof acquisition.
+ *
+ * @deprecated Use `@tofound/soot-sdk/channel/browser` (`BrowserChannel`, channel contract §11.17). `./browser` (`/public/v1`) is removed in a later release.
  */
 export class SootChatSession {
     #client;
@@ -459,20 +463,20 @@ export class SootChatSession {
     #proofProvider;
     #language;
     #sootId;
-    #groupId;
+    #teamId;
     #queue = Promise.resolve();
     // Cards seen by sync(), for the label text sent to a runtime without the capability.
     #cards = new Map();
     constructor(options) {
         this.#storageKey = options.storageKey ?? `soot.chat.v1:${new URL(options.baseUrl).origin}:${options.appKey}`;
         this.#sootId = options.sootId;
-        this.#groupId = options.groupId;
+        this.#teamId = options.teamId;
         if (options.sootId !== undefined)
             validText(options.sootId, 64);
-        if (options.groupId !== undefined)
-            validText(options.groupId, 64);
-        if (options.sootId || options.groupId)
-            this.#storageKey += `:scope:${encodeURIComponent(options.sootId ?? '')}:${encodeURIComponent(options.groupId ?? '')}`;
+        if (options.teamId !== undefined)
+            validText(options.teamId, 64);
+        if (options.sootId || options.teamId)
+            this.#storageKey += `:scope:${encodeURIComponent(options.sootId ?? '')}:${encodeURIComponent(options.teamId ?? '')}`;
         this.#lockKey = `soot_lock:${this.#storageKey}`;
         this.#proofProvider = options.proofProvider;
         this.#language = options.language;
@@ -558,7 +562,7 @@ export class SootChatSession {
             try {
                 const page = await this.#client.findCreatedConversation(state.pendingCreate.id);
                 const created = page.conversations[0];
-                if (!created || created.soot !== state.pendingCreate.soot || (state.pendingCreate.group_id !== undefined && created.group_id !== state.pendingCreate.group_id))
+                if (!created || created.soot !== state.pendingCreate.soot || (state.pendingCreate.team_id !== undefined && created.team_id !== state.pendingCreate.team_id))
                     throw new Error('Invalid creation receipt');
                 state.conversationId = created.id;
                 state.sootId = created.soot;
@@ -588,29 +592,31 @@ export class SootChatSession {
         this.#restoreToken(state);
         if (state.conversationId) {
             const existing = await this.#client.getConversation(state.conversationId);
-            if ((this.#groupId && existing.group_id !== this.#groupId) || (this.#sootId && existing.soot !== this.#sootId))
+            if ((this.#teamId && existing.team_id !== this.#teamId) || (this.#sootId && existing.soot !== this.#sootId))
                 throw new Error('Conversation scope mismatch');
             return state.conversationId;
         }
         if (!state.pendingCreate) {
-            const soot = this.#sootId ?? this.#appInfo?.soots[0]?.id;
-            const choices = this.#appInfo?.soots.find(s => s.id === soot)?.groups ?? [];
-            if (this.#groupId && !this.#appInfo?.capabilities?.includes(this.#groupId === 'auto' ? 'groups.auto.v1' : 'groups.v1'))
-                throw new Error('Server does not support group scopes');
-            const automatic = this.#appInfo?.capabilities?.includes('groups.auto.v1') && this.#appInfo.soots.find(s => s.id === soot)?.automatic_groups;
-            const group = this.#groupId ?? (automatic ? 'auto' : choices.find(g => g.default)?.id);
-            if (choices.length > 0 && !group)
-                throw new Error('Group selection required');
+            // A host that exposes no usable Soot answers `soots: null`; that is a
+            // refusal to chat, never a TypeError on the visitor's first Send.
+            const soot = this.#sootId ?? this.#appInfo?.soots?.[0]?.id;
+            const choices = this.#appInfo?.soots?.find(s => s.id === soot)?.teams ?? [];
+            if (this.#teamId && !this.#appInfo?.capabilities?.includes(this.#teamId === 'auto' ? 'teams.auto.v1' : 'teams.v1'))
+                throw new Error('Server does not support team scopes');
+            const automatic = this.#appInfo?.capabilities?.includes('teams.auto.v1') && this.#appInfo.soots?.find(s => s.id === soot)?.automatic_teams;
+            const team = this.#teamId ?? (automatic ? 'auto' : choices.find(g => g.default)?.id);
+            if (choices.length > 0 && !team)
+                throw new Error('Team selection required');
             if (!soot)
                 throw new Error('No public agent available');
-            state.pendingCreate = { id: crypto.randomUUID(), soot, ...(group ? { group_id: group } : {}), ...(this.#language ? { language: this.#language } : {}) };
+            state.pendingCreate = { id: crypto.randomUUID(), soot, ...(team ? { team_id: team } : {}), ...(this.#language ? { language: this.#language } : {}) };
             this.writeState(state);
         }
         else {
             try {
                 const page = await this.#client.findCreatedConversation(state.pendingCreate.id);
                 const created = page.conversations[0];
-                if (!created || created.soot !== state.pendingCreate.soot || (state.pendingCreate.group_id !== undefined && created.group_id !== state.pendingCreate.group_id))
+                if (!created || created.soot !== state.pendingCreate.soot || (state.pendingCreate.team_id !== undefined && created.team_id !== state.pendingCreate.team_id))
                     throw new Error('Invalid creation receipt');
                 state.conversationId = created.id;
                 state.sootId = created.soot;
@@ -625,8 +631,8 @@ export class SootChatSession {
         }
         // Explicit send may retry the same durable create key; no work runs here.
         const pending = state.pendingCreate;
-        const created = await this.#client.createConversation(pending.id, pending.soot, pending.language, undefined, pending.group_id);
-        if (created.soot !== pending.soot || (pending.group_id !== undefined && created.group_id !== pending.group_id))
+        const created = await this.#client.createConversation(pending.id, pending.soot, pending.language, undefined, pending.team_id);
+        if (created.soot !== pending.soot || (pending.team_id !== undefined && created.team_id !== pending.team_id))
             throw new Error("Conversation scope mismatch");
         state.conversationId = created.id;
         state.sootId = created.soot;

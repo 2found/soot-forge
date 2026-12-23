@@ -83,14 +83,14 @@ export function settingsOf(args = []) {
 
 // ---------- the caller ----------
 // Only the host sets these fields. `approval` is present on a call that runs because a person approved it;
-// `piece` with an operator viewer is the person acting on the page. `group_id` is the run's team; a run with
+// `piece` with an operator viewer is the person acting on the page. `team_id` is the run's team; a run with
 // no team ("", "standalone", "auto") is a workspace-level caller: the person's Lead.
 const NO_TEAM = new Set(['', 'standalone', 'auto']);
 export function callerOf(ctx = {}) {
-  const group = String(ctx.group_id ?? '');
+  const given = String(ctx.team_id ?? '');
   const onPage = !!(ctx.piece ?? ctx.page) && ctx.viewer?.kind === 'operator';
   const person = !!ctx.approval?.id || onPage;
-  const team = NO_TEAM.has(group) ? null : group;
+  const team = NO_TEAM.has(given) ? null : given;
   return { person, onPage, team, soot: String(ctx.soot ?? ''), by: person ? 'person' : (String(ctx.soot ?? '') || 'soot') };
 }
 

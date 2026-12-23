@@ -59,7 +59,7 @@ job. Nothing is created before the yes. After the yes:
 
 1. `manage` `workspace.project.save` with `id` (a slug of the name) and `name`.
    The profile is written in step 7, not now.
-2. `manage` `group.create {name: "van-phong", title: "Văn phòng", plugins: [...], projects: [<id>]}`.
+2. `manage` `team.create {name: "van-phong", title: "Văn phòng", plugins: [...], projects: [<id>]}`.
    You run it yourself when none of the plugins needs env, credentials or money; a
    plugin that does (ocr needs a model key) is added later, behind its own card.
 

@@ -31,7 +31,7 @@ function runtime({ granted = ['x-lohi', 'social'], scopes = ['read', 'report'] }
     if (u.origin !== RUNTIME || auth !== `Bearer ${TOKEN}`) return answer(401, { code: 'runtime_token_invalid', error: 'no' });
     if (init.method === undefined || init.method === 'GET') {
       if (!scopes.includes('read')) return answer(403, { code: 'runtime_scope_forbidden', error: 'no' });
-      return answer(200, { profiles: rt.profiles.map(id => ({ id, name: id, groups: [], soots: [], allowed: [], granted: granted.includes(id), sites: rt.sites[id] ?? [], usage: [] })) });
+      return answer(200, { profiles: rt.profiles.map(id => ({ id, name: id, teams: [], soots: [], allowed: [], granted: granted.includes(id), sites: rt.sites[id] ?? [], usage: [] })) });
     }
     const m = /^\/v1\/runtime\/browser-profiles\/([^/]+)\/signed-out$/.exec(u.pathname);
     if (!m) return answer(404, { code: 'not_found' });
