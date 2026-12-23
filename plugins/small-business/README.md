@@ -92,6 +92,8 @@ settings, so it would not read that product's address or key.
 | `opportunities-weekly` | Mon 08:30 | `scoreboard_sync` → `signals`, then the `weekly-opportunities` skill |
 | `opportunities-watch` | every 10 minutes, daytime | `opportunities_card` |
 | `builds-watch` | every 30 minutes, daytime | `team_watch` |
+| `builds-pull` | every 10 minutes, on the computer that builds | `builds_pull` |
+| `handoff-events` | every 15 minutes, on the server when another machine builds | `handoff_events_apply` |
 | `review-weekly` | Mon 08:00 | `review` |
 | `weekly-commitment`, `friday-checkin`, `cycle-review`, `weekly-digest` | the team's rhythm | a skill |
 | `monday-pulse`, `receivables-weekly`, `restock-weekly`, `close-month`, `niche-recheck` | the shop's jobs | a skill |

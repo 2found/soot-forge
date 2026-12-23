@@ -25,10 +25,12 @@ export async function readTeams(root) {
   return catalog;
 }
 const stability = e => (e.stability === undefined && e.audience === undefined) || (e.stability === 'experimental' && e.audience === 'internal') || (e.stability === 'deprecated' && [undefined, 'internal'].includes(e.audience));
-// A member selects a plugin whole ("id"), read-only ("id:read") or narrowed to named tools ("id:tools=a,b"), as the runtime's PluginRef reads it.
-const PLUGIN_REF = /^[a-z0-9][a-z0-9_-]{0,47}(:read|:tools=[a-z0-9_]{1,64}(,[a-z0-9_]{1,64})*)?$/;
+// A member selects a plugin whole ("id"), read-only ("id:read") or narrowed to named tools ("id:tools=a,b") or by one of the plugin's roles ("id:desk"), as the runtime's PluginRef reads it.
+const PLUGIN_REF = /^[a-z0-9][a-z0-9_-]{0,47}(:read|:tools=[a-z0-9_]{1,64}(,[a-z0-9_]{1,64})*|:[a-z0-9][a-z0-9_-]{0,63})?$/;
 export const refPlugin = u => u.split(':')[0];
 export const refTools = u => (u.split(':')[1] ?? '').startsWith('tools=') ? u.split(':')[1].slice(6).split(',') : null;
+/** The plugin role a reference names ("marketing:desk" gives "desk"), or null. */
+export const refRole = u => { const s = u.split(':')[1]; return s && s !== 'read' && !s.startsWith('tools=') ? s : null; };
 export function validateTeam(t) {
   const ident = v => typeof v === 'string' && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(v);
   const keys = (v, allowed) => { if (!v || Array.isArray(v) || typeof v !== 'object' || Object.keys(v).some(k => !allowed.includes(k))) throw new Error('Invalid team fields'); };
@@ -111,8 +113,8 @@ function validateChain(s, members, plugins, keys, text) {
   }
   for (const step of steps) if (!plugins.has(step.plugin) || !TOOL.test(step.tool)) bad(`${step.plugin}.${step.tool} is not a tool of a template plugin`);
   if (s.wake_when !== undefined) {
-    keys(s.wake_when, ['notify', 'path', 'equals']);
-    if ((s.wake_when.notify !== undefined && typeof s.wake_when.notify !== 'boolean') || (s.wake_when.equals !== undefined && !s.wake_when.path)) bad('wake_when');
+    keys(s.wake_when, ['notify', 'path', 'equals', 'changed']);
+    if ((s.wake_when.notify !== undefined && typeof s.wake_when.notify !== 'boolean') || (s.wake_when.changed !== undefined && typeof s.wake_when.changed !== 'boolean') || ((s.wake_when.equals !== undefined || s.wake_when.changed) && !s.wake_when.path)) bad('wake_when');
   }
 }
 // Selections a chain needs, checked once the roster is known (validateTeam).

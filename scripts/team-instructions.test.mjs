@@ -16,7 +16,7 @@ test('AC2: every tool a growth member\'s mission or the skills it reaches name i
 });
 
 test('AC2: the missions name each role\'s own skills, and every named skill ships', () => {
-  const want = { editor: ['marketing-edit', 'marketing-publish'], researcher: ['marketing-research', 'marketing-measure', 'marketing-radar'], writer: ['marketing-write'], producer: ['marketing-video'], poster: ['marketing-browser-post', 'marketing-replies'] };
+  const want = { marketing: ['marketing-write', 'marketing-edit', 'marketing-publish', 'marketing-video', 'marketing-browser-post', 'marketing-replies'], researcher: ['marketing-radar', 'marketing-measure', 'marketing-research'] };
   for (const [id, skills] of Object.entries(want)) {
     const mission = growth.members.find(m => m.id === id).mission;
     for (const s of skills) assert.match(mission, new RegExp(`\`${s}\``), `${id} is directed to ${s}`);
@@ -55,6 +55,13 @@ test('AC2 fixture: ":read" grants only read tools, a skill of an unselected plug
   const g = fixture(['p'], 'The `p-radar` schedule runs.');
   g.schedules = [{ id: 'p-radar' }];
   assert.deepEqual(instructionProblems(g, fixturePlugins), []);
+});
+
+test('AC2 fixture: a role grants exactly the tools it lists, and an unknown role grants nothing', () => {
+  const plugins = new Map([['p', { ...fixturePlugins.get('p'), roles: new Map([['viewer', ['look']]]) }], ['q', fixturePlugins.get('q')]]);
+  assert.deepEqual(instructionProblems(fixture(['p:viewer'], 'Call p_look.'), plugins), []);
+  assert.deepEqual(instructionProblems(fixture(['p:viewer'], 'Call p_look and p_post.'), plugins).map(r => r.tool), ['p.post']);
+  assert.deepEqual(instructionProblems(fixture(['p:nobody'], 'Call p_look.'), plugins).map(r => r.tool), ['p.look']);
 });
 
 test('AC2: a tool of a plugin the team does not ship is optional ("when available"), not a gap', () => {

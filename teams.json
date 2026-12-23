@@ -5,7 +5,7 @@
     {
       "id": "business",
       "name": "Business",
-      "description": "Đội giữ nhịp kinh doanh: Analyst đọc số liệu từng sản phẩm, viết bản tin tuần và rà soát tiền hằng tuần (chỉ đọc). Go của người sáng lập thành yêu cầu để xưởng trên máy người sáng lập kéo về dựng.",
+      "description": "Đội lo doanh thu của mọi sản phẩm: Analyst đọc số liệu, viết bản tin tuần, chọn cơ hội và nhắc đội nào đang chậm mục tiêu. Việc sản phẩm bạn chọn Làm thành yêu cầu để xưởng trên máy của bạn kéo về dựng. Chỉ đọc với tiền.",
       "source": "teams/business/team.source.json",
       "stability": "experimental",
       "audience": "internal",
@@ -16,22 +16,22 @@
     {
       "id": "growth",
       "name": "Growth",
-      "description": "Đội marketing cho sản phẩm của bạn, năm vai: Biên tập (Đầu mối), Người nghiên cứu, Người viết, Người dựng và Máy đăng chạy trên máy của bạn. Mỗi bài đăng qua thẻ duyệt trong Cần bạn. Mở bàn Marketing để thêm sản phẩm đầu tiên.",
+      "description": "Đội marketing cho sản phẩm của bạn, hai Soot trên máy của bạn: Marketing (Đầu mối) viết, tự kiểm, xin duyệt theo gói tuần, đăng bài đã duyệt và trả lời bình luận an toàn; Radar đọc nguồn, chấm tín hiệu và đo kết quả. Mỗi bài đăng qua thẻ duyệt trong Cần bạn. Mở bàn Marketing để thêm sản phẩm đầu tiên.",
       "source": "teams/growth/team.source.json",
       "entries": [
-        "editor"
+        "marketing"
       ]
     },
     {
       "id": "support",
       "name": "Support",
-      "description": "Trả lời khách của sản phẩm: Support trong app và trên kênh chat, Reception trên website công khai; bàn ghi nhận lưu sổ voc (đã trả lời thì đóng, lỗi kỹ thuật vào backlog kỹ thuật, chỉ tiền, tài khoản, chính sách lên người sáng lập) và viết tổng kết hằng ngày; Thủ thư tra nguồn và viết kiến thức công khai.",
+      "description": "Trả lời khách của sản phẩm: Support trong app và trên kênh chat, Reception trên website công khai; Desk là Đầu mối, lưu sổ voc (đã trả lời thì đóng, lỗi kỹ thuật vào backlog kỹ thuật, chỉ tiền, tài khoản, chính sách lên người sáng lập) và viết tổng kết hằng ngày; Thủ thư tra nguồn và viết kiến thức công khai.",
       "source": "teams/support/team.source.json",
       "stability": "experimental",
       "audience": "internal",
       "entries": [
-        "support",
         "desk",
+        "support",
         "reception",
         "librarian"
       ]
@@ -39,12 +39,11 @@
     {
       "id": "operations",
       "name": "Operations",
-      "description": "Giao giá trị phía sản phẩm: Operator theo dõi sức khoẻ mọi sản phẩm và là Đầu mối; Curator giữ kho truyện Lohi, chất lượng nội dung, đánh giá App Store và gửi việc thu thập cho xưởng; Moderator kiểm duyệt bình luận và báo cáo vi phạm; Catalog Exec chạy việc dịch, sửa chương và TTS trong hạn mức.",
+      "description": "Giao giá trị phía sản phẩm: Operations (Đầu mối) theo dõi sức khoẻ mọi sản phẩm, giữ kho truyện Lohi, chất lượng nội dung, đánh giá App Store và gửi việc thu thập cho xưởng; Moderator kiểm duyệt bình luận và báo cáo vi phạm; Catalog Exec sửa chương, làm giọng đọc và duyệt phát hành trong hạn mức.",
       "source": "teams/operations/team.source.json",
       "stability": "experimental",
       "audience": "internal",
       "entries": [
-        "operator",
         "curator",
         "moderator",
         "catalog-exec"
@@ -53,13 +52,12 @@
     {
       "id": "workshop",
       "name": "Workshop",
-      "description": "Trên máy này: Builder dựng bằng Claude Code, chạy cli, làm video; Poster đăng bài bằng trình duyệt. Tự kéo việc từ máy chủ.",
+      "description": "Trên máy này: Builder kéo yêu cầu đã duyệt từ máy chủ về dựng bằng Claude Code, và chạy cli thu thập. Việc đăng bài và video thuộc đội Growth.",
       "source": "teams/workshop/team.source.json",
       "stability": "experimental",
       "audience": "internal",
       "entries": [
-        "builder",
-        "poster"
+        "builder"
       ]
     },
     {

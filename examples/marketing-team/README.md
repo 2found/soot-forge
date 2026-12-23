@@ -1,8 +1,9 @@
 # The marketing team that runs 2found
 
-Since 2026-10-14, 2found's own marketing, sales and support run on a team of
-Soots ([facts](https://2found.dev/facts/soot.md)). This example is the
-marketing part of that team as a Soot source you can copy: four Soots that
+2found's own marketing has run on a team of Soots since 2026-10-14
+([facts](https://2found.dev/facts/soot.md)). This example is that team's first
+shape as a Soot source you can copy; 2found's has since become two Soots
+([teams/growth](../../teams/growth/team.source.json)). Here: four Soots that
 research, write, review and publish every day and come to a person only for
 what a person must do. It is agents as a service you run
 yourself — the service is the work, and it runs where you put it: Nest on your
@@ -16,13 +17,12 @@ computer, or a Soot runtime on your server (both in preview).
 15:00 schedule ─▶ Radar      afternoon scan, merged into today's brief
 ```
 
-To get a team like this without a repository, ask the Lead in Nest: it builds
-one from the [Marketing team template](../../teams/marketing-team/README.md),
-whose members use the product-neutral [marketing plugin](../../plugins/marketing/README.md)
-and a marketing hub. This example stays for a team you keep in git, with your
+To get a marketing team without a repository, choose **Tạo đội** in the Soot app
+or ask the Lead: it builds one from the product-neutral
+[marketing plugin](../../plugins/marketing/README.md)'s roles and schedules. This example stays for a team you keep in git, with your
 own procedure plugin.
 
-It follows the workflow 2found runs on its own runtime, with 2found's own feed
+It follows the workflow 2found first ran on its own runtime, with 2found's own feed
 reader and CMS hub swapped for Forge plugins. What it learned in production is in
 the design notes at the end.
 

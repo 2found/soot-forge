@@ -141,7 +141,8 @@ product.
 - building: a chosen product change is a task for a person until a machine that
   has the project's code is connected. Then its Soot selects
   `small-business:builder`, the env `PRODUCT_REPOS` names the project
-  on that machine, and `builds-watch` runs there every 30 minutes. Say this in one
+  on that machine, `builds-pull` and `builds-watch` run there, and the loop team
+  here runs `handoff-events`. Say this in one
   line; do not set it up unasked.
 - access: Marketing and Finance read Business (`kinds ["data"]`, read); Business
   reads both.

@@ -55,6 +55,10 @@ duplicates, pause, caps, spacing, quiet hours) still runs inside every claim.
 
 ## Without Nest
 
+Soot 0.32.0 removed `soot teams template`; these commands need Soot 0.31 or older
+and the Forge 0.30.1 archive. On a current Soot, make a team from the
+[marketing plugin](../../plugins/marketing/README.md).
+
 ```sh
 soot teams template add ./marketing-team-team_VERSION.tar.gz --sha256 CHECKSUM
 soot teams template inspect teams.d/marketing-team

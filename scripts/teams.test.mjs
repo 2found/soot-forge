@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RUNTIME_PLUGINS } from './catalog.mjs';
-import { readTeams, validateTeam, refPlugin, refTools } from './teams.mjs';
+import { readTeams, validateTeam, refPlugin, refTools, refRole } from './teams.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const pluginTool = (plugin, name) => JSON.parse(readFileSync(new URL(`../plugins/${plugin}/soot-plugin.json`, import.meta.url), 'utf8')).tools.find(t => t.name === name);
@@ -18,7 +18,7 @@ test('the catalog lists the five standard teams first, then the utilities, then 
   for (const id of [...STANDARD, 'workshop', 'server-watch', ...Object.keys(DEPRECATED)]) {
     const t = source(id);
     assert.equal(t.api_version, STANDARD.includes(id) || ['workshop','finance'].includes(id) || id.startsWith('team-') ? 'soot/team-template/v3' : 'soot/team-template/v2');
-        assert.equal(t.root, id === 'growth' ? 'editor' : '', `${id} asks for its Đầu mối, except growth: Biên tập is its Đầu mối and the wizard asks for none`);
+        assert.equal(t.root, id === 'growth' ? 'marketing' : '', `${id} asks for its Đầu mối, except growth: the Marketing Soot is its Đầu mối`);
     assert.match(t.members[0].soul, /Đầu mối/, `${id}/${t.members[0].id} knows what to do as the team's Đầu mối`);
     for (const m of t.members) {
       assert.doesNotMatch(`${m.soul} ${m.mission} ${t.description}`, /Kamaji|\bthe lead\b/, `${id}/${m.id}: the Lead is in no team`);
@@ -34,12 +34,13 @@ test('the Đầu mối of every current template can make a Nest screen: it sele
   assert.ok(RUNTIME_PLUGINS.includes('soot-nest'), 'soot-nest ships with the Soot runtime (>= 0.22.0)');
   for (const id of [...STANDARD, 'workshop', 'server-watch']) {
     const t = source(id);
-    assert.ok(t.members[0].plugins.includes('soot-nest'), `${id}/${t.members[0].id}`);
+    // support's Đầu mối is the desk, which reads what customers wrote: it holds the ledger and no screen tools.
+    assert.equal(t.members[0].plugins.includes('soot-nest'), id !== 'support', `${id}/${t.members[0].id}`);
     assert.doesNotThrow(() => validateTeam(t), id);
   }
   // A template ships no archive of a plugin the runtime provides: the runtime refuses to install it.
   for (const { id } of (await readTeams(root)).teams) assert.ok(!source(id).plugins.some(p => RUNTIME_PLUGINS.includes(p.id)), `${id} ships no runtime plugin`);
-  assert.ok(source('workshop').members.every(m => m.plugins.includes('soot-nest')), 'both workshop members talk to the founder on their own computer');
+  assert.ok(source('workshop').members.every(m => m.plugins.includes('soot-nest')), 'the builder talks to the founder on their own computer');
 });
 
 test('templates carry no credentials, grants or approvals', () => {
@@ -105,24 +106,24 @@ test('marketing-team is hubless and asks for publish approval, required by defau
 test('company team teams: one team per team, roles by job, no private content table, lean budgets below the old ceiling', () => {
   const g = Object.fromEntries(STANDARD.map(id => [id, validateTeam(source(id))]));
   assert.deepEqual(g.business.members.map(m => m.id), ['analyst'], 'business is the analyst alone: the radar moved to growth');
-  assert.deepEqual(g.growth.members.map(m => m.id), ['editor', 'researcher', 'writer', 'producer', 'poster'], 'one owner per job: plan and review, research and measurement, writing, video, posting');
-  assert.deepEqual(g.support.members.map(m => m.id), ['support', 'desk', 'reception', 'librarian'], 'a Soot cannot be its own feedback desk, a public web chat gets its own member, and the librarian keeps the public facts');
-  assert.deepEqual(g.operations.members.map(m => m.id), ['operator', 'curator', 'moderator', 'catalog-exec']);
-  const writer = g.growth.members.find(m => m.id === 'writer'), editor = g.growth.members.find(m => m.id === 'editor');
-  const researcher = g.growth.members.find(m => m.id === 'researcher'), producer = g.growth.members.find(m => m.id === 'producer'), poster = g.growth.members.find(m => m.id === 'poster');
-  assert.match(researcher.mission, /radar/i, 'the researcher watches the radar, the writer does not');
-  assert.doesNotMatch(writer.mission, /radar/i);
-  assert.deepEqual(g.growth.root, 'editor');
-  assert.deepEqual(g.growth.bindings.map(b => [b.member, b.name]), [['poster', 'MARKETING_CLAIM_KEY']], 'the claim key belongs to the member that claims');
+  assert.deepEqual(g.growth.members.map(m => m.id), ['marketing', 'researcher'], 'one general Soot does the work, one reads the market and the numbers');
+  assert.deepEqual(g.support.members.map(m => m.id), ['desk', 'support', 'reception', 'librarian'], 'the desk is the general Soot; a Soot cannot be its own feedback desk, a public web chat gets its own member, and the librarian keeps the public facts');
+  assert.deepEqual(g.operations.members.map(m => m.id), ['curator', 'moderator', 'catalog-exec'], 'the general Soot also watches the products\' health');
+  const general = g.growth.members.find(m => m.id === 'marketing'), researcher = g.growth.members.find(m => m.id === 'researcher');
+  assert.match(researcher.mission, /radar/i, 'the researcher watches the radar');
+  assert.deepEqual(g.growth.root, 'marketing');
+  assert.deepEqual(g.growth.bindings.map(b => [b.member, b.name]), [['marketing', 'MARKETING_CLAIM_KEY']], 'the claim key belongs to the member that claims');
   const analystPlugins = g.business.members[0].plugins;
   assert.deepEqual(analystPlugins.map(refPlugin), ['small-business', 'marketing', 'soot-nest'], 'the analyst reads the market, it does not collect it');
   assert.deepEqual(refTools(analystPlugins[1]), ['campaign_report']);
   for (const t of ['decide', 'goal_approve', 'goals_import', 'history_import']) assert.ok(!refTools(analystPlugins[0]).includes(t), `${t} is a person's: the analyst does not hold it`);
   assert.deepEqual(g.business.schedules.find(s => s.id === 'scoreboard').then.map(x => x.tool), ['goals_checkin'], 'the morning chain reads the board, then checks the goals in');
   assert.doesNotMatch(JSON.stringify(g.business), /radar_read/, 'business carries no radar');
-  assert.ok(g.business.schedules.some(s => s.id === 'money-review' && s.member === 'analyst'), 'the weekly money review is the analyst\'s');
-  assert.match(g.business.members[0].mission, /read-only|chỉ đọc/i, 'the money review is read-only');
-  // growth is generic: no product is named in it, and the desk's tool-only cycles run on the Editor without a model turn.
+  assert.ok(g.business.schedules.some(s => s.id === 'monday-report' && s.member === 'analyst'), 'the Monday report, money included, is the analyst\'s');
+  assert.ok(g.business.schedules.some(s => s.tool?.name === 'goals_watch'), 'draft goals raise their card every morning');
+  assert.match(g.business.members[0].mission, /read-only|chỉ đọc/i, 'money is read-only');
+  assert.match(g.business.members[0].mission, /goal that is behind[\s\S]*At most one mail per team per week/, 'a team that is behind hears it once a week');
+  // growth is generic: no product is named in it, and the desk's tool-only cycles run without a model turn.
   const growthRaw = readFileSync(new URL('../teams/growth/team.source.json', import.meta.url), 'utf8');
   assert.doesNotMatch(growthRaw, /lohi|2novel|2found|trysoot|-brand"|radar-lohi|publish_approval|site hub|marketing hub/i, 'no product, brand plugin or hub wording in growth');
   // The desk's setup is the one place a product is entered: no product or voice question in the wizard, no mission
@@ -130,35 +131,35 @@ test('company team teams: one team per team, roles by job, no private content ta
   assert.equal(g.growth.inputs, undefined, 'the wizard asks no product question');
   assert.doesNotMatch(JSON.stringify([g.growth.members, g.growth.schedules]), /brief\.(product|voice)|\{\{\s*(product|voice)/, 'nothing reads a product from the brief');
   assert.match(g.growth.description, /Mở bàn Marketing để thêm sản phẩm đầu tiên/);
-  // Nest's wizard says "Mẫu cần <purpose> cho Biên tập" and "Kết nối <purpose> cho Biên tập": a short phrase, no sentence of its own.
+  // Nest's wizard says "Mẫu cần <purpose> cho Marketing" and "Kết nối <purpose> cho Marketing": a short phrase, no sentence of its own.
   const purpose = g.growth.bindings[0].purpose;
   assert.ok([...purpose].length <= 60, purpose);
   assert.doesNotMatch(purpose, /[.;:]|Nest|Kho khóa|chat|^[A-ZĐ]/, 'a lower-case phrase that fits inside the wizard\'s sentence');
-  assert.deepEqual(g.growth.default, [], 'Biên tập is the root, so the wizard asks for no Đầu mối');
+  assert.deepEqual(g.growth.default, [], 'the Marketing Soot is the root, so the wizard asks for no Đầu mối');
   assert.match(g.growth.description, /thẻ duyệt trong Cần bạn/, 'the card says publishing already asks the founder');
-  const tools = Object.fromEntries(g.growth.schedules.filter(s => s.tool).map(s => [s.tool.name, [s.member, s.cron ?? s.every]]));
-  assert.deepEqual(tools, { release_due: ['editor', '*/5 * * * *'], library_scan: ['editor', '*/30 * * * *'], radar_read: ['researcher', '24h'], measure: ['researcher', '24h'], due: ['poster', '*/30 * * * *'], replies_sync: ['poster', '2h'] });
-  // The runtime caps a template at 8 schedules; the two model cycles run on the Đầu mối and carry no member or tool.
-  assert.deepEqual(g.growth.schedules.map(s => s.id), ['growth-daily', 'growth-week', 'release', 'library-scan', 'research-radar', 'research-measure', 'post-due', 'replies']);
-  assert.ok(g.growth.schedules.filter(s => !s.tool).every(s => s.member === undefined && s.cron !== undefined || s.at !== undefined), 'model cycles are timed');
+  // The template's schedules are the marketing plugin's own task templates: same time, same tool, same input.
+  assert.deepEqual(g.growth.schedules.map(s => s.id), ['post-due', 'release', 'replies', 'library-scan', 'video-import', 'radar-daily', 'measure-daily', 'week-review'], 'the runtime caps a template at 8 schedules');
+  const templateOf = { release: 'release-due' };
+  for (const s of g.growth.schedules) {
+    const cmd = readFileSync(new URL(`../plugins/marketing/commands/${templateOf[s.id] ?? s.id}.md`, import.meta.url), 'utf8');
+    assert.equal(s.cron, /^ {2}repeat: "(.+)"$/m.exec(cmd)[1], `${s.id} runs when the plugin's template does`);
+    assert.deepEqual([...cmd.matchAll(/^ {4,6}(?:- )?tool: (\S+)$/gm)].map(m => m[1]), s.tool ? [s.tool.name, ...(s.then ?? []).map(x => x.tool)] : [], `${s.id} runs the template's tools`);
+    assert.deepEqual([...cmd.matchAll(/^ {6}input: (\{.*\})$/gm)].map(m => JSON.parse(m[1])), s.tool && Object.keys(s.tool.input).length ? [s.tool.input] : [], `${s.id} passes the template's input`);
+  }
+  assert.deepEqual(g.growth.schedules.filter(s => !s.tool).map(s => [s.id, s.member]), [['week-review', undefined]], 'the one model cycle runs on the Đầu mối');
   assert.deepEqual(g.growth.profiles.find(p => p.id === 'lean').schedules, g.growth.schedules.map(s => s.id), 'the lean profile keeps every cycle: the tool ones cost no model turn');
-  assert.deepEqual(Object.fromEntries(g.growth.schedules.filter(s => s.tool).map(s => [s.id, s.tool.input])), { release: {}, 'library-scan': { hub: false }, 'research-radar': { schedule: true, per_call: 5 }, 'research-measure': { schedule: true }, 'post-due': { schedule: true }, replies: {} });
-  assert.equal(g.growth.schedules.find(s => s.id === 'growth-week').cron, '0 9 * * 1', 'the weekly plan and retro runs on Monday morning');
-  // Grants match roles exactly: nobody holds a tool of another role's job.
-  const grant = (m, plugin) => refTools(m.plugins.find(r => refPlugin(r) === plugin)) ?? ['*'];
-  assert.deepEqual(grant(editor, 'marketing').sort(), ['answer', 'channels_setup', 'cms_autopublish', 'cms_list', 'cms_publish', 'cms_read', 'content_stats', 'file_read', 'inputs_health', 'items', 'library_scan', 'page_action', 'page_view', 'pause', 'publish_bundle', 'raised', 'release_due', 'schedule', 'signals_list'].sort());
-  assert.deepEqual(grant(researcher, 'marketing').sort(), ['campaign_report', 'content_stats', 'file_read', 'geo_record', 'gsc_sync', 'inputs_health', 'measure', 'radar_feeds', 'radar_items', 'radar_mark', 'radar_read', 'seo_brief', 'signals_list', 'signals_mark', 'video_stats'].sort());
-  assert.deepEqual(grant(writer, 'marketing').sort(), ['check', 'cms_list', 'cms_read', 'cms_save', 'content_stats', 'draft_save', 'facts_sync', 'file_read', 'item_save', 'items', 'plan', 'seo_brief', 'signals_list', 'text_due'].sort());
-  assert.deepEqual(grant(producer, 'marketing').sort(), ['file_read', 'item_save', 'items', 'library_scan', 'video_brief', 'video_import', 'video_job', 'video_stats']);
-  assert.deepEqual(grant(poster, 'marketing').sort(), ['channels_probe', 'check', 'claim', 'draft_save', 'due', 'fail', 'items', 'record', 'replies_sync', 'reply_save']);
-  assert.ok(editor.plugins.includes('soot-nest') && !poster.plugins.includes('soot-nest'), 'the root makes the Nest screens');
-  assert.deepEqual([producer.plugins[1], poster.plugins[1]], ['claude-code', 'browser-use'], 'video by Claude Code, posting by the browser, each only for its role');
+  // Each member takes one role of the marketing plugin; the radar cannot post, claim or publish.
+  assert.deepEqual([general, researcher].map(m => refRole(m.plugins[0])), ['desk', 'radar']);
+  const radarTools = JSON.parse(readFileSync(new URL('../plugins/marketing/soot-plugin.json', import.meta.url), 'utf8')).roles.radar.tools;
+  for (const t of ['claim', 'record', 'draft_save', 'schedule', 'publish_bundle', 'cms_publish', 'reply_save']) assert.ok(!radarTools.includes(t), `the radar does not hold ${t}`);
+  assert.deepEqual(general.plugins.slice(1), ['writing', 'research', 'claude-code', 'browser-use', 'soot-nest']);
+  assert.deepEqual(researcher.plugins, ['marketing:radar', 'research'], 'the radar reads strangers\' text: no browser, no coding agent');
   assert.ok(!JSON.stringify([g.growth.members, g.growth.schedules]).includes('max_output_tokens'), 'no output cap anywhere');
   // Plugins declare needs, never schedules or grants: every plugin the template ships is a catalog plugin.
   assert.deepEqual(g.growth.plugins.map(p => p.id), ['marketing', 'writing', 'research', 'browser-use', 'claude-code']);
-  assert.match(writer.plugins[0], /\bfile_read\b/, 'the writer reads brand.md and notes');
-  assert.match(editor.mission, /products\.json[\s\S]*brand\.md/, 'missions read the desk setup');
-  assert.match(g.operations.members.find(m => m.id === 'curator').mission, /curator/i);
+  assert.match(general.mission, /products\.json[\s\S]*brand\.md/, 'missions read the desk setup');
+  assert.match(g.operations.members[0].mission, /Routing team mail[\s\S]*Catalog Exec[\s\S]*Moderator/, 'the general Soot hands work to its owner');
+  assert.doesNotMatch(JSON.stringify(g.operations), /translate_start|translate_step|"operator"/, 'the api translates; nobody here starts a translation');
   // The reception is a public-facing Soot: the customer chat skills only, no account tools; the desk sorts the feedback.
   assert.deepEqual(g.support.members.find(m => m.id === 'reception').plugins, ['live-chat']);
   // support is generic: no product, brand or product-specific plugin is named in it.
@@ -172,17 +173,17 @@ test('company team teams: one team per team, roles by job, no private content ta
   assert.match(supporter.mission, /money, an account or a policy[\s\S]*customer asks\s+for a person/, 'only money, account, policy or the customer\'s ask goes to a person');
   assert.match(supporter.mission, /never handed over: record it with\s+`record_feedback` kind `bug`/, 'a bug is recorded for engineering, never handed over');
   assert.match(supporter.mission, /Promise an email follow-up, a call back or "we'll get back to you"/, 'no email follow-up promise');
-  // The librarian is built only from Forge plugins; its daily review is a model run the Đầu mối hands to it.
+  // The librarian is built only from Forge plugins; its review, twice a week, is a model run the Đầu mối hands to it.
   const librarian = g.support.members.find(m => m.id === 'librarian');
   assert.deepEqual(librarian.plugins, ['librarian', 'research', 'data-pool']);
   assert.match(librarian.mission, /data_pool\.librarian/, 'the host names it so knowledge gaps reach it');
   const review = g.support.schedules.find(s => s.id === 'librarian-review');
-  assert.equal(review.cron, '0 14 * * *');
+  assert.equal(review.cron, '0 14 * * 1,4');
   assert.equal(review.tool, undefined);
   assert.deepEqual(g.support.profiles.find(p => p.id === 'lean').schedules, ['support-digest', 'desk-sweep', 'librarian-review']);
-  // operations: the health check is tool-first and wakes the operator only when a target is down.
+  // operations: the health check is tool-first and wakes the general Soot only when the state changes, so a card never stops it.
   const health = g.operations.schedules.find(s => s.id === 'ops-health');
-  assert.deepEqual([health.member, health.tool, health.wake_when], ['operator', { input: {}, name: 'check', plugin: 'health' }, { notify: true }]);
+  assert.deepEqual([health.member, health.tool, health.wake_when], ['curator', { input: {}, name: 'check', plugin: 'health' }, { changed: true, path: 'summary' }]);
   const lean = Object.values(g).flatMap(x => Object.values(x.profiles.find(p => p.id === 'lean').members));
   assert.ok(lean.every(m => ['lite', 'flash'].includes(m.tier)));
   const leanTeams = Object.fromEntries(STANDARD.map(id => [id, g[id].profiles.find(p => p.id === 'lean').team_daily_tokens]));
@@ -194,13 +195,14 @@ test('company team teams: one team per team, roles by job, no private content ta
 });
 
 const TEAMS = STANDARD;
+const roleTools = ref => JSON.parse(readFileSync(new URL(`../plugins/${refPlugin(ref)}/soot-plugin.json`, import.meta.url), 'utf8')).roles?.[refRole(ref)]?.tools ?? [];
 
 test('v3: the team templates carry no retired contract, a team budget per profile and member tool-chain schedules', () => {
   for (const id of TEAMS) {
     const t = validateTeam(source(id));
     assert.equal(t.api_version, 'soot/team-template/v3', id);
     assert.equal(t.contract, undefined, `${id}: the contract is retired; profiles carry the budget`);
-    assert.equal(t.root, id === 'growth' ? 'editor' : '', `${id}: the installer names the Đầu mối (growth: always Biên tập)`);
+    assert.equal(t.root, id === 'growth' ? 'marketing' : '', `${id}: the installer names the Đầu mối (growth: always the Marketing Soot)`);
     for (const p of t.profiles) {
       assert.ok(p.team_daily_tokens >= Object.values(p.members).reduce((n, m) => n + m.daily_tokens, 0), `${id}/${p.id}: the team budget holds its members' caps`);
     }
@@ -210,7 +212,7 @@ test('v3: the team templates carry no retired contract, a team budget per profil
 });
 
 test('v3: every tool a chain calls exists in its plugin, is granted to the member that runs it and is not a write by a read-only member', () => {
-  for (const id of TEAMS) {
+  for (const id of [...TEAMS, 'workshop']) {
     const t = source(id);
     for (const s of (t.schedules ?? []).filter(x => x.tool)) {
       const member = t.members.find(m => m.id === s.member);
@@ -220,11 +222,14 @@ test('v3: every tool a chain calls exists in its plugin, is granted to the membe
         const ref = member.plugins.find(r => refPlugin(r) === step.plugin);
         assert.ok(ref, `${id}/${s.id}: ${member.id} selects ${step.plugin}`);
         if (ref.endsWith(':read')) assert.equal(tool.run.mode, 'read', `${id}/${s.id}: ${step.tool} is read for a read-only selection`);
-        const only = refTools(ref);
+        const only = refTools(ref) ?? (refRole(ref) ? roleTools(ref) : null);
         if (only) assert.ok(only.includes(step.tool), `${id}/${s.id}: ${step.tool} is in the member's allow-list`);
       }
     }
-    for (const m of t.members) for (const ref of m.plugins) for (const name of refTools(ref) ?? []) assert.ok(pluginTool(refPlugin(ref), name), `${id}: ${m.id} narrows to a real tool ${name}`);
+    for (const m of t.members) for (const ref of m.plugins) {
+      for (const name of refTools(ref) ?? []) assert.ok(pluginTool(refPlugin(ref), name), `${id}: ${m.id} narrows to a real tool ${name}`);
+      if (refRole(ref)) assert.ok(roleTools(ref).length, `${id}: ${m.id} takes a real role ${ref}`);
+    }
   }
 });
 
@@ -240,6 +245,7 @@ test('v3 fields are refused where the runtime refuses them', () => {
   bad(x => { x.schedules[1].tool.plugin = 'writing'; return x; }, 'a chain plugin the template does not ship');
   bad(x => { x.schedules[1].then = Array(9).fill({ plugin: 'marketing', tool: 'plan' }); return x; }, 'more than eight steps');
   bad(x => { x.schedules[1].then = [{ plugin: 'marketing', tool: 'plan', input_from: 'elsewhere' }]; return x; }, 'input_from other than previous');
+  bad(x => { x.schedules[1].wake_when = { changed: true }; return x; }, 'changed without the path it compares');
   bad(x => { x.profiles[0].team_daily_tokens = -1; return x; }, 'a negative team budget');
   bad(x => { x.members[1].plugins = ['marketing:tools=Radar-Read']; return x; }, 'a malformed tool list');
 });
@@ -264,7 +270,7 @@ test('the built catalog says which templates ask for a Đầu mối (root "")', 
 test('standard teams: each names its entries, the Đầu mối first', async () => {
   const catalog = await readTeams(root);
   const by = Object.fromEntries(catalog.teams.map(g => [g.id, g]));
-  assert.deepEqual(Object.fromEntries(STANDARD.map(id => [id, by[id].entries])), { business: ['analyst'], growth: ['editor'], support: ['support', 'desk', 'reception', 'librarian'], operations: ['operator', 'curator', 'moderator', 'catalog-exec'] });
+  assert.deepEqual(Object.fromEntries(STANDARD.map(id => [id, by[id].entries])), { business: ['analyst'], growth: ['marketing'], support: ['desk', 'support', 'reception', 'librarian'], operations: ['curator', 'moderator', 'catalog-exec'] });
   assert.deepEqual(STANDARD.map(id => by[id].name), ['Business', 'Growth', 'Support', 'Operations'], 'English team names');
   // A template written for 2found's own products is marked Thử nghiệm · Nội bộ in the gallery; only growth is generic.
   assert.deepEqual(STANDARD.filter(id => by[id].audience !== 'internal'), ['growth']);
@@ -310,20 +316,19 @@ test('the catalog refuses an unknown field, a foreign entry and an unmatched rep
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-test('workshop: builder and poster for a computer with a browser and a coding agent, the Mac pulls', async () => {
+test('workshop: one builder on a computer with a coding agent; it pulls, and it neither posts nor makes videos', async () => {
   const w = validateTeam(source('workshop'));
   const entry = (await readTeams(root)).teams.find(g => g.id === 'workshop');
-  assert.deepEqual(w.members.map(m => m.id), ['builder', 'poster']);
-  assert.deepEqual(entry.entries, ['builder', 'poster'], 'the builder is the Đầu mối');
-  const [builder, poster] = w.members;
-  assert.deepEqual(builder.plugins, ['small-business:tools=builds_pull,team_watch', 'lohi-ops:tools=catalog_jobs_pull,catalog_job_run,catalog_job_report,crawl_watch', 'marketing:tools=video_import', 'toolbox', 'soot-nest'], 'the builder pulls approved work');
-  assert.match(builder.mission, /Go in the business team is the approval/);
-  assert.ok(poster.plugins.includes('browser-use') && poster.plugins.some(r => refPlugin(r) === 'social-poster'), 'the poster uses the browser through social-poster');
-  assert.ok(!poster.plugins.some(r => refTools(r)?.includes('draft_save')), 'the poster never writes');
-  for (const t of ['builds_pull', 'team_watch']) assert.equal(pluginTool('small-business', t).run.mode, 'write', t);
-  assert.deepEqual(w.schedules.map(s => s.id), ['builds-pull', 'builds-watch', 'ops-crawl-watch', 'ops-catalog-jobs-pull', 'social-post', 'social-read-x']);
-  assert.match(w.description, /trình duyệt/, 'it says it needs a browser and a coding agent');
-  // A chain must run with the member's own grants: the poster does not hold the loop plugin.
+  assert.deepEqual(w.members.map(m => m.id), ['builder']);
+  assert.deepEqual(entry.entries, ['builder']);
+  const [builder] = w.members;
+  assert.deepEqual(builder.plugins, ['small-business:builder', 'toolbox', 'soot-nest', 'lohi-ops:tools=catalog_jobs_pull,catalog_job_run,catalog_job_report,crawl_watch,radar_scan', 'claude-code'], 'the builder pulls approved work');
+  assert.match(builder.mission, /yes \(Làm\) on the Kinh doanh page is the approval/);
+  assert.match(builder.mission, /Posts and videos belong to the growth team/);
+  assert.deepEqual(roleTools('small-business:builder'), ['builds_pull', 'team_watch']);
+  assert.deepEqual(w.schedules.map(s => s.id), ['builds-pull', 'builds-watch', 'ops-crawl-watch', 'ops-catalog-jobs-pull', 'ops-radar-scan']);
+  assert.deepEqual(w.bindings, [], 'no publishing key on the workshop');
+  assert.match(w.description, /Claude Code/, 'it says it needs a coding agent');
   const bad = fn => assert.throws(() => validateTeam(fn(structuredClone(w))));
   bad(x => { x.schedules[0].member = 'poster'; return x; });
   bad(x => { x.members[0].plugins = ['small-business:tools=team_watch']; return x; });

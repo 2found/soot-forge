@@ -1,27 +1,29 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { refPlugin, refTools } from './teams.mjs';
+import { refPlugin, refTools, refRole } from './teams.mjs';
 import { skillFrontmatter } from './catalog.mjs';
 
 // AC2: what a team member's own words tell it to do must be something it may do.
 //
 // A member's mission names skills; a skill names more skills and the tools it uses. Every plugin tool named by the
 // mission, or by any skill it reaches, must be granted to that member: its plugin selected whole, as ":read" (and the
-// tool a read), or by "tools=". Naming a tool the member lacks makes a scheduled run fail with "Tool not found".
+// tool a read), by "tools=", or by a role that lists it. Naming a tool the member lacks makes a scheduled run fail with "Tool not found".
 // Only the plugins the team ships count: a skill that says "when available" about another plugin's tool (email, artifacts,
 // micro-fish) is an optional ability, not an instruction the team cannot follow.
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const word = '[A-Za-z0-9_]';
 
-/** `{id: {tools: Map(name -> mode), skills: Map(name -> text)}}` for every plugin folder. */
+/** `{id: {tools: Map(name -> mode), skills: Map(name -> text), roles: Map(role -> tool names)}}` for every plugin folder. */
 export function loadPlugins(root) {
   const plugins = new Map();
   const base = join(root, 'plugins');
   for (const id of readdirSync(base).sort()) {
     const manifest = join(base, id, 'soot-plugin.json');
     if (!existsSync(manifest)) continue;
-    const tools = new Map((JSON.parse(readFileSync(manifest, 'utf8')).tools ?? []).map(t => [t.name, t.run?.mode ?? 'write']));
+    const declared = JSON.parse(readFileSync(manifest, 'utf8'));
+    const roles = new Map(Object.entries(declared.roles ?? {}).map(([role, r]) => [role, r.tools ?? []]));
+    const tools = new Map((declared.tools ?? []).map(t => [t.name, t.run?.mode ?? 'write']));
     const skills = new Map();
     const dir = join(base, id, 'skills');
     for (const folder of existsSync(dir) ? readdirSync(dir).sort() : []) {
@@ -30,7 +32,7 @@ export function loadPlugins(root) {
       const body = readFileSync(file, 'utf8');
       skills.set(skillFrontmatter(body).name || folder, body);
     }
-    plugins.set(id, { tools, skills });
+    plugins.set(id, { tools, skills, roles });
   }
   return plugins;
 }
@@ -71,6 +73,7 @@ export function granted(member, plugin, tool, plugins) {
   if (!ref) return false;
   const only = refTools(ref);
   if (only) return only.includes(tool);
+  if (refRole(ref)) return (plugins.get(plugin)?.roles?.get(refRole(ref)) ?? []).includes(tool);
   if (ref.endsWith(':read')) return plugins.get(plugin)?.tools.get(tool) === 'read';
   return true;
 }

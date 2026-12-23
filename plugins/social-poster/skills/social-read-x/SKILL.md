@@ -7,7 +7,7 @@ description: "How to read one X search page for the marketing hub radar from a l
 
 Radar của hub đọc Reddit, Hacker News, Medium và blog qua RSS, nhưng X không có
 nguồn công khai và X API tốn phí. Bạn đọc các trang tìm kiếm X giúp radar từ hồ sơ
-trình duyệt đã đăng nhập, rồi nộp các bài cho hub. Đội growth trên máy chính lọc
+trình duyệt đã đăng nhập, rồi nộp các bài cho hub. Đội Marketing lọc
 chúng như mọi nguồn khác (nguồn radar dùng chung cho mọi sản phẩm). Bạn **chỉ
 đọc**: không thích, không theo dõi, không trả lời, không đăng lại, không mở tin nhắn.
 

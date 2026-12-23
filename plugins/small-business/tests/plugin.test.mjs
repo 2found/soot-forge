@@ -61,7 +61,7 @@ const frontmatter = text => {
 
 test('task templates: a quoted repeat, a product rule, steps of this plugin, wake_when only with steps', () => {
   const files = readdirSync(`${root}commands`).sort();
-  assert.deepEqual(files, ['builds-watch.md', 'close-month.md', 'cycle-review.md', 'friday-checkin.md', 'goals-watch.md', 'monday-pulse.md', 'niche-recheck.md', 'opportunities-watch.md', 'opportunities-weekly.md', 'receivables-weekly.md', 'restock-weekly.md', 'review-weekly.md', 'scoreboard-weekly.md', 'weekly-commitment.md', 'weekly-digest.md']);
+  assert.deepEqual(files, ['builds-pull.md', 'builds-watch.md', 'close-month.md', 'cycle-review.md', 'friday-checkin.md', 'goals-watch.md', 'handoff-events.md', 'monday-pulse.md', 'niche-recheck.md', 'opportunities-watch.md', 'opportunities-weekly.md', 'receivables-weekly.md', 'restock-weekly.md', 'review-weekly.md', 'scoreboard-weekly.md', 'weekly-commitment.md', 'weekly-digest.md']);
   for (const f of files) {
     const { head, body } = frontmatter(readFileSync(`${root}commands/${f}`, 'utf8'));
     assert.match(head, /^description: .+/m, f);

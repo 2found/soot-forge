@@ -4,6 +4,8 @@ A society of persona Soots meets the thing you need a reaction to — a post, a 
 
 Members: Analyst (entry) and Expert panel. The persona Soots are not in the template: the [Micro Fish](../../plugins/micro-fish/README.md) driver adds them to the workspace from a persona library, as many as the brief's audience asks for. There are no credentials to bind.
 
+**Soot 0.32.0 removed `soot teams template`**, so the setup below runs only on Soot 0.31 or older with the Forge 0.30.1 archive. Nothing replaces it for this simulation yet.
+
 ```sh
 soot teams template add ./society-sim-team_VERSION.tar.gz --sha256 CHECKSUM
 soot teams template create teams.d/society-sim --name sim --output ./sim --ai-config /private/ai.json

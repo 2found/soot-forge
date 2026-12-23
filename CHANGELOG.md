@@ -3,6 +3,19 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## 0.32.0 — 2026-12-23
+
+The team templates now describe the teams 2found runs today. Soot 0.32.0 builds a team from plugins and installs no template, so they are for reading: the Forge page and your own team source.
+
+- **growth: two Soots instead of three.** Marketing (the coordinator) writes, checks its own drafts, asks for one approval a week, publishes what was approved and answers safe comments; Radar reads the sources, scores the signals and measures. Its eight schedules are the marketing plugin's own.
+- **support: the desk is the coordinator.** It files what the others record and writes the daily digest; Support keeps the live chat; the Librarian reviews the public knowledge twice a week.
+- **business: goals are watched, and Monday has one report.** `goals_watch` runs on a schedule, `goal_propose` is granted, and the Monday report replaces the separate money review.
+- **operations: the curator is the coordinator.** It holds the health check, which wakes a model only when a service's state changes. The separate operator is gone.
+- **workshop: one builder.** It works from small-business's builder role, pulls builds by itself and needs no chat channel.
+- **small-business: two schedules were missing.** `builds-pull` (every 10 minutes) takes approved builds, and `handoff-events` (every 15 minutes) applies what a handoff's team reported. Without them a team built from the plugin had to be asked. An existing team adds them from the plugin's schedules.
+- **Known gap: the crowd simulation needs Soot 0.31.** `society-sim` and the Micro Fish script set themselves up with `soot teams template`, which Soot 0.32.0 removed; its README says so.
+- **Template checks read plugin roles.** A template can select `plugin:role`, and its instructions are checked against the tools that role grants; a schedule can wake on a changed value.
+
 ## 0.31.0 — 2026-12-23
 
 **Needs Soot 0.32.0 or newer.** An older Soot does not find these plugins: update every machine first, then its plugins.
