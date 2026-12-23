@@ -17,6 +17,15 @@ test('roles: radar and desk name only tools the pack has, and the settings it de
   }
 });
 
+test("each role holds every tool its own skills name", () => {
+  const SKILLS = { desk: ['marketing-write', 'marketing-edit', 'marketing-publish', 'marketing-dispatch', 'marketing-browser-post', 'marketing-replies', 'marketing-video'], radar: ['marketing-radar', 'marketing-measure', 'marketing-research'] };
+  for (const [role, skills] of Object.entries(SKILLS)) for (const s of skills) {
+    const text = readFileSync(new URL(`../skills/${s}/SKILL.md`, import.meta.url), 'utf8');
+    const named = [...new Set([...text.matchAll(/`([a-z][a-z_]+)[ `({]/g)].map(m => m[1]).filter(n => tools.has(n)))];
+    assert.deepEqual(named.filter(n => !pack.roles[role].tools.includes(n)), [], `${role}: ${s} names a tool the role lacks`);
+  }
+});
+
 test('the radar role cannot publish, post, claim, sign in or touch the CMS', () => {
   const radar = pack.roles.radar.tools;
   const banned = radar.filter(t => /^(cms_|social_|publish|release|claim|record$|fail$|due$|schedule$|page_action|channels_|answer$|pause$|item_save|draft_save|reply_save)/.test(t));

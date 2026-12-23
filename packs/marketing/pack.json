@@ -3904,7 +3904,8 @@
         "reply_save",
         "video_brief",
         "video_job",
-        "video_import"
+        "video_import",
+        "video_stats"
       ],
       "settings": [
         "MARKETING_HUB",

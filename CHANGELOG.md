@@ -3,6 +3,10 @@
 Release notes for Soot Forge pack releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## 0.30.1 — 2026-12-23
+
+- **marketing: the desk role can read the video numbers.** The video skill picks the week's episode from `video_stats`, but only the radar role held the tool, so the Soot that makes the videos opened a browser to read counts instead. A test now checks that each role holds every tool its own skills name.
+
 ## 0.30.0 — 2026-12-23
 
 - **marketing: the video numbers cover the whole account.** `video_stats` (and the daily `measure`) read only the posts the team itself published, so a channel whose best series the owner posts by hand looked almost empty. With no `handles` it now reads the latest ten videos of every TikTok account the team has, and answers `top`: the most viewed, with title and date.
