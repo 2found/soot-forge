@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  team: forge-release
+  group: forge-release
   cancel-in-progress: false
 jobs:
   plan:

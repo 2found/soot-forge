@@ -98,8 +98,8 @@
         "kind": "github",
         "repository": "2found/2build",
         "path": "plugins/2build",
-        "ref": "457762a7e27f44dd2df72ddcd775233878c85cea",
-        "version": "1.138.1"
+        "ref": "7a32283db3d595eec66d4d3d33083652693412c4",
+        "version": "1.145.0"
       }
     },
     {

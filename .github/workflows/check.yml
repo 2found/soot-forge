@@ -50,7 +50,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - run: python -m venv /tmp/forge-test-python
       - run: /tmp/forge-test-python/bin/pip install --require-hashes -r plugins/office/requirements.lock
-      - run: corepack enable && coreplugin pnpm --dir plugins/live-chat-sheets install --frozen-lockfile --ignore-scripts
+      - run: corepack enable && corepack pnpm --dir plugins/live-chat-sheets install --frozen-lockfile --ignore-scripts
       # Plugin node tests may import root devDependencies (e.g. ajv).
       - run: npm ci --ignore-scripts
       - run: npm ci --prefix plugins/browser-use/adapter --ignore-scripts --no-audit --no-fund

@@ -58,7 +58,7 @@ draw.text((52,235),'Voice / Video',font=ImageFont.truetype(str(root/'font.ttf'),
 frame.save(root/'frame.png')
 with wave.open(str(root/'fixture.wav'),'wb') as wav:
     wav.setnchannels(1);wav.setsampwidth(2);wav.setframerate(24000)
-    wav.writeframes(b''.join(struct.plugin('<h',round(3000*math.sin(2*math.pi*440*i/24000))) for i in range(24000)))
+    wav.writeframes(b''.join(struct.pack('<h',round(3000*math.sin(2*math.pi*440*i/24000))) for i in range(24000)))
 timeline = {'width':360,'height':640,'fps':24,
     'clips':[{'path':'frame.png','duration':.6,'zoom_end':1.08},{'path':'frame.png','duration':.6,'fade_out':.1}],
     'audio':[{'path':'fixture.wav','role':'sfx','start':.05,'gain':.8}],

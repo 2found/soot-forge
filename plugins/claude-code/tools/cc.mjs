@@ -33,7 +33,7 @@ const minutes = (from, to) => Math.max(0, Math.round(((to - from) / 60000) * 10)
 // ---------- configuration ----------
 function allowedRoots(env) {
   const raw = String(env.CLAUDE_CODE_DIRS ?? '').split(delimiter).map(s => s.trim()).filter(Boolean);
-  if (!raw.length) fail('not_configured', 'CLAUDE_CODE_DIRS is not set. The operator sets it in Nest (the claude-code plugin\'s settings) to the folders Claude Code may work in, separated by ":" and each an absolute path.');
+  if (!raw.length) fail('not_configured', 'CLAUDE_CODE_DIRS is not set. The operator sets it in the Soot app (the claude-code plugin\'s settings) to the folders Claude Code may work in, separated by ":" and each an absolute path.');
   const roots = [];
   for (const r of raw) {
     if (!isAbsolute(r)) fail('not_configured', 'CLAUDE_CODE_DIRS holds absolute paths only.');

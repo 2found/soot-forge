@@ -52,7 +52,7 @@ def wav_bytes(duration=.25):
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(24000)
-        w.writeframes(b"".join(struct.plugin("<h", round(4000*math.sin(2*math.pi*440*i/24000)))
+        w.writeframes(b"".join(struct.pack("<h", round(4000*math.sin(2*math.pi*440*i/24000)))
                               for i in range(round(duration*24000))))
     return data.getvalue()
 
@@ -781,7 +781,7 @@ class MediaTests(unittest.TestCase):
     def test_powerpoint_grouped_text_can_be_read_and_edited(self):
         from pptx import Presentation
         from pptx.util import Inches
-        doc=Presentation();slide=doc.slides.add_slide(doc.slide_layouts[6]);team=slide.shapes.add_team_shape()
+        doc=Presentation();slide=doc.slides.add_slide(doc.slide_layouts[6]);team=slide.shapes.add_group_shape()
         team.shapes.add_textbox(Inches(1),Inches(1),Inches(4),Inches(2)).text='Nhóm {{name}}'
         doc.save(self.root/'grouped.pptx')
         self.assertEqual(office.inspect({'path':'grouped.pptx'})['slides'][0]['text'],['Nhóm {{name}}'])

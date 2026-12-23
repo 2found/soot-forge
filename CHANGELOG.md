@@ -1,7 +1,19 @@
 # Changelog
 
-Release notes for Soot Forge pack releases. The version is `package.json`'s;
+Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
+
+## 0.31.0 — 2026-12-23
+
+**Needs Soot 0.32.0 or newer.** An older Soot does not find these plugins: update every machine first, then its plugins.
+
+- **A pack is called a plugin and a group is called a team, everywhere (breaking).** Folders move from `packs/<id>` to `plugins/<id>`, the manifest from `pack.json` to `soot-plugin.json`, team templates from `groups/` and `groups.json` to `teams/` and `teams.json`; the `packs` key of a Soot, a template and a deployment is `plugins`, and `group` / `groups` are `team` / `teams`. Env names follow: `SOOT_PACK_STATE` is `SOOT_PLUGIN_STATE`. There is no alias. A Nest that already runs moves with Soot's `scripts/rename_live_names.py`.
+- **data-pool: an existing pool moves by itself.** The service renames its stored group columns to team the first time it opens the database; take a dump first, since an older service cannot read it afterwards. Its config takes `teams` where it took `groups`.
+- **data-pool: a write names every field it left out at once.** Told one missing field at a time, a Soot repeated the same incomplete call over thirty times.
+- **browser-use: adapter 0.2.11 reads the plugin names** (`SOOT_PLUGIN_STATE`). soot-browser 0.2.10 and older read the old variable, so a newer Soot needs this one.
+- **marketing: a caption goes in with one paste.** TikTok, X and Facebook write in an editor that keeps its own copy of the text; typing lost lines and accents. The skill now pastes over the whole selection and compares what the box holds. Choosing a sound is capped at 15 browser calls.
+- **marketing: the desk's video player.** The play button leaves the picture while a video plays, full screen shows the whole video, and a frame that cannot go full screen offers no such button.
+- **2build follows its own rename** (`plugins/2build`, version 1.145.0).
 
 ## 0.30.1 — 2026-12-23
 
