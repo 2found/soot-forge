@@ -9,7 +9,7 @@ export const run = promisify(execFile);
 export const identifier = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 // Plugins the Soot runtime provides itself: `toolbox` is embedded in its binary and, since runtime 0.22.0, the core
 // plugins `soot`, `soot-nest` and `nest-lead` (the runtime refuses to install them and ignores a copy on disk). A
-// Soot, a group member or a General preset selects them like any plugin, but Forge neither carries nor installs them.
+// Soot, a team member or a General preset selects them like any plugin, but Forge neither carries nor installs them.
 export const RUNTIME_PLUGINS = ['toolbox', 'soot', 'soot-nest', 'nest-lead'];
 const repoName = /^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const commit = /^[0-9a-f]{40}$/;
@@ -276,7 +276,7 @@ export function checkPluginModel(manifest, expectedID) {
 const pieceID = /^[a-z][a-z0-9-]{1,47}$/;
 // The runtime's slot registry (config.PieceSlots, 2agent
 // docs/contracts/pieces/fixtures/slots.json): whether a plugin may declare the
-// slot, whether it takes tab (required there) and whether it takes group.
+// slot, whether it takes tab (required there) and whether it takes team.
 // `rail` is the app's own now: a plugin piece there still loads and the runtime
 // serves it as a `team.tab` of each team using the plugin, so a new piece says
 // `team.tab`. `home` is the app's; `tool-area` is named `message`.
@@ -285,7 +285,7 @@ const pieceID = /^[a-z][a-z0-9-]{1,47}$/;
 const PIECE_KIT = 1;
 const PIECE_SLOTS = {
   rail: { plugin: true }, home: { plugin: false }, 'project.tab': { plugin: true, tab: true }, 'team.tab': { plugin: true, tab: true },
-  'data.tab': { plugin: true }, settings: { plugin: true, group: true }, message: { plugin: false },
+  'data.tab': { plugin: true }, settings: { plugin: true, team: true }, message: { plugin: false },
 };
 const programID = /^[a-z][a-z0-9-]{1,31}$/;
 const bundleDir = /^[A-Za-z0-9._/-]{1,256}\/$/;
@@ -365,7 +365,7 @@ function checkPresentation(manifest, byName) {
         tabs.set(piece.tab.id, label);
       }
     }
-    if (piece.group !== undefined && (!slot?.group || !['server', 'soot'].includes(piece.group))) problems.push(`${at}: group_not_allowed (group is server or soot, only on a settings piece)`);
+    if (piece.team !== undefined && (!slot?.team || !['server', 'soot'].includes(piece.team))) problems.push(`${at}: group_not_allowed (team is server or soot, only on a settings piece)`);
     if (piece.order !== undefined && !(Number.isInteger(piece.order) && piece.order >= 0 && piece.order <= 999)) problems.push(`${at}: order is 0 to 999`);
     if (piece.kit !== undefined && piece.kit !== PIECE_KIT) problems.push(`${at}: kit_unsupported ${piece.kit} (the runtime serves kit ${PIECE_KIT})`);
     if (!['operator', 'member'].includes(piece.access)) problems.push(`${at}: access must be operator or member`);

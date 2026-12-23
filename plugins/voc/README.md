@@ -3,7 +3,7 @@
 A support team's feedback desk selects this plugin. It keeps two tables:
 
 - `voc`: one identity-free row per note (`product`, `kind`, `summary`, `created`). A support team may share it
-  with another team (`groups.<team>.shares`, fixed fields), for example an analyst who ranks it weekly.
+  with another team (`team.<team>.shares`, fixed fields), for example an analyst who ranks it weekly.
 - `ledger`: the desk's private ledger, one row per `FB-…` note with the contact the customer left. Never shared.
   Operators read it in Nest under Data › Tables (read-only there).
 
@@ -51,7 +51,7 @@ runner contract's decided refusal, which the model reads and a schedule records 
 ## Schedule the sweep
 
 Give the desk an hourly tool-only repeat with no `wake_when`: recipient `soot:<desk id>`, tool `voc` /
-`ledger_sweep`, input `{}`, cron `20 * * * *`. The `support` group template carries it as `desk-sweep`.
+`ledger_sweep`, input `{}`, cron `20 * * * *`. The `support` team template carries it as `desk-sweep`.
 
 ## Moving a desk from a `data` table onto the ledger (operator, once)
 

@@ -60,7 +60,7 @@ func TestSQLiteFilePersistsAndIsPrivate(t *testing.T) {
 	var version string
 	if err := s.db.view(context.Background(), func(tx dbTx) error {
 		return tx.QueryRow(context.Background(), `SELECT value FROM data_pool.meta WHERE key = 'schema_version'`).Scan(&version)
-	}); err != nil || version != "2" {
+	}); err != nil || version != "3" {
 		t.Fatal("schema_version", version, err)
 	}
 }

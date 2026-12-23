@@ -14,7 +14,7 @@ import urllib.parse
 
 IDENTIFIER = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}')
 STORAGE_FIELDS = {'database_url', 'namespace', 'soots', 'managers', 'writers',
-                  'pool_managers', 'groups', 'defaults'}
+                  'pool_managers', 'teams', 'defaults'}
 PRIVATE_NETWORKS = tuple(ipaddress.ip_network(n) for n in
                          ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7'))
 
@@ -56,12 +56,12 @@ def valid_database_url(ap, value, private_network):
     return value
 
 
-def member_ids(ap, group, value):
-    """Group rosters appear as {members: {id: {...}}}, {members: [...]}, or a bare list."""
+def member_ids(ap, team, value):
+    """Team rosters appear as {members: {id: {...}}}, {members: [...]}, or a bare list."""
     ids = []
     sources = [value] if isinstance(value, list) else [value.get('members', {}), value.get('entries', [])] if isinstance(value, dict) else None
     if sources is None:
-        ap.error(f'group {group!r} must be an object or a list of Soot ids')
+        ap.error(f'team {team!r} must be an object or a list of Soot ids')
     for members in sources:
         if isinstance(members, dict):
             ids.extend(members.keys())
@@ -69,9 +69,9 @@ def member_ids(ap, group, value):
             for m in members:
                 ids.append(m.get('id', m.get('soot')) if isinstance(m, dict) else m)
         else:
-            ap.error(f'group {group!r} members must be an object or a list')
+            ap.error(f'team {team!r} members must be an object or a list')
     if not ids or not all(valid_id(i) for i in ids):
-        ap.error(f'group {group!r} needs at least one valid Soot id')
+        ap.error(f'team {team!r} needs at least one valid Soot id')
     return sorted(set(ids))
 
 
@@ -93,7 +93,7 @@ def main():
     ap.add_argument('--tls-cert')
     ap.add_argument('--tls-key')
     ap.add_argument('--private-network', action='store_true', help='Container behind a TLS proxy: allow a cleartext non-loopback listen and a private-network database host')
-    ap.add_argument('--host-config', type=Path, help='Soot deployment.json supplying bound soots and group rosters')
+    ap.add_argument('--host-config', type=Path, help='Soot deployment.json supplying bound soots and team rosters')
     ap.add_argument('--host', action='append', default=[], metavar='NAME=SOOT[,SOOT...]',
                     help='Issue a machine credential (bindings/host-NAME.json) that may act only as the listed Soots; repeat once per Soot host')
     ap.add_argument('--writer', action='append', default=[])
@@ -118,14 +118,14 @@ def main():
         ap.error('backend config must be a JSON object')
     unknown = sorted(set(storage) - STORAGE_FIELDS)
     if unknown:
-        ap.error('backend config no longer accepts ' + ', '.join(unknown) + '; use database_url, namespace, soot lists, groups and defaults')
+        ap.error('backend config no longer accepts ' + ', '.join(unknown) + '; use database_url, namespace, soot lists, teams and defaults')
     valid_database_url(ap, storage.get('database_url'), args.private_network)
     if not valid_id(storage.get('namespace')):
         ap.error('backend config needs a namespace identifier')
     if args.host_config is not None:
         # The host's own configuration is the roster source of truth: bound
-        # Soots mirror the host's Soot ids and group rosters mirror host
-        # groups, so membership is never declared twice.
+        # Soots mirror the host's Soot ids and team rosters mirror host
+        # teams, so membership is never declared twice.
         host = json.loads(args.host_config.read_text())
         raw_soots = host.get('soot_ids')
         if raw_soots is None:
@@ -145,7 +145,7 @@ def main():
         if not all(valid_id(s) for s in raw_soots):
             ap.error('every host Soot needs a valid id')
         storage['soots'] = sorted(set(raw_soots))
-        storage['groups'] = {g: member_ids(ap, g, v) for g, v in host.get('groups', {}).items()}
+        storage['teams'] = {g: member_ids(ap, g, v) for g, v in host.get('teams', {}).items()}
     soots = storage.get('soots', [])
     managers = storage.get('managers', [])
     for field in ('writers', 'pool_managers'):
@@ -160,19 +160,19 @@ def main():
             or any(s not in soots for s in managers + storage['writers'] + storage['pool_managers'])
             or any(s not in managers for s in args.configurator)):
         ap.error('backend config requires distinct Soot identities and bound managers/writers/pool managers')
-    if not isinstance(storage.get('groups') or {}, dict):
-        ap.error('groups must map group ids to member lists')
-    if len(storage.get('groups') or {}) > 256:
-        ap.error('at most 256 bound groups are supported')
+    if not isinstance(storage.get('teams') or {}, dict):
+        ap.error('teams must map team ids to member lists')
+    if len(storage.get('teams') or {}) > 256:
+        ap.error('at most 256 bound teams are supported')
     counts = {}
-    for group, members in (storage.get('groups') or {}).items():
-        if (not valid_id(group) or not isinstance(members, list) or not 1 <= len(members) <= 4096
+    for team, members in (storage.get('teams') or {}).items():
+        if (not valid_id(team) or not isinstance(members, list) or not 1 <= len(members) <= 4096
                 or len(set(members)) != len(members) or any(m not in soots for m in members)):
-            ap.error(f'group {group!r} lists a member that is not a bound Soot')
+            ap.error(f'team {team!r} lists a member that is not a bound Soot')
         for member in members:
             counts[member] = counts.get(member, 0) + 1
             if counts[member] > 64:
-                ap.error('a Soot can belong to at most 64 bound groups')
+                ap.error('a Soot can belong to at most 64 bound teams')
     defaults = storage.get('defaults') or {}
     if not isinstance(defaults, dict) or len(defaults) > 4096:
         ap.error('defaults must map bound Soots to collection ids')

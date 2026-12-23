@@ -10,7 +10,7 @@ export async function openReadOnly(path) {
   return new DatabaseSync(path, { readOnly: true });
 }
 
-/** Group failure messages by their first words so one broken source reads as one line. */
+/** Team failure messages by their first words so one broken source reads as one line. */
 export const errorKind = e => short(String(e ?? 'không rõ lỗi').replace(/\d+/g, 'N').replace(/https?:\/\/\S+/g, '<url>'), 80);
 
 export async function crawl_watch(input, deps) {

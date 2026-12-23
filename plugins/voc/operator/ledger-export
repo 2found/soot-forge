@@ -1,7 +1,7 @@
 #!/bin/sh
 # ledger-export — one-time operator step before voc_ledger_import (not a plugin tool; run on the runtime's machine).
 # For a host whose desk kept its feedback ledger in a soot-level table with the data tool (table `support`, as the
-# support group template's desk did before the voc ledger). Reads every row of that table through the operator API.
+# support team template's desk did before the voc ledger). Reads every row of that table through the operator API.
 # --stdout prints them as voc_ledger_import's input ({"rows": [...]}; one call takes at most 500) for a one-off tool-only task.
 # Otherwise it writes them as voc/ledger-import.json into the desk's own Files (--to; a desk schedule's call has no
 # team and reads there), where voc_ledger_import reads them when the runtime gives the plugin the files.write scope;

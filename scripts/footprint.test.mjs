@@ -39,7 +39,7 @@ test('archive omits dev-only files and emptied folders, is deterministic, and ke
     const first = join(out, 'one.tar.gz'), second = join(out, 'two.tar.gz');
     await archivePlugin(base, first, 'p', { slim: true });
     const names = await listing(first);
-    assert.deepEqual(names.filter(name => !name.endsWith('/')).sort(), ['p/soot-plugin.json', 'p/runner/go.mod', 'p/runner/main.go', 'p/skills/a.md']);
+    assert.deepEqual(names.filter(name => !name.endsWith('/')).sort(), ['p/runner/go.mod', 'p/runner/main.go', 'p/skills/a.md', 'p/soot-plugin.json']);
     assert.equal(names.some(name => /tests|qa|_test/.test(name)), false, 'emptied tests/ and qa/ folders must vanish');
     await archivePlugin(base, second, 'p', { slim: true });
     assert.equal(await readFile(first, 'base64'), await readFile(second, 'base64'));
@@ -53,7 +53,7 @@ test('a plugin with nothing dev-only archives byte-identically with or without t
     await archivePlugin(base, join(out, 'a.tgz'), 'p', { slim: true });
     await archivePlugin(base, join(out, 'b.tgz'), 'p', { slim: false });
     assert.equal(await readFile(join(out, 'a.tgz'), 'base64'), await readFile(join(out, 'b.tgz'), 'base64'));
-    assert.deepEqual(await pluginFiles(base), ['soot-plugin.json', 'skills/a.md', 'tools/run']);
+    assert.deepEqual(await pluginFiles(base), ['skills/a.md', 'soot-plugin.json', 'tools/run']);
   } finally { await rm(base, { recursive: true, force: true }); await rm(out, { recursive: true, force: true }); }
 });
 
@@ -84,7 +84,7 @@ test('only bundled catalog plugins are slimmed by default; an external plugin sh
   try {
     await archivePlugin(base, join(out, 'unknown.tgz'), 'not-in-this-catalog'); // 2build-style: runtime skill under qa/
     assert.deepEqual((await listing(join(out, 'unknown.tgz'))).filter(name => !name.endsWith('/')).sort(),
-      ['not-in-this-catalog/soot-plugin.json', 'not-in-this-catalog/qa/skill.md', 'not-in-this-catalog/runner/main_test.go']);
+      ['not-in-this-catalog/qa/skill.md', 'not-in-this-catalog/runner/main_test.go', 'not-in-this-catalog/soot-plugin.json']);
     await archivePlugin(base, join(out, 'bundled.tgz'), 'research');
     assert.deepEqual((await listing(join(out, 'bundled.tgz'))).filter(name => !name.endsWith('/')), ['research/soot-plugin.json']);
   } finally { await rm(base, { recursive: true, force: true }); await rm(out, { recursive: true, force: true }); }

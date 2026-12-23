@@ -57,8 +57,8 @@ export function validatePreset(preset, catalog) {
   if (!nest || typeof nest !== 'object') throw new Error('Invalid General preset nest');
   const nestPlugins = list(nest.plugins, 'nest.plugins');
   // `common` and the runtime-provided plugins (`toolbox`, `soot`, `soot-nest`, `nest-lead`) are not installed; everything else names an installed plugin.
-  for (const [label, group] of [['plugins', plugins], ['nest.plugins', nestPlugins]]) {
-    for (const item of group) {
+  for (const [label, team] of [['plugins', plugins], ['nest.plugins', nestPlugins]]) {
+    for (const item of team) {
       if (!selector.test(item)) throw new Error(`Invalid General preset ${label} selection: ${item}`);
       const id = item.replace(/:read$/, '');
       if (id !== 'common' && !RUNTIME_PLUGINS.includes(id) && !install.includes(id)) throw new Error(`General preset ${label} selects ${id}, which it does not install`);

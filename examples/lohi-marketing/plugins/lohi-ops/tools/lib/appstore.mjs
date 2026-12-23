@@ -65,7 +65,7 @@ export async function appstore_sync(input, deps) {
 
 const DRAFTS = 'appstore-drafts';
 /**
- * Every drafted, not yet posted reply as one Cần bạn card: a new batch replaces the open one (same group), none
+ * Every drafted, not yet posted reply as one Cần bạn card: a new batch replaces the open one (same team), none
  * left settles it. Choosing "Đăng" wakes the Soot to post them, and each post still waits for the operator's
  * approval (lohi-ops_appstore_post); this tool never posts.
  */
@@ -82,7 +82,7 @@ export async function appstore_drafts(_input, deps) {
   return {
     ok: true, drafted: rows.length,
     raise: {
-      id: `${DRAFTS}:${sig}`, group: DRAFTS, title: `${rows.length} phản hồi App Store chờ bạn duyệt`, why: short(why, 1500),
+      id: `${DRAFTS}:${sig}`, team: DRAFTS, title: `${rows.length} phản hồi App Store chờ bạn duyệt`, why: short(why, 1500),
       options: [
         { id: 'post', label: 'Đăng các phản hồi này', recommended: true,
           wake: `Người duyệt muốn đăng các phản hồi App Store đã soạn (rid: ${list}). Gọi lohi-ops_appstore_post một lần cho mỗi rid; mỗi lần đăng vẫn chờ người duyệt. Không soạn lại. Kết thúc bằng một dòng.` },

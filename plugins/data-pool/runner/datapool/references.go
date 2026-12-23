@@ -9,7 +9,7 @@ import (
 )
 
 // Correlation fields originate in the host envelope, never model input. They
-// do not confer authority: workspace/Soot and group membership remain bound by
+// do not confer authority: workspace/Soot and team membership remain bound by
 // the service credential/config. No chat text is forwarded or stored.
 type callEvent struct {
 	ID      string `json:"id,omitempty"`
@@ -19,16 +19,16 @@ type callEvent struct {
 type originRef struct {
 	Workspace    string `json:"workspace"`
 	Soot         string `json:"soot"`
-	Group        string `json:"group_id,omitempty"`
+	Team         string `json:"team_id,omitempty"`
 	Conversation string `json:"conversation_id,omitempty"`
 	Run          string `json:"run_id,omitempty"`
 }
 
 func (s *service) callOrigin(call toolCall) *originRef {
 	o := &originRef{Workspace: s.b.Namespace, Soot: s.actor}
-	for _, g := range s.groups() {
-		if g == call.GroupID {
-			o.Group = g
+	for _, g := range s.teams() {
+		if g == call.TeamID {
+			o.Team = g
 			break
 		}
 	}

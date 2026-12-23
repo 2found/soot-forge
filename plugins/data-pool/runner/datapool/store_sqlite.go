@@ -218,6 +218,10 @@ func (b *sqliteBackend) migrate(ctx context.Context) error {
 			return errors.New("cannot prepare the data-pool schema")
 		}
 	}
+	if err := moveTeamNames(ctx, tx, "blob"); err != nil {
+		rollback(ctx)
+		return errors.New("cannot prepare the data-pool schema")
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO meta (key, value) VALUES ('schema_version', $1)
 		ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE meta.value < excluded.value`, schemaVersion); err != nil {
 		rollback(ctx)

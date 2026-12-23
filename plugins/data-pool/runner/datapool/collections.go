@@ -13,29 +13,29 @@ import (
 const maxCollectionDepth = 8
 
 // workspaceSubject is the grant subject covering every bound Soot. Managers
-// grant and revoke it as group "@workspace"; group IDs never contain '@'.
+// grant and revoke it as team "@workspace"; team IDs never contain '@'.
 const workspaceSubject = "@workspace"
 
 // Membership is operator configuration, not an assertion in model input or a
-// tool envelope. Group grants never let a caller add itself to a group.
+// tool envelope. Team grants never let a caller add itself to a team.
 func validateOrganization(b binding) error {
-	if len(b.Groups) > 256 || len(b.Defaults) > 4096 {
+	if len(b.Teams) > 256 || len(b.Defaults) > 4096 {
 		return errors.New("organization binding exceeds limits")
 	}
 	counts := map[string]int{}
-	for group, members := range b.Groups {
-		if !identifier.MatchString(group) || len(members) == 0 || len(members) > 4096 {
-			return errors.New("invalid bound group")
+	for team, members := range b.Teams {
+		if !identifier.MatchString(team) || len(members) == 0 || len(members) > 4096 {
+			return errors.New("invalid bound team")
 		}
 		seen := map[string]bool{}
 		for _, actor := range members {
 			if !contains(b.Soots, actor) || seen[actor] {
-				return errors.New("group members must be distinct bound Soots")
+				return errors.New("team members must be distinct bound Soots")
 			}
 			seen[actor] = true
 			counts[actor]++
 			if counts[actor] > 64 {
-				return errors.New("a Soot can belong to at most 64 bound groups")
+				return errors.New("a Soot can belong to at most 64 bound teams")
 			}
 		}
 	}
@@ -47,26 +47,26 @@ func validateOrganization(b binding) error {
 	return nil
 }
 
-// actorGroups lists the bound groups containing actor. Only the calling
+// actorTeams lists the bound teams containing actor. Only the calling
 // actor's list is ever consulted, so build just that one.
-func actorGroups(b binding, actor string) []string {
+func actorTeams(b binding, actor string) []string {
 	out := []string{}
-	for group, members := range b.Groups {
+	for team, members := range b.Teams {
 		if contains(members, actor) {
-			out = append(out, group)
+			out = append(out, team)
 		}
 	}
 	slices.Sort(out)
 	return out
 }
 
-// groupMembership maps every bound actor to its groups; needed only on the
+// teamMembership maps every bound actor to its teams; needed only on the
 // manager-facing detail path that reports effective permissions per Soot.
-func groupMembership(b binding) map[string][]string {
+func teamMembership(b binding) map[string][]string {
 	out := map[string][]string{}
-	for group, members := range b.Groups {
+	for team, members := range b.Teams {
 		for _, actor := range members {
-			out[actor] = append(out[actor], group)
+			out[actor] = append(out[actor], team)
 		}
 	}
 	for actor := range out {
@@ -75,12 +75,12 @@ func groupMembership(b binding) map[string][]string {
 	return out
 }
 
-// groups returns the calling actor's bound groups, computed lazily because
+// teams returns the calling actor's bound teams, computed lazily because
 // the gateway and status() reassign s.actor after openService ran.
-func (s *service) groups() []string {
-	if s.groupsFor != s.actor {
-		s.membership = actorGroups(s.b, s.actor)
-		s.groupsFor = s.actor
+func (s *service) teams() []string {
+	if s.teamsFor != s.actor {
+		s.membership = actorTeams(s.b, s.actor)
+		s.teamsFor = s.actor
 	}
 	return s.membership
 }
@@ -144,15 +144,15 @@ func grantMap(ctx context.Context, tx dbTx, id string) (map[string]string, error
 }
 
 func (s *service) collectionGrantDetails(ctx context.Context, id string) (map[string]string, map[string]string) {
-	groups, inherited := map[string]string{}, map[string]string{}
+	teams, inherited := map[string]string{}, map[string]string{}
 	_ = s.db.view(ctx, func(tx dbTx) error {
 		own, err := grantMap(ctx, tx, id)
 		if err != nil {
 			return err
 		}
-		for group := range s.b.Groups {
-			if level := own["@group/"+group]; level != "" {
-				groups[group] = level
+		for team := range s.b.Teams {
+			if level := own["@team/"+team]; level != "" {
+				teams[team] = level
 			}
 		}
 		rows, err := tx.Query(ctx, `
@@ -188,11 +188,11 @@ func (s *service) collectionGrantDetails(ctx context.Context, id string) (map[st
 		}
 		return nil
 	})
-	return groups, inherited
+	return teams, inherited
 }
 
 // collectionPage lists collections by ID cursor. Managers see every
-// collection; other Soots see the ones granted to them, their groups or the
+// collection; other Soots see the ones granted to them, their teams or the
 // workspace, including through inheriting ancestors.
 func (s *service) collectionPage(ctx context.Context, in poolsInput, limit int) (any, error) {
 	if in.Parent != nil && *in.Parent != "" && !identifier.MatchString(*in.Parent) {
@@ -213,7 +213,7 @@ func (s *service) collectionPage(ctx context.Context, in poolsInput, limit int) 
 				WHERE ($1::text IS NULL OR parent = $1) AND id > $2 ORDER BY id LIMIT $3`, parent, in.After, limit+1)
 		} else {
 			// The chain resolves every inheriting ancestor once; the grants join
-			// keeps only collections this Soot, its groups or the workspace can
+			// keeps only collections this Soot, its teams or the workspace can
 			// read, so the page never needs a second pass.
 			rows, err = tx.Query(ctx, `
 				WITH RECURSIVE chain AS (
@@ -264,8 +264,8 @@ func (s *service) collectionPage(ctx context.Context, in poolsInput, limit int) 
 // subjectList is the caller plus the pseudo-subjects its membership grants.
 func (s *service) subjectList() []string {
 	out := []string{s.actor, workspaceSubject}
-	for _, group := range s.groups() {
-		out = append(out, "@group/"+group)
+	for _, team := range s.teams() {
+		out = append(out, "@team/"+team)
 	}
 	return out
 }
@@ -353,14 +353,14 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 		return nil, errors.New("invalid collection management action")
 	}
 	if in.Action == "grant" || in.Action == "revoke" {
-		if (in.Soot == "") == (in.Group == "") || in.Parent != nil || in.Inherit != nil || in.Name != "" {
-			return nil, errors.New("grant requires one Soot or group")
+		if (in.Soot == "") == (in.Team == "") || in.Parent != nil || in.Inherit != nil || in.Name != "" {
+			return nil, errors.New("grant requires one Soot or team")
 		}
-		if in.Soot != "" && !identifier.MatchString(in.Soot) || in.Group != "" && in.Group != workspaceSubject && !identifier.MatchString(in.Group) {
-			return nil, inputError{"grant target must be a bound Soot or group ID"}
+		if in.Soot != "" && !identifier.MatchString(in.Soot) || in.Team != "" && in.Team != workspaceSubject && !identifier.MatchString(in.Team) {
+			return nil, inputError{"grant target must be a bound Soot or team ID"}
 		}
-		if in.Group != "" && in.Group != workspaceSubject && len(s.b.Groups[in.Group]) == 0 {
-			return nil, inputError{fmt.Sprintf("group %s has no members bound to this data service; list it under groups in the service storage config", in.Group)}
+		if in.Team != "" && in.Team != workspaceSubject && len(s.b.Teams[in.Team]) == 0 {
+			return nil, inputError{fmt.Sprintf("team %s has no members bound to this data service; list it under teams in the service storage config", in.Team)}
 		}
 		if reservedIdentity(in.Soot) {
 			return nil, inputError{fmt.Sprintf("%s is the reserved public-knowledge reader; mark a pool public with pool_update instead of granting it", in.Soot)}
@@ -377,8 +377,8 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 			return nil, errors.New("invalid permission")
 		}
 		// Everyone-may-administer is never one call away: managing stays with
-		// named Soots and groups.
-		if in.Group == workspaceSubject && in.Level == "manage" {
+		// named Soots and teams.
+		if in.Team == workspaceSubject && in.Level == "manage" {
 			return nil, errors.New("workspace grants are limited to read or write")
 		}
 	}
@@ -386,7 +386,7 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 		return nil, inputError{"public is set with pool_update on an existing collection, by a host manager"}
 	}
 	if in.Action == "pool_create" || in.Action == "pool_update" {
-		if in.Soot != "" || in.Group != "" || in.Action == "pool_create" && strings.TrimSpace(in.Name) == "" || in.Name != "" && (!validText(in.Name, 128) || strings.TrimSpace(in.Name) == "") {
+		if in.Soot != "" || in.Team != "" || in.Action == "pool_create" && strings.TrimSpace(in.Name) == "" || in.Name != "" && (!validText(in.Name, 128) || strings.TrimSpace(in.Name) == "") {
 			return nil, errors.New("invalid collection name or fields")
 		}
 	}
@@ -394,7 +394,7 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 		if in.Scope == "" {
 			in.Scope = "own"
 		}
-		if !slices.Contains([]string{"own", "group", "workspace"}, in.Scope) {
+		if !slices.Contains([]string{"own", "team", "workspace"}, in.Scope) {
 			return nil, errors.New("invalid collection scope")
 		}
 		if in.Scope == "own" {
@@ -403,7 +403,7 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 			}
 		} else {
 			// A shared audience starts read-only unless write is asked for;
-			// manage is never seeded to a whole group or the workspace.
+			// manage is never seeded to a whole team or the workspace.
 			if in.Level == "" {
 				in.Level = "read"
 			}
@@ -411,12 +411,12 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 				return nil, errors.New("collection scope level must be read or write")
 			}
 		}
-		if in.Scope == "group" {
-			if len(s.b.Groups[in.Subject]) == 0 {
-				return nil, errors.New("collection scope needs a bound group")
+		if in.Scope == "team" {
+			if len(s.b.Teams[in.Subject]) == 0 {
+				return nil, errors.New("collection scope needs a bound team")
 			}
 		} else if in.Subject != "" {
-			return nil, errors.New("scope subject is only valid for group collections")
+			return nil, errors.New("scope subject is only valid for team collections")
 		}
 	} else if in.Action == "pool_update" && (in.Level != "" || in.Scope != "" || in.Subject != "") {
 		return nil, errors.New("scope is set at collection creation; use grant or revoke to adjust access")
@@ -487,8 +487,8 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 				if _, err := tx.Exec(ctx, `INSERT INTO `+databaseSchema+`.grants (pool_id, subject, level) VALUES ($1,$2,$3)`, p.ID, workspaceSubject, in.Level); err != nil {
 					return err
 				}
-			case "group":
-				if _, err := tx.Exec(ctx, `INSERT INTO `+databaseSchema+`.grants (pool_id, subject, level) VALUES ($1,$2,$3)`, p.ID, "@group/"+in.Subject, in.Level); err != nil {
+			case "team":
+				if _, err := tx.Exec(ctx, `INSERT INTO `+databaseSchema+`.grants (pool_id, subject, level) VALUES ($1,$2,$3)`, p.ID, "@team/"+in.Subject, in.Level); err != nil {
 					return err
 				}
 			}
@@ -541,10 +541,10 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 		}
 		if in.Action == "grant" || in.Action == "revoke" {
 			subject := in.Soot
-			if in.Group == workspaceSubject {
+			if in.Team == workspaceSubject {
 				subject = workspaceSubject
-			} else if in.Group != "" {
-				subject = "@group/" + in.Group
+			} else if in.Team != "" {
+				subject = "@team/" + in.Team
 			}
 			// Scope describes how the collection was created; once a manager
 			// edits the grant the scope materialized, the stored marker would
@@ -553,8 +553,8 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 			switch p.Scope {
 			case "workspace":
 				scopeSubject = workspaceSubject
-			case "group":
-				scopeSubject = "@group/" + p.Subject
+			case "team":
+				scopeSubject = "@team/" + p.Subject
 			}
 			if scopeSubject != "" && subject == scopeSubject {
 				p.Scope, p.Subject = "own", ""
@@ -579,7 +579,7 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 		}
 		r.PoolGeneration = p.Generation
 		a := activityForReceipt(r)
-		a.TargetGroup = in.Group
+		a.TargetTeam = in.Team
 		a.TargetSoot = in.Soot
 		a.Level = in.Level
 		if err := appendActivity(ctx, tx, a); err != nil {

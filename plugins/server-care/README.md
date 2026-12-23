@@ -20,4 +20,4 @@ vụ) có `run.approval: operator`: mỗi lần gọi chờ người vận hành
 vào đó trong Nest rồi mới chạy một lần; không có duyệt thì không có sửa. Nó chỉ
 gọi địa chỉ HTTPS bạn cấp trong credential `SERVER_CARE_REMEDIATE`
 (`{"url": "...", "key": "..."}`); plugin không tự chạy lệnh trên máy.
-Mẫu nhóm [server-watch](../../groups/server-watch/README.md) dùng plugin này với một lịch hằng ngày tạm dừng.
+Mẫu nhóm [server-watch](../../teamserver-watch/README.md) dùng plugin này với một lịch hằng ngày tạm dừng.

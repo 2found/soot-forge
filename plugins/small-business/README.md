@@ -261,7 +261,7 @@ the code is. The server cannot reach the computer, so the computer pulls:
    still asks that same question.
 
 The team `BUSINESS_TEAM` shares two tables of this plugin with the workshop's team
-(`groups.<team>.shares`): `handoffs` to read and `handoff_events` to insert (`can: "request"`). Both
+(`team.<team>.shares`): `handoffs` to read and `handoff_events` to insert (`can: "request"`). Both
 runtimes need this version.
 
 ## Topics

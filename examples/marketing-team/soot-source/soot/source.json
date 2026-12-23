@@ -9,7 +9,7 @@
     "soots/acme-writer/soot.json",
     "soots/acme-poster/soot.json"
   ],
-  "groups": {
+  "teams": {
     "acme-marketing": {
       "name": "Acme marketing",
       "description": "Radar → writer → editor reviews and publishes. You hear only about what needs a person: a post to make by hand, or a decision outside the team's authority.",
@@ -24,7 +24,7 @@
       "id": "acme-marketing-morning",
       "name": "Morning marketing cycle",
       "soot": "acme-editor",
-      "group": "acme-marketing",
+      "team": "acme-marketing",
       "every": "24h",
       "at": "08:00",
       "timezone": "UTC",
@@ -34,7 +34,7 @@
       "id": "acme-radar-afternoon",
       "name": "Afternoon radar",
       "soot": "acme-radar",
-      "group": "acme-marketing",
+      "team": "acme-marketing",
       "every": "24h",
       "at": "15:00",
       "timezone": "UTC",

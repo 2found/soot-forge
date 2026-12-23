@@ -7,7 +7,7 @@ The public discovery page lives at `trysoot.com/forge`, in the Soot website.
 For finding or installing a plugin, follow [USAGE.md](USAGE.md). Read catalog
 metadata first; never infer permissions from a catalog entry or installation.
 
-- `catalog.json` is the hand-authored plugin catalog. `groups.json` is the separate group-template catalog; never put identities or group entries in plugin v1. Bundled plugins live in `plugins/`;
+- `catalog.json` is the hand-authored plugin catalog. `teams.json` is the separate team-template catalog; never put identities or team entries in plugin v1. Bundled plugins live in `plugins/`;
   external entries pin a full Git commit and a repository-relative folder.
 - Preserve `soot/v1`. A plugin is the folder `plugins/<id>/` (the folder name is the id): an optional `soot-plugin.json` `{name?, description?, keywords?, tools[], needs?, interface?, …}` and skills as `skills/<name>/SKILL.md` (frontmatter `name` = folder, plus `description`; the name is used as is, no plugin prefix). No `id`, `api_version`, `label` or `skills[]` keys. A plugin owns skills and tools and declares
   `needs`, never credentials, Soot identity, schedules or grants. `capabilities` and `use` are validation errors. Installing never executes scripts.

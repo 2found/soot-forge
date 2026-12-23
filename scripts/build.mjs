@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readCatalog, materialize, sourceLink, installCommand } from './catalog.mjs';
 import { archivePlugin } from './archive.mjs';
-import { buildGroups } from './groups.mjs';
+import { buildTeams } from './teams.mjs';
 import { buildGeneral } from './general.mjs';
 
 const version = process.argv[2];
@@ -28,7 +28,7 @@ try {
     console.log(`Packaged ${name} (${sha256})`);
   }
   await writeFile(join(dist, 'catalog.json'), JSON.stringify({ ...catalog, plugins: projected }, null, 2) + '\n');
-  sums.push(...await buildGroups(root, dist, work, version, projected));
+  sums.push(...await buildTeams(root, dist, work, version, projected));
   sums.push(...await buildGeneral(root, dist, version, catalog));
   await writeFile(join(dist, 'SHA256SUMS'), sums.join('\n') + '\n');
 } finally { await rm(work, { recursive: true, force: true }); }

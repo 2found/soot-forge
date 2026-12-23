@@ -43,9 +43,9 @@ test('the release integer grows with the Forge version and refuses what it canno
 
 test('General is the 2agent template, every plugin fetched from Forge and no 2build', async () => {
   // Digests of general/* (the General Soot definition).
-  const sources = { 'soot.json': '45ca491b47f5eaebb7ef7af5fcebe39d919cd8ba389ba08b1a249d24b8e85017',
+  const sources = { 'soot.json': 'ac3c1d5b8dcbc651f4caa7d4e725130975f6280d0e6441648a31f5ea72c39d34',
     'SOUL.md': '6de82b1f293c93a51ea1c93d7acde732041ffd2e81b638cc1d9b7f1be076b60f',
-    'MISSION.md': '987e66b6d1295d404d69efdf11a20e9b76d991add888d196613958c3abdc083a' };
+    'MISSION.md': '1f975d2c6fc6f901c61849f0479390b4818c255137dba7aa7ab294e79a60380f' };
   for (const [name, digest] of Object.entries(sources)) assert.equal(sha256(await readFile(join(root, 'general', name))), digest, name);
   const { preset } = await readGeneral(root, catalog);
   assert.deepEqual(Object.values(preset.sources).map(source => source.github_latest), Array(preset.install.length).fill('2found/soot-forge'));

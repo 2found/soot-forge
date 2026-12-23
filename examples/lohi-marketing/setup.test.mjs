@@ -161,7 +161,7 @@ test('recurringTask: an old schedule entry becomes the POST /v1/workspace/tasks 
     title: plan.name, assignee_kind: 'soot', assignee: 'lohi-writer',
     repeat: { schedule_id: 'marketing-plan', ...(plan.every ? { every: plan.every } : {}), ...(plan.cron ? { cron: plan.cron } : {}), ...(plan.at ? { at: plan.at } : {}), timezone: 'Asia/Ho_Chi_Minh', how: { text: plan.text, tool: plan.tool, then: plan.then, wake_when: plan.wake_when } },
   });
-  assert.deepEqual(recurringTask({ id: 'x', soot: 's', every: '24h', text: 't', paused: true, group: 'g' }), { title: 'x', assignee_kind: 'soot', assignee: 's', repeat: { schedule_id: 'x', every: '24h', group: 'g', state: 'paused', how: { text: 't' } } });
+  assert.deepEqual(recurringTask({ id: 'x', soot: 's', every: '24h', text: 't', paused: true, team: 'g' }), { title: 'x', assignee_kind: 'soot', assignee: 's', repeat: { schedule_id: 'x', every: '24h', team: 'g', state: 'paused', how: { text: 't' } } });
 });
 
 test('createRecurring: lists the recurring tasks, POSTs only the missing schedule ids with the operator token, reports failures', async () => {

@@ -23,7 +23,7 @@ type pool struct {
 	Parent         string `json:"parent,omitempty"`
 	Inherit        bool   `json:"inherit"`
 	// Scope declares the intended audience at creation: workspace (every bound
-	// Soot), group (members of Subject), or own (the creating Soot). Realized
+	// Soot), team (members of Subject), or own (the creating Soot). Realized
 	// through grants, so later grant/revoke adjusts it like any other pool.
 	Scope   string `json:"scope,omitempty"`
 	Subject string `json:"subject,omitempty"`
@@ -75,7 +75,7 @@ type service struct {
 	human      bool
 	origin     *originRef
 	membership []string
-	groupsFor  string
+	teamsFor   string
 	perms      map[string]string
 	// static is the operator's binding before admissions widen b (admission.go);
 	// hosts names the gateway's @host clients, empty in local executable mode.
@@ -114,7 +114,7 @@ func openService(ctx context.Context, b binding, actor string) (*service, error)
 		db.close()
 		return nil, err
 	}
-	s := &service{b: b, static: b, actor: actor, db: db, membership: actorGroups(b, actor), groupsFor: actor, perms: map[string]string{}}
+	s := &service{b: b, static: b, actor: actor, db: db, membership: actorTeams(b, actor), teamsFor: actor, perms: map[string]string{}}
 	s.withAdmitted(ctx)
 	if ctx.Err() != nil {
 		db.close()
@@ -139,7 +139,7 @@ func rank(level string) int {
 }
 
 // permission resolves the actor's strongest access to one collection, through
-// its own grants, the workspace subject, its bound groups and inheriting
+// its own grants, the workspace subject, its bound teams and inheriting
 // ancestors. One recursive query per collection per invocation.
 func (s *service) permission(ctx context.Context, tx dbTx, id string) (string, error) {
 	key := s.actor + "\x00" + id
@@ -158,8 +158,8 @@ func (s *service) permission(ctx context.Context, tx dbTx, id string) (string, e
 		level = "manage"
 	}
 	subjects := []string{s.actor, workspaceSubject}
-	for _, group := range s.groups() {
-		subjects = append(subjects, "@group/"+group)
+	for _, team := range s.teams() {
+		subjects = append(subjects, "@team/"+team)
 	}
 	rows, err := tx.Query(ctx, `
 		WITH RECURSIVE chain AS (

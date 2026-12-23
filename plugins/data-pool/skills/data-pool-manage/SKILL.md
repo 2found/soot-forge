@@ -6,8 +6,8 @@ Collections belong to the workspace, not to a Soot or conversation. A pool ID
 is a collection ID. Discover allowed collections with data-pool_pools (paginated,
 parent filter and paths), then choose task-relevant sources/destinations without
 asking the user to select one for every chat. Do not copy documents just because
-another group needs them. Pass collection/document IDs to delegated teammates.
-Group membership is host-bound; a model cannot claim membership or grant itself
+another team needs them. Pass collection/document IDs to delegated teammates.
+Team membership is host-bound; a model cannot claim membership or grant itself
 access. Successful read/write provenance is recorded from host context.
 
 # Manage company pools
@@ -17,6 +17,6 @@ Installation and plugin selection are separate: `soot add` installs this Plugin 
 
 PostgreSQL installation is an operator choice, separate from this Plugin. Never install/start PostgreSQL, create a VM, or invoke 2server deployment on behalf of the user. If infrastructure is missing, explain the local Docker and container guides in this Plugin's docs/container.md. For local and VM Soots sharing pools, use one central data-pool service and its PostgreSQL database; independent databases are not shared merely because the schema name matches. Service tokens are per-Soot or per-host (bounded to that host's listed Soots); never ask for or print secret values, database URLs or roles.
 
-Use pool_create with parent for a child; pool_update renames/moves or changes inherit. New children inherit; inherit:false creates a private boundary. grant/revoke targets exactly one soot or group; group "@workspace" is every bound Soot, at read or write only (pool_create scope workspace/group seeds read unless level write is given). Removing a parent with children is refused. Revoking a direct grant does not remove access inherited or supplied by another group.
+Use pool_create with parent for a child; pool_update renames/moves or changes inherit. New children inherit; inherit:false creates a private boundary. grant/revoke targets exactly one soot or team; team "@workspace" is every bound Soot, at read or write only (pool_create scope workspace/team seeds read unless level write is given). Removing a parent with children is refused. Revoking a direct grant does not remove access inherited or supplied by another team.
 
 Public collections: only a host manager can run pool_update with `public:true|false`. A public collection can be searched and read by the reserved `knowledge` reader, which any host may use for a customer-facing Soot, with no grant and no allowlist entry; it lists public collections only and can never write, manage or see a private one. Make a collection public only when everything in it, including documents added later, is meant for anyone to read; ask the person first. Public is not inherited by sub-collections and is never set at pool_create. `knowledge` cannot be granted or admitted.

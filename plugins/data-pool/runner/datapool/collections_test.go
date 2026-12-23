@@ -18,7 +18,7 @@ func organizationFixture(t *testing.T) (*gateway, *httptest.Server, serverConfig
 		{Soot: "marketing", TokenSHA256: hash(readerToken), Operations: operations},
 		{Soot: "support", TokenSHA256: hash(vmToken), Operations: []string{"pools", "query", "status"}},
 	}}
-	c.Storage.Groups = map[string][]string{"creative": {"marketing"}, "sales": {"support"}}
+	c.Storage.Teams = map[string][]string{"creative": {"marketing"}, "sales": {"support"}}
 	c.Storage.Defaults = map[string]string{"marketing": "project"}
 	g, server := newTestGatewayWith(t, c)
 	return g, server, c
@@ -43,24 +43,24 @@ func orgPage(t *testing.T, server *httptest.Server, token, actor string, in pool
 	return page.Pools
 }
 
-func TestCollectionHierarchyGroupInheritanceAndMove(t *testing.T) {
+func TestCollectionHierarchyTeamInheritanceAndMove(t *testing.T) {
 	_, server, _ := organizationFixture(t)
 	orgCreate(t, server, "company", "", nil)
 	orgCreate(t, server, "project", "company", nil)
 	private := false
 	orgCreate(t, server, "payroll", "project", &private)
 	orgCreate(t, server, "other", "", nil)
-	orgManage(t, server, manageInput{Action: "grant", Pool: "company", Group: "creative", Level: "write", RequestID: "group-grant"})
+	orgManage(t, server, manageInput{Action: "grant", Pool: "company", Team: "creative", Level: "write", RequestID: "team-grant"})
 	page := orgPage(t, server, readerToken, "marketing", poolsInput{Limit: 20})
 	if len(page) != 2 || page[0].ID != "company" || page[1].ID != "project" {
 		t.Fatal(page)
 	}
 	if len(orgPage(t, server, vmToken, "support", poolsInput{})) != 0 {
-		t.Fatal("foreign group visibility")
+		t.Fatal("foreign team visibility")
 	}
 	raw := json.RawMessage(`{"action":"read","pool":"project","id":"one"}`)
-	if _, err := contextCall(t, server, vmToken, toolCall{APIVersion: "soot/v1", Hook: "tool.call", Soot: "support", GroupID: "creative", Operation: "data-pool_query", Input: raw}); err == nil {
-		t.Fatal("forged group asserted membership")
+	if _, err := contextCall(t, server, vmToken, toolCall{APIVersion: "soot/v1", Hook: "tool.call", Soot: "support", TeamID: "creative", Operation: "data-pool_query", Input: raw}); err == nil {
+		t.Fatal("forged team asserted membership")
 	}
 	in := writeInput{Action: "append", Content: "duplicate-friendly default destination", RequestID: "observation"}
 	var receipt receipt
@@ -92,7 +92,7 @@ func TestCollectionRejectsCyclesParentsAndStalePolicy(t *testing.T) {
 	orgCreate(t, server, "project", "company", nil)
 	var detail struct{ Pool pool }
 	json.Unmarshal(mustRemote(t, server.URL, managerToken, "manager", "pools", poolsInput{Pool: "project"}), &detail)
-	orgManage(t, server, manageInput{Action: "grant", Pool: "company", Group: "creative", Level: "read", RequestID: "grant"})
+	orgManage(t, server, manageInput{Action: "grant", Pool: "company", Team: "creative", Level: "read", RequestID: "grant"})
 	raw, _ := json.Marshal(manageInput{Action: "pool_update", Pool: "project", Name: "Stale edit", RequestID: "stale", Generation: detail.Pool.Generation, ExpectedPolicyRevision: &detail.Pool.PolicyRevision})
 	envelope, _ := json.Marshal(interfaceInput{Kind: "manage", Input: raw})
 	out, err := contextCall(t, server, managerToken, toolCall{APIVersion: "soot/v1", Hook: "tool.call", Soot: "manager", Operation: "data-pool_action", Interaction: true, Input: envelope})
@@ -112,15 +112,15 @@ func TestCollectionReferencesRevokeAndRestart(t *testing.T) {
 	g, server, cfg := organizationFixture(t)
 	orgCreate(t, server, "company", "", nil)
 	orgCreate(t, server, "project", "company", nil)
-	orgManage(t, server, manageInput{Action: "grant", Pool: "company", Group: "creative", Level: "write", RequestID: "grant"})
-	call := toolCall{APIVersion: "soot/v1", Hook: "tool.call", Soot: "marketing", GroupID: "creative", Operation: "data-pool_write", Event: &callEvent{ID: "run-1", Source: "conversation", Subject: "conversation-1"}, Input: json.RawMessage(`{"action":"upsert","pool":"project","id":"draft","content":"Durable reference","request_id":"write"}`)}
+	orgManage(t, server, manageInput{Action: "grant", Pool: "company", Team: "creative", Level: "write", RequestID: "grant"})
+	call := toolCall{APIVersion: "soot/v1", Hook: "tool.call", Soot: "marketing", TeamID: "creative", Operation: "data-pool_write", Event: &callEvent{ID: "run-1", Source: "conversation", Subject: "conversation-1"}, Input: json.RawMessage(`{"action":"upsert","pool":"project","id":"draft","content":"Durable reference","request_id":"write"}`)}
 	out, err := contextCall(t, server, readerToken, call)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var r receipt
 	json.Unmarshal(out, &r)
-	if r.Document.Origin == nil || r.Document.Origin.Workspace != "company" || r.Document.Origin.Conversation != "conversation-1" || r.Document.Origin.Group != "creative" {
+	if r.Document.Origin == nil || r.Document.Origin.Workspace != "company" || r.Document.Origin.Conversation != "conversation-1" || r.Document.Origin.Team != "creative" {
 		t.Fatal(string(out))
 	}
 	if _, err := contextCall(t, server, readerToken, call); err != nil {
@@ -137,9 +137,9 @@ func TestCollectionReferencesRevokeAndRestart(t *testing.T) {
 	if len(refs.References) != 2 || refs.References[0].SHA256 != hash("Durable reference") {
 		t.Fatal(refs)
 	}
-	orgManage(t, server, manageInput{Action: "revoke", Pool: "company", Group: "creative", RequestID: "revoke"})
+	orgManage(t, server, manageInput{Action: "revoke", Pool: "company", Team: "creative", RequestID: "revoke"})
 	if len(orgPage(t, server, readerToken, "marketing", poolsInput{})) != 0 {
-		t.Fatal("revoked group index retained access")
+		t.Fatal("revoked team index retained access")
 	}
 	json.Unmarshal(mustRemote(t, server.URL, readerToken, "marketing", "query", query), &refs)
 	if len(refs.References) != 0 {
@@ -179,7 +179,7 @@ func TestCollectionDepthBound(t *testing.T) {
 func TestCollectionMergedPaginationAndMembershipRestart(t *testing.T) {
 	g, server, cfg := organizationFixture(t)
 	orgCreate(t, server, "company", "", nil)
-	orgManage(t, server, manageInput{Action: "grant", Pool: "company", Group: "creative", Level: "read", RequestID: "group"})
+	orgManage(t, server, manageInput{Action: "grant", Pool: "company", Team: "creative", Level: "read", RequestID: "team"})
 	for i := range 27 {
 		id := fmt.Sprintf("child-%02d", i)
 		orgCreate(t, server, id, "company", nil)
@@ -219,7 +219,7 @@ func TestCollectionMergedPaginationAndMembershipRestart(t *testing.T) {
 	// Membership is operator configuration: changing it is authoritative on restart.
 	server.Close()
 	g.base.close()
-	cfg.Storage.Groups = map[string][]string{"creative": {"support"}}
+	cfg.Storage.Teams = map[string][]string{"creative": {"support"}}
 	cfg.Listen = "127.0.0.1:0"
 	next, err := newGateway(context.Background(), cfg)
 	if err != nil {
@@ -240,7 +240,7 @@ func TestCollectionMergedPaginationAndMembershipRestart(t *testing.T) {
 func TestCollectionReferenceRetentionAndGeneration(t *testing.T) {
 	g, server, _ := organizationFixture(t)
 	orgCreate(t, server, "project", "", nil)
-	orgManage(t, server, manageInput{Action: "grant", Pool: "project", Group: "creative", Level: "read", RequestID: "grant"})
+	orgManage(t, server, manageInput{Action: "grant", Pool: "project", Team: "creative", Level: "read", RequestID: "grant"})
 	var generation string
 	if err := g.base.db.view(context.Background(), func(tx dbTx) error {
 		return tx.QueryRow(context.Background(), `SELECT generation FROM data_pool.pools WHERE id = 'project'`).Scan(&generation)
@@ -281,7 +281,7 @@ func TestCollectionReferenceRetentionAndGeneration(t *testing.T) {
 	}
 	orgManage(t, server, manageInput{Action: "pool_remove", Pool: "project", RequestID: "remove"})
 	orgManage(t, server, manageInput{Action: "pool_create", Pool: "project", Name: "Reused ID", RequestID: "recreate"})
-	orgManage(t, server, manageInput{Action: "grant", Pool: "project", Group: "creative", Level: "read", RequestID: "regrant"})
+	orgManage(t, server, manageInput{Action: "grant", Pool: "project", Team: "creative", Level: "read", RequestID: "regrant"})
 	json.Unmarshal(mustRemote(t, server.URL, readerToken, "marketing", "query", query), &other)
 	if len(other.References) != 0 {
 		t.Fatal("references from deleted collection generation leaked")
@@ -291,7 +291,7 @@ func TestCollectionReferenceRetentionAndGeneration(t *testing.T) {
 func TestCollectionDefaultDoesNotDiscardInvalidInput(t *testing.T) {
 	_, server, _ := organizationFixture(t)
 	orgCreate(t, server, "project", "", nil)
-	orgManage(t, server, manageInput{Action: "grant", Pool: "project", Group: "creative", Level: "write", RequestID: "grant"})
+	orgManage(t, server, manageInput{Action: "grant", Pool: "project", Team: "creative", Level: "write", RequestID: "grant"})
 	call := toolCall{APIVersion: "soot/v1", Hook: "tool.call", Soot: "marketing", Operation: "data-pool_write", Input: json.RawMessage(`{"action":"append","content":"typo must not write","request_id":"typo","pol":"project"}`)}
 	if _, err := contextCall(t, server, readerToken, call); err == nil {
 		t.Fatal("default normalization discarded unknown input")

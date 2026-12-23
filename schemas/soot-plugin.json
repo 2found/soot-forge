@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Authoring shape generated from Go configuration types. Run soot check for semantic validation and cross-file grants.",
+  "description": "soot-plugin.json: Soot's part of a plugin, beside Claude's .claude-plugin/plugin.json. It is the only manifest a plugin needs. Claude's own fields (name, version, userConfig, dependencies, mcpServers) stay in plugin.json. Run soot check for semantic validation.",
   "properties": {
     "$schema": {
       "type": [
@@ -768,7 +768,7 @@
           "null"
         ]
       },
-      "description": "The plugin keys below are read from soot-plugin.json, or soot-plugin.json, and are data until the host enforces them. PluginLabels is the plugin's copy per language: vi and en.",
+      "description": "The keys below are data until the host enforces them. PluginLabels is the plugin's copy per language: vi and en.",
       "type": [
         "object",
         "null"

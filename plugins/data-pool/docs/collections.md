@@ -1,7 +1,7 @@
 # Workspace collections
 
 The operator-bound service `namespace` identifies the workspace/company.
-Collections contain documents and subcollections. Groups and Soots receive
+Collections contain documents and subcollections. Teams and Soots receive
 access independently of the tree; conversations/runs record provenance.
 Department, team, project and product are user-chosen organization, not fixed
 levels. Existing `pool` IDs and operation names remain compatible with `soot/v1`.
@@ -34,13 +34,13 @@ Search remains fuzzy, accent-insensitive and backed by `pg_trgm` GIN indexes
 within the chosen collection. No unbounded client-side workspace search is
 introduced.
 
-## Host groups, access and defaults
+## Host teams, access and defaults
 
 Extend the existing direct database binding (not a standalone credential):
 
 ```json
 {
-  "groups": {"marketing": ["collector", "writer", "publisher"]},
+  "teams": {"marketing": ["collector", "writer", "publisher"]},
   "defaults": {"collector": "research-inbox", "writer": "drafts"}
 }
 ```
@@ -48,27 +48,27 @@ Extend the existing direct database binding (not a standalone credential):
 Supply membership from the operator-approved host roster. `configure-service.py`
 preserves these fields in the private service config. Restart the service to
 apply changed membership/defaults, like existing Soot/token bindings; rotate
-client tokens when removing an identity. Editing a runtime group alone does not
+client tokens when removing an identity. Editing a runtime team alone does not
 silently update another service's configuration. No synchronization daemon is
-added. Model input and envelope `group_id` never grant membership.
+added. Model input and envelope `team_id` never grant membership.
 
 ```json
-{"action":"grant","pool":"launch-alpha","group":"marketing","level":"read","request_id":"grant-team"}
+{"action":"grant","pool":"launch-alpha","team":"marketing","level":"read","request_id":"grant-team"}
 ```
 
-Target exactly one `group` or `soot`. `"group":"@workspace"` targets every
+Target exactly one `team` or `soot`. `"team":"@workspace"` targets every
 bound Soot; it is what `pool_create` with `scope:"workspace"` writes, appears in
 pool detail `grants` as `"@workspace"`, and is limited to `read` or `write`
-(scope seeding defaults to `read`). Bound group IDs cannot start with `@`, so the
-spelling never collides with a real group. The highest applicable `read`,
-`write` or `manage` grant wins across direct, workspace, group and inherited
+(scope seeding defaults to `read`). Bound team IDs cannot start with `@`, so the
+spelling never collides with a real team. The highest applicable `read`,
+`write` or `manage` grant wins across direct, workspace, team and inherited
 permissions. `revoke`
-removes that explicit grant; another group or ancestor may still grant access.
+removes that explicit grant; another team or ancestor may still grant access.
 `inherit:false` cuts ancestor grants while keeping local grants. Workspace
 administrators remain host-owned. Grants never install tools or add members.
 
 Effective principal indexes update on policy/hierarchy changes for the affected
-subtree. Discovery merges Soot/group index cursors. Document writes do not rebuild
+subtree. Discovery merges Soot/team index cursors. Document writes do not rebuild
 or scan the tree. Moves/revokes retain the exclusive policy barrier; independent
 reads/writes retain shared admission and durable receipt/document fences.
 Descendant policy revisions advance so stale human editors detect ancestor edits.
@@ -92,7 +92,7 @@ missing one. See the README section "Public pools and the knowledge reader".
 
 ## Conversation references
 
-Only host envelope conversation/run IDs and eligible group identity are retained,
+Only host envelope conversation/run IDs and eligible team identity are retained,
 not event text, prompts or provider config. Document `origin` includes workspace,
 credential-bound Soot and available correlation IDs. These are host-reported
 correlation, not new authorization credentials. A no-op write keeps the existing
@@ -110,7 +110,7 @@ team. Retain the latest 1,000 references per conversation; sequence pagination a
 `oldest_sequence` disclose truncation. This is not a version archive or proof the
 model used a source in its final answer.
 
-Nest's existing Data pane provides root/child navigation, breadcrumbs, group and
+Nest's existing Data pane provides root/child navigation, breadcrumbs, team and
 direct access, private boundaries, rename/move and original-conversation links.
 Human writes retain generation/revision checks. Policy conflicts preserve entered
 fields and let the operator reload the current policy before resubmitting.

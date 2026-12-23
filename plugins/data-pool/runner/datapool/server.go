@@ -194,12 +194,12 @@ func newGateway(ctx context.Context, c serverConfig) (*gateway, error) {
 }
 
 // session gives each request its own service view. The permission memo and
-// group list are per-actor request state; sharing the base map races.
+// team list are per-actor request state; sharing the base map races.
 func (g *gateway) session(ctx context.Context, actor string) *service {
 	s := *g.base
 	s.withAdmitted(ctx)
 	s.actor, s.perms = actor, map[string]string{}
-	s.membership, s.groupsFor = actorGroups(s.b, actor), actor
+	s.membership, s.teamsFor = actorTeams(s.b, actor), actor
 	s.human, s.origin = false, nil
 	return &s
 }

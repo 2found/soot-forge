@@ -2,7 +2,7 @@
 
 A simulated society for anything you need people's reaction to: a post, a video, an article, a product page, a price, a campaign. Every persona is its own Soot with its own conversation and memory. They open a shared feed in rounds, meet the thing under test among ordinary posts, and skip it, finish it, like, share, comment, follow or post, seeing each other's shares and comments. Afterwards each one is interviewed, an expert panel reviews the content, and deterministic statistics turn what was recorded into a report. Node.js 22+ is required. Installing runs no scripts and grants nothing.
 
-Use the [Simulated society template](../../groups/society-sim/README.md) to create the workspace; the driver adds the persona Soots.
+Use the [Simulated society template](../../teamsociety-sim/README.md) to create the workspace; the driver adds the persona Soots.
 
 ## Method
 

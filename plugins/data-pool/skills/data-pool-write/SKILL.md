@@ -6,8 +6,8 @@ Collections belong to the workspace, not to a Soot or conversation. A pool ID
 is a collection ID. Discover allowed collections with data-pool_pools (paginated,
 parent filter and paths), then choose task-relevant sources/destinations without
 asking the user to select one for every chat. Do not copy documents just because
-another group needs them. Pass collection/document IDs to delegated teammates.
-Group membership is host-bound; a model cannot claim membership or grant itself
+another team needs them. Pass collection/document IDs to delegated teammates.
+Team membership is host-bound; a model cannot claim membership or grant itself
 access. Successful read/write provenance is recorded from host context.
 
 # Add or update shared data

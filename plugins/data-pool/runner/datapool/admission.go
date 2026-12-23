@@ -98,7 +98,7 @@ func (s *service) admittedLevels(ctx context.Context) map[string]string {
 }
 
 func (s *service) manageAdmission(ctx context.Context, in manageInput) (any, error) {
-	if in.Pool != "" || in.Group != "" || in.Name != "" || in.Parent != nil || in.Inherit != nil || in.Scope != "" || in.Subject != "" || in.Generation != "" || in.ExpectedPolicyRevision != nil {
+	if in.Pool != "" || in.Team != "" || in.Name != "" || in.Parent != nil || in.Inherit != nil || in.Scope != "" || in.Subject != "" || in.Generation != "" || in.ExpectedPolicyRevision != nil {
 		return nil, inputError{in.Action + " takes only soot, host, level and request_id"}
 	}
 	if !identifier.MatchString(in.Soot) || !identifier.MatchString(in.RequestID) {

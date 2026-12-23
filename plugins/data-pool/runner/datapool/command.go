@@ -41,7 +41,7 @@ type toolCall struct {
 	Operation   string          `json:"operation"`
 	Input       json.RawMessage `json:"input"`
 	Interaction bool            `json:"interaction,omitempty"`
-	GroupID     string          `json:"group_id,omitempty"`
+	TeamID      string          `json:"team_id,omitempty"`
 	Event       *callEvent      `json:"event,omitempty"`
 }
 
@@ -57,7 +57,7 @@ type binding struct {
 	// Managers own the namespace and are neither listed here nor grantable.
 	Writers      []string            `json:"writers,omitempty"`
 	PoolManagers []string            `json:"pool_managers,omitempty"`
-	Groups       map[string][]string `json:"groups,omitempty"`
+	Teams        map[string][]string `json:"teams,omitempty"`
 	Defaults     map[string]string   `json:"defaults,omitempty"`
 }
 
@@ -98,7 +98,7 @@ func parseBinding(raw string, privateNetwork bool) (binding, error) {
 		return b, errors.New("invalid DATA_POOL binding")
 	}
 	if b.ServiceURL != "" || b.ServiceToken != "" {
-		if b.DatabaseURL != "" || b.Namespace != "" || len(b.Soots) != 0 || len(b.Managers) != 0 || len(b.Writers) != 0 || len(b.PoolManagers) != 0 || len(b.Groups) != 0 || len(b.Defaults) != 0 {
+		if b.DatabaseURL != "" || b.Namespace != "" || len(b.Soots) != 0 || len(b.Managers) != 0 || len(b.Writers) != 0 || len(b.PoolManagers) != 0 || len(b.Teams) != 0 || len(b.Defaults) != 0 {
 			return b, errors.New("remote binding cannot contain local database or policy fields")
 		}
 		if err := validateEndpoint(b.ServiceURL); err != nil || !validToken(b.ServiceToken) {

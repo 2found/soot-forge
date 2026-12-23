@@ -120,10 +120,10 @@ export function mergeSchedules(list, frag) {
  * A recipe schedule entry as the body of POST /v1/workspace/tasks: a recurring task assigned to its Soot, the old id kept as
  * repeat.schedule_id. A deployment has no `schedules`; recurring work lives in the runtime's workspace store.
  */
-export const recurringTask = ({ id, name, soot, group, project, every, cron, at, timezone, paused, text, tool, then, wake_when, input, output_schema }) => ({
+export const recurringTask = ({ id, name, soot, team, project, every, cron, at, timezone, paused, text, tool, then, wake_when, input, output_schema }) => ({
   title: name || id, assignee_kind: 'soot', assignee: soot, ...(project ? { project } : {}),
   repeat: {
-    schedule_id: id, ...(every ? { every } : {}), ...(cron ? { cron } : {}), ...(at ? { at } : {}), ...(timezone ? { timezone } : {}), ...(group ? { group } : {}), ...(paused ? { state: 'paused' } : {}),
+    schedule_id: id, ...(every ? { every } : {}), ...(cron ? { cron } : {}), ...(at ? { at } : {}), ...(timezone ? { timezone } : {}), ...(team ? { team } : {}), ...(paused ? { state: 'paused' } : {}),
     how: { text, ...(tool ? { tool } : {}), ...(then ? { then } : {}), ...(wake_when ? { wake_when } : {}), ...(input ? { input } : {}), ...(output_schema ? { output_schema } : {}) },
   },
 });

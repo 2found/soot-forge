@@ -781,13 +781,13 @@ class MediaTests(unittest.TestCase):
     def test_powerpoint_grouped_text_can_be_read_and_edited(self):
         from pptx import Presentation
         from pptx.util import Inches
-        doc=Presentation();slide=doc.slides.add_slide(doc.slide_layouts[6]);group=slide.shapes.add_group_shape()
-        group.shapes.add_textbox(Inches(1),Inches(1),Inches(4),Inches(2)).text='Nhóm {{name}}'
+        doc=Presentation();slide=doc.slides.add_slide(doc.slide_layouts[6]);team=slide.shapes.add_team_shape()
+        team.shapes.add_textbox(Inches(1),Inches(1),Inches(4),Inches(2)).text='Nhóm {{name}}'
         doc.save(self.root/'grouped.pptx')
         self.assertEqual(office.inspect({'path':'grouped.pptx'})['slides'][0]['text'],['Nhóm {{name}}'])
         s=self.spec({'replacements':[{'find':'{{name}}','replace':'Soot','expected':1}]})
-        office.edit({'path':'grouped.pptx','spec':s,'output':'edited-group.pptx'})
-        self.assertEqual(office.inspect({'path':'edited-group.pptx'})['slides'][0]['text'],['Nhóm Soot'])
+        office.edit({'path':'grouped.pptx','spec':s,'output':'edited-team.pptx'})
+        self.assertEqual(office.inspect({'path':'edited-team.pptx'})['slides'][0]['text'],['Nhóm Soot'])
 
     def test_google_nonfinite_token_expiry_is_rejected(self):
         for expires in [float('inf'),float('nan')]:

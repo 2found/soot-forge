@@ -42,9 +42,9 @@ type manageInput struct {
 	ExpectedPolicyRevision *uint64 `json:"expected_policy_revision,omitempty"`
 	Parent                 *string `json:"parent,omitempty"`
 	Inherit                *bool   `json:"inherit,omitempty"`
-	Group                  string  `json:"group,omitempty"`
+	Team                   string  `json:"team,omitempty"`
 	// Scope/Subject are pool_create shortcuts for the matching grant: workspace
-	// writes @workspace=level, group writes @group/<subject>=level (level read
+	// writes @workspace=level, team writes @team/<subject>=level (level read
 	// by default, at most write), own writes the creator =manage (the default).
 	Scope   string `json:"scope,omitempty"`
 	Subject string `json:"subject,omitempty"`
@@ -237,7 +237,7 @@ func (s *service) pools(ctx context.Context, in poolsInput) (any, error) {
 		var level string
 		grants := map[string]string{}
 		effective := map[string]string{}
-		effectiveGroups := map[string]string{}
+		effectiveTeams := map[string]string{}
 		var path []collectionCrumb
 		err = s.db.view(ctx, func(tx dbTx) error {
 			var e error
@@ -267,17 +267,17 @@ func (s *service) pools(ctx context.Context, in poolsInput) (any, error) {
 			if e != nil {
 				return e
 			}
-			for group := range s.b.Groups {
-				effectiveGroups[group] = forSubject(resolved, "@group/"+group)
+			for team := range s.b.Teams {
+				effectiveTeams[team] = forSubject(resolved, "@team/"+team)
 			}
-			all := groupMembership(s.b)
+			all := teamMembership(s.b)
 			for _, actor := range s.b.Soots {
 				level := forSubject(resolved, actor)
 				if other := forSubject(resolved, workspaceSubject); rank(other) > rank(level) {
 					level = other
 				}
 				for _, g := range all[actor] {
-					if other := forSubject(resolved, "@group/"+g); rank(other) > rank(level) {
+					if other := forSubject(resolved, "@team/"+g); rank(other) > rank(level) {
 						level = other
 					}
 				}
@@ -294,7 +294,7 @@ func (s *service) pools(ctx context.Context, in poolsInput) (any, error) {
 				}
 			}
 			// The workspace subject is a grant like any Soot's: visible here,
-			// revocable with group "@workspace".
+			// revocable with team "@workspace".
 			if level := own[workspaceSubject]; level != "" {
 				grants[workspaceSubject] = level
 			}
@@ -304,11 +304,11 @@ func (s *service) pools(ctx context.Context, in poolsInput) (any, error) {
 		if level == "manage" {
 			result["grants"] = grants
 			result["effective_permissions"] = effective
-			result["effective_group_grants"] = effectiveGroups
+			result["effective_team_grants"] = effectiveTeams
 			result["host_managers"] = s.b.Managers
 			result["bound_soots"] = s.b.Soots
-			result["groups"] = s.b.Groups
-			result["group_grants"], result["inherited_grants"] = s.collectionGrantDetails(ctx, in.Pool)
+			result["teams"] = s.b.Teams
+			result["team_grants"], result["inherited_grants"] = s.collectionGrantDetails(ctx, in.Pool)
 		}
 		return result, err
 	}
@@ -516,7 +516,7 @@ func (s *service) manage(ctx context.Context, in manageInput) (any, error) {
 	if in.Action != "pool_remove" {
 		return s.manageCollection(ctx, in)
 	}
-	if !identifier.MatchString(in.Pool) || !identifier.MatchString(in.RequestID) || in.Parent != nil || in.Inherit != nil || in.Name != "" || in.Soot != "" || in.Group != "" || in.Level != "" {
+	if !identifier.MatchString(in.Pool) || !identifier.MatchString(in.RequestID) || in.Parent != nil || in.Inherit != nil || in.Name != "" || in.Soot != "" || in.Team != "" || in.Level != "" {
 		return nil, errors.New("invalid collection removal")
 	}
 	fp := fingerprint(in)

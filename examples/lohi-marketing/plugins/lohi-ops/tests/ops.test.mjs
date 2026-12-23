@@ -401,7 +401,7 @@ test('appstore_drafts: the drafted batch is one Cần bạn card that leads to t
   await go('appstore_draft', { rid: 'r1', reply: 'Cảm ơn bạn, mình đã ghi nhận lỗi.' }, { store });
   const one = await go('appstore_drafts', {}, { store });
   assert.equal(one.drafted, 1);
-  assert.equal(one.raise.group, 'appstore-drafts');
+  assert.equal(one.raise.team, 'appstore-drafts');
   assert.match(one.raise.id, /^appstore-drafts:[0-9a-f]{10}$/);
   assert.equal(one.raise.title, '1 phản hồi App Store chờ bạn duyệt');
   assert.match(one.raise.why, /2★ “Lỗi”: Cảm ơn bạn/);
@@ -410,10 +410,10 @@ test('appstore_drafts: the drafted batch is one Cần bạn card that leads to t
   assert.match(post.wake, /vẫn chờ người duyệt/);
   assert.equal(one.raise.options.some(o => o.tool), false, 'no option runs a tool that needs approval');
   assert.deepEqual(await go('appstore_drafts', {}, { store }), one, 'the same batch is the same card');
-  // A second draft is a new batch: a new id in the same group replaces the open card.
+  // A second draft is a new batch: a new id in the same team replaces the open card.
   await go('appstore_draft', { rid: 'r2', reply: 'Xin lỗi bạn, đội đang xem tốc độ tải.' }, { store });
   const two = await go('appstore_drafts', {}, { store });
-  assert.equal(two.drafted, 2); assert.notEqual(two.raise.id, one.raise.id); assert.equal(two.raise.group, one.raise.group);
+  assert.equal(two.drafted, 2); assert.notEqual(two.raise.id, one.raise.id); assert.equal(two.raise.team, one.raise.team);
   // Posted elsewhere: nothing drafted, the card settles.
     for (const r of store.data.reviews) r.state = 'replied';
   assert.deepEqual((await go('appstore_drafts', {}, { store })).settle, ['appstore-drafts']);

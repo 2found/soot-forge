@@ -17,7 +17,7 @@ computer, or a Soot runtime on your server (both in preview).
 ```
 
 To get a team like this without a repository, ask the Lead in Nest: it builds
-one from the [Marketing team template](../../groups/marketing-team/README.md),
+one from the [Marketing team template](../../teams/marketing-team/README.md),
 whose members use the product-neutral [marketing plugin](../../plugins/marketing/README.md)
 and a marketing hub. This example stays for a team you keep in git, with your
 own procedure plugin.
@@ -43,13 +43,13 @@ example; the editor reads the desk's daily note (`voc-…`) only if one exists.
 
 `soot-source/` is a Soot **source**: a slice of configuration a repository
 owns and deploys on its own (`soot nest new --source <id> <dir>` starts an empty
-one; `soot bundle` checks it). How a group works together and how a data pool
+one; `soot bundle` checks it). How a team works together and how a data pool
 is shared are on [trysoot.com](https://trysoot.com/docs/orchestration/index.md)
 and [Data Pool](https://trysoot.com/docs/data-pool/index.md). It holds:
 
 | file | what it is |
 | --- | --- |
-| `soot/source.json` | the four Soots, the `acme-marketing` group, two schedules; the products pool is a public pool you fill from your site (see below) |
+| `soot/source.json` | the four Soots, the `acme-marketing` team, two schedules; the products pool is a public pool you fill from your site (see below) |
 | `soot/soots/acme-*/MISSION.md` | **your company**: audience, sources, channels, languages, daily limit |
 | `soot/soots/acme-*/SOUL.md` | each role's character |
 | `soot/plugins/acme-marketing/` | **the procedure**, as skills: shared workspace, radar, writing, review and publishing, posting |
@@ -66,14 +66,14 @@ Steps 3 and 4 use the `soot` CLI, which is not publicly downloadable today: it
 needs access to Soot's private repository, and the Nest desktop app does not
 install it. With Nest alone, build the same team by hand from these files:
 install the Forge plugins under **Plugin**, create the four Soots with these
-missions and souls, then the group and the two schedules (see
+missions and souls, then the team and the two schedules (see
 [orchestration](https://trysoot.com/docs/orchestration/index.md)), and paste
 the five skills into the editor's and teammates' instructions or a plugin of
 your own.
 
 1. **Copy and rename.** Copy `soot-source/` into your repository. Replace the
    prefix `acme` everywhere (file names and contents) with your own short id:
-   Soot, group, pool and schedule ids are shared by the whole runtime.
+   Soot, team, pool and schedule ids are shared by the whole runtime.
 2. **Point it at your company.** Edit the lines marked `Edit these lines` in
    the four missions and the schedules' `timezone`. Make a pool named
    `acme-products` (renamed with your prefix) and mark it public. Fill it from
@@ -150,7 +150,7 @@ change: the gate is the host's.
 ## Verification
 
 `soot bundle --refresh soot-source` validates the source (4 Soots, 1 plugin,
-1 group, 2 schedules). The workflow is the one 2found runs daily on its own
+1 team, 2 schedules). The workflow is the one 2found runs daily on its own
 runtime. This generic copy has not yet been run end to end with the Forge
 `research`, `website` and `browser-use` plugins. Run step 6 on your host and read
 the report before you rely on the schedule.

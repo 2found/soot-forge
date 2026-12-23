@@ -209,8 +209,8 @@ func TestWorkspaceGrantIsVisibleCappedAndRevocable(t *testing.T) {
 	if _, err := remoteCall(t, server.URL, managerToken, "manager", "manage", manageInput{Action: "pool_create", Pool: "everyone", Name: "Everyone", Scope: "workspace", Level: "manage", RequestID: "seed-manage"}); err == nil {
 		t.Fatal("workspace scope seeded manage")
 	}
-	if _, err := remoteCall(t, server.URL, managerToken, "manager", "manage", manageInput{Action: "pool_create", Pool: "team", Name: "Team", Scope: "group", Subject: "creative", Level: "manage", RequestID: "seed-group-manage"}); err == nil {
-		t.Fatal("group scope seeded manage")
+	if _, err := remoteCall(t, server.URL, managerToken, "manager", "manage", manageInput{Action: "pool_create", Pool: "team", Name: "Team", Scope: "team", Subject: "creative", Level: "manage", RequestID: "seed-team-manage"}); err == nil {
+		t.Fatal("team scope seeded manage")
 	}
 	orgManage(t, server, manageInput{Action: "pool_create", Pool: "everyone", Name: "Everyone", Scope: "workspace", RequestID: "seed"})
 	detail := func() map[string]any {
@@ -228,12 +228,12 @@ func TestWorkspaceGrantIsVisibleCappedAndRevocable(t *testing.T) {
 	if _, err := remoteCall(t, server.URL, readerToken, "marketing", "write", write); err == nil {
 		t.Fatal("read-level workspace grant allowed write")
 	}
-	if _, err := remoteCall(t, server.URL, managerToken, "manager", "manage", manageInput{Action: "grant", Pool: "everyone", Group: workspaceSubject, Level: "manage", RequestID: "grant-manage"}); err == nil {
+	if _, err := remoteCall(t, server.URL, managerToken, "manager", "manage", manageInput{Action: "grant", Pool: "everyone", Team: workspaceSubject, Level: "manage", RequestID: "grant-manage"}); err == nil {
 		t.Fatal("workspace granted manage")
 	}
-	orgManage(t, server, manageInput{Action: "grant", Pool: "everyone", Group: workspaceSubject, Level: "write", RequestID: "grant-write"})
+	orgManage(t, server, manageInput{Action: "grant", Pool: "everyone", Team: workspaceSubject, Level: "write", RequestID: "grant-write"})
 	mustRemote(t, server.URL, readerToken, "marketing", "write", write)
-	orgManage(t, server, manageInput{Action: "revoke", Pool: "everyone", Group: workspaceSubject, RequestID: "revoke"})
+	orgManage(t, server, manageInput{Action: "revoke", Pool: "everyone", Team: workspaceSubject, RequestID: "revoke"})
 	d := detail()
 	if _, still := d["grants"].(map[string]any)[workspaceSubject]; still || d["pool"].(map[string]any)["scope"] != "own" {
 		t.Fatal("workspace revoke left grant or stale scope", d)
@@ -399,7 +399,7 @@ func TestReadinessConfigEnvAndHealthcheck(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "service.json")
 	os.WriteFile(path, data, 0644)
 	if _, err := readServiceConfig([]string{"--config", path}); err == nil {
-		t.Fatal("accepted a group/world-readable config file")
+		t.Fatal("accepted a team/world-readable config file")
 	}
 	os.Chmod(path, 0600)
 	if _, err := readServiceConfig([]string{"--config", path}); err != nil {

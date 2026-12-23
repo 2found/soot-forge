@@ -23,10 +23,10 @@ plugin and are checked before every operation.
 
 ## Organize a workspace
 
-Collections contain documents and optional subcollections; groups/Soots receive
+Collections contain documents and optional subcollections; teams/Soots receive
 access independently of the tree. Conversations/runs retain provenance references.
 See [collections and permissions](docs/collections.md) for inheritance, private
-boundaries, host-bound groups and default destinations. Existing pool IDs remain
+boundaries, host-bound teams and default destinations. Existing pool IDs remain
 valid. Upgrade the Plugin and Nest Data UI together to expose organization controls.
 
 ## Install the connector
@@ -155,7 +155,7 @@ are placeholders, not working credentials:
   "managers": ["data-manager"],
   "writers": ["data-manager"],
   "pool_managers": [],
-  "groups": {"creative": ["marketing", "blog-writer"]},
+  "teams": {"creative": ["marketing", "blog-writer"]},
   "defaults": {"blog-writer": "drafts"}
 }
 ```
@@ -265,7 +265,7 @@ Tools of the plugin (`:read` keeps the read rows):
 | write | `data-pool_write`: action=upsert, pool, id, title, content OR url, source/tags, request_id | Import/update receipt |
 | write | `data-pool_write`: action=remove, pool, id, request_id | Removal receipt |
 | manage | `data-pool_manage`: action=pool_create, pool, name, request_id | Create an empty private pool |
-| manage | `data-pool_manage`: action=grant/revoke, pool, soot or group (`@workspace` = every bound Soot, read/write only), level (grant only), request_id | Explicit access change |
+| manage | `data-pool_manage`: action=grant/revoke, pool, soot or team (`@workspace` = every bound Soot, read/write only), level (grant only), request_id | Explicit access change |
 | manage | `data-pool_manage`: action=pool_remove, pool, request_id | Delete a pool and its documents |
 
 Permissions: read < write < manage. Only host managers create pools; a delegated

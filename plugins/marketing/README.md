@@ -21,10 +21,10 @@ Needs Soot 0.13.14 or later (storage version 4 declares table `description`s; So
 
 A Soot selects the plugin whole (`"plugins": ["marketing"]`); `"marketing:read"` gives all skills and only the read-mode tools (`radar_feeds`, `radar_items`, `cms_list`, `cms_read`, `social_channels`, `social_list`, `content_stats`). The roles in the table are separated by each Soot's mission and by the hub token, not by selecting parts of the plugin.
 
-The [growth](../../groups/growth/group.source.json) team template (Biên tập and
+The [growth](../../teamgrowth/team.source.json) team template (Biên tập and
 Người viết, for any product in `products.json`; Biên tập is its lead) is the
 current way to run these; the older [Marketing
-team](../../groups/marketing-team/README.md) template, deprecated, put them
+team](../../teammarketing-team/README.md) template, deprecated, put them
 together like this: a lead Soot leads, a radar, a writer and an editor work on tasks, keep
 shared records in the team tables `signals` and `content`, and keep the brief,
 voice rules and lessons in team memory. Nothing goes live without an editor's

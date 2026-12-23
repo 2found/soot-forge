@@ -25,7 +25,7 @@ Prepare a mode-0600 `/private/backend.json` outside Git:
   "managers": ["data-manager"],
   "writers": [],
   "pool_managers": [],
-  "groups": {},
+  "teams": {},
   "defaults": {}
 }
 ```
@@ -148,15 +148,15 @@ named `host-mac` beside `--host mac=…`) is an error, and output is rendered in
 a temporary sibling directory then renamed, so a failed run leaves nothing.
 
 A single `pool_create` can seed the audience instead of a follow-up grant:
-`scope:"workspace"` grants every bound Soot, `scope:"group"` plus
-`subject:"<group>"` grants that bound group, at `level` `read` (the default) or
+`scope:"workspace"` grants every bound Soot, `scope:"team"` plus
+`subject:"<team>"` grants that bound team, at `level` `read` (the default) or
 `write`; `manage` is rejected for a scope. `scope:"own"` (the default) grants
 only the creator manage. The scope is written as an ordinary grant, so it shows
-in the pool detail's `grants` (`"@workspace": "read"`) or `group_grants`, and
-`grant`/`revoke` adjust it. The workspace subject is spelled as a group:
+in the pool detail's `grants` (`"@workspace": "read"`) or `team_grants`, and
+`grant`/`revoke` adjust it. The workspace subject is spelled as a team:
 
 ```json
-{"action":"revoke","pool":"handbook","group":"@workspace","request_id":"close-handbook"}
+{"action":"revoke","pool":"handbook","team":"@workspace","request_id":"close-handbook"}
 ```
 
 A workspace grant is likewise limited to `read` or `write`.
@@ -187,7 +187,7 @@ Wants=network-online.target
 
 [Service]
 User=company-data
-Group=company-data
+Team=company-data
 ExecStart=/private/bin/soot-data-pool serve --config /private/company-data/service.json
 Restart=on-failure
 TimeoutStopSec=30

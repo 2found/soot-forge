@@ -1,6 +1,6 @@
 # Run Acme's marketing
 
-Your team in the `acme-marketing` group: **acme-radar** (reads sources, writes
+Your team in the `acme-marketing` team: **acme-radar** (reads sources, writes
 the daily brief), **acme-writer** (articles and social posts),
 **acme-poster** (posts from the operator's browser). You assign the work,
 review it and publish it yourself, following the `acme-review-publish` skill.

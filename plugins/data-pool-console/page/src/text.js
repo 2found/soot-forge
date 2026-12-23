@@ -120,11 +120,11 @@ export const actorLabel = (actor, name, t = vi) => actor ? actor.kind === 'human
 export const utf8Bytes = (/** @type {string} */ text) => new TextEncoder().encode(text).length;
 /** With no limit known nothing is editable inline, as before. */
 export const overInlineLimit = (/** @type {number} */ bytes, /** @type {number | undefined} */ limit) => bytes > (limit || 0);
-/** Readers of a collection: direct or inherited grants, group grants through their members, and host managers. */
+/** Readers of a collection: direct or inherited grants, team grants through their members, and host managers. */
 export function readerIds(/** @type {any} */ d) {
   const ids = new Set(d.host_managers ?? []);
   for (const soot of d.bound_soots ?? []) if (d.effective_permissions?.[soot] ?? d.grants?.[soot]) ids.add(soot);
-  for (const [group, level] of Object.entries(d.effective_group_grants ?? {})) if (level) for (const soot of d.groups?.[group] ?? []) ids.add(soot);
+  for (const [team, level] of Object.entries(d.effective_team_grants ?? {})) if (level) for (const soot of d.teams?.[team] ?? []) ids.add(soot);
   return [...ids];
 }
 export const parseTags = (/** @type {string} */ text) => [...new Set(text.split(',').map(s => s.trim()).filter(Boolean))];

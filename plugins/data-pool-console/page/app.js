@@ -402,11 +402,11 @@ const actorLabel = (actor, name, t = vi) => actor ? actor.kind === 'human' ? t.h
 const utf8Bytes = (/** @type {string} */ text) => new TextEncoder().encode(text).length;
 /** With no limit known nothing is editable inline, as before. */
 const overInlineLimit = (/** @type {number} */ bytes, /** @type {number | undefined} */ limit) => bytes > (limit || 0);
-/** Readers of a collection: direct or inherited grants, group grants through their members, and host managers. */
+/** Readers of a collection: direct or inherited grants, team grants through their members, and host managers. */
 function readerIds(/** @type {any} */ d) {
   const ids = new Set(d.host_managers ?? []);
   for (const soot of d.bound_soots ?? []) if (d.effective_permissions?.[soot] ?? d.grants?.[soot]) ids.add(soot);
-  for (const [group, level] of Object.entries(d.effective_group_grants ?? {})) if (level) for (const soot of d.groups?.[group] ?? []) ids.add(soot);
+  for (const [team, level] of Object.entries(d.effective_team_grants ?? {})) if (level) for (const soot of d.teams?.[team] ?? []) ids.add(soot);
   return [...ids];
 }
 const parseTags = (/** @type {string} */ text) => [...new Set(text.split(',').map(s => s.trim()).filter(Boolean))];
@@ -622,7 +622,7 @@ function headerView() {
 function createView() {
   const t = S.t;
   const submit = () => { const value = /** @type {HTMLInputElement} */ (document.getElementById('c-name')).value.trim(); if (value) void mutate(M.createPool({ pool: randomID('collection', 8), name: value, organized: organized() }, randomID('lib'))); else document.getElementById('c-name')?.focus(); };
-  return h('div', { class: 'card stack', role: 'group', 'aria-label': t.newCollection },
+  return h('div', { class: 'card stack', role: 'team', 'aria-label': t.newCollection },
     h('div', { class: 'field' }, h('label', { for: 'c-name' }, t.collectionName), h('input', { id: 'c-name', class: 'input', required: true, maxLength: 128, onkeydown: onEnter(submit) })),
     h('div', { class: 'row' }, h('span', { class: 'sp' }), btn(t.cancel, () => { S.creating = false; render(); }, 'quiet'), btn(t.create, submit, 'primary', !!S.pending)));
 }
@@ -679,7 +679,7 @@ function editorView() {
   const tooLongNow = () => d.mode === 'text' && overInlineLimit(utf8Bytes(d.content), limit);
   const bad = (/** @type {string} */ id) => d.invalid === id ? { 'aria-invalid': 'true', 'aria-describedby': `${id}-err` } : {};
   const err = (/** @type {string} */ id) => h('p', { id: `${id}-err`, class: 'error', 'data-invalid': '', hidden: d.invalid !== id || undefined }, id === 'd-url' && d.url.trim() ? t.urlInvalid : t.fieldNeeded);
-  return h('div', { class: 'stack editor', role: 'group', 'aria-label': d.revision ? t.edit : t.addDocument },
+  return h('div', { class: 'stack editor', role: 'team', 'aria-label': d.revision ? t.edit : t.addDocument },
     S.conflict && S.latestLoaded && S.selected ? h('div', { class: 'card latest' }, h('b', {}, docTitle(S.selected.title, S.selected.id, t)), h('pre', { class: 'content' }, S.content)) : null,
     h('div', { class: 'field' }, h('label', { for: 'd-title' }, t.fieldTitle), h('input', { id: 'd-title', class: 'input', required: true, maxLength: 256, value: d.title, oninput: bind('title'), ...bad('d-title') }), err('d-title')),
     d.mode === 'url'
@@ -705,7 +705,7 @@ function publicView() {
     if (!want) change(false);
     render();
   };
-  return h('div', { class: 'card stack', role: 'group', 'aria-label': t.publicTitle },
+  return h('div', { class: 'card stack', role: 'team', 'aria-label': t.publicTitle },
     h('div', { class: 'row' }, h('input', { id: 'pool-public', type: 'checkbox', checked: on, disabled: !!S.pending || S.busy || undefined, onchange: toggle }), h('label', { for: 'pool-public' }, h('b', {}, t.publicLabel))),
     h('p', { class: 'muted' }, on ? t.publicOn : t.publicOff));
 }

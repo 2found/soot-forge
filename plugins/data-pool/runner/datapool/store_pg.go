@@ -12,8 +12,9 @@ import (
 )
 
 // schemaVersion is the data_pool.meta schema_version this build writes. 1 was
-// the first shared-service schema; 2 adds pools.public.
-const schemaVersion = "2"
+// the first shared-service schema; 2 adds pools.public; 3 calls a group a team
+// (team_names.go).
+const schemaVersion = "3"
 
 type pgBackend struct{ pool *pgxpool.Pool }
 
@@ -206,7 +207,7 @@ func (b *pgBackend) migrateTx(ctx context.Context, tx dbTx) error {
 				request_id text NOT NULL DEFAULT '',
 				documents jsonb,
 				target_soot text NOT NULL DEFAULT '',
-				target_group text NOT NULL DEFAULT '',
+				target_team text NOT NULL DEFAULT '',
 				level text NOT NULL DEFAULT ''
 			)`,
 		`CREATE INDEX IF NOT EXISTS activity_pool_seq ON ` + databaseSchema + `.activity (pool_id, seq DESC)`,
@@ -227,6 +228,9 @@ func (b *pgBackend) migrateTx(ctx context.Context, tx dbTx) error {
 		if _, err := tx.Exec(ctx, statement); err != nil {
 			return errors.New("cannot prepare the data-pool schema")
 		}
+	}
+	if err := moveTeamNames(ctx, tx, "jsonb"); err != nil {
+		return errors.New("cannot prepare the data-pool schema")
 	}
 	_, err := tx.Exec(ctx, `INSERT INTO `+databaseSchema+`.meta (key, value) VALUES ('schema_version', $1)
 		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value WHERE `+databaseSchema+`.meta.value < EXCLUDED.value`, schemaVersion)

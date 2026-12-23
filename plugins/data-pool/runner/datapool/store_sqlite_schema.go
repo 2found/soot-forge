@@ -102,7 +102,7 @@ var sqliteSchema = []string{
 		request_id text NOT NULL DEFAULT '',
 		documents blob,
 		target_soot text NOT NULL DEFAULT '',
-		target_group text NOT NULL DEFAULT '',
+		target_team text NOT NULL DEFAULT '',
 		level text NOT NULL DEFAULT ''
 	)`,
 	`CREATE INDEX IF NOT EXISTS activity_pool_seq ON activity (pool_id, seq DESC)`,

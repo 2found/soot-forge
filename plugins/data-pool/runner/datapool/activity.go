@@ -18,18 +18,18 @@ type revisionRef struct {
 	Revision int    `json:"revision"`
 }
 type activity struct {
-	Sequence    uint64        `json:"sequence"`
-	At          string        `json:"at"`
-	Pool        string        `json:"pool"`
-	Generation  string        `json:"generation"`
-	Actor       actorRef      `json:"actor"`
-	Action      string        `json:"action"`
-	Status      string        `json:"status"`
-	RequestID   string        `json:"request_id,omitempty"`
-	Documents   []revisionRef `json:"documents,omitempty"`
-	TargetSoot  string        `json:"target_soot,omitempty"`
-	TargetGroup string        `json:"target_group,omitempty"`
-	Level       string        `json:"level,omitempty"`
+	Sequence   uint64        `json:"sequence"`
+	At         string        `json:"at"`
+	Pool       string        `json:"pool"`
+	Generation string        `json:"generation"`
+	Actor      actorRef      `json:"actor"`
+	Action     string        `json:"action"`
+	Status     string        `json:"status"`
+	RequestID  string        `json:"request_id,omitempty"`
+	Documents  []revisionRef `json:"documents,omitempty"`
+	TargetSoot string        `json:"target_soot,omitempty"`
+	TargetTeam string        `json:"target_team,omitempty"`
+	Level      string        `json:"level,omitempty"`
 }
 
 func (s *service) actorReference() *actorRef {
@@ -56,9 +56,9 @@ func activityForReceipt(r receipt) activity {
 func appendActivity(ctx context.Context, tx dbTx, a activity) error {
 	a.At = time.Now().UTC().Format(time.RFC3339Nano)
 	if err := tx.QueryRow(ctx, `INSERT INTO `+databaseSchema+`.activity
-		(pool_id, at, generation, actor, action, status, request_id, documents, target_soot, target_group, level)
+		(pool_id, at, generation, actor, action, status, request_id, documents, target_soot, target_team, level)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING seq`,
-		a.Pool, time.Now().UTC(), a.Generation, jsonBytes(a.Actor), a.Action, a.Status, a.RequestID, jsonBytes(a.Documents), a.TargetSoot, a.TargetGroup, a.Level).Scan(&a.Sequence); err != nil {
+		a.Pool, time.Now().UTC(), a.Generation, jsonBytes(a.Actor), a.Action, a.Status, a.RequestID, jsonBytes(a.Documents), a.TargetSoot, a.TargetTeam, a.Level).Scan(&a.Sequence); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `DELETE FROM `+databaseSchema+`.activity
@@ -141,7 +141,7 @@ func (s *service) activities(ctx context.Context, in activityInput) (any, error)
 		if err := tx.QueryRow(ctx, `SELECT COALESCE(min(seq), 0) FROM `+databaseSchema+`.activity WHERE pool_id = $1`, in.Pool).Scan(&oldest); err != nil {
 			return err
 		}
-		query := `SELECT seq, pool_id, at, generation, actor, action, status, request_id, documents, target_soot, target_group, level
+		query := `SELECT seq, pool_id, at, generation, actor, action, status, request_id, documents, target_soot, target_team, level
 			FROM ` + databaseSchema + `.activity WHERE pool_id = $1`
 		args := []any{in.Pool}
 		if before > 0 {
@@ -159,7 +159,7 @@ func (s *service) activities(ctx context.Context, in activityInput) (any, error)
 			var a activity
 			var at time.Time
 			var actor, documents []byte
-			if err := rows.Scan(&a.Sequence, &a.Pool, &at, &a.Generation, &actor, &a.Action, &a.Status, &a.RequestID, &documents, &a.TargetSoot, &a.TargetGroup, &a.Level); err != nil {
+			if err := rows.Scan(&a.Sequence, &a.Pool, &at, &a.Generation, &actor, &a.Action, &a.Status, &a.RequestID, &documents, &a.TargetSoot, &a.TargetTeam, &a.Level); err != nil {
 				return err
 			}
 			a.At = at.UTC().Format(time.RFC3339Nano)

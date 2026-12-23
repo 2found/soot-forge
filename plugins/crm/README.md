@@ -80,7 +80,7 @@ every other runtime reaches it through that team's contract:
   runtime;
 - people details never leave the home runtime.
 
-Owning team on the home runtime (`groups.sales.contract`):
+Owning team on the home runtime (`team.sales.contract`):
 
 ```json
 {
@@ -95,7 +95,7 @@ Owning team on the home runtime (`groups.sales.contract`):
 ```
 
 A team on another runtime declares the home runtime in `remotes`, the sales
-team as `{"remote": {"runtime": "server", "group": "sales"}}`, and in its own
+team as `{"remote": {"runtime": "server", "team": "sales"}}`, and in its own
 contract `consumes: [{"team": "sales", "item": "pipeline"}]` and/or
 `requests: [{"team": "sales", "queue": "crm_inbox"}]`. It writes a row with
 the `data` tool (`state: "new"`, a unique `request_id` of at most 56

@@ -65,7 +65,7 @@ func (s *service) view(ctx context.Context, raw json.RawMessage) (any, error) {
 }
 func (s *service) overview(ctx context.Context) any {
 	return map[string]any{"namespace": s.b.Namespace, "service_identity": hash(s.b.Namespace + "\n" + databaseIdentity(s.b.DatabaseURL)), "actor": s.actorReference(), "bound_soots": s.b.Soots, "admitted_soots": s.admittedLevels(ctx), "host_managers": s.b.Managers,
-		"groups": s.b.Groups, "default_collection": s.b.Defaults[s.actor], "organization_version": 1,
+		"teams": s.b.Teams, "default_collection": s.b.Defaults[s.actor], "organization_version": 1,
 		"limits": map[string]any{"collections": maxPools, "collection_depth": maxCollectionDepth, "reference_retention": referenceRetention, "page_size": 20, "inline_content_bytes": 12 << 10, "content_bytes": maxContent, "activity_retention": activityRetention}, "available": true}
 }
 func (s *service) action(ctx context.Context, raw json.RawMessage) (any, error) {

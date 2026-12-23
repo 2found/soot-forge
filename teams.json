@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "repository": "2found/soot-forge",
+  "teams": [
+    {
+      "id": "business",
+      "name": "Business",
+      "description": "Đội giữ nhịp kinh doanh: Analyst đọc số liệu từng sản phẩm, viết bản tin tuần và rà soát tiền hằng tuần (chỉ đọc). Go của người sáng lập thành yêu cầu để xưởng trên máy người sáng lập kéo về dựng.",
+      "source": "teams/business/team.source.json",
+      "stability": "experimental",
+      "audience": "internal",
+      "entries": [
+        "analyst"
+      ]
+    },
+    {
+      "id": "growth",
+      "name": "Growth",
+      "description": "Đội marketing cho sản phẩm của bạn, năm vai: Biên tập (Đầu mối), Người nghiên cứu, Người viết, Người dựng và Máy đăng chạy trên máy của bạn. Mỗi bài đăng qua thẻ duyệt trong Cần bạn. Mở bàn Marketing để thêm sản phẩm đầu tiên.",
+      "source": "teams/growth/team.source.json",
+      "entries": [
+        "editor"
+      ]
+    },
+    {
+      "id": "support",
+      "name": "Support",
+      "description": "Trả lời khách của sản phẩm: Support trong app và trên kênh chat, Reception trên website công khai; bàn ghi nhận lưu sổ voc (đã trả lời thì đóng, lỗi kỹ thuật vào backlog kỹ thuật, chỉ tiền, tài khoản, chính sách lên người sáng lập) và viết tổng kết hằng ngày; Thủ thư tra nguồn và viết kiến thức công khai.",
+      "source": "teams/support/team.source.json",
+      "stability": "experimental",
+      "audience": "internal",
+      "entries": [
+        "support",
+        "desk",
+        "reception",
+        "librarian"
+      ]
+    },
+    {
+      "id": "operations",
+      "name": "Operations",
+      "description": "Giao giá trị phía sản phẩm: Operator theo dõi sức khoẻ mọi sản phẩm và là Đầu mối; Curator giữ kho truyện Lohi, chất lượng nội dung, đánh giá App Store và gửi việc thu thập cho xưởng; Moderator kiểm duyệt bình luận và báo cáo vi phạm; Catalog Exec chạy việc dịch, sửa chương và TTS trong hạn mức.",
+      "source": "teams/operations/team.source.json",
+      "stability": "experimental",
+      "audience": "internal",
+      "entries": [
+        "operator",
+        "curator",
+        "moderator",
+        "catalog-exec"
+      ]
+    },
+    {
+      "id": "workshop",
+      "name": "Workshop",
+      "description": "Trên máy này: Builder dựng bằng Claude Code, chạy cli, làm video; Poster đăng bài bằng trình duyệt. Tự kéo việc từ máy chủ.",
+      "source": "teams/workshop/team.source.json",
+      "stability": "experimental",
+      "audience": "internal",
+      "entries": [
+        "builder",
+        "poster"
+      ]
+    },
+    {
+      "id": "society-sim",
+      "name": "Simulated society",
+      "description": "A society of persona Soots meets your content, product, price or campaign in a shared feed and reacts to each other; an expert panel and an analyst turn what they did into a cited report.",
+      "source": "teams/society-sim/team.source.json"
+    },
+    {
+      "id": "server-watch",
+      "name": "Server watch",
+      "description": "One server-care Soot checks your host every morning and files remediations that wait for your approval; nothing runs until you resume the schedule and approve each fix.",
+      "source": "teams/server-watch/team.source.json"
+    },
+    {
+      "id": "marketing-team",
+      "name": "Marketing team (deprecated)",
+      "description": "Deprecated, use `growth`. A radar, a writer and an editor who research, write, check, publish and learn for one product from the marketing plugin's own storage, with each publish approved by you unless you say otherwise.",
+      "source": "teams/marketing-team/team.source.json",
+      "stability": "deprecated",
+      "replaced_by": "growth"
+    },
+    {
+      "id": "support-team",
+      "name": "Support team (deprecated)",
+      "description": "Deprecated, use `support`. A website answerer and a feedback desk: visitors get answers from your product facts, and what they ask, report or want lands as voice-of-customer rows for you.",
+      "source": "teams/support-team/team.source.json",
+      "stability": "deprecated",
+      "replaced_by": "support"
+    },
+    {
+      "id": "team-insight",
+      "name": "Insight team (deprecated)",
+      "description": "Deprecated, use `business`. Đôi mắt và đầu mối gọn của doanh nghiệp: Analyst đọc số liệu và viết bản tổng hợp hằng tuần, Radar theo dõi thị trường ở chế độ chỉ đọc. Nhóm cũng đặt mục tiêu, chạy buổi xem lại hằng tuần và chia ngân sách token giữa các nhóm; người sáng lập quyết.",
+      "source": "teams/team-insight/team.source.json",
+      "stability": "deprecated",
+      "audience": "internal",
+      "replaced_by": "business"
+    },
+    {
+      "id": "team-marketing",
+      "name": "Marketing team (company) (deprecated)",
+      "description": "Deprecated, use `growth`. Tiếng nói của công ty: Writer chỉ viết, Publisher đăng những gì đã qua kiểm tra. Đăng bài, Search Console, kiểm tra đăng nhập và số liệu video là các lịch chạy chuỗi công cụ của nhóm này, không phải nhóm riêng.",
+      "source": "teams/team-marketing/team.source.json",
+      "stability": "deprecated",
+      "audience": "internal",
+      "replaced_by": "growth"
+    },
+    {
+      "id": "team-financial",
+      "name": "Financial team (deprecated)",
+      "description": "Deprecated, use `business`. Tài chính chỉ đọc: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm. Nhóm này báo cáo và cảnh báo, không bao giờ tự xử lý tiền.",
+      "source": "teams/team-financial/team.source.json",
+      "stability": "deprecated",
+      "audience": "internal",
+      "replaced_by": "business"
+    },
+    {
+      "id": "team-op",
+      "name": "Operations team (one job) (deprecated)",
+      "description": "Deprecated, use `operations`. Nhóm cho một việc vận hành của công ty (danh mục, kho hàng, nhập nội dung). Dùng một lần cho mỗi việc: gói của việc đó đến từ sản phẩm nên mẫu không mang sẵn.",
+      "source": "teams/team-op/team.source.json",
+      "stability": "deprecated",
+      "audience": "internal",
+      "replaced_by": "operations"
+    },
+    {
+      "id": "finance",
+      "name": "Finance",
+      "description": "Deprecated, use `business`. Tùy chọn, cho doanh nghiệp muốn một kiểm soát tài chính riêng: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm, chỉ đọc. Bản rà soát tiền hằng tuần mặc định do Analyst của Insight viết.",
+      "source": "teams/finance/team.source.json",
+      "stability": "deprecated",
+      "audience": "internal",
+      "replaced_by": "business"
+    }
+  ]
+}

@@ -65,9 +65,9 @@ export async function measure(root, { slim = true } = {}) {
         if (/(^|\/)skills?(\/|\.md$)/.test(path) && path.endsWith('.md') && fileSizes[index] > skillLimit) oversizedSkills.push(path);
       for (const [index, path] of files.entries()) {
         const digest = createHash('sha256').update(await readFile(join(directory, path))).digest('hex');
-        const group = seen.get(digest) ?? { bytes: fileSizes[index], paths: [] };
-        group.paths.push(`${plugin.id}/${path}`);
-        seen.set(digest, group);
+        const team = seen.get(digest) ?? { bytes: fileSizes[index], paths: [] };
+        team.paths.push(`${plugin.id}/${path}`);
+        seen.set(digest, team);
       }
       plugins.push({
         id: plugin.id,
@@ -80,8 +80,8 @@ export async function measure(root, { slim = true } = {}) {
       });
     }
     // Plugins must stay self-contained, so cross-plugin copies are reported, not merged.
-    const duplicates = [...seen.values()].filter(group => new Set(group.paths.map(path => path.split('/')[0])).size > 1)
-      .map(group => ({ bytes: group.bytes, copies: group.paths.length, paths: group.paths.sort() }))
+    const duplicates = [...seen.values()].filter(team => new Set(team.paths.map(path => path.split('/')[0])).size > 1)
+      .map(team => ({ bytes: team.bytes, copies: team.paths.length, paths: team.paths.sort() }))
       .sort((a, b) => b.bytes * b.copies - a.bytes * a.copies);
     return { schema: 'soot-forge.footprint.v1', mode: slim ? 'release archive' : 'baseline (dev-only files included)', plugins, cross_plugin_duplicates: duplicates };
   } finally { await rm(work, { recursive: true, force: true }); }
@@ -132,8 +132,8 @@ async function main() {
   if (!options.compare) {
     for (const plugin of report.plugins)
       console.log(`${plugin.id.padEnd(18)} tracked ${kib(plugin.tracked_bytes).padStart(8)} KiB  installed ${kib(plugin.installed_bytes).padStart(8)} KiB  archive ${kib(plugin.archive_bytes).padStart(8)} KiB  files ${plugin.installed_files}`);
-    const dupes = sum(report.cross_plugin_duplicates.map(group => group.bytes * (group.copies - 1)));
-    console.log(`cross-plugin duplicate bytes (kept: plugins are self-contained): ${kib(dupes)} KiB in ${report.cross_plugin_duplicates.length} groups`);
+    const dupes = sum(report.cross_plugin_duplicates.map(team => team.bytes * (team.copies - 1)));
+    console.log(`cross-plugin duplicate bytes (kept: plugins are self-contained): ${kib(dupes)} KiB in ${report.cross_plugin_duplicates.length} teams`);
     const oversized = report.plugins.flatMap(plugin => plugin.oversized_skills.map(path => `${plugin.id}/${path}`));
     console.log(oversized.length ? `skills over ${skillLimit / 1024} KiB: ${oversized.join(', ')}` : `skills over ${skillLimit / 1024} KiB: none`);
     return;

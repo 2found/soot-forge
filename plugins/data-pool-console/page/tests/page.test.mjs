@@ -224,7 +224,7 @@ test('labels are localized in Vietnamese and English with the same keys; titles 
   assert.equal(strings('fr').title, 'Kho tài liệu');
   assert.equal(docTitle('soot://radar/radar-2026-10-14.md'), 'Radar 2026-10-14');
   assert.equal(docTitle('', ''), 'Tài liệu chưa đặt tên');
-  assert.deepEqual(readerIds({ host_managers: ['lead'], bound_soots: ['a', 'b'], grants: { a: 'read' }, effective_group_grants: { cs: 'read' }, groups: { cs: ['c'] } }).sort(), ['a', 'c', 'lead']);
+  assert.deepEqual(readerIds({ host_managers: ['lead'], bound_soots: ['a', 'b'], grants: { a: 'read' }, effective_team_grants: { cs: 'read' }, teams: { cs: ['c'] } }).sort(), ['a', 'c', 'lead']);
 });
 
 test('the shipped classic app.js is the current build of src/ and parses as a classic script', async () => {
