@@ -9,7 +9,9 @@
     "research",
     "writing",
     "data-pool",
-    "data-pool-console"
+    "data-pool-console",
+    "team-cs",
+    "chat-channels"
   ],
   "sources": {
     "vibe_cf": {
@@ -38,6 +40,12 @@
     },
     "data-pool-console": {
       "github_latest": "2found/soot-forge"
+    },
+    "team-cs": {
+      "github_latest": "2found/soot-forge"
+    },
+    "chat-channels": {
+      "github_latest": "2found/soot-forge"
     }
   },
   "plugins": [
@@ -53,7 +61,8 @@
   "nest": {
     "plugins": [
       "soot-nest",
-      "nest-lead"
+      "nest-lead",
+      "data-pool"
     ]
   }
 }

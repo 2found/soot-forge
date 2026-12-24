@@ -3,6 +3,19 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## Unreleased
+
+- **A new machine can try a support team right away.** General's preset installs `team-cs` and `chat-channels`, and the Lead may fill the document pools. Installing them starts nothing and gives no Soot a tool; an existing machine keeps what it has.
+- **data-pool: a whole question finds its page.** A search matched only when the page held the words exactly as typed, so a customer's question against a long page found nothing. When that finds nothing, the words are now looked up one by one and the page that says most of them together comes first. Text without spaces (Japanese, Chinese) still needs a keyword the page holds. Reaches Soot when it is built with this version.
+- **data-pool: an imported page keeps its headings, lists and tables.** A page was stored as one run of words, so "no public price yet", said of one plan, read as said of all. A search hit from the middle of a page now opens with the heading it stands under. **Pages imported before this change keep their old text: import each one again under its id**, which replaces it and makes no second document.
+- **data-pool: typed text no longer passes for a page.** A document that names a web page but was typed, not fetched, says so to whoever wrote it and shows "Bản ghi lại" in the library. Sending `content` and `url` together is refused: `url` stores the page, `content` with `source` stores your own words. Documents written before this change carry no mark.
+- **data-pool-console: the library works on the computer that keeps the pool.** Its reads and changes were refused there ("invalid tool context") and ran only against a shared service. **Soot needs this release for the page to open on a local pool.** The page also names the assistants as you know them instead of their ids, and says "trợ lý" / "assistant" throughout.
+- **team-cs: answers show which page each statement came from**, with one named link after the statements a page supports, keep which plan or case a statement is about, speak as the business ("bên mình"), and no longer tell the customer how the answer was looked up.
+- **team-cs: published prices are answered from your pages when the team has no product tool.** A product tool that fails still never falls back to a page.
+- **team-cs: a question from a colleague trying the team records no outcome.**
+- **website-chat: the Live chat page in Cài đặt opens.** It loaded and stayed blank, because the page never told the app it was ready.
+- **marketing: a published post is listed among the things your teams made.** Its outcome `post_published` says it is a post, with its link.
+
 ## 0.32.0 — 2026-12-23
 
 The team templates now describe the teams 2found runs today. Soot 0.32.0 builds a team from plugins and installs no template, so they are for reading: the Forge page and your own team source.

@@ -40,6 +40,8 @@ textarea.input { width: 100%; resize: vertical; }
 .edge { display: flex; width: 100%; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--lib-border); cursor: pointer; }
 li:first-child > .edge, li.edge:first-child { border-top: 0; }
 .edge:disabled { cursor: default; }
+@media (max-width: 700px) { .notice.confirm { justify-content: flex-end; } .notice.confirm .grow { flex-basis: 100%; } } /* the two answers stay side by side */
+@media (max-width: 700px) { button.edge { flex-direction: column; align-items: stretch; gap: 2px; } } /* the date and who wrote it go under the title */
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--lib-border); }
 .tab { font: inherit; font-size: 13px; color: var(--lib-muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; cursor: pointer; }
 .tab[aria-selected="true"] { color: var(--lib-fg); border-bottom-color: var(--lib-primary); font-weight: 600; }

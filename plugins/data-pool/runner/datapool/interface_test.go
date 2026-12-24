@@ -1,6 +1,7 @@
 package datapool
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"strings"
@@ -180,5 +181,32 @@ func TestActivityRetentionPaginationRestart(t *testing.T) {
 	}
 	if _, err := reopened.dispatch(context.Background(), "pools", json.RawMessage(`{"pool":"company"}`)); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// On the computer that keeps the pool, the page's tools run the runner itself,
+// not a service. They pass the same operation check, and the page is told the
+// Soots' names the host sent.
+func TestLocalPageCallRunsAndNamesTheSoots(t *testing.T) {
+	raw, _ := json.Marshal(freshBinding(t))
+	call := func(op, operation string, in interfaceInput) (string, error) {
+		input, _ := json.Marshal(in)
+		envelope, _ := json.Marshal(toolCall{APIVersion: "soot/v1", Hook: "tool.call", Soot: "manager", Operation: operation, Interaction: true, Input: input,
+			Piece: &callPiece{SootNames: []sootName{{ID: "manager", Name: "Lead"}}}})
+		var out bytes.Buffer
+		err := execute(context.Background(), []string{op}, bytes.NewReader(envelope), &out, string(raw))
+		return out.String(), err
+	}
+	out, err := call("view", "data-pool-console_view", uiInput("overview", map[string]any{}))
+	if err != nil || !strings.Contains(out, `"soot_names":{"manager":"Lead"}`) {
+		t.Fatalf("overview = %s %v", out, err)
+	}
+	if _, err := call("action", "data-pool-console_action", uiInput("manage", manageInput{Action: "pool_create", Pool: "company", Name: "Company", RequestID: "create"})); err != nil {
+		t.Fatal(err)
+	}
+	for _, operation := range []string{"data-pool-console_action", "other_view", "view"} {
+		if out, err := call("view", operation, uiInput("overview", map[string]any{})); err == nil {
+			t.Errorf("operation %q ran view: %s", operation, out)
+		}
 	}
 }

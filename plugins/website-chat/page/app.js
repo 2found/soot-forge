@@ -467,5 +467,7 @@ function start() {
   setInterval(() => void poll(), 5000);
 }
 
+bridge.ready();
+
 })();
 })();

@@ -62,6 +62,7 @@ type receipt struct {
 	Status         string     `json:"status"`
 	Document       *document  `json:"document,omitempty"`
 	Reason         string     `json:"reason,omitempty"`
+	Note           string     `json:"note,omitempty"` // for the caller only, never stored
 	Actor          *actorRef  `json:"actor,omitempty"`
 	Replay         bool       `json:"replay,omitempty"`
 	Origin         *originRef `json:"origin,omitempty"`
@@ -81,6 +82,8 @@ type service struct {
 	// hosts names the gateway's @host clients, empty in local executable mode.
 	static binding
 	hosts  []string
+	// names are the Soot names the host sent with a page's call (interface.go).
+	names map[string]string
 }
 
 func hash(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }

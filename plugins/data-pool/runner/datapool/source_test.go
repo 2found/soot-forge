@@ -27,7 +27,7 @@ func TestSourcesRejectSSRFAndUnusableContent(t *testing.T) {
 		t.Fatal("source safety bypass")
 	}
 	text, err := htmlText(`<html><head><title>Wrong</title></head><body><nav>ignore</nav><h1>Company</h1><p>Useful policy.</p><script>secret</script><div hidden>hidden</div><footer>ignore</footer></body></html>`)
-	if err != nil || text != "Company Useful policy." {
+	if err != nil || text != "# Company\n\nUseful policy." {
 		t.Fatal(text, err)
 	}
 	for _, data := range []string{"<script>no content</script>", "<p>" + strings.Repeat("x", maxContent+1) + "</p>"} {
@@ -98,7 +98,7 @@ func TestSourceRejectsDowngradesAndHiddenText(t *testing.T) {
 		<p aria-hidden="TRUE">aria-hidden</p><p hidden="">hidden-attr</p>
 		<template><p>template-text</p></template><noscript>noscript-text</noscript>
 		<p style="display:block">Shown too.</p><p aria-hidden="false">Also shown.</p></body>`)
-	if err != nil || text != "Visible. Shown too. Also shown." {
+	if err != nil || text != "Visible.\n\nShown too.\n\nAlso shown." {
 		t.Fatal(text, err)
 	}
 }

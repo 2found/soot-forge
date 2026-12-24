@@ -43,6 +43,18 @@ type toolCall struct {
 	Interaction bool            `json:"interaction,omitempty"`
 	TeamID      string          `json:"team_id,omitempty"`
 	Event       *callEvent      `json:"event,omitempty"`
+	Piece       *callPiece      `json:"piece,omitempty"`
+}
+
+// callPiece is the page a person opened: the host's names for the Soots its
+// overview lists by id.
+type callPiece struct {
+	SootNames []sootName `json:"soot_names,omitempty"`
+}
+
+type sootName struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type binding struct {
@@ -196,7 +208,7 @@ func execute(ctx context.Context, args []string, stdin io.Reader, stdout io.Writ
 	if err = d.Decode(&call); err != nil || d.Decode(new(any)) != io.EOF {
 		return errors.New("invalid tool envelope")
 	}
-	if call.APIVersion != "soot/v1" || call.Hook != "tool.call" || call.Operation != "data-pool_"+args[0] || !identifier.MatchString(call.Soot) {
+	if call.APIVersion != "soot/v1" || call.Hook != "tool.call" || toolOperation(call.Operation) != args[0] || !identifier.MatchString(call.Soot) {
 		return errors.New("invalid tool context")
 	}
 	b, err := loadBinding(rawBinding)
@@ -221,6 +233,7 @@ func execute(ctx context.Context, args []string, stdin io.Reader, stdout io.Writ
 	// Only separate, explicitly granted UI operations may claim human provenance.
 	s.human = call.Interaction && (args[0] == "view" || args[0] == "action")
 	s.origin = s.callOrigin(call)
+	s.names = call.sootNames()
 	result, err := s.dispatch(ctx, args[0], call.Input)
 	if err != nil {
 		return err

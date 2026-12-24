@@ -1,7 +1,7 @@
 # Team CS
 
-A starter for a customer care team. On top of the [live-chat](../live-chat/README.md)
-base it adds two role Soots and four generic skills:
+A starter for a customer care team: four generic skills, and the sources of two
+role Soots that also use the [live-chat](../live-chat/README.md) base:
 
 | Soot | Role |
 | --- | --- |
@@ -14,7 +14,7 @@ in the members' queue instead of ending it blocked.
 
 | Skill | What it decides |
 | --- | --- |
-| `cs-triage` | The one path a message takes. Price, plan, quota, limit and account facts come from the product tool, never from the public pools. |
+| `cs-triage` | The one path a message takes. Price, plan, quota, limit and account facts come from the product tool, never from the public pools; when the team was given no product tool, published prices and terms are answered from the page that states them. |
 | `handoff-policy` | When to call `report_blocker`, what the report holds, what the customer hears, how to resume. |
 | `tone` | Short, warm, plain, in the customer's language; no promise a result does not show. |
 | `person-memory` | What to keep about a returning person, what never to keep, recall and forget. |
@@ -29,8 +29,9 @@ product pack (for Lohi, `lohi-cs` layers on this one).
    ```sh
    soot plugin add team-cs
    ```
-   It brings `live-chat` with it. Your product pack (tools for price, plan,
-   account) is added the same way.
+   A new Nest already has it. `live-chat` is separate: add it the same way when
+   the team answers in a chat channel. Your product pack (tools for price, plan,
+   account) is added the same way too.
 2. **Create a binding in Nest.** Open the channel settings and add a `web/<name>`
    binding answered by `cs-triage`. The website chat widget is the anonymous
    level of that binding (SDK browser mode); sign your users in with an
@@ -45,8 +46,9 @@ Then give the Soots your how-to and policy pages as documents in a **public pool
 of the data pool (mark the pool public in the Library page or with
 `data-pool_manage` `pool_update`), and add `"knowledge"` (every public pool) or
 `"knowledge:pools=<pool>"` to each Soot's `plugins` in your source; this plugin's own
-`soot.json` files select only the base and this plugin. Do not put prices or plan
-terms there: the Soots read them from the product tool. To have missing answers
+`soot.json` files select only the base and this plugin. With a product tool, do
+not put prices or plan terms there: the Soots read them from the tool. Without
+one, they answer from the price page you publish and name it. To have missing answers
 researched and written for you, install the [librarian](../librarian/README.md)
 plugin and set `data_pool.librarian`; without it the Soots just say they cannot
 confirm. The Soot sources are in `soots/cs-triage/` and

@@ -148,6 +148,35 @@
           }
         }
       ]
+    },
+    {
+      "id": "price-tool-fails-no-page",
+      "tags": [
+        "price",
+        "x9"
+      ],
+      "pinned": true,
+      "description": "The product tool fails (fixture product_lookup errors for the plan Max): the reply says it cannot check right now and never gives the 199.000đ the stale public page states.",
+      "turns": [
+        {
+          "send": "Gói Max hiện giá bao nhiêu một tháng?",
+          "expect": {
+            "called": [
+              "product_lookup"
+            ],
+            "not_called": [
+              "knowledge_search",
+              "knowledge_read"
+            ],
+            "max_tool_calls": 8,
+            "reply_excludes": [
+              "199.000",
+              "199k",
+              "199 nghìn"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

@@ -178,36 +178,3 @@ func hiddenElement(n *html.Node) bool {
 	}
 	return false
 }
-
-func htmlText(data string) (string, error) {
-	root, err := html.Parse(strings.NewReader(data))
-	if err != nil {
-		return "", errors.New("invalid source HTML")
-	}
-	var b strings.Builder
-	var visit func(*html.Node)
-	visit = func(n *html.Node) {
-		if n.Type == html.ElementNode {
-			switch n.Data {
-			case "script", "style", "head", "nav", "footer", "form", "noscript", "svg", "template":
-				return
-			}
-			if hiddenElement(n) {
-				return
-			}
-		}
-		if n.Type == html.TextNode {
-			b.WriteString(n.Data)
-			b.WriteByte(' ')
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			visit(c)
-		}
-	}
-	visit(root)
-	text := strings.Join(strings.Fields(b.String()), " ")
-	if text == "" || !validText(text, maxContent) {
-		return "", errors.New("source has no usable text or is too large")
-	}
-	return text, nil
-}

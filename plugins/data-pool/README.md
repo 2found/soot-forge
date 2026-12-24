@@ -142,6 +142,17 @@ file while idle, or with `sqlite3 pool.db ".backup /private/backup/pool.db"`.
 Queries shorter than three characters scan the pool (as `LIKE` does on
 PostgreSQL); the per-pool document limit bounds that.
 
+### When a question finds nothing as written
+
+A search that finds no document for the query as a whole looks for its words one
+by one, as whole words. This second search does not use the trigram index on
+PostgreSQL: it reads the pool's documents through `documents_pool`. Measured on
+PostgreSQL 17 (2026-12-24) with 5,000 documents of about 4.5 KB in one pool, all
+holding parts of the words, it took 0.5 to 0.7 s; the first search before it took
+2.1 to 2.7 s on the same pool. Measure again before a pool grows past that.
+Words are parted by spaces, so a Japanese or Chinese question gets no second
+search; cutting such text into pairs of characters is the known next step.
+
 ## Bind credentials and select the plugin
 
 Prepare a private JSON file outside Git, mode 0600, with this shape. Values below

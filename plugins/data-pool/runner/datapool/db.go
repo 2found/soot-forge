@@ -44,6 +44,10 @@ type backend interface {
 	// or content contains terms or is trigram-similar to it, best title first.
 	// The rows carry documentColumns.
 	searchDocuments(ctx context.Context, tx dbTx, pool, terms string, limit, offset int) (dbRows, error)
+	// searchDocumentWords returns the documents of one pool whose normalized title
+	// or content holds at least need of words, most words first.
+	// The rows carry documentColumns.
+	searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int) (dbRows, error)
 }
 
 type store struct{ backend }

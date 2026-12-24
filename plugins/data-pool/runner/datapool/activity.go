@@ -12,6 +12,10 @@ const activityRetention = 1000
 type actorRef struct {
 	Kind string `json:"kind"`
 	Soot string `json:"soot"`
+	// Typed marks a document that names a web page as its source while its text
+	// was written by the caller, not fetched from that page (service.go). A
+	// document stored before this mark carries none, whichever way it came.
+	Typed bool `json:"typed,omitempty"`
 }
 type revisionRef struct {
 	ID       string `json:"id"`

@@ -4924,7 +4924,8 @@
         "vi": "Bài đã đăng",
         "en": "Post published"
       },
-      "unit": "post"
+      "unit": "post",
+      "kind": "post"
     },
     {
       "id": "lead",

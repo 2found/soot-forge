@@ -4,10 +4,10 @@
 // number on its own; those stay in the support details.
 
 const vi = {
-  title: 'Kho tài liệu', intro: 'Tài liệu Soot được đọc khi trả lời. Sửa ở đây, Soot dùng bản mới từ câu trả lời tới.',
+  title: 'Kho tài liệu', intro: 'Tài liệu trợ lý được đọc khi trả lời. Sửa ở đây, trợ lý dùng bản mới từ câu trả lời tới.',
   collection: 'Bộ sưu tập', chooseCollection: 'Chọn bộ sưu tập', moreCollections: 'Xem thêm bộ sưu tập', newCollection: 'Tạo bộ sưu tập',
   collectionName: 'Tên bộ sưu tập', create: 'Tạo', cancel: 'Huỷ', reload: 'Tải lại',
-  noCollections: 'Chưa có bộ sưu tập nào', noCollectionsHint: 'Bộ sưu tập là một ngăn chứa tài liệu liên quan, ví dụ “Chính sách hoàn tiền”. Tạo bộ đầu tiên, rồi cấp quyền đọc cho Soot ở Quyền hạn.',
+  noCollections: 'Chưa có bộ sưu tập nào', noCollectionsHint: 'Bộ sưu tập là một ngăn chứa tài liệu liên quan, ví dụ “Chính sách hoàn tiền”. Tạo bộ đầu tiên, rồi cấp quyền đọc cho trợ lý ở Quyền hạn.',
   tabDocuments: 'Tài liệu', tabGrants: 'Quyền đọc', tabActivity: 'Hoạt động',
   search: 'Tìm', searchLabel: 'Tìm tài liệu', searchHint: 'Tìm trong bộ sưu tập (gõ sai vẫn tìm được)', clearSearch: 'Bỏ tìm kiếm',
   resultsFor: (/** @type {number} */ n, /** @type {string} */ q) => `${n} kết quả gần đúng cho “${q}”`,
@@ -25,39 +25,39 @@ const vi = {
   conflictPool: 'Bộ sưu tập vừa đổi nên thay đổi chưa được lưu. Tải lại rồi thử lại.',
   yourVersion: 'Bản của bạn', viewLatest: 'Xem bản mới nhất', copyMine: 'Sao chép bản của bạn', copied: 'Đã sao chép.', copyFailed: 'Không sao chép được; hãy chọn và sao chép thủ công.',
   overwrite: 'Lưu đè lên bản mới nhất…', latestLoaded: 'Đã tải bản mới nhất. Bản của bạn vẫn ở dưới; bấm Lưu để lưu đè lên bản này.',
-  unknown: 'Không biết lần lưu trước đã tới máy chủ chưa (mất kết nối giữa chừng). Gửi lại đúng yêu cầu đó sẽ không tạo bản thứ hai.',
+  unknown: 'Không biết lần lưu trước đã tới nơi chưa (mất kết nối giữa chừng). Gửi lại đúng yêu cầu đó sẽ không tạo bản thứ hai.',
   resend: 'Gửi lại', checkStatus: 'Kiểm tra trạng thái',
   recovered: 'Trang vừa mở lại khi một thay đổi chưa được xác nhận. Kiểm tra trạng thái trước; nội dung bản sửa không được lưu trên thiết bị.',
-  recoveredMissing: 'Máy chủ chưa nhận thay đổi đó. Nội dung không được lưu trên thiết bị, hãy nhập lại.',
+  recoveredMissing: 'Thay đổi đó chưa được nhận. Nội dung không được lưu trên thiết bị, hãy nhập lại.',
   replayed: (/** @type {string} */ at) => `Đã lưu một lần${at ? ', lúc ' + at : ''}. Lần gửi lại chỉ nhận lại xác nhận cũ.`,
-  saved: { upsert: 'Đã lưu · Soot dùng bản này từ câu trả lời tới', remove: 'Đã xoá tài liệu.', pool_create: 'Đã tạo bộ sưu tập.', pool_remove: 'Đã xoá bộ sưu tập.', pool_update: 'Đã đổi chế độ công khai.' },
+  saved: { upsert: 'Đã lưu · trợ lý dùng bản này từ câu trả lời tới', remove: 'Đã xoá tài liệu.', pool_create: 'Đã tạo bộ sưu tập.', pool_remove: 'Đã xoá bộ sưu tập.', pool_update: 'Đã đổi chế độ công khai.' },
   failed: 'Kho dữ liệu chưa lưu được. Bản sửa của bạn vẫn được giữ, bạn có thể thử lại.',
-  busy: 'Máy chủ đang bận. Thử lại sau ít phút.', retry: 'Thử lại', loading: 'Đang tải…', working: 'Đang xử lý…',
+  busy: 'Kho đang bận. Thử lại sau ít phút.', retry: 'Thử lại', loading: 'Đang tải…', working: 'Đang xử lý…',
   noStorage: 'Không lưu được thông tin khôi phục trên thiết bị. Đừng tải lại trang trước khi kiểm tra xong yêu cầu.',
-  loadFailed: 'Chưa đọc được kho dữ liệu. Kiểm tra dịch vụ kho dữ liệu đang chạy và khoá giao diện đã được cấp.',
-  grantsIntro: 'Soot nào được đọc bộ sưu tập này. Chế độ công khai đổi ngay ở trên; quyền của từng Soot đổi ở Cài đặt › Soot › Quyền hạn.',
-  grantSoot: 'Soot', grantLevel: 'Quyền', hostManager: 'Người quản lý máy chủ', changeAt: 'Đổi ở Cài đặt › Soot › Quyền hạn',
-  levels: { '': 'Không có quyền', read: 'Đọc', write: 'Đọc và ghi', manage: 'Quản lý' }, readers: (/** @type {string[]} */ n) => n.length ? `Đọc được: ${n.join(', ')}` : 'Chưa Soot nào đọc được',
+  loadFailed: 'Chưa đọc được kho dữ liệu. Thử lại sau ít phút. Vẫn không được thì hỏi Lead “kho tài liệu có mở được không”.',
+  grantsIntro: 'Trợ lý nào được đọc bộ sưu tập này. Chế độ công khai đổi ngay ở trên; quyền của từng trợ lý đổi ở Cài đặt › Quyền hạn.',
+  grantSoot: 'Trợ lý', grantLevel: 'Quyền', hostManager: 'Quản lý kho', changeAt: 'Đổi ở Cài đặt › Quyền hạn',
+  levels: { '': 'Không có quyền', read: 'Đọc', write: 'Đọc và ghi', manage: 'Quản lý' }, readers: (/** @type {string[]} */ n) => n.length ? `Đọc được: ${n.join(', ')}` : 'Chưa trợ lý nào đọc được',
   documents: (/** @type {number} */ n) => `${n} tài liệu`,
   activityIntro: (/** @type {number} */ n) => `Giữ tối đa ${n} sự kiện. Nhật ký truy cập không xác nhận dữ liệu đã được dùng trong câu trả lời.`,
   noActivity: 'Chưa có hoạt động nào trong bộ sưu tập này.', newest: 'Mới nhất', older: 'Trang trước đó', expired: 'Các hoạt động cũ hơn đã hết thời gian lưu.',
   events: { pool_create: 'Tạo bộ sưu tập', pool_update: 'Đổi cài đặt bộ sưu tập', pool_remove: 'Xoá bộ sưu tập', append: 'Thêm quan sát', upsert: 'Thêm / cập nhật', remove: 'Xoá tài liệu', grant: 'Cấp quyền', revoke: 'Thu hồi quyền', read: 'Đọc tài liệu', list: 'Xem danh sách', search: 'Tìm dữ liệu' },
   statuses: { succeeded: 'Đã hoàn tất', failed: 'Thất bại', rejected: 'Đã từ chối', pending: 'Đang xử lý', uncertain: 'Chưa xác nhận' },
   human: (/** @type {string} */ via) => `Người dùng · qua ${via}`, unrecorded: 'Chưa ghi nhận', untitled: 'Tài liệu chưa đặt tên',
-  source: 'Xuất xứ', noSource: 'Chưa ghi địa chỉ gốc', bySoot: 'Do Soot thêm vào', noTags: 'Chưa có nhãn', changed: 'Tài liệu đã đổi. Tải lại từ đầu để xem cùng một bản.',
+  source: 'Xuất xứ', typed: 'Bản ghi lại', noSource: 'Chưa ghi địa chỉ gốc', bySoot: 'Do trợ lý thêm vào', noTags: 'Chưa có nhãn', changed: 'Tài liệu đã đổi. Tải lại từ đầu để xem cùng một bản.',
   support: 'Thông tin hỗ trợ', requestID: 'Mã yêu cầu',
   publicTitle: 'Công khai', publicLabel: 'Công khai bộ sưu tập này',
-  publicOn: 'Mọi Soot trả lời khách, kể cả Soot không có quyền riêng, tra được tài liệu trong bộ sưu tập này. Khách có thể đọc lại nội dung qua câu trả lời của Soot.',
-  publicOff: 'Chỉ những Soot được cấp quyền ở bên dưới đọc được. Bật công khai nếu bộ sưu tập này chỉ chứa thông tin ai cũng được xem, như bảng giá hay chính sách hoàn tiền.',
-  publicBadge: 'Công khai', confirmPublic: (/** @type {string} */ name) => `Công khai “${name}”? Mọi người hỏi Soot trả lời khách sẽ đọc được toàn bộ tài liệu trong bộ này, cả tài liệu thêm sau này. Chỉ bật khi không có thông tin riêng tư.`, confirmPublicYes: 'Công khai',
+  publicOn: 'Mọi trợ lý trả lời khách, kể cả trợ lý không có quyền riêng, tra được tài liệu trong bộ sưu tập này. Khách có thể đọc lại nội dung qua câu trả lời.',
+  publicOff: 'Chỉ những trợ lý được cấp quyền ở bên dưới đọc được. Bật công khai nếu bộ sưu tập này chỉ chứa thông tin ai cũng được xem, như bảng giá hay chính sách hoàn tiền.',
+  publicBadge: 'Công khai', confirmPublic: (/** @type {string} */ name) => `Công khai “${name}”? Mọi người hỏi trợ lý trả lời khách sẽ đọc được toàn bộ tài liệu trong bộ này, cả tài liệu thêm sau này. Chỉ bật khi không có thông tin riêng tư.`, confirmPublicYes: 'Công khai',
 };
 
 /** @type {typeof vi} */
 const en = {
-  title: 'Library', intro: 'Documents your Soots read when they answer. Edit here and the next answer uses the new version.',
+  title: 'Library', intro: 'Documents your assistants read when they answer. Edit here and the next answer uses the new version.',
   collection: 'Collection', chooseCollection: 'Choose a collection', moreCollections: 'More collections', newCollection: 'New collection',
   collectionName: 'Collection name', create: 'Create', cancel: 'Cancel', reload: 'Reload',
-  noCollections: 'No collections yet', noCollectionsHint: 'A collection holds related documents, such as “Refund policy”. Create the first one, then let Soots read it under Permissions.',
+  noCollections: 'No collections yet', noCollectionsHint: 'A collection holds related documents, such as “Refund policy”. Create the first one, then let assistants read it under Permissions.',
   tabDocuments: 'Documents', tabGrants: 'Readers', tabActivity: 'Activity',
   search: 'Search', searchLabel: 'Search documents', searchHint: 'Search this collection (typos are fine)', clearSearch: 'Clear search',
   resultsFor: (n, q) => `${n} close matches for “${q}”`,
@@ -80,26 +80,26 @@ const en = {
   recovered: 'The page reopened while a change was unconfirmed. Check its status first; the edited content was not stored on this device.',
   recoveredMissing: 'The server never received that change. The content was not stored on this device; enter it again.',
   replayed: at => `Saved once${at ? ' at ' + at : ''}. The resend only fetched the earlier confirmation.`,
-  saved: { upsert: 'Saved · Soots use this version from the next answer', remove: 'Document deleted.', pool_create: 'Collection created.', pool_remove: 'Collection deleted.', pool_update: 'Visibility changed.' },
+  saved: { upsert: 'Saved · assistants use this version from the next answer', remove: 'Document deleted.', pool_create: 'Collection created.', pool_remove: 'Collection deleted.', pool_update: 'Visibility changed.' },
   failed: 'The library could not save this. Your edits are kept; you can try again.',
   busy: 'The server is busy. Try again in a few minutes.', retry: 'Try again', loading: 'Loading…', working: 'Working…',
   noStorage: 'Recovery details could not be stored on this device. Do not reload until the request is checked.',
-  loadFailed: 'Could not read the library. Check that the data-pool service runs and the interface key is granted.',
-  grantsIntro: 'Which Soots may read this collection. Change public access above; change each Soot’s access under Settings › Soot › Permissions.',
-  grantSoot: 'Soot', grantLevel: 'Access', hostManager: 'Host manager', changeAt: 'Change in Settings › Soot › Permissions',
-  levels: { '': 'No access', read: 'Read', write: 'Read and write', manage: 'Manage' }, readers: n => n.length ? `Readable by: ${n.join(', ')}` : 'No Soot can read it yet',
+  loadFailed: 'Could not read the library. Try again in a few minutes. If it still fails, ask the Lead whether the library can be opened.',
+  grantsIntro: 'Which assistants may read this collection. Change public access above; change each assistant’s access under Settings › Permissions.',
+  grantSoot: 'Assistant', grantLevel: 'Access', hostManager: 'Library manager', changeAt: 'Change in Settings › Permissions',
+  levels: { '': 'No access', read: 'Read', write: 'Read and write', manage: 'Manage' }, readers: n => n.length ? `Readable by: ${n.join(', ')}` : 'No assistant can read it yet',
   documents: n => `${n} documents`,
   activityIntro: n => `Keeps at most ${n} events. Access records do not prove a source was used in an answer.`,
   noActivity: 'No activity in this collection yet.', newest: 'Newest', older: 'Older', expired: 'Older activity has expired.',
   events: { pool_create: 'Collection created', pool_update: 'Collection settings changed', pool_remove: 'Collection deleted', append: 'Observation added', upsert: 'Added / updated', remove: 'Document deleted', grant: 'Access granted', revoke: 'Access revoked', read: 'Document read', list: 'List viewed', search: 'Searched' },
   statuses: { succeeded: 'Done', failed: 'Failed', rejected: 'Refused', pending: 'In progress', uncertain: 'Unconfirmed' },
   human: via => `A person · via ${via}`, unrecorded: 'Not recorded', untitled: 'Untitled document',
-  source: 'Source', noSource: 'No source address', bySoot: 'Added by a Soot', noTags: 'No tags', changed: 'The document changed. Reload it from the start to read one version.',
+  source: 'Source', typed: 'Typed copy', noSource: 'No source address', bySoot: 'Added by an assistant', noTags: 'No tags', changed: 'The document changed. Reload it from the start to read one version.',
   support: 'Support details', requestID: 'Request ID',
   publicTitle: 'Public', publicLabel: 'Make this collection public',
-  publicOn: 'Every Soot that answers customers, including Soots with no access of their own, can look documents up here. Customers can read the content back through a Soot’s answers.',
-  publicOff: 'Only the Soots granted access below can read it. Turn it public if this collection holds only information anyone may see, such as a price list or a refund policy.',
-  publicBadge: 'Public', confirmPublic: name => `Make “${name}” public? Anyone asking a customer-facing Soot can read every document in it, including ones added later. Turn it on only when nothing private is inside.`, confirmPublicYes: 'Make public',
+  publicOn: 'Every assistant that answers customers, including ones with no access of their own, can look documents up here. Customers can read the content back through an answer.',
+  publicOff: 'Only the assistants granted access below can read it. Turn it public if this collection holds only information anyone may see, such as a price list or a refund policy.',
+  publicBadge: 'Public', confirmPublic: name => `Make “${name}” public? Anyone asking a customer-facing assistant can read every document in it, including ones added later. Turn it on only when nothing private is inside.`, confirmPublicYes: 'Make public',
 };
 
 export const STRINGS = { vi, en };
@@ -117,6 +117,8 @@ export function docTitle(/** @type {string | undefined} */ title, id = '', t = v
 export const sourceLine = (/** @type {string | undefined} */ source, t = vi) => !source ? t.noSource : /^soot:\/\//i.test(source) ? t.bySoot : source;
 /** @param {{ kind: string, soot: string } | undefined} actor @param {(id: string) => string} name */
 export const actorLabel = (actor, name, t = vi) => actor ? actor.kind === 'human' ? t.human(name(actor.soot)) : name(actor.soot) : t.unrecorded;
+/** Who wrote a document, and that its text was typed when it names a page it was not fetched from. @param {{ kind: string, soot: string, typed?: boolean } | undefined} writer @param {(id: string) => string} name */
+export const writerLabel = (writer, name, t = vi) => (writer?.typed ? `${t.typed} · ` : '') + actorLabel(writer, name, t);
 export const utf8Bytes = (/** @type {string} */ text) => new TextEncoder().encode(text).length;
 /** With no limit known nothing is editable inline, as before. */
 export const overInlineLimit = (/** @type {number} */ bytes, /** @type {number | undefined} */ limit) => bytes > (limit || 0);

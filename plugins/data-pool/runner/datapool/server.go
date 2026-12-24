@@ -401,6 +401,7 @@ func (g *gateway) tool(w http.ResponseWriter, r *http.Request, entry *accessEntr
 	}
 	s.human = call.Interaction && (op == "view" || op == "action")
 	s.origin = s.callOrigin(call)
+	s.names = call.sootNames()
 	result, err := s.dispatch(ctx, op, call.Input)
 	if err != nil {
 		var invalid inputError

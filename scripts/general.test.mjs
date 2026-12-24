@@ -56,8 +56,14 @@ test('General is the 2agent template, every plugin fetched from Forge and no 2bu
   // Image generation needs a local diffusion model many hosts (a server
   // above all) cannot run: installed for an owner to turn on, never selected.
   assert.ok(preset.install.includes('image-gen') && !preset.plugins.includes('image-gen'));
-  // The data pool is on by default: both plugins are installed, and the host's data_pool block (not General's plugin list) attaches the tools.
+  // The data pool is on by default: both plugins are installed, and the host's data_pool block (not General's plugin list) attaches the read tools.
+  // The Lead manages the pool on this machine, so it alone selects the write and manage tools.
   assert.ok(['data-pool', 'data-pool-console'].every(id => preset.install.includes(id) && !preset.plugins.includes(id)));
+  assert.ok(preset.nest.plugins.includes('data-pool') && !preset.nest.plugins.includes('data-pool-console'));
+  // A first team that answers customers needs no install: the plugin is there, and no Soot selects it until a team does.
+  assert.ok(preset.install.includes('team-cs') && !preset.plugins.includes('team-cs') && !preset.nest.plugins.includes('team-cs'));
+  // A new machine can add a Telegram or Discord bot from the app's form; the adapter plugin gives no Soot anything.
+  assert.ok(preset.install.includes('chat-channels') && !preset.plugins.includes('chat-channels') && !preset.nest.plugins.includes('chat-channels'));
 });
 
 test('the creation preset must resolve from this repository alone', async () => {
@@ -86,7 +92,7 @@ test('the creation preset must resolve from this repository alone', async () => 
 test('toolbox, soot, soot-nest and nest-lead are provided by the Soot runtime: General selects them and Forge neither carries nor installs them', async () => {
   const { preset } = await readGeneral(root, catalog);
   assert.ok(preset.plugins.includes('toolbox') && preset.plugins.includes('soot'));
-  assert.deepEqual(preset.nest.plugins, ['soot-nest', 'nest-lead']);
+  assert.deepEqual(preset.nest.plugins, ['soot-nest', 'nest-lead', 'data-pool']);
   for (const id of RUNTIME_PLUGINS) {
     assert.ok(!preset.install.includes(id) && !(id in (preset.sources ?? {})), id);
     assert.ok(!catalog.plugins.some(plugin => plugin.id === id), id);

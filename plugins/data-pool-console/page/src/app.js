@@ -5,10 +5,10 @@
 // docs/nest-data-pool.md § Human controls.
 import { createBridge, applyTheme, randomID } from './bridge.js';
 import * as M from './model.js';
-import { strings, docTitle, sourceLine, actorLabel, utf8Bytes, overInlineLimit, readerIds, parseTags } from './text.js';
+import { strings, docTitle, sourceLine, actorLabel, writerLabel, utf8Bytes, overInlineLimit, readerIds, parseTags } from './text.js';
 
 /** @typedef {{ id: string, name: string, generation: string, policy_revision: number, parent?: string, inherit?: boolean, public?: boolean }} Pool */
-/** @typedef {{ id: string, title: string, source?: string, tags?: string[], revision: number, updated_at: string, writer?: { kind: string, soot: string } }} Doc */
+/** @typedef {{ id: string, title: string, source?: string, tags?: string[], revision: number, updated_at: string, writer?: { kind: string, soot: string, typed?: boolean } }} Doc */
 
 const storage = () => { try { return globalThis.sessionStorage; } catch { return undefined; } };
 const S = {
@@ -223,7 +223,7 @@ function listView() {
     S.searched && S.docs.length ? h('div', { class: 'row' }, h('span', { class: 'muted', role: 'status' }, t.resultsFor(S.docs.length, S.searched)), btn(t.clearSearch, later(() => browse('', '')), 'quiet sm')) : null,
     !S.docs.length ? h('div', { class: 'empty' }, h('b', {}, S.searched ? t.notFound(S.searched) : t.emptyCollection), h('p', { class: 'muted' }, S.searched ? '' : t.emptyHint), S.searched ? btn(t.clearSearch, later(() => browse('', '')), 'sm') : null)
       : h('ul', { class: 'card list', 'aria-label': t.tabDocuments }, S.docs.map(doc => h('li', {}, h('button', { type: 'button', class: 'edge', disabled: S.busy || undefined, onclick: later(() => readDoc(doc.id)) },
-          h('b', { class: 'grow' }, docTitle(doc.title, doc.id, t)), h('span', { class: 'who' }, `${actorLabel(doc.writer, name, t)} · ${date(doc.updated_at)}`))))),
+          h('b', { class: 'grow' }, docTitle(doc.title, doc.id, t)), h('span', { class: 'who' }, `${writerLabel(doc.writer, name, t)} · ${date(doc.updated_at)}`))))),
     S.paged || S.docNext || S.searchOffset > 0 ? h('div', { class: 'row' }, h('span', { class: 'sp' }), S.paged ? btn(t.firstPage, later(() => browse('', S.searched)), 'sm') : null,
       S.docNext || S.searchOffset > 0 ? btn(t.nextPage, later(() => browse(S.docNext, S.searched, S.searchOffset)), 'sm') : null) : null,
     h('hr', { class: 'rule' }),
@@ -239,7 +239,7 @@ function docView() {
     h('div', { class: 'row' }, btn('← ' + t.back, () => { S.selected = null; render(); }, 'quiet sm'), h('span', { class: 'sp' }),
       btn(t.edit, () => { edit('text', doc); render(); }, 'sm', !S.complete || tooLong || !!S.pending)),
     h('h2', { tabIndex: -1 }, docTitle(doc.title, doc.id, t)),
-    h('p', { class: 'who' }, `${actorLabel(doc.writer, name, t)} · ${date(doc.updated_at)}`),
+    h('p', { class: 'who' }, `${writerLabel(doc.writer, name, t)} · ${date(doc.updated_at)}`),
     h('details', {}, h('summary', {}, t.source), h('p', { class: 'muted' }, sourceLine(doc.source, t)), h('p', { class: 'muted' }, `${date(doc.updated_at, true)} · ${doc.tags?.join(' · ') || t.noTags}`)),
     // Content is shown as source text, never rendered or executed.
     h('pre', { class: 'content' }, S.content),
@@ -339,6 +339,19 @@ function render() {
   }
   root.replaceChildren(h('header', { class: 'head' }, h('h2', { class: 'page-title' }, t.title), h('p', { class: 'muted' }, t.intro)), ...body.flat(4).filter(Boolean));
   if (focus) document.getElementById(focus)?.focus();
+  showNews(root);
+}
+
+/** What was last said above the document: a question or an outcome stands at the top, and the button that raised it may
+ * be at the end of a long one. */
+/** @type {any} */ let said = null;
+function showNews(/** @type {HTMLElement} */ root) {
+  const news = S.confirm || S.notice || S.pending?.state || null;
+  if (news === said) return;
+  said = news;
+  if (!news) return;
+  /** @type {HTMLElement | null} */ (root.querySelector('.confirm .btn'))?.focus({ preventScroll: true });
+  root.querySelector(S.confirm ? '.confirm' : '.notice, .status')?.scrollIntoView({ block: 'center' });
 }
 
 async function start() {

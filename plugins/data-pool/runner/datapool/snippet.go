@@ -77,12 +77,49 @@ func snippet(content, query string) string {
 	if best < snippetBytes/2 {
 		return content[:opening]
 	}
-	end := cut(content, best, best+snippetBytes)
-	text := "…" + strings.TrimSpace(content[best:end])
+	head := headingBefore(content, best)
+	end := cut(content, best, best+snippetBytes-len(head))
+	text := head + "…" + strings.TrimSpace(content[best:end])
 	if end < len(content) {
 		text += "…"
 	}
 	return text
+}
+
+// headingBytes bounds the heading a snippet opens with.
+const headingBytes = 160
+
+// headingBefore is the line of the heading that the text at pos stands under,
+// to open a snippet from the middle of a section with: what a sentence applies
+// to is often said only there. "" when pos is a heading itself or has none
+// above it.
+func headingBefore(content string, pos int) string {
+	last, code := "", false
+	for line := range strings.Lines(content) {
+		if pos < 0 {
+			break
+		}
+		if pos == 0 {
+			if !code && headingLine(strings.TrimSpace(line)) != "" {
+				return ""
+			}
+			break
+		}
+		pos -= len(line)
+		switch trimmed := strings.TrimSpace(line); {
+		case strings.HasPrefix(trimmed, "```"):
+			code = !code
+		case !code && headingLine(trimmed) != "":
+			last = trimmed
+		}
+	}
+	if last == "" {
+		return ""
+	}
+	if len(last) > headingBytes {
+		last = last[:cut(last, 0, headingBytes)] + "…"
+	}
+	return last + "\n"
 }
 
 // opensAt is where a window showing the word at pos begins: its line when the
@@ -107,7 +144,7 @@ func matchTerm(word string, terms map[string]bool) string {
 		return word
 	}
 	for t := range terms {
-		if utf8.RuneCountInString(t) >= 4 && strings.HasPrefix(word, t) {
+		if utf8.RuneCountInString(t) >= prefixRunes && strings.HasPrefix(word, t) {
 			return t
 		}
 	}

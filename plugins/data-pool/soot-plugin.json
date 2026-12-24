@@ -249,12 +249,12 @@
           "source": {
             "type": "string",
             "maxLength": 2048,
-            "description": "Where written content came from, as a URI (https://… or soot://…). Provenance only; nothing is fetched."
+            "description": "The page your own content is about, as a URI (https://… or soot://…). Nothing is fetched, and text under a page's address is marked as typed. To store the page itself send url."
           },
           "url": {
             "type": "string",
             "maxLength": 2048,
-            "description": "Import: fetch this public page and store its text instead of content. Omit when you supply content."
+            "description": "Import: fetch this public page and store its own text. Never together with content."
           },
           "tags": {
             "type": "array",

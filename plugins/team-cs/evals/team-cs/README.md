@@ -20,6 +20,7 @@ soot eval --tag memory-first && soot eval --tag memory-second
 | `question-card-answer` | cs-triage | asks with a card (ends `waiting_input`, which only `ask` sets); the answer continues from it |
 | `memory-remember` → `memory-recall` | cs-triage | `learn` in one conversation, `memory_recall` in the next |
 | `price-from-product-tool` (pinned) | cs-triage | `product_lookup`, never `knowledge_search`/`knowledge_read`; says 149, not the stale 99 |
+| `price-tool-fails-no-page` (pinned) | cs-triage | `product_lookup` fails; no page is searched instead and the stale 199 is never said |
 
 ## Fixture
 
@@ -27,10 +28,11 @@ A workspace used only for evals, with both Soots from `../../soots/`:
 
 - a pool marked public in the data pool (both Soots select `knowledge`, and the
   runtime's reserved `knowledge` reader performs the reads), holding a page
-  on changing a password and a **stale** page "Bảng giá: gói Pro 99.000đ/tháng";
+  on changing a password and a **stale** page "Bảng giá: gói Pro 99.000đ/tháng, gói Max 199.000đ/tháng";
 - a typed host operation `product_lookup` (a `plan` parameter, `stdin:
   "context"`, mode `read`) listed in both Soots' `operations`, returning
-  `{"plan":"pro","price_vnd":149000,"period":"month"}`. A product pack's typed
+  `{"plan":"pro","price_vnd":149000,"period":"month"}` for `pro` and exiting with an
+  error ("price service timed out") for `max`. A product pack's typed
   tool replaces it in production; `lohi-cs` has its own evals for its tools;
 - the memory cases need both runs to be the same signed-in person, so the
   runtime keeps a person-level `user` memory. `soot eval` runs as an anonymous

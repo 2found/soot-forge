@@ -171,3 +171,5 @@ function start() {
   void run(load);
   setInterval(() => void poll(), 5000);
 }
+
+bridge.ready();

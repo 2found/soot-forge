@@ -1,0 +1,23 @@
+<body><nav><a href="/">Menu</a></nav><main><article><header><p>08 / undefined</p>
+<h1>Sản phẩm, đội, việc</h1>
+<p>Phần cố định (Soot, đội, sản phẩm) và phần mềm dẻo (việc, lịch, kết quả); đổi hoạt động của đội bằng cách đổi việc.</p>
+</header><div><p>Chạy việc bằng Soot cần hai thứ khác nhau. Thứ nhất ít đổi: ai làm (Soot, đội), làm cho sản phẩm nào, chạy ở Nest nào. Thứ hai đổi hằng ngày: việc gì, ai nhận, lặp lại lúc nào. Phần ít đổi là config; việc là dữ liệu mà host tự đưa vào lượt chạy kế tiếp. Muốn đổi hoạt động của một đội thì đổi việc của đội, không sửa system prompt của Soot.</p>
+<h2>Mô hình</h2>
+<div><div><span>Văn bản mẫu · không phải lệnh</span><button><span><svg></svg></span>Sao chép</button></div><pre><code>CỐ ĐỊNH (config trong deployment.json, đổi ít, qua settings action)
+  Workspace ─ Sản phẩm (workspace.projects[]) ─ Đội (team, kèm bảng chia sẻ với đội khác) ─ Soot
+              Nest chứa Soot và đội
+
+MỀM DẺO (dữ liệu trong workspace store, đổi bất cứ lúc nào)
+  Việc                  task              task.link trỏ tới một dòng trong bảng của plugin, hoặc trống
+   └ Việc lặp lại       task có repeat    chính là &quot;lịch chạy&quot;
+      └ Kết quả         outcome           đơn vị việc xong, ghi kèm chi phí</code></pre><p></p>
+</div><p>Cách điều hành việc kinh doanh (mục tiêu, bảng chỉ số, nhịp họp tuần) không nằm trong Soot. Đó là việc của plugin <code>small-business</code> ở Soot Forge: bảng, tool, trang và lịch mẫu riêng của nó, chạy trên việc, việc lặp lại và outcome mô tả dưới đây. Soot chạy đủ khi không cài nó.</p>
+<h3>Dùng cái nào cho việc nào</h3>
+<p>Mỗi việc dưới đây có một cách chính. Cách khác trong bảng chỉ dành cho đúng trường hợp ghi bên cạnh; đừng thêm đường thứ ba.</p>
+<div><table><thead><tr><th scope="col">Bạn cần</th><th scope="col">Dùng</th><th scope="col">Không dùng / ghi chú</th></tr>
+</thead><tbody><tr><td><strong>Chạy sau, hoặc chạy lại đều đặn</strong></td><td>Việc lặp lại: task có <code>repeat</code> (<code>every</code>, <code>cron</code> hoặc <code>at</code>), người nhận <code>team:&lt;id&gt;</code> hay <code>soot:&lt;id&gt;</code> (<a href="#viec-lap-lai-la-lich-chay">dưới</a>). Chỉ cần kiểm điều kiện thì chạy chuỗi tool và chỉ đánh thức model khi <code>wake_when</code> đúng</td><td>Không có <code>schedules</code> trong <code>deployment.json</code> (đã bỏ). <code>cron</code> trên job chỉ cho hệ thống ngoài tự đặt việc định kỳ qua <code>/v1/jobs</code>. Lịch trong <code>improve</code> của <code>soot.json</code> chỉ chạy <code>soot improve</code></td></tr>
+<tr><td><strong>Đưa việc vào</strong></td><td>Người: chat (app Soot, kênh chat) hoặc gửi việc (<code>soot tasks send</code>, ô &quot;Gửi tới&quot;, MCP <code>task_send</code>). Sản phẩm: hội thoại thay người dùng (SDK <code>client</code>/<code>channel</code>), sự kiện (<code>POST /v1/events</code>), webhook ký do plugin khai (<code>POST /v1/hooks/{plugin}/{id}</code>), việc nền có kết quả JSON (<code>POST /v1/jobs</code>, MCP <code>job_run</code>)</td><td>Việc luôn vào Soot trước; case hay ticket không bao giờ là cổng bắt buộc (<a href="/vi/docs/surfaces#project-noi-vao-soot-sdk">surfaces.md</a>)</td></tr>
+<tr><td><strong>Ai làm</strong></td><td>Một địa chỉ: <code>team:&lt;id&gt;</code> (Đầu mối của đội nhận rồi chia việc) hoặc <code>soot:&lt;id&gt;</code>, thêm <code>@&lt;tên máy&gt;</code> cho runtime khác trong mesh. Job ghi <code>team</code> hoặc <code>soot</code>; sự kiện và webhook đi theo <code>routes[source]</code></td><td>Lead không nhận việc của đội và không chạy lịch của đội</td></tr>
+<tr><td><strong>Việc chờ một người</strong></td><td>Needs: danh sách đầy đủ, xếp hạng, do runtime dựng (phê duyệt, hiệu ứng bị giữ, mục attention của host): <code>soot needs</code>, <code>GET /v1/needs</code>, MCP <code>needs_list</code>; app Soot vẽ nó ở khu Cần bạn trên thanh bên. Mục attention là phần của host trong danh sách đó; xử lý một mục ở app Soot hoặc `soot needs apply</td><td>answer`</td><td>Danh sách việc <code>GET /v1/workspace/inbox</code> (Đang chạy, Xong) không phải việc chờ người</td></tr>
+<tr><td><strong>Bằng chứng tốt hay dở</strong></td><td>Kết quả (<code>soot outcomes</code>: việc xong có chi phí, <a href="#ket-qua">dưới</a>); eval case và replay (khóa hành vi một Soot, <code>soot eval</code>); flow (kiểm cả workspace, <code>soot flow</code>); trace và usage (token, chi phí từng lượt, <code>soot usage</code>)</td><td>Thay đổi chỉ được giữ khi bằng chứng nói tốt hơn (<a href="/vi/docs/evolution">evolution.md</a>)</td></tr>
+</tbody></table></article></main><footer>Chân trang</footer></body>

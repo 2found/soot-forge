@@ -75,8 +75,8 @@ write mutex fails that test. Competing guarded writes to one document admit
 exactly one expected revision. Existing replay/restart/revocation tests remain.
 
 Display metadata is optional: an omitted/blank title uses the provenance URL or
-document ID as a bounded default. When inline `content` and `url` are both given,
-content is stored and the URL becomes provenance without a network fetch. A
-contradictory explicit `source` is rejected. Invalid pre-submission write fields
+document ID as a bounded default. `content` and `url` together are refused: `url`
+stores the page's own text, `content` with `source` stores the caller's words and
+marks them `writer.typed` when the source is a web page. Invalid pre-submission write fields
 return an actionable `invalid_input` error with no mutation submitted; permission,
 transport and unknown-outcome errors retain their separate conservative behavior.

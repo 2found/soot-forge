@@ -29,6 +29,14 @@ Dễ hiểu với người không làm kỹ thuật: kể một việc thật So
 
 Chỉ khẳng định điều tài liệu trysoot.com/docs (kho `products`, nguồn soot-docs) nói hôm nay. Tính năng chưa phát hành gọi là sắp có. Không hứa giá, không so sánh với sản phẩm khác bằng số liệu không có nguồn.
 
+- Phần thử miễn phí (đội trả lời câu hỏi thật của khách) chỉ được tả đúng như
+  chương trysoot.com/vi/docs/first-team. Chương đó chưa lên trang thì chưa viết
+  về phần thử. Không nêu số phút.
+- "2found vận hành cùng bạn" là thông điệp thứ hai, cho người đã thử: tính theo
+  kết quả, thỏa thuận theo từng đội, không nêu số tiền.
+- Số việc đã xong chỉ lấy từ bản xuất `soot outcomes report --public` mà người
+  vận hành đã duyệt.
+
 ## Nguồn tín hiệu
 
 Cộng đồng về agent AI, tự động hoá cho shop nhỏ, công cụ làm việc nhóm (feed trong hub: `radar_feeds`).

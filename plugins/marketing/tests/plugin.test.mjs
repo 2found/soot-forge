@@ -31,6 +31,12 @@ test('the plugin is one flat set: five role skills, three social skills, the vid
   assert.deepEqual(plugin.needs.credentials.MARKETING_HUB.from ?? 'operator', 'operator');
 });
 
+test('a published post is a typed outcome, so the runtime lists it among the things made; a lead stays a count', () => {
+  const kinds = Object.fromEntries(plugin.outcomes.map(o => [o.id, o.kind]));
+  assert.equal(kinds.post_published, 'post');
+  assert.equal(kinds.lead, undefined);
+});
+
 test('every hub tool forwards to the hub through the MARKETING_HUB binding and nothing else', () => {
   for (const name of HUB) {
     const t = tools[name];

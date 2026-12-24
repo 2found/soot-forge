@@ -434,35 +434,7 @@ func (s *service) query(ctx context.Context, in queryInput) (any, error) {
 		if err := queryShape(in); err != nil {
 			return nil, err
 		}
-		limit, _ := pageSize(in.Limit)
-		terms := strings.TrimSpace(normalize(in.Query))
-		hits := []any{}
-		err := s.db.view(ctx, func(tx dbTx) error {
-			rows, err := s.db.searchDocuments(ctx, tx, in.Pool, terms, limit, in.Offset)
-			if err != nil {
-				return err
-			}
-			defer rows.Close()
-			for rows.Next() {
-				d, err := scanDocument(rows)
-				if err != nil {
-					return err
-				}
-				if !validText(d.Content, maxContent) || hash(d.Content) != d.SHA256 {
-					continue
-				}
-				hits = append(hits, map[string]any{"document": d.document, "snippet": snippet(d.Content, in.Query)})
-			}
-			return rows.Err()
-		})
-		if err != nil {
-			return nil, err
-		}
-		next := 0
-		if len(hits) == limit && in.Offset+limit <= 980 {
-			next = in.Offset + limit
-		}
-		return map[string]any{"hits": hits, "next_offset": next}, nil
+		return s.search(ctx, in)
 	}
 	return nil, errors.New("query action must be list, read or search")
 }
@@ -639,13 +611,9 @@ func (s *service) write(ctx context.Context, in writeInput) (any, error) {
 		in.ID = appendID(s.actor, in.RequestID)
 	}
 
-	// Inline text wins over an accidentally repeated import URL. Treat the URL
-	// as provenance, without fetching; contradictory provenance is still refused.
+	// Stored together, the caller's words would pass for the page's own text.
 	if in.Content != "" && in.URL != "" {
-		if in.Source != "" && in.Source != in.URL {
-			return nil, inputError{"content source and url disagree; supply one provenance URL"}
-		}
-		in.Source, in.URL = in.URL, ""
+		return nil, fieldError{"url", inputError{"send url or content, not both: url alone stores the page's own text; content with source stores what you wrote yourself, with the page you took it from"}}
 	}
 	if in.Action != "remove" && strings.TrimSpace(in.Title) == "" {
 		in.Title = in.Source
@@ -670,6 +638,7 @@ func (s *service) write(ctx context.Context, in writeInput) (any, error) {
 		return nil, err
 	}
 	fp := fingerprint(in)
+	typed := in.Content != "" && webPage(in.Source)
 	if r, exists, err := s.replay(ctx, in.RequestID, fp); exists || err != nil {
 		return r, err
 	}
@@ -753,8 +722,10 @@ func (s *service) write(ctx context.Context, in writeInput) (any, error) {
 			source = "soot://" + s.b.Namespace + "/" + in.Pool + "/" + in.ID
 		}
 		meta := document{ID: in.ID, Title: in.Title, Source: source, Tags: in.Tags, SHA256: hash(content), Revision: old.Revision + 1, UpdatedAt: time.Now().UTC().Format(time.RFC3339Nano), Writer: s.actorReference(), Origin: s.origin}
+		meta.Writer.Typed = typed
 		r.Document = &meta
-		if oldErr == nil && oldStored.SHA256 == meta.SHA256 && oldStored.Title == meta.Title && oldStored.Source == meta.Source && slices.Equal(oldStored.Tags, meta.Tags) {
+		if oldErr == nil && oldStored.SHA256 == meta.SHA256 && oldStored.Title == meta.Title && oldStored.Source == meta.Source && slices.Equal(oldStored.Tags, meta.Tags) &&
+			(oldStored.Writer != nil && oldStored.Writer.Typed) == typed {
 			// Identical content and metadata keeps the stored revision.
 			r.Document = &old
 			if err := appendReference(ctx, tx, r.Origin, r.Pool, r.PoolGeneration, r.Action, r.Document); err != nil {
@@ -773,7 +744,7 @@ func (s *service) write(ctx context.Context, in writeInput) (any, error) {
 				writer = EXCLUDED.writer, origin = EXCLUDED.origin, content = EXCLUDED.content,
 				title_norm = EXCLUDED.title_norm, content_norm = EXCLUDED.content_norm, receipt = EXCLUDED.receipt`,
 			in.Pool, meta.ID, meta.Title, meta.Source, jsonBytes(meta.Tags), meta.SHA256, meta.Revision, time.Now().UTC(),
-			jsonBytes(meta.Writer), jsonBytes(meta.Origin), content, normalize(meta.Title), normalize(content), receiptToken(s, r)); err != nil {
+			jsonBytes(meta.Writer), jsonBytes(meta.Origin), content, normalize(meta.Title), normalize(plainText(content)), receiptToken(s, r)); err != nil {
 			if isUniqueViolation(err) {
 				return conflictError{fmt.Sprintf("document %s was created concurrently; read it again and retry with a new request_id", in.ID)}
 			}
@@ -790,7 +761,18 @@ func (s *service) write(ctx context.Context, in writeInput) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if typed {
+		r.Note = typedNote
+	}
 	return r, nil
+}
+
+// typedNote answers a write whose text the caller typed under a page's address.
+const typedNote = "stored as your own words about that page, not as the page's text. If this was meant to be the page itself, upsert the same id with url and no content"
+
+func webPage(source string) bool {
+	u, err := url.Parse(source)
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http")
 }
 
 func (s *service) status(ctx context.Context, in statusInput) (any, error) {

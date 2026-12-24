@@ -6,7 +6,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { createBridge, parseNestMessage, randomID, REQUEST_ID } from '../src/bridge.js';
 import * as M from '../src/model.js';
-import { docTitle, readerIds, strings, STRINGS } from '../src/text.js';
+import { docTitle, readerIds, strings, STRINGS, writerLabel } from '../src/text.js';
 import { build } from './build.mjs';
 
 const page = new URL('../', import.meta.url);
@@ -34,6 +34,13 @@ test('the page and Nest share one body: legacy pools/query bodies pass, an unkno
   assert.deepEqual(M.requestStatus('lib-0123456789abcdef01234567'), bodies[3].input);
 });
 
+test('a document typed under a page address says so beside its writer, a fetched one does not', () => {
+  const soot = { kind: 'soot', soot: 'lead' }, name = () => 'Lead';
+  assert.equal(writerLabel({ ...soot, typed: true }, name), 'Bản ghi lại · Lead');
+  assert.equal(writerLabel({ ...soot, typed: true }, name, strings('en')), 'Typed copy · Lead');
+  assert.equal(writerLabel(soot, name), 'Lead');
+});
+
 test('the public switch sends one guarded pool_update and reads as plain words in both languages', async () => {
   const pool = { id: 'lohi-support', generation: 'g1', policy_revision: 3 };
   assert.deepEqual(M.setPublic(pool, true, 'lib-0123456789abcdef01234567'), bodies[5].input);
@@ -49,6 +56,7 @@ test('the public switch sends one guarded pool_update and reads as plain words i
   const app = await readFile(new URL('app.js', page), 'utf8');
   assert.match(app, /id: 'pool-public', type: 'checkbox'/, 'the switch is in the shipped page');
   assert.match(app, /S\.confirm = \{ text: t\.confirmPublic\(pool\.name\)/, 'turning it on asks first');
+  assert.match(app, /showNews\(root\);\n\}/, 'a question or an outcome is scrolled into view: the button that raised it may be a long page below');
 });
 
 test('the declaration matches soot-pages v2: data.tab piece, operator, read view tool and action tool on stdin context', () => {

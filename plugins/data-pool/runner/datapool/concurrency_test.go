@@ -143,11 +143,11 @@ func TestPoolLooseMetadataAndPublicValidation(t *testing.T) {
 	t.Cleanup(server.Close)
 	mustRemote(t, server.URL, managerToken, "manager", "manage", manageInput{Action: "pool_create", Pool: "company", Name: "Company", RequestID: "create"})
 	// Missing display metadata must not trigger another paid model turn. Inline
-	// content plus a provenance URL must not unexpectedly fetch that URL.
+	// content that names the page it came from must not fetch that page.
 	g.base.fetch = func(string) (string, error) { t.Error("inline data unexpectedly fetched URL"); return "", nil }
 	for _, in := range []writeInput{
 		{Action: "upsert", Pool: "company", ID: "one", RequestID: "one", Content: "inline without title"},
-		{Action: "append", Pool: "company", RequestID: "two", Content: "inline with redundant URL", URL: "https://example.com/article", Source: "https://example.com/article"},
+		{Action: "append", Pool: "company", RequestID: "two", Content: "inline about a page", Source: "https://example.com/article"},
 	} {
 		var r receipt
 		raw := mustRemote(t, server.URL, managerToken, "manager", "write", in)
@@ -164,8 +164,8 @@ func TestPoolLooseMetadataAndPublicValidation(t *testing.T) {
 	if len(page.Documents) != 2 {
 		t.Fatal("invalid input changed storage", page)
 	}
-	_, err = remoteCall(t, server.URL, managerToken, "manager", "write", writeInput{Action: "append", Pool: "company", RequestID: "ambiguous", Content: "inline", Source: "https://example.com/one", URL: "https://example.com/two"})
-	if err == nil {
-		t.Fatal("ambiguous provenance accepted")
+	_, err = remoteCall(t, server.URL, managerToken, "manager", "write", writeInput{Action: "append", Pool: "company", RequestID: "ambiguous", Content: "inline", URL: "https://example.com/two"})
+	if err == nil || !strings.Contains(err.Error(), "url alone stores the page's own text") {
+		t.Fatal("typed text under an import url accepted", err)
 	}
 }
