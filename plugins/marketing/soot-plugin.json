@@ -685,7 +685,7 @@
     {
       "name": "cms_autopublish",
       "title": "Đăng blog không cần duyệt (trang được phép)",
-      "description": "Like cms_publish, for the sites the founder lets go live with no approval: take one reviewed CMS revision live (status published) or take a live post down (archived), at once and public. It asks a person unless the founder's standing rule covers this call: grants.rules {op: marketing_cms_autopublish, when: {product, site}} matches the run's product and this site. So call it only for a site the team's rules free; every other site goes in the weekly publish_bundle. While MARKETING_AUTOPUBLISH_SITES is still set (the old setup, one release), an unasked call must also name a listed site, or it is refused with site_not_autopublish and nothing is published. Copy site, slug, revision and title from cms_read of that same revision; the hub refuses anything else.",
+      "description": "Like cms_publish, for the sites the founder lets go live with no approval: take one reviewed CMS revision live (status published) or take a live post down (archived), at once and public. It asks a person unless the founder's standing rule covers this call: grants.rules {op: marketing_cms_autopublish, when: {product, site}} matches the run's product and this site. So call it only for a site the team's rules free; every other site goes in the weekly publish_bundle. While MARKETING_AUTOPUBLISH_SITES is still set (the old setup, one release), an unasked call must also name a listed site, or it is refused with site_not_autopublish and nothing is published. Copy site, slug, revision and title from cms_read of that same revision; the hub refuses anything else. The release schedule counts the post by itself: record no outcome.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3308,7 +3308,7 @@
     {
       "name": "release_due",
       "title": "Đăng bài đến giờ",
-      "description": "The tool-only schedule (every 5 minutes, no model): publishes the due posts of approved bundles through the hub with the approved revision, and writes approved blogs of a product without a hub blog into its site folder (state written). Re-checks revision and words first (a change holds it), writes an intent before each hub call or file, looks a lost answer up instead of sending again, holds a slot missed by more than 6 hours. notify is true only when a post newly needs the founder; then raise ONE report_blocker listing them.",
+      "description": "The tool-only schedule (every 5 minutes, no model): publishes the due posts of approved bundles through the hub with the approved revision, and writes approved blogs of a product without a hub blog into its site folder (state written). Re-checks revision and words first (a change holds it), writes an intent before each hub call or file, looks a lost answer up instead of sending again, holds a slot missed by more than 6 hours. Its schedule also counts each post that went live once (outcome post_published), cms_autopublish's included: never record those yourself. notify is true only when a post newly needs the founder; then raise ONE report_blocker listing them.",
       "parameters": {
         "type": "object",
         "properties": {

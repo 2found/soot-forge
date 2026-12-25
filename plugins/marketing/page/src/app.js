@@ -936,11 +936,10 @@ function pretestBlock(s, d, where) {
   const h3 = h('h3', null, ic('flask', 's12'), 'Thử với người đọc giả lập');
   switch (x.state) {
     case 'none': return h('div', { class: 'mk-sec' }, h3,
-      h('div', { class: 'mk-row act flat' }, h('div', { class: 'main' }, h('div', { class: 'sub wrap' }, h('span', null, 'Một nhóm người đọc giả lập gặp bài này giữa các bài khác trên bảng tin, rồi nói họ có đọc tiếp không và vì sao. Mất 5–10 phút, tính vào ngân sách AI của đội. Cần một chỗ chạy người đọc giả lập đã lập sẵn; chưa có thì đội báo lại và bàn chỉ cách lập.'))),
+      h('div', { class: 'mk-row act flat' }, h('div', { class: 'main' }, h('div', { class: 'sub wrap' }, h('span', null, 'Một nhóm người đọc giả lập gặp bài này giữa các bài khác trên bảng tin, rồi nói họ có đọc tiếp không và vì sao. Mất 5–10 phút, tính vào ngân sách AI của đội. Cần một chỗ chạy người đọc giả lập đã lập sẵn; chưa có thì đội báo lại.'))),
         h('div', { class: 'end' }, run('Thử với người đọc giả lập'))));
     case 'unavailable': return h('div', { class: 'mk-sec' }, h3,
-      h('div', { class: 'mk-row act flat' }, h('div', { class: 'main' }, h('div', { class: 'ttl wrap' }, x.title), h('div', { class: 'sub wrap' }, h('span', null, `${x.hint} Duyệt không cần bước này.`))),
-        h('div', { class: 'end' }, btn('Nhờ Lead lập', () => toLead(M.PRETEST_SETUP_ASK), { icon: 'send', k: 'pretest:add' }))));
+      h('div', { class: 'mk-row act flat' }, h('div', { class: 'main' }, h('div', { class: 'ttl wrap' }, x.title), h('div', { class: 'sub wrap' }, h('span', null, `${x.hint} Duyệt không cần bước này.`)))));
     case 'running': return h('div', { class: 'mk-verdict run', role: 'status' }, sq('run', 'flask'), h('div', { class: 'main' }, h('b', null, x.title), h('span', null, x.hint)));
     case 'failed': return h('div', { class: 'mk-verdict', role: 'status' }, sq('wait', 'flask'), h('div', { class: 'main' }, h('b', null, x.title), h('span', null, x.hint)), h('div', { class: 'end' }, run('Thử lại')));
     case 'done': {

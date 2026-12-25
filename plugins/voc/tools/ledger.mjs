@@ -270,10 +270,10 @@ export async function ledger_import(input, { store, now, env, zone, fetch: fetch
 
 export const TOOLS = { ledger_file, ledger_update, ledger_merge, ledger_query, ledger_sweep, ledger_import };
 
-/** The time a tool sees: the context's `now` or SOOT_NOW when a trial runtime moved its clock, else the wall clock. */
-const clockNow = (env, ctx) => { const t = Date.parse(ctx?.now ?? env?.SOOT_NOW ?? ''); return Number.isFinite(t) ? t : Date.now(); };
+/** The time a tool sees: the context's `now` when the caller gives one, else the wall clock. */
+const clockNow = (ctx) => { const t = Date.parse(ctx?.now ?? ''); return Number.isFinite(t) ? t : Date.now(); };
 
-export async function run(name, ctx, { env = process.env, store, now = clockNow(env, ctx), fetchImpl = fetch } = {}) {
+export async function run(name, ctx, { env = process.env, store, now = clockNow(ctx), fetchImpl = fetch } = {}) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : null;
   if (!tool) fail('invalid_request', `Unknown tool ${name}.`);
   const project = ctx?.project || env.SOOT_PROJECT || null;

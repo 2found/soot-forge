@@ -2,8 +2,8 @@
 
 2found's own marketing has run on a team of Soots since 2026-10-14
 ([facts](https://2found.dev/facts/soot.md)). This example is that team's first
-shape as a Soot source you can copy; 2found's has since become two Soots
-([teams/growth](../../teams/growth/team.source.json)). Here: four Soots that
+shape as a Soot source you can copy; 2found's has since become two Soots, the
+`desk` and `radar` roles of the marketing plugin. Here: four Soots that
 research, write, review and publish every day and come to a person only for
 what a person must do. It is agents as a service you run
 yourself — the service is the work, and it runs where you put it: Nest on your

@@ -54,6 +54,10 @@ plugin and set `data_pool.librarian`; without it the Soots just say they cannot
 confirm. The Soot sources are in `soots/cs-triage/` and
 `soots/cs-escalation/`.
 
+The template `answers-check` (Monday) tries the questions customers ask most against
+those pages and lists the ones without an answer: pick it in the app, or let your Lead
+propose it. It runs on a Soot that has `knowledge`.
+
 Advanced: the same binding can be declared in `deployment.json`:
 ```json
 "channels": {

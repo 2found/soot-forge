@@ -446,8 +446,10 @@ export async function pipeline_report(input, ctx) {
   }
   const lostReasons = {};
   for (const d of lost) lostReasons[d.lost_reason ?? '(none)'] = (lostReasons[d.lost_reason ?? '(none)'] ?? 0) + 1;
+  // Nothing in the book and nothing happened: the weekly task says nothing.
+  const notify = created.length + closed.length + OPEN.reduce((n, stage) => n + open[stage].count, 0) > 0;
   return {
-    ok: true, product: prod, days, since,
+    ok: true, notify, wake: notify, product: prod, days, since,
     open, flow: {
       new_deals: created.length, entered, won: won.length, lost: lost.length, churned: churned.length,
       win_rate: won.length + lost.length ? Math.round((won.length / (won.length + lost.length)) * 100) / 100 : null,

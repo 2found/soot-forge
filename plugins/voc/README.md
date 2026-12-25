@@ -50,6 +50,8 @@ runner contract's decided refusal, which the model reads and a schedule records 
 
 ## Schedule the sweep
 
+The templates in `commands/` are ready to pick in the app or for the Lead to propose: `ledger-sweep` (hourly, no
+model), `digest-daily` (18:00, only on a day with a note) and `feedback-week` (Monday). The sweep by hand:
 Give the desk an hourly tool-only repeat with no `wake_when`: recipient `soot:<desk id>`, tool `voc` /
 `ledger_sweep`, input `{}`, cron `20 * * * *`. The `support` team template carries it as `desk-sweep`.
 

@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { readCatalog, materialize, run, checkRetiredTarget, checkRuntimeSkills } from './catalog.mjs';
+import { readCatalog, materialize, run, checkRetiredTarget, checkRuntimeSkills, missingTemplates } from './catalog.mjs';
 import { archivePlugin } from './archive.mjs';
 import { readTeams } from './teams.mjs';
 import { readFileSync } from 'node:fs';
@@ -29,6 +29,9 @@ try {
     if (plugin.source.kind === 'github' && !remote) continue;
     const directory = await materialize(plugin, root, work);
     checkRuntimeSkills(plugin, directory);
+    if (await missingTemplates(directory, JSON.parse(readFileSync(join(directory, 'soot-plugin.json'), 'utf8')))) {
+      console.warn(`Warning: ${plugin.id} promises scheduled work and has no task template: add commands/<name>.md with a repeat, so a team can start it`);
+    }
     // A runtime that provides a deprecated plugin refuses to install it; only an older runtime would.
     if (soot && plugin.stability !== 'deprecated') {
       const archive = join(work, `${plugin.id}.tar.gz`);

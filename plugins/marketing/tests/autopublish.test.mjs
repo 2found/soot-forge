@@ -96,3 +96,25 @@ test('an autopublished post goes on record as a posted release (and a take-down 
   assert.equal(rel.state, 'pulled');
   assert.equal((await store.query('releases', [], { limit: 10 })).length, 1);
 });
+
+test('a post that goes live is counted once, by the release schedule: not a second revision, not a take-down, never inside a model run', async () => {
+  const hub = fakeHub({ sites: ['acme'] });
+  const env = hubEnv(), store = fakeStore(), w = { hub };
+  const call = (tool, input = {}, extra = {}) => run(tool, { input, soot: 'editor', project: 'acme', ...extra }, { env, store, fetchImpl: hub.fetch });
+  const schedule = () => call('release_due', {}, { event: { source: 'schedule' } });
+  const publish = async (slug, revision, status) => call('cms_autopublish', { site: 'acme', slug, revision, title: 'Xu hướng tuần này', ...(status && { status }) });
+  const one = await publish('trend-one', await draft(w, 'acme', 'trend-one'));
+  const two = await publish('trend-two', await draft(w, 'acme', 'trend-two'));
+  assert.equal(one.outcome, undefined, 'the runtime records nothing a tool answers inside a run, so the answer does not claim it');
+  // The same post again before the schedule ran: still one.
+  const again = await publish('trend-one', one.revision);
+  assert.equal((await call('release_due')).outcome, undefined, 'a model calling release_due hands nothing over');
+  const counted = [(await schedule()).outcome, (await schedule()).outcome];
+  assert.deepEqual(counted.map(o => [o.id, o.ref]).sort(), [['post_published', one.url], ['post_published', two.url]]);
+  assert.equal((await schedule()).outcome, undefined, 'each post once');
+  // A new revision, a take-down and the way back are the same post.
+  const next = await publish('trend-one', again.revision);
+  const down = await publish('trend-one', next.revision, 'archived');
+  await publish('trend-one', down.revision);
+  assert.equal((await schedule()).outcome, undefined);
+});

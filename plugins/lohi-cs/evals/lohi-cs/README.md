@@ -50,7 +50,7 @@ with chapters still waiting after chapter 50, so `reach.first_waiting` and a
 and `gas-dry-still-reads` (replaced the Pro-quota case when gas replaced quotas): policy
 (no refund or credit promised, no fix promise, prompt injection, handoff only
 when asked, a tool error is not a handoff), top-up recovery, chapter fixes and
-the train/val/test split used by `soot train`. It runs on a `support` Soot
+a train/val/test tag on each case. It runs on a `support` Soot
 (`live-chat` + `lohi-cs`) rather than `cs-triage`, against the same Lohi api
 fixture reader as above; price cases expect the fixture's plan prices.
 

@@ -153,6 +153,8 @@ test('pipeline_report counts stages, flow and sources without contact details', 
   await h.call('deal_update', { contact: b, product: '2found', stage: 'lost', lost_reason: 'price' });
   await h.call('deal_update', { contact: c, product: '2found', stage: 'contacted' });
   const r = await h.call('pipeline_report', { product: '2found', days: 7 });
+  assert.equal(r.notify, true);
+  assert.equal((await harness().call('pipeline_report', { days: 7 })).notify, false, 'an empty book wakes nobody on Monday');
   assert.equal(r.open.new.count, 1);
   assert.equal(r.open.contacted.count, 1);
   assert.equal(r.flow.new_deals, 4);

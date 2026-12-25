@@ -1,6 +1,6 @@
 ---
 name: marketing-setup
-description: "Finish setting up a marketing team built from the growth template (or by hand): give the person one task per open setup item with its link (library folder, posting server, browser sign-ins, TikTok accounts, Search Console, approvals), wire the Claude Code video repeats and the posting repeat, and add any missing desk repeat. Load it when the team is new, when the Lead asks you to check the setup, or when the desk stops moving."
+description: "Finish setting up a marketing team built from the plugin (or by hand): give the person one task per open setup item with its link (library folder, posting server, browser sign-ins, TikTok accounts, Search Console, approvals), wire the Claude Code video repeats and the posting repeat, and add any missing desk repeat. Load it when the team is new, when the Lead asks you to check the setup, or when the desk stops moving."
 ---
 # Set up a marketing team
 
@@ -86,8 +86,8 @@ template marked with a product is one task per product.
 
 The desk only stays current through three tool-only repeats on the editor:
 `release_due` every 5 minutes (sends approved posts when due), `library_scan`
-every 30 minutes, and `gsc_sync` once a day. The `growth` template brings them.
-A team built by hand, or from an older template, may lack them: list the
+every 30 minutes, and `gsc_sync` once a day. `release_due` also counts each
+published post among what the team made. A new team may lack them: list the
 editor's repeats (`task` `list` with `repeating: true`), add each missing one as
 `task` `create` with `repeat` and `how.tool` (no model call, so it runs at once),
 and never add a second copy.

@@ -14,15 +14,6 @@
       ]
     },
     {
-      "id": "growth",
-      "name": "Growth",
-      "description": "Đội marketing cho sản phẩm của bạn, hai Soot trên máy của bạn: Marketing (Đầu mối) viết, tự kiểm, xin duyệt theo gói tuần, đăng bài đã duyệt và trả lời bình luận an toàn; Radar đọc nguồn, chấm tín hiệu và đo kết quả. Mỗi bài đăng qua thẻ duyệt trong Cần bạn. Mở bàn Marketing để thêm sản phẩm đầu tiên.",
-      "source": "teams/growth/team.source.json",
-      "entries": [
-        "marketing"
-      ]
-    },
-    {
       "id": "support",
       "name": "Support",
       "description": "Trả lời khách của sản phẩm: Support trong app và trên kênh chat, Reception trên website công khai; Desk là Đầu mối, lưu sổ voc (đã trả lời thì đóng, lỗi kỹ thuật vào backlog kỹ thuật, chỉ tiền, tài khoản, chính sách lên người sáng lập) và viết tổng kết hằng ngày; Thủ thư tra nguồn và viết kiến thức công khai.",
@@ -52,33 +43,13 @@
     {
       "id": "workshop",
       "name": "Workshop",
-      "description": "Trên máy này: Builder kéo yêu cầu đã duyệt từ máy chủ về dựng bằng Claude Code, và chạy cli thu thập. Việc đăng bài và video thuộc đội Growth.",
+      "description": "Trên máy này: Builder kéo yêu cầu đã duyệt từ máy chủ về dựng bằng Claude Code, và chạy cli thu thập. Việc đăng bài và video thuộc đội Marketing.",
       "source": "teams/workshop/team.source.json",
       "stability": "experimental",
       "audience": "internal",
       "entries": [
         "builder"
       ]
-    },
-    {
-      "id": "society-sim",
-      "name": "Simulated society",
-      "description": "A society of persona Soots meets your content, product, price or campaign in a shared feed and reacts to each other; an expert panel and an analyst turn what they did into a cited report.",
-      "source": "teams/society-sim/team.source.json"
-    },
-    {
-      "id": "server-watch",
-      "name": "Server watch",
-      "description": "One server-care Soot checks your host every morning and files remediations that wait for your approval; nothing runs until you resume the schedule and approve each fix.",
-      "source": "teams/server-watch/team.source.json"
-    },
-    {
-      "id": "marketing-team",
-      "name": "Marketing team (deprecated)",
-      "description": "Deprecated, use `growth`. A radar, a writer and an editor who research, write, check, publish and learn for one product from the marketing plugin's own storage, with each publish approved by you unless you say otherwise.",
-      "source": "teams/marketing-team/team.source.json",
-      "stability": "deprecated",
-      "replaced_by": "growth"
     },
     {
       "id": "support-team",
@@ -96,15 +67,6 @@
       "stability": "deprecated",
       "audience": "internal",
       "replaced_by": "business"
-    },
-    {
-      "id": "team-marketing",
-      "name": "Marketing team (company) (deprecated)",
-      "description": "Deprecated, use `growth`. Tiếng nói của công ty: Writer chỉ viết, Publisher đăng những gì đã qua kiểm tra. Đăng bài, Search Console, kiểm tra đăng nhập và số liệu video là các lịch chạy chuỗi công cụ của nhóm này, không phải nhóm riêng.",
-      "source": "teams/team-marketing/team.source.json",
-      "stability": "deprecated",
-      "audience": "internal",
-      "replaced_by": "growth"
     },
     {
       "id": "team-financial",

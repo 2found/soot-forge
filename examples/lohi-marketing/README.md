@@ -96,9 +96,7 @@ real novels with their links. `marketing_check` fails a draft whose
   approval. This host alone sets it to `auto`. Every guard still runs inside
   the claim: facts, personal data, platform rules, duplicates, the Editor's
   verdict on that exact content, pause, caps, spacing and quiet hours. A model
-  cannot skip them. (The Forge `marketing-team` template asks the same
-  question as `publish_approval` and defaults to `required`; this recipe is
-  its `none`.)
+  cannot skip them.
 - **Campaigns.** The Chiến dịch page (or `marketing_campaign_save`) makes a
   campaign with a goal, channels, dates and a token budget, and one
   `api.lohi2.com/r/<code>` link per channel tagged `utm_source=<channel>`,

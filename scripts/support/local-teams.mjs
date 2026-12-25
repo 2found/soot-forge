@@ -15,7 +15,7 @@ import { buildTeams, readTeams } from '../teams.mjs';
  * name 1 to 32 members"); `company create` loads the lead first and is not affected.
  */
 const MIRRORED = ['marketing', 'writing', 'browser-use', 'small-business', 'research', 'health', 'lohi-ops', 'lohi-brand', '2novel-brand', '2found-brand', 'soot-brand'];
-const COMPANY_TEAMS = ['business', 'growth', 'operations']; // support is external in the company (its live-chat plugin is not mirrored); finance is retired, the analyst's money review covers it
+const COMPANY_TEAMS = ['business', 'operations']; // support is external in the company (its live-chat plugin is not mirrored); finance is retired, the analyst's money review covers it
 export async function buildLocalTeams(root, dist, version = '0.0.0', { ledByFirstMember = false } = {}) {
   await mkdir(dist, { recursive: true });
   if (ledByFirstMember) {

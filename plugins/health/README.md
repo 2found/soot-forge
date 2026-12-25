@@ -53,7 +53,11 @@ cho các dòng chữ (tool `probe` giữ nguyên đầu ra cũ):
   sửa được. `summary` vẫn ghi nó (`up, not healthy: …`).
 - Độ trễ không bao giờ làm `notify`.
 
-Lịch kiểm tra định kỳ nên chạy tool trước, chỉ gọi model khi có sự cố: một việc
+Mẫu việc `health-watch` (thư mục `commands/`) là lịch này: 10 phút một lần, chỉ
+đánh thức khi kết quả đổi (có địa chỉ hỏng, hoặc đã chạy lại), nên một sự cố dài
+chỉ báo một lần. Chọn mẫu trong app, hoặc để Lead đề xuất.
+
+Tự khai lịch thì nên chạy tool trước, chỉ gọi model khi có sự cố: một việc
 lặp lại với `tool` `{"plugin":"health","name":"check","input":{}}` và
 `wake_when` `{"notify": true}`. Lần kiểm yên ổn chỉ chạy tool, không tốn token;
 mẫu nhóm `operations` dùng đúng cách này (`ops-health`).
@@ -64,7 +68,7 @@ Trong Soot definition dùng `"plugins": ["health"]`; model gọi tool `health_pr
 `soot check --show` để xem plugin đã được cấp `HEALTH_TARGETS` chưa. Validation
 không gọi địa chỉ nào.
 
-Plugin không có lịch. Muốn kiểm tra định kỳ, khai một schedule `every` hoặc cron
-trong deployment để gửi yêu cầu tới Soot; muốn cảnh báo có debounce/SLA, dùng
+Plugin không tự chạy lịch nào. Muốn kiểm tra định kỳ, tạo việc lặp từ mẫu
+`health-watch`; muốn cảnh báo có debounce/SLA, dùng
 monitoring bên ngoài rồi gửi event. Plugin [server-care](../server-care/README.md)
 thêm skill phân loại cảnh báo và yêu cầu sửa lỗi có duyệt.

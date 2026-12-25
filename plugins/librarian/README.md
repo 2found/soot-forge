@@ -37,11 +37,13 @@ The plugin has no tools of its own: it uses `data-pool_*` (write), `task`, `ask`
    [`deployment.fragment.json`](deployment.fragment.json): `data_pool.librarian: "librarian"`
    (the Soot must be a host Soot with conversations on, not archived, not public-facing).
    Without `data_pool.librarian` the runtime offers no `knowledge_gap` tool.
-5. **Add the two recurring tasks.** The fragment's `recurring` list is not deployment (a
+5. **Add the two recurring tasks.** The easy way: pick the templates `gaps-sweep` (Monday
+   and Thursday) and `sources-refresh` (Monday) in the app, or let your Lead propose them.
+   By hand: the fragment's `recurring` list is not deployment (a
    deployment has no schedules; the runtime refuses the key): each entry is the body of
    `POST /v1/workspace/tasks`. `librarian-sweep` (daily) closes the open gaps,
    `librarian-refresh` (weekly) re-checks the sources. Create them with the operator
-   token, or ask your Lead to create these recurring tasks.
+   token. Use one way, not both.
 6. **Point the answering Soots at the pools:** `"knowledge"` in their `plugins` (every
    public pool) or `"knowledge:pools=a,b"` (at most 4).
 

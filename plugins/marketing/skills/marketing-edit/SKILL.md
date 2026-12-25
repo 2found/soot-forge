@@ -71,8 +71,8 @@ desk" rules):
 
 ## Pre-test with Micro Fish (Thử với người đọc giả lập)
 
-The Growth team's Editor holds neither the Micro Fish tools nor the item save
-that records a verdict: there, answer in one line that the team has no Micro
+An editor without the Micro Fish tools or the item save that records a verdict:
+answer in one line that the team has no Micro
 Fish yet and stop. An editor who holds them follows the steps below. The item
 sheet's "Thử với người đọc giả lập" sends you, in the founder's
 thread: "Thử bài <ref> (<title>) với người đọc giả lập bằng Micro Fish, rồi

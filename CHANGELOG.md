@@ -15,6 +15,13 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 - **team-cs: a question from a colleague trying the team records no outcome.**
 - **website-chat: the Live chat page in Cài đặt opens.** It loaded and stayed blank, because the page never told the app it was ready.
 - **marketing: a published post is listed among the things your teams made.** Its outcome `post_published` says it is a post, with its link.
+- **marketing: a post published through the hub is counted by itself, once.** `cms_autopublish` and approved bundles mark the post when it goes live, and the `release-due` schedule records it, one post per run. A new revision, a take-down or a repeated call adds nothing. Posts from before this release are not counted. A post made in the browser is still recorded by the Soot that posted it.
+- **marketing: eight task templates now wake a Soot.** `post-due`, `replies`, `radar-daily`, `radar-week`, `seo-week`, `measure-daily`, `release-due` and `video-import` ran their tool and never woke anyone, because they did not say when to. **A repeat already made from one of them keeps its old rule: delete it and add it again from the template.**
+- **Six plugins bring the recurring work they promise.** Pick these in the app, or let the Lead propose them: `crm` (customers due for a reply, leads from other teams, Monday's count), `voc` (hourly tidy-up, evening digest, Monday's top three), `health` (every 10 minutes), `website` (a weekly blog draft, a monthly check; neither publishes), `team-cs` and `librarian` (questions without an answer, sources to re-read). Those that can check first start no model on an empty day.
+- **crm: `pipeline_report` answers `notify`,** false while there is no deal to report.
+- **The plugin check warns when a plugin promises scheduled work and has no task template.**
+- **Five team templates are gone: `growth`, `society-sim`, `server-watch`, and the deprecated `marketing-team` and `team-marketing` that pointed to `growth`.** Soot 0.32.0 installs no template; it builds a team from plugins. A team you already have is not touched.
+- **micro-fish: the README and the Marketing page say that Soot 0.32 cannot create the workspace a simulation runs in.** The page no longer offers a set-up the Lead cannot do.
 
 ## 0.32.0 — 2026-12-23
 

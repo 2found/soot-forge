@@ -702,10 +702,8 @@ export function replyText(r, ctx) {
     hint: r.class in NEED_LABEL ? (NEED_HINT[r.class] ?? null) : NEED_HINT.flagged,
   };
 }
-/** What a pre-test needs before its first run: Micro Fish runs its readers in a simulation workspace of their own. */
-export const PRETEST_NEEDS = 'Lần đầu cần lập một chỗ chạy người đọc giả lập (một nhóm riêng từ mẫu Simulated society); Lead lập giúp trong một lần.';
-/** The one message that sets a pre-test up: Micro Fish for the Editor plus the simulation workspace. */
-export const PRETEST_SETUP_ASK = 'Lập chỗ chạy người đọc giả lập cho đội Marketing: tạo một nhóm từ mẫu Simulated society (society-sim) của Soot Forge và thêm Micro Fish cho Soot chung của đội, để đội thử bài với người đọc giả lập trước khi tôi duyệt. Cho tôi xem trước khi tạo.';
+/** What a pre-test needs: Micro Fish runs its readers in a simulation workspace of their own, which Soot 0.32 cannot create. */
+export const PRETEST_NEEDS = 'Người đọc giả lập cần một chỗ chạy riêng, và bản Soot này chưa lập mới được.';
 /** The Micro Fish verdict on an item, in plain words. */
 export function pretestText(p, ctx) {
   if (!p) return { state: 'none' };

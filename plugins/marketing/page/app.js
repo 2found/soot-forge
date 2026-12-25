@@ -915,10 +915,8 @@ function replyText(r, ctx) {
     hint: r.class in NEED_LABEL ? (NEED_HINT[r.class] ?? null) : NEED_HINT.flagged,
   };
 }
-/** What a pre-test needs before its first run: Micro Fish runs its readers in a simulation workspace of their own. */
-const PRETEST_NEEDS = 'Lần đầu cần lập một chỗ chạy người đọc giả lập (một nhóm riêng từ mẫu Simulated society); Lead lập giúp trong một lần.';
-/** The one message that sets a pre-test up: Micro Fish for the Editor plus the simulation workspace. */
-const PRETEST_SETUP_ASK = 'Lập chỗ chạy người đọc giả lập cho đội Marketing: tạo một nhóm từ mẫu Simulated society (society-sim) của Soot Forge và thêm Micro Fish cho Soot chung của đội, để đội thử bài với người đọc giả lập trước khi tôi duyệt. Cho tôi xem trước khi tạo.';
+/** What a pre-test needs: Micro Fish runs its readers in a simulation workspace of their own, which Soot 0.32 cannot create. */
+const PRETEST_NEEDS = 'Người đọc giả lập cần một chỗ chạy riêng, và bản Soot này chưa lập mới được.';
 /** The Micro Fish verdict on an item, in plain words. */
 function pretestText(p, ctx) {
   if (!p) return { state: 'none' };
@@ -1036,7 +1034,7 @@ function setupProduct(f) {
     channels,
   };
 }
-return { TZ, CHANNELS, CH, CHM, targetText, submitUrl, STAGES, TABS, FORMAT, WHO, LANG, REQUEST_ID, ITEM_REF, local, dayDiff, when, day, hm, hoursSince, num, weekLabel, requestId, cardCount, compactApprovals, viewBody, actionBody, intentKey, output, unknownOutcome, errorText, validUrl, URL_HINT, communityKind, profileUrl, safeLink, productMap, statusText, tileText, blockerText, itemState, itemSub, planText, cellText, signInText, profileChoice, profileHint, tiktokHandle, bindToast, accountText, cellWhat, stepText, cadenceText, hubLine, posterLine, whyText, nodeLabel, NODE_ICON, firstNode, stageLabel, shiftWeek, blocks, topLine, queryLine, inputText, nextWhy, NEED_LABEL, replyText, PRETEST_NEEDS, PRETEST_SETUP_ASK, pretestText, SETUP_STEPS, productId, productMark, KINDS, createProblem, createFields, siteUrl, setupProblem, setupProduct };
+return { TZ, CHANNELS, CH, CHM, targetText, submitUrl, STAGES, TABS, FORMAT, WHO, LANG, REQUEST_ID, ITEM_REF, local, dayDiff, when, day, hm, hoursSince, num, weekLabel, requestId, cardCount, compactApprovals, viewBody, actionBody, intentKey, output, unknownOutcome, errorText, validUrl, URL_HINT, communityKind, profileUrl, safeLink, productMap, statusText, tileText, blockerText, itemState, itemSub, planText, cellText, signInText, profileChoice, profileHint, tiktokHandle, bindToast, accountText, cellWhat, stepText, cadenceText, hubLine, posterLine, whyText, nodeLabel, NODE_ICON, firstNode, stageLabel, shiftWeek, blocks, topLine, queryLine, inputText, nextWhy, NEED_LABEL, replyText, PRETEST_NEEDS, pretestText, SETUP_STEPS, productId, productMark, KINDS, createProblem, createFields, siteUrl, setupProblem, setupProduct };
 })();
 
 // ---- src/media.js ----
@@ -3253,11 +3251,10 @@ function pretestBlock(s, d, where) {
   const h3 = h('h3', null, ic('flask', 's12'), 'Thử với người đọc giả lập');
   switch (x.state) {
     case 'none': return h('div', { class: 'mk-sec' }, h3,
-      h('div', { class: 'mk-row act flat' }, h('div', { class: 'main' }, h('div', { class: 'sub wrap' }, h('span', null, 'Một nhóm người đọc giả lập gặp bài này giữa các bài khác trên bảng tin, rồi nói họ có đọc tiếp không và vì sao. Mất 5–10 phút, tính vào ngân sách AI của đội. Cần một chỗ chạy người đọc giả lập đã lập sẵn; chưa có thì đội báo lại và bàn chỉ cách lập.'))),
+      h('div', { class: 'mk-row act flat' }, h('div', { class: 'main' }, h('div', { class: 'sub wrap' }, h('span', null, 'Một nhóm người đọc giả lập gặp bài này giữa các bài khác trên bảng tin, rồi nói họ có đọc tiếp không và vì sao. Mất 5–10 phút, tính vào ngân sách AI của đội. Cần một chỗ chạy người đọc giả lập đã lập sẵn; chưa có thì đội báo lại.'))),
         h('div', { class: 'end' }, run('Thử với người đọc giả lập'))));
     case 'unavailable': return h('div', { class: 'mk-sec' }, h3,
-      h('div', { class: 'mk-row act flat' }, h('div', { class: 'main' }, h('div', { class: 'ttl wrap' }, x.title), h('div', { class: 'sub wrap' }, h('span', null, `${x.hint} Duyệt không cần bước này.`))),
-        h('div', { class: 'end' }, btn('Nhờ Lead lập', () => toLead(M.PRETEST_SETUP_ASK), { icon: 'send', k: 'pretest:add' }))));
+      h('div', { class: 'mk-row act flat' }, h('div', { class: 'main' }, h('div', { class: 'ttl wrap' }, x.title), h('div', { class: 'sub wrap' }, h('span', null, `${x.hint} Duyệt không cần bước này.`)))));
     case 'running': return h('div', { class: 'mk-verdict run', role: 'status' }, sq('run', 'flask'), h('div', { class: 'main' }, h('b', null, x.title), h('span', null, x.hint)));
     case 'failed': return h('div', { class: 'mk-verdict', role: 'status' }, sq('wait', 'flask'), h('div', { class: 'main' }, h('b', null, x.title), h('span', null, x.hint)), h('div', { class: 'end' }, run('Thử lại')));
     case 'done': {

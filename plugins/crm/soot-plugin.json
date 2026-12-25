@@ -559,7 +559,7 @@
     {
       "name": "pipeline_report",
       "title": "Báo cáo phễu",
-      "description": "The pipeline for one product or all: open deals and value per stage, and over the last N days new deals, stage entries, won, lost (with reasons), churned, win rate and won value, and new/qualified/won per source. Counts only; no contact details.",
+      "description": "The pipeline for one product or all: open deals and value per stage, and over the last N days new deals, stage entries, won, lost (with reasons), churned, win rate and won value, and new/qualified/won per source. Counts only; no contact details. notify is false when there is no deal to report.",
       "parameters": {
         "type": "object",
         "properties": {

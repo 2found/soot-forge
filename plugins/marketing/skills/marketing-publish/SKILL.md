@@ -134,6 +134,12 @@ for it.
   evening with a way to take it down (the product's daily digest task); taking
   it down is `cms_autopublish` with `status: archived`, only on the founder's
   answer.
+- **Counting.** What `cms_autopublish` and an approved bundle put live is counted
+  by itself, once per post, at the next run of the `release_due` schedule: never
+  record `post_published` for those. `cms_publish` and a social post sent
+  straight through the hub are not counted: when one takes a post live for the first time, record it once with the
+  host `outcome` tool, `{id: "post_published", count: 1, ref: <its public URL>}`;
+  a new revision or a repeated call of a live post records nothing.
 - The hub refuses a call that cannot go out (a stale revision, text that
   differs from the draft, a site it is not connected to) and says why: nothing
   was posted. Have the draft fixed and call once more, or hand it off below.

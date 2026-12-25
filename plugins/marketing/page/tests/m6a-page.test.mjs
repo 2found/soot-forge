@@ -57,13 +57,12 @@ test('caps show only for channels that post: a hand-off or unused channel has no
   assert.equal(M.cadenceText(cadence, { x: { state: 'off' }, facebook: { state: 'by_hand' } }), '', 'no channel that posts: no line');
 });
 
-test('pre-test: unavailable and no_workspace say a prepared workspace is needed, and the setup ask names it', () => {
-  assert.match(M.pretestText({ state: 'unavailable' }, c).hint, /Simulated society/);
+test('pre-test: unavailable and no_workspace say a prepared workspace is needed, and offer no set-up Soot cannot do', () => {
+  assert.match(M.pretestText({ state: 'unavailable' }, c).hint, /chỗ chạy riêng/);
   const nw = M.pretestText({ state: 'failed', reason: 'no_workspace' }, c);
   assert.deepEqual([nw.state, nw.title], ['unavailable', 'Chưa có chỗ chạy người đọc giả lập']);
   assert.equal(M.pretestText({ state: 'failed', reason: 'run_failed' }, c).state, 'failed', 'another failure still offers Thử lại');
-  assert.match(M.PRETEST_SETUP_ASK, /society-sim/);
-  assert.match(M.PRETEST_SETUP_ASK, /Micro Fish cho Soot chung của đội/);
+  assert.equal(M.PRETEST_SETUP_ASK, undefined);
 });
 
 // ---------- drawn from real answers ----------

@@ -8,7 +8,7 @@ Build/cài [health](../health/README.md), copy hai plugin vào plugins_dir và g
 `server-care` cùng `health` vào Soot (`"plugins": ["server-care", "health"]`), kèm một mission cạnh Soot definition mô tả việc kiểm tra.
 Dùng model thật để agent chọn tool; demo chỉ kiểm tra đường chạy chung.
 
-Nếu cần kiểm tra định kỳ, cấu hình schedule chung gửi yêu cầu tới Soot. Nếu cần
+Muốn máy chủ được xem đều đặn, dùng mẫu việc `health-watch` của plugin `health`. Nếu cần
 monitoring có debounce/SLA, dùng monitoring bên ngoài rồi gửi event chuẩn. Nếu cần
 hồ sơ công việc, gắn thêm casework riêng; việc kiểm tra không bắt buộc có case.
 
@@ -20,4 +20,3 @@ vụ) có `run.approval: operator`: mỗi lần gọi chờ người vận hành
 vào đó trong Nest rồi mới chạy một lần; không có duyệt thì không có sửa. Nó chỉ
 gọi địa chỉ HTTPS bạn cấp trong credential `SERVER_CARE_REMEDIATE`
 (`{"url": "...", "key": "..."}`); plugin không tự chạy lệnh trên máy.
-Mẫu nhóm [server-watch](../../teams/server-watch/README.md) dùng plugin này với một lịch hằng ngày tạm dừng.

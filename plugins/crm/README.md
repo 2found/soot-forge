@@ -109,6 +109,11 @@ before.
 
 ## Recurring tasks (home runtime)
 
+The templates in `commands/` are these tasks, ready to pick in the app or for
+the Lead to propose: `followups-due`, `inbox-file` (only when other teams hand
+customers over) and `pipeline-week` (Monday; silent while the book is empty).
+Written by hand they are:
+
 ```json
 { "title": "CRM: nhận việc từ đội khác", "assignee": "team:sales", "repeat": {
     "every": "15m", "tool": { "plugin": "crm", "name": "inbox_file" }, "wake_when": { "notify": true },
@@ -119,7 +124,7 @@ before.
     "text": "Follow-ups are due: follow crm-followup." } }
 ```
 
-Both are tool-only: a quiet run costs no model call.
+All run a tool first: a quiet run costs no model call.
 
 ## Privacy
 

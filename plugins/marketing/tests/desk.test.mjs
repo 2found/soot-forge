@@ -291,6 +291,31 @@ test('a paused desk holds every due post; resuming lets them go', async () => {
   assert.equal(w.store.data.releases[0].state, 'posted');
 });
 
+test('the release schedule answers each post that went live as one outcome: a lost answer, an X post after its poster, no backlog', async () => {
+  const w = await world();
+  const s = await saved(w);
+  await approve(w, await bundleOf(w, s.ref));
+  const [blog, x] = w.store.data.releases;
+  const tick = () => w.call('release_due', {}, { event: { source: 'schedule' } });
+  // A post that was live before this version carries no mark and is never counted late.
+  await w.store.insert('releases', { key: 'old', bundle: 'old', ref: 'MK-OLD001', product: 'acme', channel: 'blog', site: 'acme', slug: 'old', title: 'Cũ', slot_at: '2026-11-01T00:00:00Z', state: 'posted', url: 'https://acme.example/blog/old', outcome: { status: 'published' } });
+  w.now = Date.parse(blog.slot_at) + MIN;
+  w.hub.lose.add('cms_publish');
+  assert.equal((await tick()).outcome, undefined, 'nobody knows yet whether it went live');
+  w.hub.lose.clear();
+  w.now += 5 * MIN;
+  const url = 'https://acme.example/blog/tien-hiep';
+  assert.equal((await tick()).outcome.id, 'post_published');
+  w.now = Date.parse(x.slot_at) + 10 * MIN;
+  assert.equal((await tick()).outcome, undefined, 'approved is not live');
+  w.hub.poster('published');
+  w.now += 5 * MIN;
+  const live = (await tick()).outcome;
+  assert.equal(live.id, 'post_published');
+  assert.notEqual(live.ref, url);
+  assert.equal((await tick()).outcome, undefined);
+});
+
 // ---------- actions ----------
 
 test('stop before release touches no hub, and nothing it stopped goes out later', async () => {

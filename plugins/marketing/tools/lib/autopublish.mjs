@@ -8,6 +8,7 @@
 // The hub call is cms_publish's own (marketing_cms_publish through the MARKETING_HUB binding, hub.mjs).
 import { fail, eq } from './store.mjs';
 import { hubCall, WRITE_TIMEOUT_MS } from './hub.mjs';
+import { countMark } from './counted.mjs';
 
 export const AUTOPUBLISH_ENV = 'MARKETING_AUTOPUBLISH_SITES';
 const SITE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -25,7 +26,8 @@ async function itemOf(store, site, slug) {
 
 /**
  * A post the hub took live (or down) with no bundle still goes on record as a `releases` row (bundle "autopublish"),
- * so what is live is in one table for the desk, the results and video briefs. Best effort: the post is already live,
+ * so what is live is in one table for the desk, the results and video briefs, and the release_due schedule counts it once
+ * (counted.mjs). Best effort: the post is already live,
  * so a store error never turns the publish into a failure.
  */
 async function recordRelease(store, { site, slug, revision, title, status, project, data, now }) {
@@ -35,7 +37,8 @@ async function recordRelease(store, { site, slug, revision, title, status, proje
     const key = `autopublish:${site}:${slug}`;
     const at = new Date(now).toISOString();
     const row = { bundle: 'autopublish', ref: item?.ref ?? `${site}/${slug}`, product: item?.product ?? item?.meta?.product ?? project ?? null, channel: 'blog', lang, site, slug,
-      revision, title, slot_at: at, intent_at: at, state: status === 'published' ? 'posted' : 'pulled', url: data?.url ?? null, outcome: { status, at } };
+      revision, title, slot_at: at, intent_at: at, state: status === 'published' ? 'posted' : 'pulled', url: data?.url ?? null,
+      outcome: { status, at, ...(status === 'published' ? await countMark(store, { key, site, slug }) : {}) } };
     if (await store.one('releases', [eq('key', key)])) await store.update('releases', [eq('key', key)], row);
     else await store.insert('releases', { key, ...row });
   } catch { /* the hub already answered: the post's state is the hub's, the record is a convenience */ }

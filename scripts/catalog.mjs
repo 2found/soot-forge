@@ -495,6 +495,20 @@ export async function validatePlugin(root, expectedID) {
   return manifest;
 }
 
+// A plugin whose own words promise work on a schedule gives the Lead a task template to propose (commands/<name>.md
+// with a `repeat`); without one that work never starts by itself. A warning, not an error: some plugins only provide a
+// step another plugin's template runs.
+const promisesSchedule = /\brecurring (?:task|work)|\btool-only (?:schedule|repeat|recurring)|\bhourly (?:tool-only )?repeat|^#+ .*\bschedules?\b|^#+ .*\blịch\b|kiểm tra định kỳ/im;
+
+export async function missingTemplates(root, manifest) {
+  const readme = await readFile(join(root, 'README.md'), 'utf8').catch(() => '');
+  const words = [readme, JSON.stringify(manifest)].some(value => promisesSchedule.test(value));
+  if (!words) return false;
+  const files = (await readdir(join(root, 'commands')).catch(() => [])).filter(name => name.endsWith('.md'));
+  for (const name of files) if (/^ {2}repeat: "/m.test(await readFile(join(root, 'commands', name), 'utf8'))) return false;
+  return true;
+}
+
 export async function readCatalog(root) {
   const file = await readFile(join(root, 'catalog.json'));
   if (file.length > 256 * 1024) throw new Error('Catalog exceeds 256 KiB');

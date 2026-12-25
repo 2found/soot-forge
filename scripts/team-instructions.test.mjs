@@ -2,28 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadPlugins, instructionProblems } from './team-instructions.mjs';
-import { validateTeam } from './teams.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const plugins = loadPlugins(root);
-const growth = validateTeam(JSON.parse(readFileSync(new URL('../teams/growth/team.source.json', import.meta.url), 'utf8')));
-
-// AC2 for the growth template: a member's mission, and every skill that mission reaches, names only tools the member holds.
-
-test('AC2: every tool a growth member\'s mission or the skills it reaches name is granted to that member', () => {
-  const rows = instructionProblems(growth, plugins);
-  assert.deepEqual(rows, [], 'a mission, and every skill it reaches, names only tools, skills and plugins its member can use');
-});
-
-test('AC2: the missions name each role\'s own skills, and every named skill ships', () => {
-  const want = { marketing: ['marketing-write', 'marketing-edit', 'marketing-publish', 'marketing-video', 'marketing-browser-post', 'marketing-replies'], researcher: ['marketing-radar', 'marketing-measure', 'marketing-research'] };
-  for (const [id, skills] of Object.entries(want)) {
-    const mission = growth.members.find(m => m.id === id).mission;
-    for (const s of skills) assert.match(mission, new RegExp(`\`${s}\``), `${id} is directed to ${s}`);
-  }
-  for (const s of Object.values(want).flat()) assert.ok([...plugins.values()].some(p => p.skills.has(s)), `${s} ships in a plugin`);
-});
-
 // A tiny plugin and team, so the failure cases do not depend on what the real plugins say today.
 const fixturePlugins = new Map([
   ['p', { tools: new Map([['look', 'read'], ['post', 'write']]), skills: new Map([['p-skill', 'Use `look`, then p_post {id}.'], ['p-handoff', 'See p-skill.'], ['p-quiet', 'Only `look` here.']]) }],

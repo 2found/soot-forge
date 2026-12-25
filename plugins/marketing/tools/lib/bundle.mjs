@@ -16,6 +16,7 @@ import { retired } from './item-social.mjs';
 import { fail, eq, gte, inList, skippedFor, MarketingError } from './store.mjs';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { nextSlot, localDay } from './time.mjs';
+import { countMark, nextOutcome } from './counted.mjs';
 import { sha, postHash, blogHash, communityHash, newsletterHash, localId, itemRow, putItem, refFor, normalProduct, loadProducts, blogMode, blogDirOf, targetLabel, ITEM_REF, PRODUCT_ID, TZ } from './library.mjs';
 import { libraryRoot, readText, writeText } from './root.mjs';
 
@@ -512,9 +513,17 @@ const EXPECT = { scheduled: ['draft', 'failed', 'published'], publishing: ['publ
 
 /**
  * release_due: publish what is due from approved bundles, at most `limit` hub writes a run. Output
- * {ok, released, held, waiting, needs, notify, wake:false}; notify is true only when a new Cần bạn line appeared.
+ * {ok, released, held, waiting, needs, notify, wake:false, outcome?}; notify is true only when a new Cần bạn line appeared,
+ * outcome is one post that went live and was not counted yet (counted.mjs).
  */
-export async function release_due(input, { store, env, now, fetch: fetchImpl, soot }) {
+export async function release_due(input, deps) {
+  const out = await releaseDue(input, deps);
+  // Only the schedule's own step is recorded by the runtime (event.source is the host's word, never a model's).
+  const outcome = deps.event?.source === 'schedule' && !out.skipped ? await nextOutcome(deps.store).catch(() => null) : null;
+  return outcome ? { ...out, outcome } : out;
+}
+
+async function releaseDue(input, { store, env, now, fetch: fetchImpl, soot }) {
   const hub = hubBinding(env).ok;
   // Blogs a product keeps in its own site folder are written here, with or without a hub.
   const folderRows = (await store.query('releases', [eq('channel', 'blog'), inList('state', ['scheduled', 'publishing'])], { order: 'slot_at', desc: false, limit: 300 }))
@@ -551,7 +560,7 @@ export async function release_due(input, { store, env, now, fetch: fetchImpl, so
     reachable = true;
     if (l.gone) { await set(store, r, 'publishing', { state: 'failed', reason: 'gone' }); await need(r, 'failed', 'gone'); continue; }
     const p = l.post;
-    if (p.status === 'published') { await set(store, r, 'publishing', { state: 'posted', url: p.url ?? null, outcome: { status: 'published', at: p.published_at ?? stamp, looked_up: true } }); released(r, 'posted'); continue; }
+    if (p.status === 'published') { await set(store, r, 'publishing', { state: 'posted', url: p.url ?? null, outcome: { status: 'published', at: p.published_at ?? stamp, looked_up: true, ...(await countMark(store, r)) } }); released(r, 'posted'); continue; }
     if (r.channel !== 'blog' && p.status === 'approved') { await set(store, r, 'publishing', { state: 'approved', revision: p.revision, outcome: { status: 'approved', looked_up: true } }); continue; }
     if (['publishing', 'uncertain'].includes(p.status)) { await set(store, r, 'publishing', { state: 'uncertain', outcome: { status: p.status, looked_up: true } }); await need(r, 'uncertain'); continue; }
     if (p.status === 'failed') { await set(store, r, 'publishing', { state: 'failed', reason: String(p.note ?? 'failed').slice(0, 300) }); await need(r, 'failed', p.note); continue; }
@@ -567,7 +576,7 @@ export async function release_due(input, { store, env, now, fetch: fetchImpl, so
     reachable = true;
     const p = l.post;
     if (!p) continue;
-    if (p.status === 'published') { await set(store, r, 'approved', { state: 'posted', url: p.url ?? null, outcome: { status: 'published', at: p.published_at ?? stamp } }); released(r, 'posted'); }
+    if (p.status === 'published') { await set(store, r, 'approved', { state: 'posted', url: p.url ?? null, outcome: { status: 'published', at: p.published_at ?? stamp, ...(await countMark(store, r)) } }); released(r, 'posted'); }
     else if (p.status === 'uncertain' || p.status === 'publishing') { if (p.status === 'uncertain') { await set(store, r, 'approved', { state: 'uncertain', outcome: { status: 'uncertain' } }); await need(r, 'uncertain'); } else out.waiting++; }
     else if (p.status === 'failed') { await set(store, r, 'approved', { state: 'failed', reason: String(p.note ?? 'failed').slice(0, 300) }); await need(r, 'failed', p.note); }
     else if (p.status === 'draft') { await set(store, r, 'approved', { state: 'lapsed', reason: String(p.note ?? 'returned to draft').slice(0, 300) }); await need(r, 'returns_to_draft', p.note); }
@@ -631,7 +640,7 @@ export async function release_due(input, { store, env, now, fetch: fetchImpl, so
     if (!res.ok) { await set(store, r, 'publishing', { state: 'failed', reason: String(res.message ?? 'refused').slice(0, 300) }); await need(r, 'failed', res.message); continue; }
     const post = res.data.post ?? res.data;
     const status = post.status;
-    if (status === 'published') { await set(store, r, 'publishing', { state: 'posted', url: post.url ?? null, outcome: { status, at: stamp } }); released(r, 'posted'); }
+    if (status === 'published') { await set(store, r, 'publishing', { state: 'posted', url: post.url ?? null, outcome: { status, at: stamp, ...(await countMark(store, r)) } }); released(r, 'posted'); }
     else if (status === 'approved') { await set(store, r, 'publishing', { state: 'approved', revision: post.revision ?? r.revision, outcome: { status, at: stamp } }); released(r, 'approved'); }
     else if (status === 'uncertain' || status === 'publishing') { await set(store, r, 'publishing', { state: 'uncertain', outcome: { status } }); await need(r, 'uncertain'); }
     else if (status === 'failed') { await set(store, r, 'publishing', { state: 'failed', reason: String(post.note ?? 'failed').slice(0, 300) }); await need(r, 'failed', post.note); }
