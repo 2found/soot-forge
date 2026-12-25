@@ -6,18 +6,18 @@
 const vi = {
   title: 'Kho tài liệu', intro: 'Tài liệu trợ lý được đọc khi trả lời. Sửa ở đây, trợ lý dùng bản mới từ câu trả lời tới.',
   collection: 'Bộ sưu tập', chooseCollection: 'Chọn bộ sưu tập', moreCollections: 'Xem thêm bộ sưu tập', newCollection: 'Tạo bộ sưu tập',
-  collectionName: 'Tên bộ sưu tập', create: 'Tạo', cancel: 'Huỷ', reload: 'Tải lại',
+  collectionName: 'Tên bộ sưu tập', create: 'Tạo', cancel: 'Hủy', reload: 'Tải lại',
   noCollections: 'Chưa có bộ sưu tập nào', noCollectionsHint: 'Bộ sưu tập là một ngăn chứa tài liệu liên quan, ví dụ “Chính sách hoàn tiền”. Tạo bộ đầu tiên, rồi cấp quyền đọc cho trợ lý ở Quyền hạn.',
   tabDocuments: 'Tài liệu', tabGrants: 'Quyền đọc', tabActivity: 'Hoạt động',
   search: 'Tìm', searchLabel: 'Tìm tài liệu', searchHint: 'Tìm trong bộ sưu tập (gõ sai vẫn tìm được)', clearSearch: 'Bỏ tìm kiếm',
   resultsFor: (/** @type {number} */ n, /** @type {string} */ q) => `${n} kết quả gần đúng cho “${q}”`,
   notFound: (/** @type {string} */ q) => `Không tìm thấy “${q}”`, emptyCollection: 'Bộ sưu tập chưa có tài liệu', emptyHint: 'Bấm “Thêm tài liệu” để dán nội dung, hoặc “Nhập từ đường dẫn” với một trang công khai.',
   addDocument: 'Thêm tài liệu', importURL: 'Nhập từ đường dẫn', firstPage: 'Về trang đầu', nextPage: 'Trang sau',
-  back: 'Danh sách', edit: 'Sửa tài liệu', readMore: 'Đọc tiếp', remove: 'Xoá tài liệu…', removeCollection: 'Xoá bộ sưu tập…',
-  removeDocHint: 'Xoá tài liệu khỏi bộ sưu tập. Các cuộc trò chuyện cũ vẫn giữ nguyên.',
-  confirmRemoveDoc: (/** @type {string} */ name) => `Xoá tài liệu “${name}”? Không hoàn tác được.`,
-  confirmRemovePool: (/** @type {string} */ name, /** @type {number} */ n) => `Xoá bộ sưu tập “${name}” cùng ${n} tài liệu, quyền và lịch sử của nó? Không hoàn tác được. Bộ còn bộ con thì chưa xoá được.`,
-  confirmYes: 'Xoá', fieldTitle: 'Tiêu đề', fieldBody: 'Nội dung', fieldURL: 'Địa chỉ trang web công khai', urlHint: 'Chỉ một trang. Địa chỉ nội bộ sẽ bị từ chối.',
+  back: 'Danh sách', edit: 'Sửa tài liệu', readMore: 'Đọc tiếp', remove: 'Xóa tài liệu…', removeCollection: 'Xóa bộ sưu tập…',
+  removeDocHint: 'Xóa tài liệu khỏi bộ sưu tập. Các cuộc trò chuyện cũ vẫn giữ nguyên.',
+  confirmRemoveDoc: (/** @type {string} */ name) => `Xóa tài liệu “${name}”? Không hoàn tác được.`,
+  confirmRemovePool: (/** @type {string} */ name, /** @type {number} */ n) => `Xóa bộ sưu tập “${name}” cùng ${n} tài liệu, quyền và lịch sử của nó? Không hoàn tác được. Bộ còn bộ con thì chưa xóa được.`,
+  confirmYes: 'Xóa', fieldTitle: 'Tiêu đề', fieldBody: 'Nội dung', fieldURL: 'Địa chỉ trang web công khai', urlHint: 'Chỉ một trang. Địa chỉ nội bộ sẽ bị từ chối.',
   fieldTags: 'Nhãn', tagsHint: 'Phân cách bằng dấu phẩy.', fieldSource: 'Địa chỉ gốc của nội dung (nếu có)',
   editing: (/** @type {number} */ r) => r ? `Bản sửa ${r} · bạn đang sửa` : 'Tài liệu mới', save: 'Lưu', fieldNeeded: 'Cần điền ô này.', urlInvalid: 'Địa chỉ phải là trang web công khai (http hoặc https).', tooLong: 'Nội dung dài hơn mức sửa trực tiếp được. Hãy rút gọn, hoặc nhập từ một đường dẫn công khai.',
   tooLongToEdit: 'Tài liệu dài hơn mức sửa trực tiếp được; có thể thay bằng một đường dẫn công khai.',
@@ -30,7 +30,7 @@ const vi = {
   recovered: 'Trang vừa mở lại khi một thay đổi chưa được xác nhận. Kiểm tra trạng thái trước; nội dung bản sửa không được lưu trên thiết bị.',
   recoveredMissing: 'Thay đổi đó chưa được nhận. Nội dung không được lưu trên thiết bị, hãy nhập lại.',
   replayed: (/** @type {string} */ at) => `Đã lưu một lần${at ? ', lúc ' + at : ''}. Lần gửi lại chỉ nhận lại xác nhận cũ.`,
-  saved: { upsert: 'Đã lưu · trợ lý dùng bản này từ câu trả lời tới', remove: 'Đã xoá tài liệu.', pool_create: 'Đã tạo bộ sưu tập.', pool_remove: 'Đã xoá bộ sưu tập.', pool_update: 'Đã đổi chế độ công khai.' },
+  saved: { upsert: 'Đã lưu · trợ lý dùng bản này từ câu trả lời tới', remove: 'Đã xóa tài liệu.', pool_create: 'Đã tạo bộ sưu tập.', pool_remove: 'Đã xóa bộ sưu tập.', pool_update: 'Đã đổi chế độ công khai.' },
   failed: 'Kho dữ liệu chưa lưu được. Bản sửa của bạn vẫn được giữ, bạn có thể thử lại.',
   busy: 'Kho đang bận. Thử lại sau ít phút.', retry: 'Thử lại', loading: 'Đang tải…', working: 'Đang xử lý…',
   noStorage: 'Không lưu được thông tin khôi phục trên thiết bị. Đừng tải lại trang trước khi kiểm tra xong yêu cầu.',
@@ -41,7 +41,7 @@ const vi = {
   documents: (/** @type {number} */ n) => `${n} tài liệu`,
   activityIntro: (/** @type {number} */ n) => `Giữ tối đa ${n} sự kiện. Nhật ký truy cập không xác nhận dữ liệu đã được dùng trong câu trả lời.`,
   noActivity: 'Chưa có hoạt động nào trong bộ sưu tập này.', newest: 'Mới nhất', older: 'Trang trước đó', expired: 'Các hoạt động cũ hơn đã hết thời gian lưu.',
-  events: { pool_create: 'Tạo bộ sưu tập', pool_update: 'Đổi cài đặt bộ sưu tập', pool_remove: 'Xoá bộ sưu tập', append: 'Thêm quan sát', upsert: 'Thêm / cập nhật', remove: 'Xoá tài liệu', grant: 'Cấp quyền', revoke: 'Thu hồi quyền', read: 'Đọc tài liệu', list: 'Xem danh sách', search: 'Tìm dữ liệu' },
+  events: { pool_create: 'Tạo bộ sưu tập', pool_update: 'Đổi cài đặt bộ sưu tập', pool_remove: 'Xóa bộ sưu tập', append: 'Thêm quan sát', upsert: 'Thêm / cập nhật', remove: 'Xóa tài liệu', grant: 'Cấp quyền', revoke: 'Thu hồi quyền', read: 'Đọc tài liệu', list: 'Xem danh sách', search: 'Tìm dữ liệu' },
   statuses: { succeeded: 'Đã hoàn tất', failed: 'Thất bại', rejected: 'Đã từ chối', pending: 'Đang xử lý', uncertain: 'Chưa xác nhận' },
   human: (/** @type {string} */ via) => `Người dùng · qua ${via}`, unrecorded: 'Chưa ghi nhận', untitled: 'Tài liệu chưa đặt tên',
   source: 'Xuất xứ', typed: 'Bản ghi lại', noSource: 'Chưa ghi địa chỉ gốc', bySoot: 'Do trợ lý thêm vào', noTags: 'Chưa có nhãn', changed: 'Tài liệu đã đổi. Tải lại từ đầu để xem cùng một bản.',
@@ -49,7 +49,7 @@ const vi = {
   publicTitle: 'Công khai', publicLabel: 'Công khai bộ sưu tập này',
   publicOn: 'Mọi trợ lý trả lời khách, kể cả trợ lý không có quyền riêng, tra được tài liệu trong bộ sưu tập này. Khách có thể đọc lại nội dung qua câu trả lời.',
   publicOff: 'Chỉ những trợ lý được cấp quyền ở bên dưới đọc được. Bật công khai nếu bộ sưu tập này chỉ chứa thông tin ai cũng được xem, như bảng giá hay chính sách hoàn tiền.',
-  publicBadge: 'Công khai', confirmPublic: (/** @type {string} */ name) => `Công khai “${name}”? Mọi người hỏi trợ lý trả lời khách sẽ đọc được toàn bộ tài liệu trong bộ này, cả tài liệu thêm sau này. Chỉ bật khi không có thông tin riêng tư.`, confirmPublicYes: 'Công khai',
+  publicBadge: 'Trợ lý trả lời khách đọc được', confirmPublic: (/** @type {string} */ name) => `Công khai “${name}”? Mọi người hỏi trợ lý trả lời khách sẽ đọc được toàn bộ tài liệu trong bộ này, cả tài liệu thêm sau này. Chỉ bật khi không có thông tin riêng tư.`, confirmPublicYes: 'Công khai',
 };
 
 /** @type {typeof vi} */
@@ -99,7 +99,7 @@ const en = {
   publicTitle: 'Public', publicLabel: 'Make this collection public',
   publicOn: 'Every assistant that answers customers, including ones with no access of their own, can look documents up here. Customers can read the content back through an answer.',
   publicOff: 'Only the assistants granted access below can read it. Turn it public if this collection holds only information anyone may see, such as a price list or a refund policy.',
-  publicBadge: 'Public', confirmPublic: name => `Make “${name}” public? Anyone asking a customer-facing assistant can read every document in it, including ones added later. Turn it on only when nothing private is inside.`, confirmPublicYes: 'Make public',
+  publicBadge: 'Assistants that answer customers can read it', confirmPublic: name => `Make “${name}” public? Anyone asking a customer-facing assistant can read every document in it, including ones added later. Turn it on only when nothing private is inside.`, confirmPublicYes: 'Make public',
 };
 
 export const STRINGS = { vi, en };
