@@ -5,6 +5,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **live-chat: Chat của khách names the product a chat is about** (Soot 0.33.0 sends it), says "Website" for a website, and calls a website's visitor "Khách" beside their messages.
 - **marketing: the desk no longer stays grey when a tab is pressed while it is first read.** The header came only with the first read, and a tab pressed meanwhile threw that read away.
 
 ## 0.33.1 — 2026-12-27

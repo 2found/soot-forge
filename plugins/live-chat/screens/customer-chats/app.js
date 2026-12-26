@@ -20,7 +20,7 @@ const WORDS = {
     count: n => `${n} ${n === 1 ? "message" : "messages"}`, images: n => `See ${n} ${n === 1 ? "picture" : "pictures"} in the app`,
   },
 };
-const CHANNELS = { discord: "Discord", telegram: "Telegram", zalo: "Zalo", messenger: "Messenger", slack: "Slack", app: "App", widget: "Website", sdk: "Website" };
+const CHANNELS = { discord: "Discord", telegram: "Telegram", zalo: "Zalo", messenger: "Messenger", slack: "Slack", app: "App", web: "Website", widget: "Website", sdk: "Website" };
 const $ = id => document.getElementById(id), el = soot.el;
 let W = WORDS.vi, lang = "vi-VN";
 
@@ -37,6 +37,8 @@ const clock = d => d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digi
 const date = d => [d.getDate(), d.getMonth() + 1, ...(d.getFullYear() === new Date().getFullYear() ? [] : [d.getFullYear()])].join("/");
 const nameOf = c => c.name || W.nameless;
 const channelOf = c => CHANNELS[c.channel] || c.channel || "";
+// A website's visitor gives no name: the chat goes by their first words, which name nobody.
+const unnamed = c => c.channel === "widget" || c.channel === "web";
 function stateOf(c) {
   if (c.waiting) return W.waiting;
   if (c.state === "queued" || c.state === "running") return W.replying;
@@ -61,7 +63,7 @@ function row(c) {
   // A chat with no name is called by its first words: they are not said twice.
   return el("li", {}, el("button", { type: "button", class: c.waiting ? "chat waits" : "chat", "data-id": c.id, "aria-current": open && open.chat.id === c.id ? "true" : "false", onclick: () => pick(c) },
     el("span", { class: "line" }, el("span", { class: "who" }, nameOf(c)), el("time", { datetime: at.toISOString() }, daysAgo(at) <= 1 ? clock(at) : date(at))),
-    c.last && c.last !== c.name && el("span", { class: "last" }, c.last),
+    (c.product || c.last && c.last !== c.name) && el("span", { class: "last" }, [c.product, c.last !== c.name && c.last].filter(Boolean).join(" · ")),
     state && (search || !c.waiting) && el("span", { class: c.waiting ? "state wait" : "state muted" }, state)));
 }
 function drawList() {
@@ -143,7 +145,7 @@ function drawHead() {
   const c = open.chat, state = stateOf(c), n = open.pages.reduce((sum, p) => sum + p.messages.length, 0);
   $("head").hidden = false;
   $("name").textContent = $("name").title = nameOf(c);
-  $("meta").replaceChildren(...[state && el("span", { class: c.waiting ? "wait" : "" }, state), channelOf(c), n > 0 && W.count(n)].filter(Boolean).flatMap((x, i) => i ? [" · ", x] : [x]));
+  $("meta").replaceChildren(...[state && el("span", { class: c.waiting ? "wait" : "" }, state), channelOf(c), c.product, n > 0 && W.count(n)].filter(Boolean).flatMap((x, i) => i ? [" · ", x] : [x]));
   $("open").className = c.waiting ? "primary" : "";
 }
 function bubble(m) {
@@ -158,7 +160,7 @@ function drawThread() {
     if (d !== day) { day = d; turn = null; out.push(el("p", { class: "day" }, d)); }
     // One turn holds what the same side said within five minutes.
     if (!turn || last.from !== m.from || last.name !== m.name || at - new Date(last.at) > 3e5) {
-      const who = m.from === "visitor" ? m.name || open.chat.name && open.chat.channel !== "widget" && open.chat.name || W.visitor : m.from === "person" ? m.name || W.person : W.assistant;
+      const who = m.from === "visitor" ? m.name || !unnamed(open.chat) && open.chat.name || W.visitor : m.from === "person" ? m.name || W.person : W.assistant;
       turn = el("article", { class: "turn " + (m.from === "visitor" ? "" : "ours ") + m.from }, el("p", { class: "said" }, el("b", {}, who.length > 40 ? W.visitor : who), " · " + clock(at)));
       out.push(turn);
     }
