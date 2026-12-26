@@ -538,7 +538,8 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
   for (const l of L) {
     const old = meta.langs.find(x => x.lang === l.lang) ?? {};
     const entry = { ...old, lang: l.lang, title: l.title, slug: l.slug, site, file: `${l.lang}.md`, hash: l.hash };
-    if (hubBlog && old.hash !== l.hash) {
+    // Words saved only as files are new to the hub, though they did not change (the product moved its blog there).
+    if (hubBlog && (old.local || old.hash !== l.hash)) {
       const res = await hubCall(env, 'cms_save', { site, slug: l.slug, request_id: uuidFor(`cms_save:${site}:${l.slug}:${l.hash}`), expected_revision: old.local ? 0 : old.revision ?? 0, title: l.title, summary: l.summary, body_markdown: l.body.trim(), language: l.lang, status: 'draft' }, { fetchImpl, timeoutMs: WRITE_TIMEOUT_MS, soot });
       if (!res.ok) fail(res.error === 'refused' ? 'hub_refused' : `hub_${res.error}`, `The hub did not save ${site}/${l.slug}: ${res.message ?? res.error}. The files are saved; save again after fixing it.`);
       entry.revision = res.data.revision;

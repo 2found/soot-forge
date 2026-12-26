@@ -1313,6 +1313,17 @@ function accountsBlock(s, d, c, ch, pid, pname) {
     f.add && list ? addEditor(s, pid, pname, list) : null);
 }
 
+/** The posting server knows this product's site: one press sends its blog there instead of into the folder. */
+function hubBlogRow(pid, pname) {
+  const b = btn('Đăng qua máy chủ', async () => {
+    const out = await act('setup', { product: { id: pid, blog: 'hub' }, change: true }, b);
+    if (!out) return;
+    closeSheet();
+    toast(`Blog của ${pname} giờ đăng qua máy chủ đăng bài. Bài vẫn chờ bạn duyệt.`);
+    load({ quiet: true });
+  }, { icon: 'server', k: 'ch:hub' });
+  return h('div', null, h('p', { class: 'mk-fine' }, `Máy chủ đăng bài đã có trang của ${pname}. Chuyển sang đó thì bài duyệt xong tự lên trang.`), b);
+}
 function sheetChannel(s) {
   const d = s.data;
   const [pid, ch] = String(d.key).split(':');
@@ -1340,7 +1351,7 @@ function sheetChannel(s) {
   const rules = ['ok', 'paused', 'signed_out'].includes(c.state) ? G.rulesBlock(s, d, U) : null;
   if (rules) body.push(rules);
   if (d.waiting?.length) body.push(h('div', { class: 'mk-sec' }, h('h3', null, 'Bài đang chờ trên kênh này'), h('div', { class: 'mk-plan' }, ...d.waiting.map(itemRowEl))));
-  if (c.state === 'folder') body.push(h('div', { class: 'mk-sec' }, h('h3', null, 'Thư mục'), kv([['Ghi vào', c.dir_label ?? 'Thư mục blog của sản phẩm'], ['Mỗi bài', 'Một file Markdown có front matter (title, date, slug, lang)'], ['Đã ghi, 7 ngày', `${M.num(c.posted_7d ?? 0)} bài`]])));
+  if (c.state === 'folder') body.push(h('div', { class: 'mk-sec' }, h('h3', null, 'Thư mục'), kv([['Ghi vào', c.dir_label ?? 'Thư mục blog của sản phẩm'], ['Mỗi bài', 'Một file Markdown có front matter (title, date, slug, lang)'], ['Đã ghi, 7 ngày', `${M.num(c.posted_7d ?? 0)} bài`]]), c.hub_ready ? hubBlogRow(pid, pname) : null));
   // The newsletter's recipients are pasted here; the desk shows how many, never who.
   if (ch === 'newsletter') body.push(subscribersBlock(s, pid, c.subscribers ?? null));
   if (ch === 'community' && (c.targets ?? []).length) body.push(h('div', { class: 'mk-sec' }, h('h3', null, 'Nơi đăng'), h('div', { class: 'mk-plan' }, ...c.targets.map(t => row({ lead: cm('community'), title: M.targetText(t), sub: t.rules ?? '', wrap: true, end: M.submitUrl(t) ? link('Mở', M.submitUrl(t)) : undefined })))));

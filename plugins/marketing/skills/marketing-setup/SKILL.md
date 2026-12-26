@@ -76,6 +76,28 @@ Read what is already set first; give a task only for what is open.
    (`nest://settings/setup?key=GSC_GOOGLE`).
 6. **Which tools ask first**: the team's permissions (`nest://team/<id>/perms`).
 
+## A product added later
+
+`marketing_page_action {op: "setup", product: {id, name, site, about}}` writes
+the product. Leave `blog` out: with a publishing server the desk posts through
+it. Name `blog: {dir}` only when the person wants the posts as files in their
+own site's folder. Check with `marketing_cms_list {site: <id>}`: an answer means
+the server already has the site and nothing waits for the person; `unknown_site`
+means the site must be added to the server first, which is the one task to give
+them. To change a product that exists, send `change: true` with its `id` and only
+the fields that move, e.g. `{op: "setup", change: true, product: {id: "acme",
+blog: "hub"}}`. Then save its waiting drafts again (`marketing_item_save` with
+the same `ref`), so they reach the server too.
+
+Its repeats come from this plugin's templates: `blog-week`, `publish-week`,
+`radar-week`, `seo-week`, `seo-refresh` and, for a product with text channels,
+`text-daily`, one `task` each: `{op: "create", title, project: "<id>",
+from_template: {plugin: "marketing", command: "blog-week"}, repeat: {}}`. The
+empty `repeat` takes the schedule, the instruction and the tool steps from the
+template; never write one of your own. `release_due`,
+`library_scan`, `measure`, `post-due`, `radar_read` and `replies` cover every
+product with one repeat: add no second one.
+
 ## Repeats the desk needs
 
 The plugin's task templates (Deck: Từ mẫu, or `GET /v1/settings/templates`) are

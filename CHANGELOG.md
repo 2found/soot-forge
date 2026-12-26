@@ -5,6 +5,13 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.33.1 — 2026-12-27
+
+- **marketing: a product you already have can be changed from the desk.** `page_action` `setup` with `change: true` moves the fields you give and keeps the rest; before, products.json had to be edited by hand.
+- **marketing: a product's blog moves to the publishing server with one press.** When the server already knows the site, the blog's sheet in Kênh đăng offers "Đăng qua máy chủ". Drafts saved only as files reach the server the next time they are saved, also when no word changed.
+- **marketing: setting up a new product says which repeats it needs**, taken from the plugin's templates as they are, and which ones already cover every product.
+- **live-chat: the check for a person stands above the writing box**, in the chat's colours, and no longer covers what the visitor wrote. It reaches your visitors with the Soot that carries the widget.
+
 ## 0.33.0 — 2026-12-27
 
 **Needs Soot 0.33.0 or newer.** Update every machine first, then its plugins.

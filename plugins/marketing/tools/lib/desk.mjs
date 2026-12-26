@@ -162,7 +162,7 @@ export function cellFor(W, product, channel) {
     if (mode === 'none') return { ...base, state: 'off', via: null, why: 'no_blog' };
     if (mode === 'folder') {
       const written = W.releases.filter(r => r.product === product && r.channel === 'blog' && r.state === 'written' && t(r.outcome?.at ?? r.slot_at) >= W.now - 7 * DAY).length;
-      return { ...base, state: paused ? 'paused' : 'folder', via: 'folder', dir: blogDirOf(prod), dir_ok: W.dirOk?.get(product) ?? null, account: prod.site ?? null, posted_7d: written };
+      return { ...base, state: paused ? 'paused' : 'folder', via: 'folder', ...((W.hub.channels?.sites ?? []).includes(prod.hub_site) ? { hub_ready: true } : {}), dir: blogDirOf(prod), dir_ok: W.dirOk?.get(product) ?? null, account: prod.site ?? null, posted_7d: written };
     }
   }
   if (['x', 'facebook'].includes(channel)) {

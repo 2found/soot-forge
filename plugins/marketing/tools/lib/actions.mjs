@@ -378,12 +378,17 @@ async function blogDirOf(root, dir) {
   return rel.split(sep).join('/').replace(/\/+$/, '');
 }
 
+/** Adds a product to products.json, or with `change` rewrites the given fields of one that is there. */
 async function setup(input, { store, env, now }) {
   const lr = await libraryRoot(env);
   if (!lr.ok) fail('needs_credential', 'Adding a product writes products.json: set MARKETING_ROOT first.');
-  const p = input.product;
+  let p = input.product;
+  const change = input.change === true;
   if (!p || typeof p !== 'object' || Array.isArray(p)) fail('invalid_request', 'product is {id, name, site?, langs?, about?, blog?, channels?}.');
   if (!PRODUCT_ID.test(p.id ?? '')) fail('invalid_request', 'product.id is lower-case letters, digits and "-" (up to 32).');
+  const current = change ? (await loadProducts({ root: lr.root })).find(x => x.id === p.id) : null;
+  if (change && !current) fail('not_found', `products.json has no product ${p.id}; add it with setup and no "change".`);
+  if (change && p.name === undefined) p = { ...p, name: current.name };
   const name = typeof p.name === 'string' ? p.name.trim() : '';
   if (!name || name.length > 40) fail('invalid_request', 'product.name is 1 to 40 characters.');
   let site = typeof p.site === 'string' && p.site.trim() ? p.site.trim().replace(/\/+$/, '') : null;
@@ -408,9 +413,24 @@ async function setup(input, { store, env, now }) {
   const list = Array.isArray(raw) ? raw : Array.isArray(raw?.products) ? raw.products : fail('conflict', 'products.json is not a list of products; fix it by hand first.');
   const files = ['products.json', `${p.id}/brand.md`];
   const have = list.find(x => x?.id === p.id);
+  if (have && change) {
+    // Only what was given moves: a field left out, and one this desk does not know, stay as they are.
+    const given = { ...entry };
+    if (!Array.isArray(p.langs)) delete given.langs;
+    if (given.accounts) given.accounts = { ...(have.accounts && typeof have.accounts === 'object' ? have.accounts : {}), ...given.accounts };
+    const next = { ...have, ...given };
+    if (blog) delete next.blog_dir;
+    const replayed = JSON.stringify(next) === JSON.stringify(have);
+    if (!replayed) {
+      list[list.indexOf(have)] = next;
+      await writeText(lr.root, 'products.json', JSON.stringify(Array.isArray(raw) ? list : { ...raw, products: list }, null, 2) + '\n');
+      await refreshIndex(store, lr.root, now);
+    }
+    return { ok: true, op: 'setup', id: p.id, name, files: ['products.json'], changed: true, ...(replayed ? { replayed: true } : {}) };
+  }
   if (have) {
     if (JSON.stringify(have) === JSON.stringify(entry)) return { ok: true, op: 'setup', id: p.id, name, files, replayed: true };
-    fail('product_exists', `products.json already has ${p.id}; edit it there, or pick another id.`);
+    fail('product_exists', `products.json already has ${p.id}: pass change: true to edit it, or pick another id.`);
   }
   if (list.length >= 12) fail('invalid_request', 'The desk shows at most 12 products.');
   list.push(entry);
