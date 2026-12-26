@@ -5,6 +5,11 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **marketing: "Đăng bài này…" is now "Gửi duyệt để đăng"**, which is what the press does: nothing goes out before your approval.
+
+- **live-chat: a page that only shows the chat button downloads about 27 KB instead of 123 KB.** The writing box comes when the visitor opens the chat or points at the button; what they were told or had typed before is in it. It reaches your visitors with the Soot that carries the widget.
+- **chat-channels: the bot no longer waits for ever for a Soot that takes a call and does not answer.** It tries again after two minutes, with the same request.
+
 ## 0.33.3 — 2026-12-27
 
 - **marketing: a written draft has "Đăng bài này…".** The desk could only stop it; it waited for the weekly run. The team checks it and asks for your one approval in Cần bạn.
