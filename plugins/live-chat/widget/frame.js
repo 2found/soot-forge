@@ -285,7 +285,8 @@ import { createCards } from "./frame-cards.js";
     error();
     $('activity').textContent = t(what === 'reset' ? 'connecting' : 'sending');
     controls();
-    post(what, extra);
+    // Where a check for a person may stand without covering what they wrote, and in which colours.
+    post(what, { ...extra, foot: innerHeight - $('composer').getBoundingClientRect().top, dark: document.documentElement.dataset.appearance === 'dark' });
   }
 
   function submit() {

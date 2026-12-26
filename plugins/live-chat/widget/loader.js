@@ -49,6 +49,9 @@
   let ready = false;
   let position = 'right';
   let scrollLock = null;
+  // What the frame said of itself with the last message: the height of its writing box, and its colours.
+  let foot = 120;
+  let dark = false;
 
   const detectLanguage = () => document.documentElement.lang?.toLowerCase().startsWith('vi') ? 'vi' : 'en';
   let detectedLanguage = detectLanguage();
@@ -142,7 +145,16 @@
 
     return new Promise((resolve, reject) => {
       const container = document.createElement('div');
-      container.style.cssText = 'position:fixed;right:16px;bottom:96px;max-width:calc(100vw - 32px);z-index:2147483001;';
+      // It stands in the chat, above the writing box, and follows the chat when that moves or changes size.
+      const place = () => {
+        const box = frame.getBoundingClientRect();
+        Object.assign(container.style, { left: Math.max(0, box.left + (box.width - 300) / 2) + 'px', bottom: innerHeight - box.bottom + foot + 8 + 'px' });
+      };
+      container.style.cssText = 'position:fixed;z-index:2147483001;';
+      place();
+      const placing = new ResizeObserver(place);
+      placing.observe(frame);
+      addEventListener('resize', place);
       document.body.appendChild(container);
       let widgetId;
       let settled = false;
@@ -150,6 +162,8 @@
         if (settled) return;
         settled = true;
         if (widgetId !== undefined) { try { window.turnstile.remove(widgetId); } catch {} }
+        placing.disconnect();
+        removeEventListener('resize', place);
         container.remove();
         if (error) reject(error);
         else resolve(token);
@@ -159,6 +173,7 @@
           sitekey: challenge.site_key,
           action: challenge.action,
           language: detectedLanguage,
+          theme: dark ? 'dark' : 'light',
           appearance: 'interaction-only',
           callback: token => finish(undefined, token),
           'error-callback': () => finish(Object.assign(new Error('Turnstile challenge failed'), { retryable: true })),
@@ -266,6 +281,7 @@
     const msg = event.data;
     if (msg.type === 'ready') { ready = true; frame.style.visibility = 'visible'; await connect({ frameLoaded: true }); return; }
     if (msg.nonce !== nonce) return;
+    if (Number.isFinite(msg.foot)) { foot = Math.max(0, Math.min(msg.foot, innerHeight - 160)); dark = msg.dark === true; }
     switch (msg.type) {
       case 'connect': await connect({ fresh: true }); break;
       case 'open': expand(true); break;

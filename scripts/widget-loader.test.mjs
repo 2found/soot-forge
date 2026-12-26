@@ -13,7 +13,7 @@ const source = readFileSync(new URL('../plugins/live-chat/widget/loader.js', imp
 const until = async ok => { for (let i = 0; i < 400; i++) { if (ok()) return; await new Promise(r => setTimeout(r, 2)); } assert.fail('timed out: ' + ok); };
 
 function fixture(t, { challenge = null, storage = new Map() } = {}) {
-  const handlers = new Map(), posted = [], requests = [], proofs = [], frames = [];
+  const handlers = new Map(), posted = [], requests = [], proofs = [], frames = [], checks = [];
   const chat = { messages: [], state: '' };
   let languageCallback, refuse = null;
   const reply = (status, body) => new Response(JSON.stringify(body), { status });
@@ -39,19 +39,20 @@ function fixture(t, { challenge = null, storage = new Map() } = {}) {
       setProperty: (key, value, priority) => values.set(key, [value, priority || '']), removeProperty: key => values.delete(key) };
   };
   const document = { currentScript: { dataset: { app: appKey }, src: base + '/public/widget/loader.js' },
-    documentElement: { lang: 'en', style: style() }, body: { style: style(), append: node => frames.push(node), appendChild() {} }, visibilityState: 'visible',
+    documentElement: { lang: 'en', style: style() }, body: { style: style(), append: node => frames.push(node), appendChild: node => checks.push(node) }, visibilityState: 'visible',
     addEventListener: (type, fn) => handlers.set('document:' + type, fn),
-    createElement: () => ({ style: {}, setAttribute() {}, remove() {}, contentWindow: { postMessage: message => posted.push(message) } }) };
+    createElement: () => ({ style: {}, setAttribute() {}, remove() { this.removed = true; }, getBoundingClientRect: () => ({ left: 884, width: 380, bottom: 784 }), contentWindow: { postMessage: message => posted.push(message) } }) };
   const window = { visualViewport: null, turnstile: { render: (_container, options) => { proofs.push(options); return 'proof'; }, remove() {} } };
   const context = { document, window, location: { origin: 'https://site.example' }, innerWidth: 390, innerHeight: 800, URL, crypto, sdk,
-    addEventListener: (type, fn) => handlers.set(type, fn), MutationObserver: class { constructor(fn) { languageCallback = fn; } observe() {} }, setTimeout, clearTimeout };
+    addEventListener: (type, fn) => handlers.set(type, fn), MutationObserver: class { constructor(fn) { languageCallback = fn; } observe() {} }, ResizeObserver: class { observe() {} disconnect() {} },
+    removeEventListener: (type, fn) => { if (handlers.get(type) === fn) handlers.delete(type); }, setTimeout, clearTimeout };
   runInNewContext(source, context);
   const frame = frames[0];
   let nonce;
   const receive = (type, extra = {}, origin = base) => handlers.get('message')({ origin, source: frame.contentWindow, data: { soot_chat: 1, nonce, type, ...extra } });
   const ready = async () => { await receive('ready'); nonce = posted.find(m => m.nonce)?.nonce; };
   t.after(async () => { await receive('close'); globalThis.fetch = previous.fetch; if (previous.storage) Object.defineProperty(globalThis, 'localStorage', previous.storage); else delete globalThis.localStorage; });
-  return { chat, posted, requests, proofs, frame, context, document, storage, receive, ready, api: () => window.SootChat[appKey],
+  return { chat, posted, requests, proofs, checks, frame, context, document, storage, receive, ready, api: () => window.SootChat[appKey],
     count: route => requests.filter(r => r.route === route).length, last: type => posted.findLast(m => m.type === type),
     language: lang => { document.documentElement.lang = lang; languageCallback(); }, refuse: fn => { refuse = fn; } };
 }
@@ -111,6 +112,15 @@ test('the page\'s language reaches the frame, the challenge and the host', async
   assert.deepEqual([f.proofs[0].language, f.proofs[0].sitekey, f.proofs[0].action], ['vi', 'fixture', 'soot_public']);
   f.proofs[0].callback('fixture-proof'); await sending;
   assert.deepEqual(f.requests.find(r => r.route === 'POST session').body, { key: appKey, language: 'vi', proof: 'fixture-proof' });
+});
+
+test('a check stands in the chat, above the writing box, in the chat\'s colours, and goes when it is done', async t => {
+  const f = fixture(t, { challenge: { provider: 'turnstile', site_key: 'fixture', action: 'soot_public' } }); await f.ready();
+  const sending = f.receive('send', { text: 'Hello', foot: 156, dark: true });
+  await until(() => f.proofs.length === 1);
+  assert.deepEqual([f.checks[0].style.left, f.checks[0].style.bottom, f.proofs[0].theme], ['924px', '180px', 'dark']);
+  f.proofs[0].callback('fixture-proof'); await sending;
+  assert.equal(f.checks[0].removed, true);
 });
 
 test('a challenge that fails is asked once more quietly; then the visitor hears nothing was sent', async t => {

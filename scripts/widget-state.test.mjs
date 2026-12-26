@@ -20,6 +20,7 @@ function frameFixture() {
     insertBefore(item, before) { this.children = this.children.filter(c => c !== item); const at = this.children.indexOf(before); this.children.splice(at < 0 ? this.children.length : at, 0, item); }
     replaceChildren(...items) { this.children = items; }
     focus() {}
+    getBoundingClientRect() { return { top: 460 }; }
     contains(target) { return target === this; }
     click() { this.onclick?.(); }
     remove() { this.removed = true; for (const e of elements.values()) e.children = e.children.filter(c => c !== this); }
@@ -36,7 +37,7 @@ function frameFixture() {
     // The 2ui AgentQuestion island, reduced to its controlled props.
     createWidgetQuestion: (container, props) => { const island = { container, props, destroyed: false,
       update(next) { this.props = { ...this.props, ...next }; }, destroy() { this.destroyed = true; } }; islands.push(island); return island; },
-    TextEncoder,
+    TextEncoder, innerHeight: 600,
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     ResizeObserver: class { observe() {} disconnect() {} },
     setTimeout: () => 0,
@@ -68,6 +69,11 @@ test('a failed read offers Reconnect, keeps the draft and the phase, and goes wi
   assert.equal(f.posted.at(-1).type, 'connect');
   f.chat();
   assert.equal(f.element('error-bar').hidden, true);
+});
+
+test('what the visitor sends says where the writing box begins, so a check does not cover it', () => {
+  const f = open(); f.type('Hello'); f.composer.submit();
+  assert.deepEqual([f.sent()[0].foot, f.sent()[0].dark], [140, false]);
 });
 
 test('a chat that cannot be reached keeps the page\'s language', () => {
