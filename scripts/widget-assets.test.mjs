@@ -28,17 +28,25 @@ test('the shipped keyboard contract preserves IME, modifiers and touch newlines'
   assert.equal(isAgentTranscriptAtEnd({scrollHeight:2000,scrollTop:0,clientHeight:600}), false);
 });
 
-// The widget's SDK is the @tofound/soot-sdk dist/browser.js of the matching Soot release,
-// byte for byte (live-chat-attention v1: cards, pointers, durable answers).
-const SDK_BROWSER_SHA256 = '60c3eb6bdd3655935f1412e23b33e249bc0107232ce9d45bed050a2ec29407ab';
-test('the widget ships the SDK browser module and the question island', async () => {
+// browser.js is @tofound/soot-sdk/channel/browser as one file. Soot's
+// sync-public-widget.mjs writes it here and checks that both copies are equal.
+test('the widget ships the browser client and the question island', async () => {
   const root = new URL('../plugins/live-chat/widget/', import.meta.url);
-  assert.equal(createHash('sha256').update(await readFile(new URL('browser.js', root))).digest('hex'), SDK_BROWSER_SHA256);
+  const source = await readFile(new URL('browser.js', root), 'utf8');
+  assert.match(source, /^\/\/ @tofound\/soot-sdk\/channel\/browser/);
+  assert.doesNotMatch(source, /\bimport\b|innerHTML|scb_/, 'one file, no page access, no server credential');
   const sdk = await import(new URL('browser.js', root));
-  assert.equal(sdk.LIVE_CHAT_ATTENTION_V1, 'live-chat-attention-v1');
+  assert.equal(typeof sdk.BrowserChannel, 'function');
   // A team item (any kind but question) never becomes a card.
   assert.equal(sdk.questionOf({ kind: 'approval', item: 'a', prompt: 'p', multi: false, options: [{ label: 'x' }] }), undefined);
   const composer = await readFile(new URL('widget-composer.js', root), 'utf8');
   assert.match(composer, /createWidgetQuestion/);
   assert.match(composer, /ui-agent-question/);
+});
+
+test('no hand-written widget file is over the budget', async () => {
+  const root = new URL('../plugins/live-chat/widget/', import.meta.url);
+  for (const name of ['loader.js', 'frame.js', 'frame-copy.js', 'frame-prose.js', 'frame-cards.js']) {
+    assert.ok((await readFile(new URL(name, root), 'utf8')).split('\n').length <= 800, name);
+  }
 });

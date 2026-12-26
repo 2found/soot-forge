@@ -4,12 +4,14 @@
   "description": "Authoring shape generated from Go configuration types. Run soot check for semantic validation and cross-file grants.",
   "properties": {
     "$schema": {
+      "description": "$schema is the editor's JSON Schema reference; the runtime ignores it.",
       "type": [
         "string",
         "null"
       ]
     },
     "archived": {
+      "description": "archived keeps the Soot's files and history but runs nothing.",
       "type": [
         "boolean",
         "null"
@@ -24,16 +26,19 @@
       "description": "Present: the Soot takes conversations. Omit for a Soot that only works jobs and schedules.",
       "properties": {
         "channels": {
+          "description": "channels are the team channels this Soot posts in.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "id": {
+                "description": "id is the channel's id on its platform.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "name": {
+                "description": "name is the channel's display name.",
                 "type": [
                   "string",
                   "null"
@@ -50,7 +55,21 @@
             "null"
           ]
         },
+        "guest_tools": {
+          "description": "The Soot's tools in a chat with somebody outside the workspace (a website visitor, a user of your product's backend, a stranger on a public bot). Omitted: all but those that run code, change files or send requests. [] is none. A name the Soot does not hold gives nothing.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 64,
+          "type": [
+            "array",
+            "null"
+          ],
+          "uniqueItems": true
+        },
         "handoff": {
+          "description": "handoff \"members\" lets the Soot hand a chat to a team member.",
           "enum": [
             "",
             "members"
@@ -68,6 +87,7 @@
           ]
         },
         "mode": {
+          "description": "mode is interactive (default) or autonomous.",
           "enum": [
             "interactive",
             "autonomous"
@@ -100,6 +120,37 @@
         "null"
       ]
     },
+    "color": {
+      "description": "The Soot's colour in the app; the app maps the name to its own palette.",
+      "enum": [
+        "slate",
+        "red",
+        "orange",
+        "amber",
+        "green",
+        "teal",
+        "blue",
+        "violet",
+        "pink"
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "connections": {
+      "description": "connections are the ids of the deployment's connections this Soot may use (at most 20); an MCP connection's tools are deferred until it asks.",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
     "description": {
       "description": "One-line summary shown when users choose this Soot.",
       "maxLength": 160,
@@ -107,74 +158,87 @@
     },
     "execution": {
       "additionalProperties": false,
+      "description": "execution overrides the host's run limits for this Soot.",
       "properties": {
         "advisor": {
+          "description": "advisor turns on a periodic review of the run's progress every few turns.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "concurrent_jobs": {
+          "description": "concurrent_jobs caps how many background jobs the Soot runs at once.",
           "type": [
             "integer",
             "null"
           ]
         },
         "continue_on_limit": {
+          "description": "continue_on_limit renews only explicit turn/tool slices, never a goal budget or timeout.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "daily_tokens": {
+          "description": "daily_tokens caps a Soot's weighted tokens per budget day (UTC unless traces.budget_timezone is set). It is checked at admission: a run is refused (token_budget_exhausted) when less is left today than a quarter of it, at most 10,000, since one model call costs more than a sliver. A run admitted under it finishes past it, told once, and wraps up only at twice the budget (conversation.BudgetOverrun); concurrent runs each count their own spend.",
           "type": [
             "integer",
             "null"
           ]
         },
         "max_output_tokens": {
+          "description": "max_output_tokens bounds one reply; 0 lets Config.OutputTokens pick what the model is known to allow, -1 keeps the provider default.",
           "type": [
             "integer",
             "null"
           ]
         },
         "max_result_bytes": {
+          "description": "max_result_bytes bounds the final result of a run.",
           "type": [
             "integer",
             "null"
           ]
         },
         "max_run_tokens": {
+          "description": "max_run_tokens is a run's token budget in weighted tokens, sub-agents included. It is soft: a run that passes it is told once to finish what it has in hand, and is ended gracefully (one tool-free wrap-up turn) only at twice the budget (conversation.BudgetOverrun). Weighted tokens are input-token equivalents: input + 1.25×cache write + 0.1×cache read + 5×output, so a budget means roughly the same spend on any model. The gate reserves the next call and an uncached wrap-up; a run can still cross the hard cap by one call that spends far more than the one before it (bound that call with MaxOutputTokens). See docs/evolution.md.",
           "type": [
             "integer",
             "null"
           ]
         },
         "max_tool_calls": {
+          "description": "max_tool_calls caps the tool calls of one run.",
           "type": [
             "integer",
             "null"
           ]
         },
         "max_turns": {
+          "description": "max_turns caps the model turns of one run.",
           "type": [
             "integer",
             "null"
           ]
         },
         "memory_consolidation": {
+          "description": "memory_consolidation controls automatic background model calls, not explicit memory tools.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "operation_output_bytes": {
+          "description": "operation_output_bytes bounds what one operation call returns where no artifact store keeps the rest (a schedule step, a page or view call) and the preview the model sees in a conversation, which is at most 32 KiB anyway; there the complete output, up to 1 MiB, stays readable with read_spill. DefaultOperationOutputBytes when omitted; -1 removes the bound. An operation's own max_output_bytes replaces it.",
           "type": [
             "integer",
             "null"
           ]
         },
         "run_timeout": {
+          "description": "run_timeout replaces the deployment run_timeout for runs this Soot leads, so a scheduled team cycle can outlast a chat reply. Empty inherits.",
           "type": [
             "string",
             "null"
@@ -182,20 +246,57 @@
         },
         "sandbox": {
           "additionalProperties": false,
+          "description": "sandbox is where the Soot's bash and eval commands run. Omitted inherits; the default is the operating system's sandbox (\"os\") on macOS and Linux, and no code tools on other systems.",
           "properties": {
             "backend": {
+              "description": "backend is where commands run: os (the operating system's sandbox), docker, or host (no sandbox).",
               "type": [
                 "string",
                 "null"
               ]
             },
             "image": {
+              "description": "image overrides the container image (default alpine:3.19). Docker only.",
               "type": [
                 "string",
                 "null"
               ]
             },
+            "local_servers": {
+              "description": "local_servers lets an \"os\" sandbox on macOS run local servers (a dev server, a test fixture) on loopback ports reserved for the workspace. Seatbelt cannot keep such a server off the local network if it binds every interface, so it is off by default; on Linux each command has a loopback of its own and servers always work.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
             "network_allow": {
+              "description": "network_allow is the sandbox's egress: hosts and their subdomains, \"host:port\" for a port other than 80/443, or \"*\" for open egress (public addresses only). Empty is offline. With docker an allowlist (anything but \"*\") needs a native Linux Docker engine, not Docker Desktop.",
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "read_allow": {
+              "description": "read_allow are extra host directories an \"os\" sandbox may read, such as a toolchain installed under the home directory (\"~/.nvm\"). Absolute, or starting with \"~/\".",
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "write_allow": {
+              "description": "write_allow are host folders an \"os\" sandbox may also change, at the same real path: a folder a person granted a Soot with write access (sandbox.folder). Absolute, or starting with \"~/\". The runtime checks each against GrantableFolder when it builds the sandbox, so a hand edit cannot reach the data directory, the vault or the home itself.",
               "items": {
                 "type": [
                   "string",
@@ -213,7 +314,22 @@
             "null"
           ]
         },
+        "scratch_quota_mb": {
+          "description": "scratch_quota_mb caps what one conversation's scratch workspace may hold (DefaultScratchQuotaMB when omitted; -1 removes the cap). Over it, file writes, http_request save_as, bash and eval are refused with scratch_quota_exceeded until space is freed.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "scratch_ttl_days": {
+          "description": "scratch_ttl_days deletes the scratch of a conversation that has been inactive this long (DefaultScratchTTLDays when omitted; -1 keeps scratch until the conversation is erased).",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "self_tools": {
+          "description": "self_tools chooses which self-management tools the Soot is granted (see SelfManagementTools). Omitted keeps all of them, [] grants none. Fewer tools also means fewer schemas re-sent on every turn.",
           "items": {
             "type": [
               "string",
@@ -226,24 +342,28 @@
           ]
         },
         "subagent_depth": {
+          "description": "subagent_depth caps how deep sub-agents may spawn their own.",
           "type": [
             "integer",
             "null"
           ]
         },
         "subagents": {
+          "description": "subagents caps spawns per run. Omitted inherits, -1 is unlimited and an explicit 0 means no delegation: the Soot is not granted spawn_subagent.",
           "type": [
             "integer",
             "null"
           ]
         },
         "todo_nudges": {
+          "description": "todo_nudges is how many times a run that ends with open to-dos is asked to finish them.",
           "type": [
             "integer",
             "null"
           ]
         },
         "tool_timeout": {
+          "description": "tool_timeout is each tool call's deadline (DefaultToolTimeout when omitted); \"0\" removes it. An operation's own timeout replaces it.",
           "type": [
             "string",
             "null"
@@ -257,37 +377,12 @@
     },
     "improve": {
       "additionalProperties": false,
-      "description": "Run soot improve on a cadence: evals, diagnosis, then a configuration proposal or adapter tuning within budget. Produces proposals for review; applies nothing.",
+      "description": "Run soot improve on a cadence: evals, diagnosis, then a configuration proposal within budget. Produces proposals for review; applies nothing.",
       "properties": {
         "at": {
           "description": "Wall-clock anchor HH:MM, such as 03:00.",
           "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
           "type": "string"
-        },
-        "auto_deploy": {
-          "additionalProperties": false,
-          "description": "Let a scheduled or watched run deploy the trained adapter when the held-out test rises by min_gain and every pinned case passes, and undo it by itself if the Soot gets worse within hold. Omit to keep every adapter for a person to deploy.",
-          "properties": {
-            "hold": {
-              "description": "How long after a deploy the watch compares the Soot with before and undoes the deploy if it got worse, 1h to 744h. Default 72h.",
-              "type": "string"
-            },
-            "min_gain": {
-              "description": "Held-out test score rise over the adapter in use. Default 0.05.",
-              "exclusiveMinimum": 0,
-              "maximum": 1,
-              "type": "number"
-            },
-            "min_test_cases": {
-              "description": "Smallest test set a deploy trusts. Default 5.",
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          "type": [
-            "object",
-            "null"
-          ]
         },
         "budget": {
           "description": "Weighted tokens one scheduled run may spend, evals included.",
@@ -328,7 +423,7 @@
               "type": "string"
             },
             "draft_cases": {
-              "description": "Eval cases one check may draft from runs that went wrong; each waits in Cần bạn. Needs traces.content full. Default 3; 0 drafts none.",
+              "description": "Eval cases one check may draft from runs that went wrong; each waits for a person in the app. Cut from the conversation of a run that is not a public visitor's, or from the trace when traces.content is full. Default 3; 0 drafts none.",
               "maximum": 10,
               "minimum": 0,
               "type": "integer"
@@ -351,13 +446,19 @@
               "type": "integer"
             },
             "pass_rate": {
-              "description": "Share of eval cases passing at their latest run on the deployed adapter, below which a run starts. Default 0.8; 0 turns it off.",
+              "description": "Share of eval cases passing at their latest run, below which a run starts. Default 0.8; 0 turns it off.",
               "maximum": 1,
               "minimum": 0,
               "type": "number"
             },
             "tool_error_rate": {
               "description": "Share of tool calls failed or blocked. Default 0.2; 0 turns it off.",
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            "voided_rate": {
+              "description": "Share of the Soot's plugin-declared outcomes voided in the window, read from 10 outcomes up. Default 0.3; 0 turns it off.",
               "maximum": 1,
               "minimum": 0,
               "type": "number"
@@ -398,6 +499,7 @@
           "additionalProperties": false,
           "properties": {
             "auxiliary_effort": {
+              "description": "auxiliary_effort is the reasoning effort of background calls.",
               "type": [
                 "string",
                 "null"
@@ -409,12 +511,14 @@
               "type": "integer"
             },
             "context_window": {
+              "description": "context_window overrides the model's known context size, in tokens.",
               "type": [
                 "integer",
                 "null"
               ]
             },
             "effort": {
+              "description": "effort is the model's reasoning effort, where the provider supports one.",
               "type": [
                 "string",
                 "null"
@@ -426,30 +530,35 @@
                 "additionalProperties": false,
                 "properties": {
                   "auxiliary_effort": {
+                    "description": "auxiliary_effort is the reasoning effort of background calls.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "context_window": {
+                    "description": "context_window overrides the model's known context size, in tokens.",
                     "type": [
                       "integer",
                       "null"
                     ]
                   },
                   "effort": {
+                    "description": "effort is the model's reasoning effort, where the provider supports one.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "name": {
+                    "description": "name is the provider's model name.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "provider": {
+                    "description": "provider is the id of a configured provider.",
                     "type": [
                       "string",
                       "null"
@@ -468,12 +577,14 @@
               ]
             },
             "name": {
+              "description": "name overrides the tier's model name.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "provider": {
+              "description": "provider overrides the tier's provider.",
               "type": [
                 "string",
                 "null"
@@ -484,18 +595,21 @@
               "description": "Partial override of shared retry policy; omitted/null/empty fields inherit. max_attempts: 1 disables retries.",
               "properties": {
                 "base_delay": {
+                  "description": "base_delay is the first wait between attempts, as a Go duration.",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "max_attempts": {
+                  "description": "max_attempts is how many times a call is tried; 1 disables retries. Unset, the last model of the chain (no fallback left) is tried 8 times.",
                   "type": [
                     "integer",
                     "null"
                   ]
                 },
                 "max_delay": {
+                  "description": "max_delay is the longest wait between attempts, as a Go duration.",
                   "type": [
                     "string",
                     "null"
@@ -508,6 +622,7 @@
               ]
             },
             "tier": {
+              "description": "tier is flash, lite, pro or max.",
               "enum": [
                 "flash",
                 "lite",
@@ -530,16 +645,19 @@
       "type": "string"
     },
     "plugins": {
-      "description": "Everything the Soot can do. \"office\" grants all of a plugin's skills and tools, \"office:read\" its skills and read-only tools, \"office:tools=plan,draft\" its skills and the named tools. Built in: \"knowledge\" (every host knowledge pool), \"knowledge:pools=docs,faq\", \"feedback:to=\u003csoot\u003e\" (record_feedback). A Soot deployed from a repository asks the host for any plugin its repository does not ship; the host allows it in grants.sources.",
+      "description": "Everything the Soot can do. \"office\" grants all of a plugin's skills and tools, \"office:read\" its skills and read-only tools, \"office:tools=plan,draft\" its skills and the named tools, \"office:\u003crole\u003e\" the role a plugin declares. Built in: \"knowledge\" (every host knowledge pool), \"knowledge:pools=docs,faq\", \"feedback:to=\u003csoot\u003e\" (record_feedback). A Soot deployed from a repository asks the host for any plugin its repository does not ship; the host allows it in grants.sources.",
       "items": {
         "anyOf": [
           {
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(:read|:tools=[a-z0-9_]{1,64}(,[a-z0-9_]{1,64})*)?$"
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(:read|:tools=[a-z0-9_]{1,64}(,[a-z0-9_]{1,64})*|:[a-z0-9][a-z0-9_-]{0,63})?$"
           },
           {
             "pattern": "^(knowledge:pools=[a-z0-9][a-z0-9_-]{0,63}(,[a-z0-9][a-z0-9_-]{0,63}){0,3}|feedback:to=[a-z0-9][a-z0-9_-]{0,63})$"
           }
         ],
+        "not": {
+          "pattern": "^[^:]+:(write|full|all)$"
+        },
         "type": "string"
       },
       "maxItems": 32,

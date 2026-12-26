@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Authoring shape generated from Go configuration types. Run soot check for semantic validation and cross-file grants.",
+  "description": "soot-plugin.json: Soot's part of a plugin, beside Claude's .claude-plugin/plugin.json. It is the only manifest a plugin needs. Claude's own fields (name, version, userConfig, dependencies, mcpServers) stay in plugin.json. Run soot check for semantic validation.",
   "properties": {
     "$schema": {
       "type": [
@@ -11,30 +11,52 @@
     },
     "channel": {
       "additionalProperties": false,
+      "description": "channel declares the chat platforms the plugin's adapter serves (E1.3).",
       "properties": {
         "platforms": {
+          "description": "This is one platform declaration in soot-plugin.json.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "id": {
+                "description": "id is the platform's id, as a channel binding names it.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
+              "id_pattern": {
+                "description": "A regular expression a whole sender, chat or message id must match, for a platform whose ids are not decimal numbers. Default: numbers, as Telegram and Discord write them. An id is also at most 128 letters, digits, _ or -, because the adapter writes it into request ids.",
+                "maxLength": 128,
+                "type": "string"
+              },
               "mode": {
+                "description": "mode is supervised (the runtime starts the adapter) or remote (the project's server connects).",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "request_prefix": {
+                "description": "request_prefix is the request_id prefix the platform's adapter uses.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
+              "secrets": {
+                "description": "needs.credentials names the adapter reads besides its bot token; each arrives as SOOT_CHANNEL_PLATFORM_SECRET_\u003cNAME\u003e.",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
               "ui": {
+                "description": "ui describes the binding form Nest shows for the platform.",
                 "type": "object"
               }
             },
@@ -55,6 +77,7 @@
       ]
     },
     "description": {
+      "description": "This is the plugin-manifest-ui LocalizedText: a plain string, or {vi, en?}. A plain string is the Vietnamese text. Nest shows vi, then en.",
       "oneOf": [
         {
           "minLength": 1,
@@ -79,20 +102,37 @@
         }
       ]
     },
+    "env": {
+      "description": "env is needs.env, one level up: host variables a program inherits.",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
     "interface": {
       "additionalProperties": false,
+      "description": "This is presentation metadata, never a capability grant. A plugin declares its tool areas in tool_areas (or one in the legacy tool_area), its mini apps and its renderers.",
       "properties": {
         "miniapps": {
+          "description": "Mini apps are the screens the plugin adds to Nest.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "access": {
+                "description": "access is who may open the mini app.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "bundle": {
+                "description": "bundle is the mini app's page file inside the plugin.",
                 "type": [
                   "string",
                   "null"
@@ -100,8 +140,10 @@
               },
               "data": {
                 "additionalProperties": false,
+                "description": "data are the tools the mini app reads and acts with.",
                 "properties": {
                   "action_tool": {
+                    "description": "action_tool is the tool the mini app's buttons run.",
                     "type": [
                       "string",
                       "null"
@@ -112,6 +154,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "tool": {
+                          "description": "tool is the plugin tool the action runs.",
                           "type": [
                             "string",
                             "null"
@@ -123,12 +166,14 @@
                         "null"
                       ]
                     },
+                    "description": "actions are named actions, each a tool of this plugin (any mode): {tool}.",
                     "type": [
                       "object",
                       "null"
                     ]
                   },
                   "ask": {
+                    "description": "ask lets the frame ask the Soot that serves the mini app (mode ask, asks).",
                     "type": [
                       "boolean",
                       "null"
@@ -138,13 +183,22 @@
                     "additionalProperties": {
                       "additionalProperties": false,
                       "properties": {
+                        "ref_field": {
+                          "description": "ref_field (source approval only, optional) names the field of that tool's input that the answer carries as `ref`, so a mini app can tell which of its own records an approval is about. Only a value that fits ^[A-Za-z0-9_-]{1,64}$ is carried.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
+                          "description": "source is tool, approval, attention or chat.",
                           "type": [
                             "string",
                             "null"
                           ]
                         },
                         "tool": {
+                          "description": "tool is the tool the query reads (source tool or approval).",
                           "type": [
                             "string",
                             "null"
@@ -156,12 +210,14 @@
                         "null"
                       ]
                     },
+                    "description": "queries are named views: a read tool of this plugin ({source: \"tool\", tool}), the approvals of one of this plugin's own gated tools ({source: \"approval\", tool, ref_field?}) or the open attention items of the serving Soot's teams ({source: \"attention\"}). Or, as all of a mini app's queries, the chats people outside had with the room's team ({source: \"chat\"}, with needs.chats).",
                     "type": [
                       "object",
                       "null"
                     ]
                   },
                   "view_tool": {
+                    "description": "view_tool is the read tool that returns the mini app's data. Required, but left out by a mini app that shows chats (source chat).",
                     "type": [
                       "string",
                       "null"
@@ -173,31 +229,36 @@
                   "null"
                 ]
               },
-              "team": {
+              "group": {
+                "description": "group is the settings group (server or soot), only for slot settings.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "icon": {
+                "description": "icon is the mini app's icon name.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "id": {
+                "description": "id is the mini app's id within the plugin.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "kit": {
+                "description": "kit is the kit version the bundle was written for (MiniAppKit when absent). A version this runtime does not serve is kit_unsupported.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "label": {
+                "description": "label is the mini app's title.",
                 "oneOf": [
                   {
                     "minLength": 1,
@@ -223,12 +284,27 @@
                 ]
               },
               "order": {
+                "description": "order places the mini app in its slot (0 to 999, default DefaultMiniAppOrder); ties break by owner, then id.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "provides": {
+                "description": "provides declares what the mini app offers the host besides being a mini app (e.g. \"knowledge\"), so the host picks a mini app by capability, never by position or id.",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "replaces": {
+                "description": "replaces names the built-in screens the mini app can stand in for (ReplaceTargetOK). A person chooses whether it does.",
                 "items": {
                   "type": [
                     "string",
@@ -241,6 +317,7 @@
                 ]
               },
               "slot": {
+                "description": "slot is where in the app the mini app appears.",
                 "type": [
                   "string",
                   "null"
@@ -248,14 +325,17 @@
               },
               "tab": {
                 "additionalProperties": false,
+                "description": "tab is required on a tab slot (project.tab, team.tab) and refused elsewhere.",
                 "properties": {
                   "id": {
+                    "description": "id is the tab's id.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "label": {
+                    "description": "label is the tab's title.",
                     "oneOf": [
                       {
                         "minLength": 1,
@@ -298,16 +378,19 @@
           ]
         },
         "renderers": {
+          "description": "renderers draw tool area kinds the plugin defines.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "bundle": {
+                "description": "bundle is the renderer's page file inside the plugin.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "kind": {
+                "description": "kind is the tool area kind the renderer draws.",
                 "type": [
                   "string",
                   "null"
@@ -326,8 +409,10 @@
         },
         "subject": {
           "additionalProperties": false,
+          "description": "subject names the read tool that describes who a conversation is with (subject.v1): core runs it with the conversation's principal and shows the neutral card it returns. At most one per Soot.",
           "properties": {
             "view_tool": {
+              "description": "view_tool is the read tool that returns the subject card.",
               "type": [
                 "string",
                 "null"
@@ -341,26 +426,31 @@
         },
         "tool_area": {
           "additionalProperties": false,
+          "description": "tool_area is one live view a tool keeps open beside the conversation.",
           "properties": {
             "access": {
+              "description": "access defaults to conversation viewers. Operator interfaces are available only to the host operator credential, never client-asserted identities.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "action_tool": {
+              "description": "action_tool is the tool the area's controls run.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "aspect_height": {
+              "description": "aspect_height is the height part of the area's aspect ratio (1 to 32).",
               "type": [
                 "integer",
                 "null"
               ]
             },
             "aspect_width": {
+              "description": "aspect_width is the width part of the area's aspect ratio (1 to 32).",
               "type": [
                 "integer",
                 "null"
@@ -368,20 +458,24 @@
             },
             "capabilities": {
               "additionalProperties": false,
+              "description": "capabilities are what the area's viewer may do: input, stream and pacing.",
               "properties": {
                 "input": {
+                  "description": "input is what the viewer may send: none (view only), pointer, keyboard or full.",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "pacing": {
+                  "description": "pacing is none or frames.",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "stream": {
+                  "description": "stream is how the area streams: none or websocket.",
                   "type": [
                     "string",
                     "null"
@@ -393,55 +487,68 @@
                 "null"
               ]
             },
+            "close": {
+              "description": "close is the action tool input that releases what the area holds open (a browser): the runtime sends it when it shuts down, and names it to a Soot that is finishing with the area still open. Without it the area is left to its plugin's own idle limit.",
+              "type": "object"
+            },
             "id": {
+              "description": "id is the area's id within the plugin.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "kind": {
+              "description": "kind names the renderer. It is open: Nest draws a built-in kind or the plugin's own renderer, and the host never branches on it.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "label": {
+              "description": "label is the area's title.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "max_width": {
+              "description": "max_width is the widest the area may be, in pixels (at most 2400).",
               "type": [
                 "integer",
                 "null"
               ]
             },
             "min_width": {
+              "description": "min_width is the narrowest the area may be, in pixels (at least 240).",
               "type": [
                 "integer",
                 "null"
               ]
             },
             "resizable": {
+              "description": "resizable lets the person resize the area.",
               "type": [
                 "boolean",
                 "null"
               ]
             },
             "stream": {
+              "description": "stream is the legacy alias of capabilities.stream.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "view_tool": {
+              "description": "view_tool is the read tool that returns what the area shows.",
               "type": [
                 "string",
                 "null"
               ]
             },
             "width": {
+              "description": "width is the area's default width in pixels.",
               "type": [
                 "integer",
                 "null"
@@ -454,28 +561,33 @@
           ]
         },
         "tool_areas": {
+          "description": "tool_areas are several tool areas.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "access": {
+                "description": "access defaults to conversation viewers. Operator interfaces are available only to the host operator credential, never client-asserted identities.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "action_tool": {
+                "description": "action_tool is the tool the area's controls run.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "aspect_height": {
+                "description": "aspect_height is the height part of the area's aspect ratio (1 to 32).",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "aspect_width": {
+                "description": "aspect_width is the width part of the area's aspect ratio (1 to 32).",
                 "type": [
                   "integer",
                   "null"
@@ -483,20 +595,24 @@
               },
               "capabilities": {
                 "additionalProperties": false,
+                "description": "capabilities are what the area's viewer may do: input, stream and pacing.",
                 "properties": {
                   "input": {
+                    "description": "input is what the viewer may send: none (view only), pointer, keyboard or full.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "pacing": {
+                    "description": "pacing is none or frames.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "stream": {
+                    "description": "stream is how the area streams: none or websocket.",
                     "type": [
                       "string",
                       "null"
@@ -508,55 +624,68 @@
                   "null"
                 ]
               },
+              "close": {
+                "description": "close is the action tool input that releases what the area holds open (a browser): the runtime sends it when it shuts down, and names it to a Soot that is finishing with the area still open. Without it the area is left to its plugin's own idle limit.",
+                "type": "object"
+              },
               "id": {
+                "description": "id is the area's id within the plugin.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "kind": {
+                "description": "kind names the renderer. It is open: Nest draws a built-in kind or the plugin's own renderer, and the host never branches on it.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "label": {
+                "description": "label is the area's title.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "max_width": {
+                "description": "max_width is the widest the area may be, in pixels (at most 2400).",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "min_width": {
+                "description": "min_width is the narrowest the area may be, in pixels (at least 240).",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "resizable": {
+                "description": "resizable lets the person resize the area.",
                 "type": [
                   "boolean",
                   "null"
                 ]
               },
               "stream": {
+                "description": "stream is the legacy alias of capabilities.stream.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "view_tool": {
+                "description": "view_tool is the read tool that returns what the area shows.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "width": {
+                "description": "width is the area's default width in pixels.",
                 "type": [
                   "integer",
                   "null"
@@ -581,8 +710,10 @@
     },
     "keywords": {
       "additionalProperties": false,
+      "description": "These are a plugin's search words per language.",
       "properties": {
         "en": {
+          "description": "en are the English search words.",
           "items": {
             "type": [
               "string",
@@ -595,6 +726,7 @@
           ]
         },
         "vi": {
+          "description": "vi are the Vietnamese search words.",
           "items": {
             "type": [
               "string",
@@ -612,8 +744,51 @@
         "null"
       ]
     },
+    "labels": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "description says what the plugin does, in at most 280 characters.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "displayName": {
+            "description": "displayName is the plugin's name on screen.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "keywords": {
+            "description": "keywords are the search words in this language.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "description": "The keys below are data until the host enforces them. PluginLabels is the plugin's copy per language: vi and en.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
     "name": {
-      "description": "What Nest calls the plugin: a plain string or {vi, en}, at most 48 characters. The plugin id is its folder name; its skills are skills/\u003cname\u003e/SKILL.md (Agent Skills).",
+      "description": "What the app calls the plugin: a plain string or {vi, en}, at most 48 characters. The plugin id is its folder name; its skills are skills/\u003cname\u003e/SKILL.md (Agent Skills).",
       "oneOf": [
         {
           "minLength": 1,
@@ -642,35 +817,54 @@
       "additionalProperties": false,
       "description": "What the plugin's tools need from the host: credentials they reference as {{cred:NAME}} and env variables they inherit. Installing shows these; nothing reaches the tools until the operator enters or the host grants them.",
       "properties": {
+        "chats": {
+          "description": "Chats: a mini app of the plugin shows the owner the chats people outside had with a team that uses it (data.queries source \"chat\"). Asked of the owner like the other needs; the plugin's tools never read a chat by it. Not yet released.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "credentials": {
           "additionalProperties": {
             "additionalProperties": false,
             "properties": {
               "check": {
+                "description": "check names a read-only tool of the same plugin that tries the stored value against its service and answers {state, ok, message}. Nest offers a check button on the key only when the plugin declares one.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
+              "default": {
+                "description": "What the host binds while the operator has set no value. team_folder (from operator only): a durable folder the host keeps for the Soot's team, created on first use and shared by every member and conversation of that team; a folder the operator chooses in the app replaces it.",
+                "enum": [
+                  "team_folder"
+                ],
+                "type": "string"
+              },
               "description": {
+                "description": "description tells the operator what the value is and where to get it.",
                 "maxLength": 500,
                 "type": "string"
               },
               "from": {
-                "description": "Where the value comes from: operator (default, entered per Soot in Nest), workspace (the Soot's workspace folder), data_pool (the shared pool connection), env:VAR (a host environment variable).",
-                "pattern": "^(operator|workspace|data_pool|env:[A-Za-z_][A-Za-z0-9_]*)$",
+                "description": "Where the value comes from: operator (default, entered per Soot in the app), workspace (the Soot's workspace folder), data_pool (the shared pool connection), python (an interpreter the host prepares from the plugin's own requirements.lock, which the plugin ships; needs no grant), env:VAR (a host environment variable).",
+                "pattern": "^(operator|workspace|data_pool|python|env:[A-Za-z_][A-Za-z0-9_]*)$",
                 "type": "string"
               },
               "oauth": {
                 "additionalProperties": false,
+                "description": "oauth makes the operator's value a sign-in instead of a typed secret: Nest shows \"Sign in with Google\" and the runtime stores the result of an authorization-code + PKCE flow as this credential. Only with from \"operator\".",
                 "properties": {
                   "provider": {
+                    "description": "provider is the identity provider: \"google\", or an id the plugin declares in oauth_providers.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "scopes": {
+                    "description": "scopes are the provider scopes the tool needs, as https URLs. A declared provider's credential may name none (its provider's defaults apply), so the field is omitted rather than served as null.",
                     "items": {
                       "type": [
                         "string",
@@ -689,13 +883,14 @@
                 ]
               },
               "optional": {
+                "description": "Optional: the plugin's main job works without it (one tool fails until set).",
                 "type": [
                   "boolean",
                   "null"
                 ]
               },
               "title": {
-                "description": "What the operator is asked for in Nest, e.g. \"Khoá API Google\".",
+                "description": "What the operator is asked for in the app, e.g. \"Google API key\".",
                 "maxLength": 80,
                 "type": "string"
               }
@@ -705,6 +900,7 @@
               "null"
             ]
           },
+          "description": "credentials maps each {{cred:NAME}} the plugin's tools use to where its value comes from and how Nest explains it.",
           "type": [
             "object",
             "null"
@@ -722,7 +918,38 @@
             "null"
           ]
         },
+        "env_info": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "description": "description tells the person what the setting is for.",
+                "maxLength": 500,
+                "type": "string"
+              },
+              "title": {
+                "description": "What the person is asked for in the app, e.g. \"Product API address\".",
+                "maxLength": 80,
+                "type": "string"
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "description": "How the app names a needs.env variable for the person who fills it in: {title, description} keyed by a name needs.env lists. Optional; without it the name is shown in words.",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
         "hosts": {
+          "description": "hosts are the DNS names the plugin's run.http tools send to. Not yet released.",
           "items": {
             "type": [
               "string",
@@ -735,13 +962,16 @@
           ]
         },
         "runtime": {
-          "description": "Runtime API scopes the plugin's tools call back through SOOT_RUNTIME_URL and SOOT_RUNTIME_TOKEN, such as goals.read or goals.checkin. Nothing is issued until the host grants them.",
+          "description": "Runtime API scopes the plugin's tools call back through SOOT_RUNTIME_URL and SOOT_RUNTIME_TOKEN, such as data.read or data.insert. Nothing is issued until the host grants them.",
           "items": {
             "enum": [
-              "goals.read",
-              "goals.checkin",
               "data.read",
-              "data.insert"
+              "data.insert",
+              "files.write",
+              "jobs.write",
+              "jobs.read",
+              "browser.profiles.read",
+              "browser.profiles.report"
             ],
             "type": "string"
           },
@@ -757,17 +987,97 @@
         "null"
       ]
     },
+    "oauth_providers": {
+      "description": "OAuth providers besides google that needs.credentials[].oauth may name. Endpoints only: the operator's client id and secret stay on the host (docs/contracts/oauth-providers.md).",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "auth_params": {
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": "Extra authorization query parameters such as access_type or prompt. The protocol's own parameters cannot be set.",
+            "maxProperties": 8,
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "auth_url": {
+            "description": "The https authorization endpoint, on a host in needs.hosts. No port, query or credentials.",
+            "pattern": "^https://",
+            "type": "string"
+          },
+          "id": {
+            "description": "The provider's name in needs.credentials[].oauth.provider. \"google\" is built in and cannot be declared.",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$",
+            "type": "string"
+          },
+          "pkce": {
+            "description": "Must be true: the sign-in always uses PKCE with S256.",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "scopes": {
+            "description": "Default scopes for a credential whose oauth names none.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 16,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "token_url": {
+            "description": "The https token endpoint, on a host in needs.hosts. The authorization code and the operator's client secret are sent here.",
+            "pattern": "^https://",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "auth_url",
+          "token_url",
+          "pkce"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "maxItems": 4,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
     "outcomes": {
+      "description": "outcomes are finished units of work this plugin meters (outcomes contract).",
       "items": {
         "additionalProperties": false,
         "properties": {
           "id": {
+            "description": "id is the outcome's id, as soot outcomes record names it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "kind types what one outcome is (file, post, row or page); a record without its own kind takes this one. Untyped outcomes stay as in v1.",
             "type": [
               "string",
               "null"
             ]
           },
           "label": {
+            "description": "label names the outcome in reports.",
             "oneOf": [
               {
                 "minLength": 1,
@@ -792,19 +1102,41 @@
               }
             ]
           },
+          "labels": {
+            "additionalProperties": {
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "labels are the dimensions a record may carry: key -\u003e allowed values. A record names at most one value per key.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "unit": {
+            "description": "unit is what one outcome counts, such as order or resolved chat (at most 32 characters).",
             "type": [
               "string",
               "null"
             ]
           },
           "void_on": {
+            "description": "VoidOn, when \"binding_activity\", voids an outcome recorded on a conversation as soon as a new inbound message arrives on that conversation within VoidWindow. Generic: no project id lives in core.",
             "type": [
               "string",
               "null"
             ]
           },
           "void_window": {
+            "description": "void_window is how long after recording an outcome may still be voided, as a duration from 1m to 720h.",
             "type": [
               "string",
               "null"
@@ -822,28 +1154,33 @@
       ]
     },
     "programs": {
+      "description": "programs are host programs the plugin can install through its own tools.",
       "items": {
         "additionalProperties": false,
         "properties": {
           "check_op": {
+            "description": "check_op is the read tool that reports whether the program is installed.",
             "type": [
               "string",
               "null"
             ]
           },
           "id": {
+            "description": "id is the program's id.",
             "type": [
               "string",
               "null"
             ]
           },
           "install_op": {
+            "description": "install_op is the tool that installs the program.",
             "type": [
               "string",
               "null"
             ]
           },
           "label": {
+            "description": "label names the program for the person who installs it.",
             "oneOf": [
               {
                 "minLength": 1,
@@ -869,6 +1206,7 @@
             ]
           },
           "size_mb": {
+            "description": "size_mb is the program's approximate download size.",
             "type": [
               "integer",
               "null"
@@ -885,7 +1223,250 @@
         "null"
       ]
     },
+    "roles": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "settings": {
+            "description": "settings are the settings the role may read, sensitive ones included.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "slots": {
+            "description": "slots are the slots the role may use.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "tools": {
+            "description": "tools are the plugin's tools the role grants.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "description": "roles are named subsets of the plugin's tools: plugin:\u003crole\u003e.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "runtime": {
+      "description": "runtime is needs.runtime, one level up: callback scopes.",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "sandbox": {
+      "description": "os runs every run.program tool of the plugin in the host's OS sandbox: it reads the plugin folder and the system toolchain, writes a private tmp and the folders the tool's needs bind to it, and reaches only needs.hosts through the egress proxy. A host with no sandbox backend refuses the call; it never runs unsandboxed. Not with channel or programs. Omitted: the host runs the tools.",
+      "enum": [
+        "os"
+      ],
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "settings": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "description": "default is the value used while none is set."
+          },
+          "description": {
+            "description": "description says what the value is for.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min": {
+            "description": "min and Max bound a number.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "multiple": {
+            "description": "multiple lets the setting hold a list.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "options": {
+            "description": "options are the allowed values of a string setting.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "required": {
+            "description": "required means the plugin cannot do its job without a value.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "scope": {
+            "description": "scope is nest (the default) or product. A product value never falls back to the Nest value or another product's.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sensitive": {
+            "description": "sensitive values live only in the vault and never in a prompt.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "title": {
+            "description": "title names the setting for the person who fills it in.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "description": "type is string (the default), number, boolean, directory or file.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "description": "settings are the values the plugin asks for, by key.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "slots": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "accepts": {
+            "description": "accepts lists the connections that fill the slot: \"mcp:\u003cservice\u003e\", \"api:\u003cservice\u003e\" or \"browser:\u003csite\u003e\".",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "hosts": {
+            "description": "hosts are the DNS names an api connection of this slot may reach (at most 8).",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "multiple": {
+            "description": "multiple lets the slot hold more than one connection.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "required": {
+            "description": "required is true unless it says false: the plugin's main job needs it.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "scope": {
+            "description": "scope is nest (the default) or product.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "description": "title names the slot for the person who connects it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "description": "slots are the accounts the plugin works with, by id.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
     "storage": {
+      "description": "storage is the plugin's own tables (plugin-storage), decoded by DecodeStorage so a refusal names its reason and pointer.",
       "type": "object"
     },
     "tools": {
@@ -893,26 +1474,51 @@
       "items": {
         "additionalProperties": false,
         "properties": {
-          "description": {
+          "default": {
+            "description": "default is what the tool does the first time: allow (the default, runs unasked) or ask.",
             "type": [
               "string",
               "null"
             ]
           },
+          "description": {
+            "description": "description is the tool's instruction to the model.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effects": {
+            "description": "effects says where a call lands: money (moves money, and counts as outside), outside (reaches someone or something outside this runtime), session (acts outside by steps the call does not show) or inside (changes only this runtime).",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "label": {
+            "description": "label is the present-tense step Nest shows while a chat or schedule runs the tool (\"Checking the post\"): one short line of plain words.",
             "type": [
               "string",
               "null"
             ]
           },
           "name": {
+            "description": "name is the tool's name within the plugin.",
             "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
             "type": "string"
           },
           "output": {
             "additionalProperties": false,
+            "description": "output is a run.http tool's output.pick.",
             "properties": {
               "pick": {
+                "description": "pick is a JSON pointer into the response; only that part reaches the model.",
                 "type": [
                   "string",
                   "null"
@@ -926,6 +1532,7 @@
           },
           "parameters": {
             "additionalProperties": {},
+            "description": "parameters is the JSON Schema of the tool's input.",
             "type": [
               "object",
               "null"
@@ -936,7 +1543,7 @@
             "description": "Fixed executable settings; omitted selects a native host tool. Model input never changes argv/environment.",
             "properties": {
               "approval": {
-                "description": "operator holds each call until an operator approves that exact input in Nest (Cần duyệt); the approval runs the call once. Use for actions a human must sign off, such as publishing.",
+                "description": "operator holds each call until an operator approves that exact input in the app (Needs you); the approval runs the call once. Use for actions a human must sign off, such as publishing.",
                 "enum": [
                   "operator"
                 ],
@@ -946,6 +1553,7 @@
                 ]
               },
               "args": {
+                "description": "args are the program's arguments.",
                 "items": {
                   "type": [
                     "string",
@@ -958,22 +1566,25 @@
                 ]
               },
               "background": {
-                "description": "The tool can be slow (a crawl, a build, a long upload): offer the Soot async, to start it as a background job and collect it with job_wait. Omitted: every call runs inline, and the Soot is not shown the option.",
+                "description": "The tool can be slow (a crawl, a build, a long upload): offer the Soot async, to start it as a background job and collect it with the job tool. Omitted: every call runs inline, and the Soot is not shown the option.",
                 "type": "boolean"
               },
               "description": {
+                "description": "description is the tool's instruction to the model.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "directory": {
+                "description": "directory is the program's working directory.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "env": {
+                "description": "env are the host environment variables the program inherits.",
                 "items": {
                   "type": [
                     "string",
@@ -987,8 +1598,10 @@
               },
               "http": {
                 "additionalProperties": false,
+                "description": "http makes a plugin tool one HTTPS request the host makes instead of a program it starts: see http_tools.go. A deployment operation has none.",
                 "properties": {
                   "body": {
+                    "description": "body is the request's JSON body template.",
                     "type": "object"
                   },
                   "headers": {
@@ -998,24 +1611,28 @@
                         "null"
                       ]
                     },
+                    "description": "headers are the request headers; {{cred:NAME}} inserts a credential, which is never written here.",
                     "type": [
                       "object",
                       "null"
                     ]
                   },
                   "method": {
+                    "description": "method is the HTTP method.",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "timeout": {
+                    "description": "timeout is a Go duration, at most MaxTimeout (default DefaultTimeout).",
                     "type": [
                       "string",
                       "null"
                     ]
                   },
                   "url": {
+                    "description": "url is the https URL, on a host the plugin lists in needs.hosts; {{input.field}} fills it from the call's input.",
                     "type": [
                       "string",
                       "null"
@@ -1028,6 +1645,7 @@
                 ]
               },
               "label": {
+                "description": "label is the step Nest shows while the tool runs (\"Checking the post\").",
                 "type": [
                   "string",
                   "null"
@@ -1043,12 +1661,14 @@
                 ]
               },
               "max_output_bytes": {
+                "description": "max_output_bytes bounds what one call returns, replacing execution.operation_output_bytes.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "mode": {
+                "description": "mode is read (no effect, safe to repeat), write, or repair (a preauthorized fix checked through verify_target).",
                 "type": [
                   "string",
                   "null"
@@ -1056,12 +1676,14 @@
               },
               "parameters": {
                 "additionalProperties": {},
+                "description": "parameters is the JSON Schema of the tool's input.",
                 "type": [
                   "object",
                   "null"
                 ]
               },
               "preauthorized": {
+                "description": "preauthorized marks a write the host allows without asking a person.",
                 "type": [
                   "boolean",
                   "null"
@@ -1072,16 +1694,22 @@
                 "type": "boolean"
               },
               "program": {
+                "description": "program is the executable the host starts for each call.",
                 "minLength": 1,
                 "type": "string"
               },
               "rerun": {
+                "description": "The rerunnable switch, for a write tool (mode write). safe declares that repeating the call with the same input converges (it keys its own work, or only derives and records state it can rebuild): when a restart or a timeout leaves the result unknown, the host settles it itself and lets the call run again, with no person in the app. Never set it on a tool that sends, charges or publishes without its own idempotency key. Omitted: a person settles an unknown result.",
+                "enum": [
+                  "safe"
+                ],
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "resource": {
+                "description": "resource names what a write changes, so two calls on the same resource never run at once.",
                 "type": [
                   "string",
                   "null"
@@ -1109,6 +1737,7 @@
                     "null"
                   ]
                 },
+                "description": "secret_env maps a program environment variable to the credential that supplies its value.",
                 "type": [
                   "object",
                   "null"
@@ -1122,17 +1751,19 @@
                 ]
               },
               "timeout": {
+                "description": "timeout is the call's deadline as a Go duration, replacing execution.tool_timeout.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "title": {
-                "description": "Short name of the action for people, shown in Nest approvals.",
+                "description": "Short name of the action for people, shown in the app's approvals.",
                 "maxLength": 80,
                 "type": "string"
               },
               "verify_target": {
+                "description": "verify_target names the target (targets) a repair is verified against.",
                 "type": [
                   "string",
                   "null"
@@ -1148,9 +1779,22 @@
             ]
           },
           "title": {
-            "description": "Short name of the action for people, shown in Nest approvals, e.g. \"Đăng bài lên CMS\". The description stays the model's instruction.",
+            "description": "Short name of the action for people, shown in the app's approvals, e.g. \"Publish to the CMS\". The description stays the model's instruction.",
             "maxLength": 80,
             "type": "string"
+          },
+          "uses": {
+            "description": "uses names the plugin slots whose connection the tool receives.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -1162,6 +1806,74 @@
         ]
       },
       "maxItems": 128,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "webhooks": {
+      "description": "Signed requests the plugin's product sends to this runtime. Each is verified by HMAC with a plugin credential and becomes an event for the Soot routes[source] names (docs/contracts/webhooks.md).",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "algorithm": {
+            "description": "How the signature is computed over the raw body.",
+            "enum": [
+              "hmac-sha256"
+            ],
+            "type": "string"
+          },
+          "credential": {
+            "description": "A needs.credentials name holding the signing secret (from operator or env:NAME). Several non-empty lines are several valid secrets, so a secret can be rotated without a gap.",
+            "type": "string"
+          },
+          "encoding": {
+            "description": "How the sender writes the signature in its header.",
+            "enum": [
+              "hex",
+              "base64"
+            ],
+            "type": "string"
+          },
+          "header": {
+            "description": "The request header that carries the signature. Authorization, Cookie and X-Api-Key are refused.",
+            "pattern": "^[A-Za-z0-9-]{1,64}$",
+            "type": "string"
+          },
+          "id": {
+            "description": "The webhook's name in its URL: POST /v1/hooks/\u003cplugin\u003e/\u003cid\u003e.",
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+            "type": "string"
+          },
+          "id_header": {
+            "description": "The sender's delivery id header. Without it the event id is the SHA-256 of the body, so a redelivered body is a duplicate.",
+            "pattern": "^[A-Za-z0-9-]{1,64}$",
+            "type": "string"
+          },
+          "prefix": {
+            "description": "Text before the signature in the header, such as sha256=.",
+            "pattern": "^[!-~]{1,32}$",
+            "type": "string"
+          },
+          "source": {
+            "description": "The event source that routes maps to the Soot the event goes to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "credential",
+          "header",
+          "algorithm",
+          "encoding",
+          "source"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "maxItems": 8,
       "type": [
         "array",
         "null"

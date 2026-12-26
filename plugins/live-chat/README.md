@@ -33,12 +33,15 @@ nối › Chat và web) and pastes the script tag the app shows.
 
 The live-chat plugin contains the canonical standalone static browser widget under `widget/`:
 
-- `loader.js`: Asynchronous embed script for the host website. Loads the sandboxed iframe, dynamically imports the browser SDK, manages Turnstile challenges, and establishes parent-frame RPC communication.
-- `frame.html`: Clean, accessible iframe skeleton providing chat launcher, dialog headers, conversation options, transcript area, error alert bar, auto-growing composer, and accessibility compliance.
-- `frame.js`: Widget presentation logic executing inside the iframe. Communicates exclusively via validated `postMessage` RPC with the parent embedding origin. No bearer tokens or credentials ever enter the iframe or its URL parameters.
-- `widget.css`: Sandboxed styles for desktop and full-screen mobile viewports, including safe-area insets and touch targets.
-- `theme.css`: Shared light/dark theme CSS variables aligned with Soot design tokens.
-- `browser.js`: Browser SDK ES module bundle.
+- `loader.js`: the embed script. It places the frame on the page, runs the chat
+  with `browser.js`, solves the site's Turnstile challenge and speaks to the
+  frame over `postMessage`.
+- `browser.js`: Soot's browser client (`@tofound/soot-sdk/channel/browser`) as
+  one file. Never edit it here.
+- `frame.html`, `frame.js`: the chat as the visitor sees it, with its words in
+  `frame-copy.js`, replies as markdown in `frame-prose.js`, and question cards
+  and pointers in `frame-cards.js`. No credential enters the frame or its URL.
+- `widget.css`, `theme.css`: desktop and full-screen mobile, light and dark.
 
 ### Website Embedding
 
@@ -52,32 +55,37 @@ Place the following script tag on your public website:
 </script>
 ```
 
-Host websites can programmatically control the widget via `window.SootChat[appKey]`:
-- `window.SootChat[appKey].open()`: Open the chat dialog.
-- `window.SootChat[appKey].close()`: Collapse the chat dialog into the floating launcher.
-- `window.SootChat[appKey].reset()`: Open the reset confirmation; confirmed reset stops active runs and revokes the visitor session before clearing local state.
-- `window.SootChat[appKey].retry()`: Reconnect and reconcile receipts. The widget's Resend button submits unresolved work using its already-persisted request ID.
+The page can drive the widget through `window.SootChat[appKey]`:
 
-The browser SDK source belongs to Soot's `contrib/sdk/typescript/src/browser.ts`; do not hand-edit the compiled `browser.js`. Build the SDK, then synchronize these canonical assets into Soot with `node scripts/sync-public-widget.mjs --source ../soot-forge/plugins/live-chat/widget`. Soot serves the iframe at `/public/widget/frame/{appKey}?parent={exactOrigin}`; there is no `frame.html` route or Node gateway.
+- `open()`, `close()`: show the chat, or only its button.
+- `reset()`: ends the conversation at the host and starts over.
+- `retry()`: connects again.
 
-Loading appearance or opening a fresh widget does not create a visitor session.
-The first explicit Send obtains any required proof and creates the session;
-saved visitors reconcile their existing receipts. History polling runs only
-while the chat is open and the page is visible. Changing the page language
-updates the same widget without replacing its identity or unresolved work.
-While a reply is on its way the transcript ends with one line saying what Soot
-is doing — received, thinking, looking things up (with the step count) or writing
-— and how long the visitor has waited. It comes from the conversation's
-`progress`, which carries a phase and a count and never a tool name or text; the
-transcript itself is read only when the conversation's `message_cursor` is past
-the frame's cursor. Read failures offer Reconnect and preserve editable drafts. An expired session
-offers an explicit new-conversation confirmation before any state is cleared.
-Only a foreground submission result acknowledges its draft; a delayed read
-cannot clear a message still being sent.
+To change `browser.js`, change the SDK in Soot, build it, and run
+`node scripts/sync-public-widget.mjs --source ../soot-forge/plugins/live-chat/widget`
+there. It writes `browser.js` here and copies the widget into Soot, which serves
+the frame at `/public/widget/frame/{appKey}?parent={exactOrigin}`.
+
+What a visitor can count on:
+
+- Showing or opening the widget makes no visitor. The first message does, and
+  only then is a challenge asked.
+- The conversation is kept in the website's own storage: it is there after a
+  reload, in a second tab, and after Soot restarted. A browser that refuses
+  storage keeps it until the page is left.
+- A message is stored once. One that nobody confirmed stays in the box, also
+  after a reload, and Resend sends the same request again.
+- A sent line shows at once, before Soot starts on it. While a reply is on its
+  way one line says what Soot is doing (received, thinking, looking things up,
+  writing) and for how long; never a tool name or text.
+- Nothing is read while the chat is collapsed, and little while the page is in
+  the background.
+- What a refusal means is said in the visitor's language, and the text they
+  typed is kept.
 
 ### Shared agent UI
 
-The widget uses the released `@tofound/ui@0.9.0` AgentComposer as a controlled React island, plus the shared agent styles and transcript behavior. The frame still owns draft acknowledgements, validation and retry receipts. Double Escape clears only editable text; pending requests stay locked. `@` filters a bounded set of files linked in the visitor's delivered messages. Anonymous visitors receive no private skill catalog. `widget/ui-manifest.json` records the imported
+The widget uses the released `@tofound/ui@0.9.0` AgentComposer as a controlled React island, plus the shared agent styles and transcript behavior. Double Escape clears only editable text; pending requests stay locked. `@` filters a bounded set of files linked in the visitor's delivered messages. Anonymous visitors receive no private skill catalog. `widget/ui-manifest.json` records the imported
 package version and SHA-256 hashes, including the composer bundle; never edit generated `widget-composer.js`, `agent.css` or
 `agent-behavior.js` in place. From the Forge root (`widget-src/` is not in release archives), refresh explicitly:
 

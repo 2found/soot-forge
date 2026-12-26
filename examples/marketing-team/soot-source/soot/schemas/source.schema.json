@@ -4,8 +4,692 @@
   "description": "Authoring shape generated from Go configuration types. Run soot check for semantic validation and cross-file grants.",
   "properties": {
     "$schema": {
+      "description": "$schema is the editor's JSON Schema reference; the runtime ignores it.",
       "type": [
         "string",
+        "null"
+      ]
+    },
+    "channels": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "admit": {
+            "description": "admit is who may talk: any (default) or asserted (a remote adapter vouches for every sender; anonymous senders are refused).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approval_ttl_hours": {
+            "description": "approval_ttl_hours is how long an approval filed from this binding's conversations waits before the person is told and a member takes over. Nil is DefaultApprovalTTLHours.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "args": {
+            "description": "args default to [\u003cplatform\u003e].",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "assertion_bid_required": {
+            "description": "assertion_bid_required is set on bindings created once assertions carry the binding id (bid claim): their assertions must name this binding. Older bindings accept an assertion without bid, with a warning.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "assertion_keys": {
+            "description": "assertion_keys are a web binding's project public keys: at most two Ed25519 keys whose assertions open an asserted browser session. None means every browser session is anonymous.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "iss": {
+                  "description": "iss is the iss claim the project's assertions carry.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "kid": {
+                  "description": "kid is the key id assertions name in their header.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "x": {
+                  "description": "x is the Ed25519 public key, base64url-encoded.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "audience": {
+            "description": "audience is who the bot is for: \"internal\" (only linked people talk; an owner chat is allowed) or \"external\" (anyone, within the guest limits; never an owner chat). Empty keeps the guest pool as set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "coalesce": {
+            "additionalProperties": false,
+            "description": "coalesce merges a sender's quick burst into one input (remote only).",
+            "properties": {
+              "max_ms": {
+                "description": "max_ms is the longest, in milliseconds, a burst is held before it is sent as one input.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "quiet_ms": {
+                "description": "quiet_ms is the pause, in milliseconds, that ends a sender's burst.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "enabled": {
+            "description": "enabled starts the binding; a disabled binding keeps its settings and runs no adapter.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "guests": {
+            "additionalProperties": false,
+            "description": "guests is the pool unlinked people share on this binding.",
+            "properties": {
+              "daily_tokens": {
+                "description": "daily_tokens caps the weighted tokens all unlinked people on the binding may use per day.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "hold": {
+            "additionalProperties": false,
+            "description": "hold keeps matching agent replies off the stream for a few seconds so a member can cancel or send them early. Nil holds nothing.",
+            "properties": {
+              "seconds": {
+                "description": "seconds is how long a matching reply is held before it is sent.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "when": {
+                "description": "This is \"all\", \"first_reply\" or {tools: [op ids]}.",
+                "oneOf": [
+                  {
+                    "enum": [
+                      "all",
+                      "first_reply"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "tools": {
+                        "items": {
+                          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}\\.[a-z0-9][a-z0-9_-]{0,63}$",
+                          "type": "string"
+                        },
+                        "maxItems": 32,
+                        "minItems": 1,
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "tools"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "images": {
+            "description": "images lets the binding's senders attach pictures to their messages: a linked person on a supervised bot, an asserted sender on an app binding. Anonymous senders never. Off unless set: the binding then reads larger message bodies (channel.ImageBodyBytes).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "language": {
+            "description": "language is the language the adapter words its own sentences in: a BCP 47 tag such as \"vi\" or \"en\". Empty: the adapter's default. The runtime never reads it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "member_relay": {
+            "description": "member_relay lets a remote binding's project tell the host what its own staff wrote in a conversation: their replies and private notes join the Soot's timeline as a member's. The binding secret then vouches for who those members are, so it is off unless set.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "mode": {
+            "description": "mode is supervised (the runtime starts the adapter) or remote (the project's server connects with scb_). Empty is the platform's mode.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nest_url": {
+            "description": "nest_url is the Nest web base URL links in chat point at, if the host has one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "places": {
+            "description": "Places, when set, are the only team/channel chat ids the bot serves; any other chat is ignored. DMs are not places.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "platform": {
+            "description": "platform is the chat platform the binding connects, as an installed adapter plugin declares it (telegram, zalo, web, ...).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "program": {
+            "description": "program is the adapter executable: a bare name resolves on the operator's PATH, a path must be absolute. Empty is soot-channel next to the running soot (where Nest bundles it), else on PATH.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site": {
+            "additionalProperties": false,
+            "description": "site is the website of a web binding, which must have one; no other platform does.",
+            "properties": {
+              "active_runs": {
+                "description": "active_runs caps the visitors answered at once, so that a website cannot take every worker. 0 is the runtime's default.",
+                "maximum": 1000,
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "challenge_hostname": {
+                "description": "challenge_hostname is the hostname a solved challenge must name.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "challenge_site_key": {
+                "description": "challenge_site_key is the Turnstile site key a new visitor solves before the chat opens. Without one the site keeps to the runtime's default limits.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "development": {
+                "description": "development allows http://localhost origins, and only those, for testing.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "key": {
+                "description": "key is the publishable spk_ key the widget sends. The runtime mints it; it is public, not a secret.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "origins": {
+                "description": "origins are the https origins allowed to embed the widget.",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "maxItems": 16,
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "widget": {
+                "additionalProperties": false,
+                "description": "widget is how the chat widget looks and greets. Without a name it carries the answering Soot's.",
+                "properties": {
+                  "greeting": {
+                    "description": "greeting is the first message a visitor sees.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "logo": {
+                    "description": "logo is the https URL of the widget's logo.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "description": "name is the name shown in the widget header.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "position": {
+                    "description": "position is the side the widget opens on: left or right.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "quick_replies": {
+                    "description": "quick_replies are suggested first messages.",
+                    "items": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": [
+                      "array",
+                      "null"
+                    ]
+                  },
+                  "theme": {
+                    "description": "theme is system, light or dark.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "translations": {
+                    "additionalProperties": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "greeting": {
+                          "description": "greeting replaces the base greeting in this language.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "quick_replies": {
+                          "description": "quick_replies replace the base quick replies in this language.",
+                          "items": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "type": [
+                            "array",
+                            "null"
+                          ]
+                        }
+                      },
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    },
+                    "description": "translations replace greeting and quick replies on a page in that language (\"en\" or \"vi\"); a missing field keeps the base one.",
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  }
+                },
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "soot": {
+            "description": "soot is the Soot that answers (a team entry when Team is set). Empty with a Team is the team's lead, else its first entry. The host's lead lives in the app: it is a bot's Soot only with lead_chat owner_dm, on an internal bot with no team, for the owner's private chat (ChannelTarget).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "team": {
+            "description": "team is the team the bot serves: its conversations run in that team, and the team's members are who the answering Soot may hand work to.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tenant": {
+            "description": "tenant names a deployment tenant: the binding's asserted senders are that tenant's principals (principal-token contract).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "description": "channels are the websites this source's Soots answer on, keyed by id: platform web only, since a bot needs a token the host holds. The host still owns the public listener and the challenge secret.",
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "id": {
+      "description": "id is the source's id on the host.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name": {
+      "description": "name is the source's display name.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "plugins_dir": {
+      "description": "plugins_dir is the source's own plugin folder.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schedules": {
+      "description": "schedules run this source's own Soots on a cadence, optionally inside one of its own teams. IDs are unique runtime-wide.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "at anchors the cadence to a wall-clock time (\"09:00\") in Timezone, so \"every 24h at 09:00 Asia/Ho_Chi_Minh\" fires at nine every morning. Without it runs align to UTC multiples of Every. Timezone is allowed with Cron without At.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cron": {
+            "description": "cron is a 5-field crontab (minute hour dom month dow). It is mutually exclusive with Every (validateSchedule returns schedule_cadence).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "every": {
+            "description": "every is the cadence as a Go duration, such as 24h.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "id is the schedule's id, unique on the runtime.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "input": {
+            "description": "input is copied onto the job the scheduled run creates (PJ6).",
+            "type": "object"
+          },
+          "name": {
+            "description": "name is the label Nest shows; the ID is used when it is empty.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "output_schema": {
+            "description": "output_schema validates that job's result (PJ6).",
+            "type": "object"
+          },
+          "paused": {
+            "description": "paused stops the schedule without removing it.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "project": {
+            "description": "project is the workspace project this schedule's runs are about (workspace.projects[].id): its tool calls carry it (SOOT_PROJECT), its credentials prefer NAME@project and its plugin env follows the project's env. Empty falls back to the Soot's single team project, then none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "soot": {
+            "description": "soot is the Soot that runs.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "team": {
+            "description": "team is the team the run works in, so the Soot can hand work to its teammates. Empty uses the Soot's default team, if it has one.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "text is the instruction each run starts with.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "then": {
+            "description": "then chains more tools after Tool, still without a model turn: each step gets the previous step's JSON output as its input (input_from \"previous\", with Input merged on top). The chain stops quietly on {\"done\": true} and wakes the Soot, with the failing step's output, on {\"ok\": false} or an error.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "input": {
+                  "description": "input is merged over the previous step's output, or is the whole input.",
+                  "type": "object"
+                },
+                "input_from": {
+                  "description": "input_from is \"previous\" (the default for a step without Input): the previous step's output becomes this step's input.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "label": {
+                  "description": "label is the short Vietnamese name Nest shows for the step.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "plugin": {
+                  "description": "plugin is the plugin of the step's tool.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tool": {
+                  "description": "tool is the tool the step runs.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "timezone": {
+            "description": "timezone is the IANA zone of at or cron (default UTC).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tool": {
+            "additionalProperties": false,
+            "description": "Tool, when set, runs that plugin tool without a model call unless WakeWhen says to wake the Soot (the Text is the wake prompt).",
+            "properties": {
+              "input": {
+                "description": "input is the tool's input.",
+                "type": "object"
+              },
+              "name": {
+                "description": "name is the tool to run.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "plugin": {
+                "description": "plugin is the plugin of the tool.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "wake_when": {
+            "additionalProperties": false,
+            "description": "wake_when wakes the Soot after a tool chain when its output matches.",
+            "properties": {
+              "changed": {
+                "description": "changed wakes the Soot when the value at path differs from the one the previous fire saw. A missing or null value is skipped; the first value wakes only when it is not empty.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "equals": {
+                "description": "equals wakes the Soot when the value at path equals it (a value that is not a string is compared as compact JSON: \"3\", \"true\").",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "not_empty": {
+                "description": "not_empty wakes the Soot when the value at path is there and is not null, \"\", false, 0, [] or {}.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "notify": {
+                "description": "notify wakes the Soot when the tool output has \"notify\": true.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "path": {
+                "description": "path is a dotted path into the tool output (a.b.c).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "soots": {
+      "description": "soots are the source's Soot definition files; none retires the source.",
+      "items": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "type": [
+        "array",
         "null"
       ]
     },
@@ -14,22 +698,26 @@
         "additionalProperties": false,
         "properties": {
           "brief": {
+            "description": "brief is what the team was set up for, one item per field its template asked, in the person's words. The team's memory is seeded with it once (conversation.SeedTeamBriefs); after that the memory is the living copy.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "id": {
+                  "description": "id is the question's id in the template.",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "label": {
+                  "description": "label is the question as the person saw it.",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "value": {
+                  "description": "value is the person's answer.",
                   "type": [
                     "string",
                     "null"
@@ -47,12 +735,14 @@
             ]
           },
           "description": {
+            "description": "description says what the team does.",
             "type": [
               "string",
               "null"
             ]
           },
           "entries": {
+            "description": "entries are the members that take conversations and work sent to the team; the first leads it.",
             "items": {
               "type": [
                 "string",
@@ -65,12 +755,14 @@
             ]
           },
           "inbox": {
+            "description": "inbox is auto (default), hold or team: whether mail sent to the team by another team's Soot starts on its own (work-mail D2), waits as a todo, or is taken only from the team's own members (the rest is refused).",
             "type": [
               "string",
               "null"
             ]
           },
           "lead": {
+            "description": "lead false kept Kamaji out of this team when it joined every team. The Lead is now in no team; the field is read (it still keeps the team out of what the Lead manages as its own) and otherwise ignored.",
             "type": [
               "boolean",
               "null"
@@ -78,14 +770,18 @@
           },
           "limits": {
             "additionalProperties": false,
+            "description": "limits bound the team's collaboration and its daily token budget.",
             "properties": {
               "daily_tokens": {
+                "description": "daily_tokens is a team's token budget per day (a team's limits only; the team ledger enforces it). Zero sets none.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "default": {
+                "deprecated": true,
+                "description": "Deprecated: accepted for existing deployments; Members now supplies the roster.",
                 "items": {
                   "type": [
                     "string",
@@ -98,30 +794,35 @@
                 ]
               },
               "max_concurrent": {
+                "description": "max_concurrent caps how many teammates work at the same time.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "max_delegations": {
+                "description": "max_delegations caps how many hand-offs one run may make to teammates.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "max_depth": {
+                "description": "max_depth caps how deep hand-offs may nest.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "max_model_calls": {
+                "description": "max_model_calls caps the model calls one run's teammates and subagents may make together. The run's own calls count against its execution limits.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "members": {
+                "description": "members are the Soots of the team.",
                 "items": {
                   "type": [
                     "string",
@@ -148,18 +849,34 @@
                 "null"
               ]
             },
+            "description": "members are the team's Soots, keyed by Soot id.",
             "type": [
               "object",
               "null"
             ]
           },
           "name": {
+            "description": "name is the team's display name.",
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "people": {
+            "description": "people are the people of the main Nest who are on the team, by their person id there: a person the hub forwards reaches this team's Soots here without a key of this Nest.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
               "null"
             ]
           },
           "projects": {
+            "description": "projects scopes the team to workspace projects; empty means all.",
             "items": {
               "type": [
                 "string",
@@ -171,229 +888,26 @@
               "null"
             ]
           },
-          "remote": {
+          "room": {
             "additionalProperties": false,
+            "description": "room is how the team's room looks in the app.",
             "properties": {
-              "team": {
+              "color": {
+                "description": "color is one of RoomColors; the app maps it to its own palette.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "runtime": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "type": [
-              "object",
-              "null"
-            ]
-          }
-        },
-        "type": [
-          "object",
-          "null"
-        ]
-      },
-      "type": [
-        "object",
-        "null"
-      ]
-    },
-    "id": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "name": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "plugins_dir": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "public_web_apps": {
-      "additionalProperties": {
-        "additionalProperties": false,
-        "properties": {
-          "challenge_hostname": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "challenge_site_key": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "collaboration": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "development": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "enabled": {
-            "description": "Client activation. New clients start disabled; an enabled client needs assigned safe Soots, origins, budgets and production challenge policy.",
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "team_id": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "teams": {
-            "items": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "key": {
-            "description": "Server-issued publishable client key starting with spk_ and at least 24 characters.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "limits": {
-            "additionalProperties": false,
-            "properties": {
-              "active_runs": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "daily_model_calls": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "daily_runs": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "live_sessions": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "model_calls_per_run": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "reads_per_minute": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "sessions_per_minute": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "submissions_per_minute": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              }
-            },
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "origins": {
-            "description": "Exact HTTP(S) origins permitted to embed the widget and call the public API. Required before enabling.",
-            "items": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "maxItems": 16,
-            "type": "array"
-          },
-          "soots": {
-            "description": "Assigned agent IDs exposed to this client; the only browser-exposure grant. At least one eligible agent is required before enabling.",
-            "items": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "maxItems": 32,
-            "type": "array"
-          },
-          "tenant": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "widget": {
-            "additionalProperties": false,
-            "properties": {
-              "greeting": {
+              "default": {
+                "description": "default is the tab the room opens on; not hidden.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "logo": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "name": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "position": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "quick_replies": {
+              "hidden": {
+                "description": "hidden are tab ids the room does not show.",
                 "items": {
                   "type": [
                     "string",
@@ -405,42 +919,23 @@
                   "null"
                 ]
               },
-              "theme": {
+              "icon": {
+                "description": "icon is a lucide icon name.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "translations": {
-                "additionalProperties": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "greeting": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "quick_replies": {
-                      "items": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "type": [
-                        "array",
-                        "null"
-                      ]
-                    }
-                  },
+              "tabs": {
+                "description": "tabs orders the room's tabs by id: the app's own (chat, tasks, sessions, desk, data) and a team tab's id. A tab not named follows, in the app's order. The team tabs share one desk: the first one named here (or in Default) is the page it opens on.",
+                "items": {
                   "type": [
-                    "object",
+                    "string",
                     "null"
                   ]
                 },
                 "type": [
-                  "object",
+                  "array",
                   "null"
                 ]
               }
@@ -449,116 +944,70 @@
               "object",
               "null"
             ]
-          }
-        },
-        "type": [
-          "object",
-          "null"
-        ]
-      },
-      "type": [
-        "object",
-        "null"
-      ]
-    },
-    "schedules": {
-      "items": {
-        "additionalProperties": false,
-        "properties": {
-          "at": {
-            "type": [
-              "string",
-              "null"
-            ]
           },
-          "cron": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "every": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "team": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "input": {
-            "type": "object"
-          },
-          "name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "output_schema": {
-            "type": "object"
-          },
-          "paused": {
-            "type": [
-              "boolean",
-              "null"
-            ]
-          },
-          "project": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "soot": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "text": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "then": {
+          "shares": {
+            "description": "shares are the team's plugin tables other teams may read or insert rows into: the only data that crosses a team boundary.",
             "items": {
               "additionalProperties": false,
               "properties": {
-                "input": {
-                  "type": "object"
-                },
-                "input_from": {
+                "can": {
+                  "description": "can is read (default) or request: insert rows and nothing else.",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
-                "label": {
+                "fields": {
+                  "description": "fields are the columns shown (a read) or settable (a request); empty is every declared column, without a principal column under tenant all.",
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "type": [
+                    "array",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "description": "name is how other teams address the table (data scope team:\u003cowner\u003e, table \u003cname\u003e); empty is Table.",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
                 "plugin": {
+                  "description": "plugin is the plugin that owns the table.",
                   "type": [
                     "string",
                     "null"
                   ]
                 },
-                "tool": {
+                "table": {
+                  "description": "table is the table's name in its plugin.",
                   "type": [
                     "string",
+                    "null"
+                  ]
+                },
+                "tenant": {
+                  "description": "tenant is the tenant id the host fixes on a read, or \"all\" (default). A caller never chooses it.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "with": {
+                  "description": "with are the teams the table is shared with: keys of teams on this runtime, and teams on other runtimes as \u003cteam\u003e@\u003chandle\u003e. The runtime that owns the table checks the caller against this list, and the hub attests the handle.",
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "type": [
+                    "array",
                     "null"
                   ]
                 }
@@ -572,63 +1021,6 @@
               "array",
               "null"
             ]
-          },
-          "timezone": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "tool": {
-            "additionalProperties": false,
-            "properties": {
-              "input": {
-                "type": "object"
-              },
-              "name": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "plugin": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "type": [
-              "object",
-              "null"
-            ]
-          },
-          "wake_when": {
-            "additionalProperties": false,
-            "properties": {
-              "equals": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "notify": {
-                "type": [
-                  "boolean",
-                  "null"
-                ]
-              },
-              "path": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "type": [
-              "object",
-              "null"
-            ]
           }
         },
         "type": [
@@ -636,20 +1028,9 @@
           "null"
         ]
       },
+      "description": "teams are the source's teams, keyed by id.",
       "type": [
-        "array",
-        "null"
-      ]
-    },
-    "soots": {
-      "items": {
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "type": [
-        "array",
+        "object",
         "null"
       ]
     }

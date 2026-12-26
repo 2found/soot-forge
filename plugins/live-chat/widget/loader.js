@@ -1,5 +1,7 @@
-/* Soot Live chat: direct Soot API browser widget loader.
- * Backend credentials never enter this file; only publishable app keys (spk_*).
+/* Soot Live chat: the embed script. It places the chat's frame on the page and
+ * runs the chat for it with Soot's browser client (browser.js), which keeps the
+ * conversation in this site's storage. The frame only draws; the two speak over
+ * postMessage. Only a publishable key (spk_*) is ever here.
  */
 (() => {
   const script = document.currentScript;
@@ -30,29 +32,19 @@
     border: '0',
     zIndex: '2147483000',
     colorScheme: 'normal',
+    // Shown once the chat says hello: a page the site does not list gets no box
+    // with an error in it.
+    visibility: 'hidden',
   });
 
   if (document.body) document.body.append(frame);
   else addEventListener('DOMContentLoaded', () => document.body.append(frame), { once: true });
 
-  const nonce = crypto.randomUUID();
-  let session = null;
-  let sessionPromise = null;
-  // The public SDK module: it owns question, pointer and waiting rules (spec D13).
-  let sdkModule = null;
-  let initializedSession = null;
-  let epoch = 0;
-  let syncing = false;
-  const scopeStorage=`soot.widget.scope.v1:${base}:${app}`;
-  let selection=null;
-  try {
-    const saved = JSON.parse(localStorage.getItem(scopeStorage) || 'null');
-    if (saved && typeof saved.soot === 'string' && typeof saved.nonce === 'string' &&
-        (saved.team === undefined || typeof saved.team === 'string')) selection = saved;
-  } catch {}
-  let scopeChoices=[];
-  let switching=false;
-  let submitting=false;
+  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16)).join('');
+  // The chat of this page, and what reads it on while the frame is open.
+  let chat = null;
+  let watch = null;
+  let loading = null;
   let expanded = false;
   let ready = false;
   let position = 'right';
@@ -109,25 +101,19 @@
     send('layout', { mobile });
   }
 
-  // A failed or unanswered challenge means nothing was sent: the send says so
-  // (kind 'challenge'), not that a receipt is unconfirmed. Nothing is admitted
-  // before the proof, so one quiet second attempt cannot duplicate work.
-  async function acquireTurnstileProof(challenge) {
+  // Nothing is sent before the proof, so one quiet second attempt cannot send
+  // anything twice.
+  async function solve(challenge) {
     try {
       return await turnstileProof(challenge);
     } catch (err) {
-      if (!err?.retryable) throw Object.assign(err instanceof Error ? err : new Error(String(err)), { challenge: true });
-      try {
-        return await turnstileProof(challenge);
-      } catch (again) {
-        throw Object.assign(again instanceof Error ? again : new Error(String(again)), { challenge: true });
-      }
+      if (!err?.retryable) throw err;
+      return turnstileProof(challenge);
     }
   }
 
   async function turnstileProof(challenge) {
-    if (!challenge || !challenge.required) return undefined;
-    if (!challenge.site_key) throw new Error('Missing Turnstile site key');
+    if (challenge.provider !== 'turnstile' || !challenge.site_key) throw new Error('Unknown challenge');
 
     if (!window.turnstile) {
       await new Promise((resolve, reject) => {
@@ -171,7 +157,7 @@
       try {
         widgetId = window.turnstile.render(container, {
           sitekey: challenge.site_key,
-          action: challenge.action || 'chat',
+          action: challenge.action,
           language: detectedLanguage,
           appearance: 'interaction-only',
           callback: token => finish(undefined, token),
@@ -187,169 +173,77 @@
     });
   }
 
-  async function getSessionInstance() {
-    if (session) return session;
-    if (sessionPromise) return sessionPromise;
-    sessionPromise = import(`${base}/public/widget/browser.js`).then(sdk => (sdkModule = sdk, new sdk.SootChatSession({
-      baseUrl: base,
-      appKey: app,
-      language: detectedLanguage,
-      ...(selection?{sootId:selection.soot,teamId:selection.team,storageKey:`${scopeStorage}:${selection.nonce}`} : {}),
-      proofProvider: acquireTurnstileProof,
-    }))).then(value => (session = value)).finally(() => { sessionPromise = null; });
-    return sessionPromise;
+  // What the frame may word: the host's or the client's code, and the wait.
+  const refusal = err => ({ code: err?.code || 'unavailable', ...(err?.retryAfter ? { retryAfter: err.retryAfter } : {}) });
+
+  // One client for the page. A frame that loads again shows nothing yet, so it
+  // gets a client that reads the chat from its start.
+  function client(fresh = false) {
+    if (fresh) { pause(); chat?.close(); chat = loading = null; }
+    return loading ??= import(`${base}/public/widget/browser.js`).then(sdk => {
+      chat = new sdk.BrowserChannel({ host: base, key: app, language: detectedLanguage, proof: solve });
+      return chat;
+    }).catch(err => { loading = null; throw err; });
   }
 
-  async function connect() {
+  // Reads only while the visitor has the chat open.
+  function follow() {
+    if (!chat || !expanded || watch) return;
+    watch = chat.watch({
+      sync: state => send('chat', { chat: state }),
+      error: err => send('trouble', refusal(err)),
+    }, { hidden: () => document.visibilityState === 'hidden' });
+  }
+  function pause() { watch?.stop(); watch = null; }
+
+  // The site's name, colours and greeting need no visitor: the first message
+  // makes one, and only then is a challenge asked.
+  async function connect({ frameLoaded = false, fresh = false } = {}) {
     if (!ready) return;
-    const version = epoch;
-    let s;
+    let c;
     try {
-      s = await getSessionInstance();
-      let state = s.readState();
-      // Read appearance without minting a visitor identity or asking every
-      // page visitor for proof. First Send creates a session; saved visitors
-      // still reconcile their durable receipts on load.
-      let appInfo;
-      if (state.session) {
-        ({ appInfo, state } = await s.init());
-        initializedSession = s;
-      } else {
-        appInfo = await s.client.getAppInfo();
-      }
-      if(session!==s || epoch!==version)return false;
-      scopeChoices=appInfo.soots.flatMap(soot=>(soot.automatic_teams&&appInfo.capabilities?.includes('teams.auto.v1')?[{id:'auto',default:true}]:soot.teams?.length?soot.teams:[undefined]).map(team=>({value:JSON.stringify([soot.id,team?.id||'']),label:[soot.name||soot.id,team?.name].filter(Boolean).join(' · '),soot:soot.id,team:team?.id,default:team?.default})));
-      const activeConversation=state.conversationId?await s.client.getConversation(state.conversationId):null;
-      if(session!==s || epoch!==version)return false;
-      if(activeConversation&&!scopeChoices.some(x=>x.soot===activeConversation.soot&&(x.team||'')===(activeConversation.team_id||''))){
-        const soot=appInfo.soots.find(x=>x.id===activeConversation.soot);
-        if(soot){const team=soot.teams?.find(g=>g.id===activeConversation.team_id);scopeChoices.push({value:JSON.stringify([soot.id,activeConversation.team_id||'']),label:[soot.name||soot.id,team?.name].filter(Boolean).join(' · '),soot:soot.id,team:activeConversation.team_id});}
-      }
-      const chosen=activeConversation?scopeChoices.find(x=>x.soot===activeConversation.soot&&(x.team||'')===(activeConversation.team_id||'')):selection?scopeChoices.find(x=>x.soot===selection.soot&&(x.team||'')===(selection.team||'')):scopeChoices.find(x=>x.default)||(scopeChoices.length===1?scopeChoices[0]:undefined);
-      if (appInfo.widget?.position) position = appInfo.widget.position;
-      frame.title = frameTitle(appInfo.widget?.name);
+      c = await client(frameLoaded);
+      const { widget } = await c.site(fresh);
+      if (c !== chat) return;
+      position = widget.position === 'left' ? 'left' : 'right';
+      frame.title = frameTitle(widget.name);
       resize();
-      send('init', {
-        config: appInfo.widget,
-        scopes:scopeChoices.map(({value,label})=>({value,label})),scopeValue:chosen?.value,scopeName:chosen?.label,scopeRequired:scopeChoices.length>1&&!chosen,
-        language: detectedLanguage,
-        draft: state.draft,
-        pendingMessage: state.pendingMessage,
-      });
+      send('init', { config: widget, language: detectedLanguage, draft: c.draft });
       if (expanded) send('open');
-      return true;
+      follow();
+      watch?.wake();
     } catch (err) {
-      if (epoch !== version || (s && session !== s)) return false;
-      let draft;
-      try { draft = s?.readState().draft; } catch {}
-      send('unavailable', { language: detectedLanguage, draft,
-        error: { kind: err?.status === 401 ? 'expired' : 'connection' } });
+      if (c && c !== chat) return;
       resize();
+      send('unavailable', { language: detectedLanguage, draft: c?.draft ?? '', ...refusal(err) });
       if (expanded) send('open');
-      return false;
     }
   }
 
-  // Question cards and pointers, validated by the SDK. A browser.js older than
-  // the attention helpers (a cached asset across a runtime upgrade) yields
-  // nothing, so the frame keeps showing text as before.
-  const cardOf = raw => (raw === undefined || !sdkModule?.questionOf ? undefined : sdkModule.questionOf(raw));
-  function withCards(messages) {
-    return messages.map(m => {
-      if (m?.question === undefined) return m;
-      const { question: raw, ...rest } = m;
-      const question = cardOf(raw);
-      return question ? { ...rest, question } : rest;
-    });
-  }
-  function attentionOf(conv) {
-    const question = cardOf(conv.question);
-    return {
-      question: question && !question.resolution ? question : undefined,
-      waiting: sdkModule?.waitingOf?.(conv.waiting),
-      pointers: sdkModule?.pointersOf?.(conv.pointers) || [],
-    };
+  function expand(value) {
+    expanded = value;
+    resize();
+    if (value) follow(); else pause();
   }
 
-  async function syncMessages(after, submission = false, extra = {}) {
-    if (!submission && (syncing || submitting || switching || !expanded || document.visibilityState === 'hidden')) return;
-    const version = epoch;
-    let source;
-    syncing = true;
+  // One thing the visitor asked for: done, or refused with the reason and
+  // whether it may have arrived all the same.
+  async function act(what, extra, run) {
     try {
-      const s = await getSessionInstance();
-      source=s;
-      const saved = s.readState();
-      const state = saved.session ? await s.reconcile() : saved;
-      if(session!==s || epoch!==version)return;
-      let messages = [];
-      let next_after = after;
-      let activity = 'connected';
-      let progress = null;
-      let attention = { pointers: [] };
-      let refreshed;
-
-      if (state.conversationId) {
-        try {
-          const conv = await s.client.getConversation(state.conversationId);
-          if (conv.state) activity = conv.state;
-          if (conv.progress) progress = { run: conv.progress.run, phase: conv.progress.phase, steps: conv.progress.steps, since: conv.progress.since };
-          attention = attentionOf(conv);
-          // A visitor's reads are rate limited, so the transcript is read only
-          // when it holds something past the frame's cursor.
-          const unchanged = after > 0 && typeof conv.message_cursor === 'number' && conv.message_cursor <= after;
-          if (submission || !unchanged) {
-            const page = await s.client.getMessages(state.conversationId, { after, limit: 50 });
-            messages = withCards(page.messages || []);
-            next_after = page.next_after || after;
-          }
-          // A card whose question is no longer open is read again by itself, so
-          // it freezes with its resolution. Its message is behind the cursor.
-          const refresh = Number(extra.refresh);
-          if (Number.isSafeInteger(refresh) && refresh > 0 && !messages.some(m => Number(m.id) === refresh)) {
-            const page = await s.client.getMessages(state.conversationId, { after: refresh - 1, limit: 1 });
-            messages = [...withCards((page.messages || []).filter(m => Number(m.id) === refresh)), ...messages];
-            refreshed = refresh;
-          }
-        } catch (err) {
-          if(session!==s || epoch!==version)return;
-          send('sync', { submission, ...(extra.answer ? { answer: { ...extra.answer, read: false } } : {}), error: { kind: err?.status === 401 ? 'expired' : 'connection' } });
-          return;
-        }
-      }
-
-      if(session!==s || epoch!==version)return;
-      send('sync', {
-        submission,
-        messages,
-        next_after,
-        activity,
-        progress,
-        ...attention,
-        pendingMessage: state.pendingMessage,
-        pendingAnswer: state.pendingAnswer || null,
-        ...(extra.answer ? { answer: extra.answer } : {}),
-        ...(refreshed ? { refreshed } : {}),
-      });
+      const c = await client();
+      await run(c);
+      send('done', { what, ...extra });
     } catch (err) {
-      if(epoch!==version || (source && session!==source))return;
-      send('sync', { submission, ...(extra.answer ? { answer: { ...extra.answer, read: false } } : {}), error: { kind: err?.status === 401 ? 'expired' : 'connection' } });
-    } finally { syncing = false; }
+      send('refused', { what, ...extra, ...refusal(err), pending: !!chat?.pending });
+    }
+    watch?.wake();
   }
 
   const api = {
-    open: () => {
-      expanded = true;
-      resize();
-      send('open');
-    },
-    close: () => {
-      expanded = false;
-      resize();
-      send('close');
-    },
+    open: () => { expand(true); send('open'); },
+    close: () => { expand(false); send('close'); },
     reset: () => send('reset'),
-    retry: () => void connect(),
+    retry: () => void connect({ fresh: true }),
   };
 
   instances[app] = api;
@@ -357,11 +251,12 @@
   window.visualViewport?.addEventListener('resize', resize);
   window.visualViewport?.addEventListener('scroll', resize);
   addEventListener('pagehide', unlock);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') watch?.wake(); });
   const languageObserver = new MutationObserver(() => {
     const next = detectLanguage();
     if (next === detectedLanguage) return;
     detectedLanguage = next;
-    session?.setLanguage(next);
+    if (chat) chat.language = next;
     send('language', { language: next });
   });
   languageObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
@@ -369,103 +264,17 @@
   addEventListener('message', async event => {
     if (event.origin !== base || event.source !== frame.contentWindow || event.data?.soot_chat !== 1) return;
     const msg = event.data;
-
-    if (msg.type === 'ready') {
-      ready = true;
-      void connect();
-      return;
-    }
-
+    if (msg.type === 'ready') { ready = true; frame.style.visibility = 'visible'; await connect({ frameLoaded: true }); return; }
     if (msg.nonce !== nonce) return;
-    if (msg.type === 'retry-connect') { await connect(); return; }
-
-    if(msg.type==='scope'){
-      if(switching)return;
-      if(submitting){send('sync',{error:{kind:'reset'}});return;}
-      const chosen=scopeChoices.find(x=>x.value===msg.value);
-      if(!chosen){send('sync',{error:{kind:'reset'}});return;}
-      switching=true;
-      const previousSelection=selection,oldSession=session;
-      try{
-        const old=await getSessionInstance();const state=old.readState();
-        if(state.pendingMessage||state.pendingCreate)throw new Error('Reconcile before changing scope');
-        const next={soot:chosen.soot,team:chosen.team,nonce:crypto.randomUUID()};
-        localStorage.setItem(scopeStorage,JSON.stringify(next));epoch++;selection=next;session=null;initializedSession=null;
-        if(!await connect())throw new Error('Scope connection failed');send('reset-done');
-      }catch{selection=previousSelection;session=oldSession;try{if(selection)localStorage.setItem(scopeStorage,JSON.stringify(selection));else localStorage.removeItem(scopeStorage);}catch{}send('sync',{error:{kind:'reset'}});}finally{switching=false;}
-      return;
-    }
-    if(switching && ['send','answer','draft','sync','reset'].includes(msg.type))return;
-    if (msg.type === 'open') {
-      expanded = true;
-      resize();
-    } else if (msg.type === 'close') {
-      expanded = false;
-      resize();
-    } else if (msg.type === 'position' && ['left', 'right'].includes(msg.position)) {
-      position = msg.position;
-      resize();
-    } else if (msg.type === 'sync') {
-      await syncMessages(msg.after ?? 0, false, { refresh: msg.refresh });
-    } else if (msg.type === 'draft') {
-      if (typeof msg.text === 'string') {
-        const s = await getSessionInstance().catch(() => null);
-        s?.saveDraft(msg.text);
-      }
-    } else if (msg.type === 'send') {
-      if(submitting)return;
-      submitting=true;
-      epoch++;
-      try {
-        const s = await getSessionInstance();
-        if (initializedSession !== s) { await s.init(); initializedSession = s; }
-        await s.sendMessage(msg.text);
-        if(session!==s)return;
-        await syncMessages(0, true);
-      } catch (err) {
-        const kind = err?.challenge ? 'challenge' : err?.status === 429 ? 'rate' : err?.status === 400 ? 'validation' : err?.status === 401 ? 'expired' : 'send';
-        send('sync', { submission: true, error: { kind } });
-      } finally {submitting=false;}
-    } else if (msg.type === 'answer') {
-      // A card's answer: the SDK keeps a durable receipt and retries it with the
-      // same request ID; refusals come back as codes the frame words itself.
-      const answer = { item: msg.item };
-      // Every answer gets one reply, so the frame never waits on a card.
-      if (submitting || typeof msg.item !== 'string' || !Array.isArray(msg.choices)) { send('sync', { answer: { ...answer, code: 'busy' } }); return; }
-      submitting = true;
-      epoch++;
-      let s;
-      try {
-        s = await getSessionInstance();
-        if (initializedSession !== s) { await s.init(); initializedSession = s; }
-        await s.answer(msg.item, msg.choices);
-        if (session !== s) return;
-        await syncMessages(msg.after ?? 0, true, { refresh: msg.message, answer });
-      } catch (err) {
-        if (s && session !== s) return;
-        // A definitive refusal admitted nothing and the SDK cleared its receipt,
-        // so it is worded (refreshing the card), never offered as a Resend.
-        const definitive = !err?.challenge && ([400, 403, 404, 409, 422].includes(err?.status) || err?.message === 'Invalid answer');
-        const code = !definitive ? '' : sdkModule?.ANSWER_REFUSAL_CODES?.includes(err?.code) ? err.code : 'moved_on';
-        if (code || err?.message === 'Another answer is pending') {
-          await syncMessages(msg.after ?? 0, true, { refresh: msg.message, answer: { ...answer, code: code || 'busy' } });
-        } else {
-          const kind = err?.challenge ? 'challenge' : err?.status === 429 ? 'rate' : err?.status === 401 ? 'expired' : 'send';
-          send('sync', { submission: true, answer, error: { kind } });
-        }
-      } finally { submitting = false; }
-    } else if (msg.type === 'reset') {
-      if (submitting || switching) { send('sync', { error: { kind: 'reset' } }); return; }
-      epoch++;
-      try {
-        const s = await getSessionInstance();
-        await s.reset();
-        initializedSession = null;
-        await connect();
-        send('reset-done');
-      } catch {
-        send('sync', { error: { kind: 'reset' } });
-      }
+    switch (msg.type) {
+      case 'connect': await connect({ fresh: true }); break;
+      case 'open': expand(true); break;
+      case 'close': expand(false); break;
+      case 'draft': if (chat && typeof msg.text === 'string') chat.draft = msg.text; break;
+      case 'send': await act('send', {}, c => c.send({ text: String(msg.text) })); break;
+      case 'answer': await act('answer', { item: msg.item }, c => c.answer(String(msg.item), Array.isArray(msg.choices) ? msg.choices : [])); break;
+      case 'retry': await act('retry', {}, c => c.retry()); break;
+      case 'reset': await act('reset', {}, c => c.end()); break;
     }
   });
 })();

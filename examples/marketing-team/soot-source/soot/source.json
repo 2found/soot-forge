@@ -18,7 +18,6 @@
       "limits": {"max_delegations": 8, "max_depth": 2, "max_concurrent": 8, "max_model_calls": 120}
     }
   },
-  "public_web_apps": {},
   "schedules": [
     {
       "id": "acme-marketing-morning",
