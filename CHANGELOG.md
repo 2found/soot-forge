@@ -5,6 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.33.0 — 2026-12-27
+
+**Needs Soot 0.33.0 or newer.** Update every machine first, then its plugins.
+
 - **What a plugin adds to the app is called a mini app (breaking).** A manifest declares `interface.miniapps` (was `interface.pieces`), a page loads `_kit/miniapp.js` and `_kit/miniapp.css`, links are `nest://miniapp/<id>`, and a tool called from one reads `miniapp` in its context. The old names have no alias: this catalog needs the Soot release that ships them.
 - **A new machine can try a support team right away.** General's preset installs `team-cs` and `chat-channels`, and the Lead may fill the document pools. Installing them starts nothing and gives no Soot a tool; an existing machine keeps what it has.
 - **data-pool: a whole question finds its page.** A search matched only when the page held the words exactly as typed, so a customer's question against a long page found nothing. When that finds nothing, the words are now looked up one by one and the page that says most of them together comes first. Text without spaces (Japanese, Chinese) still needs a keyword the page holds. Reaches Soot when it is built with this version.
