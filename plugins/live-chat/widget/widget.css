@@ -2,6 +2,8 @@
 @import url('theme.css');
 *{box-sizing:border-box}
 html,body{margin:0;background:transparent;color:var(--color-text);font:14px var(--font-sans);height:100%}
+/* 2ui sizes are in rem of 16px. A smaller root puts the writing box under 16px on touch, and iOS then zooms the page. */
+html{font-size:16px}
 [hidden]{display:none!important}
 button,textarea{font:inherit}
 button,.icon-button{cursor:pointer;min-height:44px;min-width:44px;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);color:var(--color-text);padding:8px 12px}

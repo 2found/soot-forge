@@ -44,6 +44,15 @@ test('the widget ships the browser client and the question island', async () => 
   assert.match(composer, /ui-agent-question/);
 });
 
+// iOS zooms the page when a field under 16px takes focus. 2ui sets the writing box to 1rem on touch, so the root decides.
+test('the writing box is at least 16px on touch', async () => {
+  const root = new URL('../plugins/live-chat/widget/', import.meta.url);
+  const [css, agent] = await Promise.all(['widget.css', 'agent.css'].map(name => readFile(new URL(name, root), 'utf8')));
+  const rem = Number(/^html\{font-size:(\d+)px\}$/m.exec(css)?.[1]);
+  const field = Number(/@media \(pointer:coarse\) \{\s*\.ui-agent-composer-field \{ font-size:([\d.]+)rem; \}/.exec(agent)?.[1]);
+  assert.ok(rem * field >= 16, `${field}rem of ${rem}px`);
+});
+
 test('the widget loads its React bundle on demand only', async () => {
   const root = new URL('../plugins/live-chat/widget/', import.meta.url);
   for (const name of ['loader.js', 'frame.js', 'frame-copy.js', 'frame-prose.js', 'frame-cards.js', 'frame-islands.js']) {
