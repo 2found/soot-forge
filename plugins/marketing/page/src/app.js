@@ -115,10 +115,12 @@ async function load({ quiet = false } = {}) {
   // One read for the header and the open tab: the hub counts every call against the plugin's budget.
   let view = null;
   try { view = await read(VIEW_OF[tab], { ...tabOpts(tab), with_summary: true }); } catch (e) { if (seq === S.seq) { S.error = e; S.tabError = e; } }
-  if (seq !== S.seq) return;
+  // A tab pressed meanwhile reads its own part; the header of this read still counts, or nothing would ever draw it.
+  if (view?.summary && (seq === S.seq || !S.summary)) { S.summary = view.summary; S.error = null; }
+  if (seq !== S.seq) return renderMain();
   if (view) {
     const { summary, ...rest } = view;
-    if (summary) { S.summary = summary; S.error = null; } else S.error = { code: 'unsupported' };
+    if (!summary) S.error = { code: 'unsupported' };
     S.views[tab] = rest;
     S.tabError = null;
     if (tab === 'library' && S.lib.node) await loadNode(S.lib.node, { quiet: true });
@@ -132,7 +134,13 @@ async function loadTab() {
   const tab = S.tab;
   S.tabError = null;
   renderMain();
-  try { S.views[tab] = await read(VIEW_OF[tab], tabOpts(tab)); } catch (e) { if (seq === S.seq) S.tabError = e; }
+  // Pressed before the desk was first read: this read brings the header too.
+  const first = !S.summary;
+  try {
+    const { summary, ...rest } = await read(VIEW_OF[tab], first ? { ...tabOpts(tab), with_summary: true } : tabOpts(tab));
+    S.views[tab] = rest;
+    if (summary) { S.summary = summary; S.error = null; }
+  } catch (e) { if (seq === S.seq) { S.tabError = e; if (!S.summary) S.error = e; } }
   if (seq !== S.seq) return;
   if (tab === 'library' && S.views.library) {
     // Keep the node the founder had open; the first node of the tree otherwise.

@@ -166,6 +166,29 @@ const tab = (d, id) => press(d, d.find(`[data-k="tab:${id}"]`));
 const main = (d) => text(d.app.children[0]);
 const sheet = (d) => text(d.app.children[1]);
 
+test('a tab pressed while the desk is first read still gets a header: from its own read, or from the first one that comes late', async () => {
+  for (const lateFails of [false, true]) {
+    const w = await world({ hub: false });
+    let release, reads = 0;
+    const held = new Promise(r => { release = r; });
+    const d = mount(script, async ({ input }) => {
+      if (input === 'approvals') return { approvals: [], total: 0 };
+      if (input === 'team_waits') return { items: [], total: 0 };
+      if (++reads === 1) await held;
+      else if (lateFails) throw Object.assign(new Error('x'), { code: 'failed' });
+      return w.view(input);
+    });
+    // flush waits for every call, and one is held: let the page get as far as it can instead.
+    const settle = () => new Promise(r => { setTimeout(r, 30); });
+    await settle();
+    d.find('[data-k="tab:channels"]').click();
+    await settle();
+    release();
+    await d.flush();
+    assert.equal(d.all('.mk-sk').length, 0, 'no placeholder is left');
+  }
+});
+
 test('a hubless desk with nothing made yet: empty state, no notice (hubless is a mode), every tab drawn, no stray words', async () => {
   const w = await world({ hub: false });
   const d = await desk(w);

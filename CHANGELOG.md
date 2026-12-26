@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **marketing: the desk no longer stays grey when a tab is pressed while it is first read.** The header came only with the first read, and a tab pressed meanwhile threw that read away.
+
 ## 0.33.1 — 2026-12-27
 
 - **marketing: a product you already have can be changed from the desk.** `page_action` `setup` with `change: true` moves the fields you give and keeps the rest; before, products.json had to be edited by hand.
