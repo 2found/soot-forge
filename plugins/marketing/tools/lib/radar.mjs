@@ -214,7 +214,9 @@ export async function signals_list(input, { store, project = null }) {
   const rows = all.slice(0, limit);
   // A new signal's score is the radar's keyword relevance, used only to rank the wake; a triaged one's is the 0–3 grade.
   return { state, ...(asked || run ? { product: asked || run } : {}), signals: rows.map(r => ({ ref: r.ref, source: r.source, title: r.title, url: r.url, summary: short(r.summary, 220), ...(r.product ? { product: r.product } : {}), ...(r.note ? { note: r.note } : {}),
-    ...(state !== 'new' && r.action ? { score: r.score, action: r.action } : {}) })), more: Math.max(0, all.length - rows.length) };
+    ...(state !== 'new' && r.action ? { score: r.score, action: r.action } : {}) })), more: Math.max(0, all.length - rows.length),
+    // How many are this product's own, for a schedule's wake rule: a signal of no product is shown to every product and is no one's reason to wake.
+    ...(asked || run ? { own: all.filter(r => r.product === (asked || run)).length } : {}) };
 }
 
 const PRODUCT = /^[a-z0-9][a-z0-9-]{0,31}$/;

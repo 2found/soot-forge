@@ -180,8 +180,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   a Micro Fish simulation of that revision (request id
   `pretest-<ref>-<revision>`) and save the verdict with `item_save {pretest:
   {state, verdict: go|fix|stop, n, score, reasons}}`. The verdict is advice;
-  it never blocks Duyệt. A team without the `micro-fish` plugin sees how to add
-  it.
+  it never blocks Duyệt. A team without Micro Fish is not offered it.
 - **Hubless.** Without `MARKETING_HUB` the desk is a full mode, not an error:
   `item_save` writes files, `release_due` writes approved blogs as Markdown
   with front matter into the product's `blog_dir`, and X, Facebook, TikTok (a
@@ -401,6 +400,9 @@ campaign. When the api cannot be read the page keeps the Soot-side numbers
 ## Radar, comments and restarts
 
 - `text_due` is the first step of `text-daily`: it wakes the Writer only when the product has a text channel that is signed in, not paused and holds fewer than 7 drafts.
+- `bundle_due` is the first step of `publish-week`: it wakes the run only for a blog, community or newsletter draft of the last 28 days that is neither scheduled nor live, or for a post that went live in the last 8 days for a topic of the business team.
+- `radar-week` wakes for `own` above 0: signals of that product. A signal of no product is shown to every product and wakes none.
+- `seo-refresh` looks at the Search Console numbers `seo-week` keeps (`seo_brief`) and wakes nobody while no query is worth a post.
 - `item_save {format: "video", topic}` with no words of its own is an ask to the Producer: `video_brief` takes it before a graded signal or a new post.
 - A signal is about the product its source belongs to now (`<product>/radar.json`, `sources` or `retire`): moving a source moves its signals.
 - `radar_read` filters in the tool: `keywords` (accent-folded) and `lang: "vi"` keep only on-topic Vietnamese items (the rest are stored as dismissed, never read twice); it wakes the triage Soot at most once per `wake_gap_hours` (default 20), counted from the last wake the Soot answered (`signals_mark`; `signals_list` is read-only and answers nothing; a wake the host refused, e.g. for a token budget, counts nothing and the batch may wake again 6 h later), with at most 15 of the best new signals (`max_items`; `signals_list` shows no more than 15 new at a time) and dismisses the surplus with a note. A source answering 429 rests 24 h and a network error (no HTTP status: the machine offline, a timeout) rests it 6 h; neither counts as a failure. Three failures in a row (any other HTTP error, or a page that is not RSS, Atom or RDF: `not_a_feed`) switch it off (`disabled_at`); a source switched off by failures is read once more 14 days later: a good read turns it back on, an answer with an error (a 429 too) keeps it off for another 14 days, and a network error on the retry rests it 6 h and retries. All of them are named in `skipped`. `retire: [keys]` switches a source off by hand, for good (it is never retried; this also ends the retries of a source failures switched off). The `sources` table gained `fails`, `retry_after`, `disabled_at`; its `reddit_thread` and `notifications` rows (kept by `replies_sync`) are not radar feeds and are never read by `radar_read`.

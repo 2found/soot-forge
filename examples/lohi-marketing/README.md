@@ -80,7 +80,7 @@ on request  Video: marketing-video ─▶ mvf (2build) ─▶ marketing_video_im
 | `recurring.example.json` | the recurring work (the schedules named in this README), one entry per recurring task: id, name, Soot, cadence, tool chain, wake rule and text |
 | `soots/lohi-*/` | Ops, Writer, Analyst, Radar and Video: each a `soot.json` (small daily token budget) and its `MISSION.md` |
 | `soots/SOUL.md` | the Lohi brief; setup copies it into every Soot folder |
-| `plugins/small-business` (Forge) | scoreboard, goal check-in, watch and review to Ops, the weekly opportunities to the Analyst (never `decide`), `topic_next` to the Writer; five schedules `scoreboard`, `opportunities`, `builds-watch`, `opportunity-cards`, `results-review` |
+| `plugins/small-business` (Forge) | scoreboard, goal check-in, watch and review to Ops, the weekly opportunities to the Analyst (never `decide`), `topic_next` to the Writer; five schedules `scoreboard`, `opportunities`, `handoff-events`, `opportunity-cards`, `results-review` |
 | `plugins/lohi-blog/` | the Lohi-only blog publisher, a local plugin: it is not in the Forge catalog |
 
 The topic comes from the tool, not a Soot: `marketing_plan` reads Lohi's public
@@ -159,16 +159,16 @@ real novels with their links. `marketing_check` fails a draft whose
 
 The [small-business plugin](../../plugins/small-business/README.md) keeps the goals and closes the
 circle around the blog. The plugin is product-neutral and Lohi is only config here
-(`SCOREBOARD_URL`, `PRODUCT_REPO`, the Lohi brief).
+(the scoreboard address and the Lohi brief).
 
 ```text
 06:15 daily   scoreboard_sync{for_digest} ─▶ goals_checkin   (no model) ─▶ stores the week, checks the goals in
 Mon 08:30     scoreboard_sync{for_digest} ─▶ signals ──(notify)──▶ Analyst: skill weekly-opportunities ─▶ digest_save
                  content opportunity ─▶ decided by the Soot ─▶ topic queued ─▶ topic_next ─▶ marketing_plan ─▶ Writer ─▶ blog (no tap)
                  product opportunity ─▶ one "Cần bạn" card ─▶ page "Kinh doanh": Làm / Để sau / Bỏ        (tap 1)
-Làm           requirement file REQ-OP-xxxx.md in the ticket home ($BABYSIT_HOME/requirements/<repo>/, never the product working tree) + a bbs ticket + one `bbs:autopilot --auto` session on it in the product checkout (never commit, land or release; a second one for the same checkout waits its turn)
-every 30 min  team_watch (no model; reads the ticket) ─▶ the session asks (spec confirmation) ─▶ "Cần bạn" card ─▶ founder answers on the page   (tap 2)
-              built, reviewed, QA'd, uncommitted ─▶ founder commits, ships (/bbs:release) and taps Đã phát hành                (tap 3)
+Làm           an approved handoff with its requirement; a person does it (Tôi tự làm), or a computer with the plugin product-loop builds it
+every 15 min  handoff_events_apply (no model) ─▶ the session's question ─▶ "Cần bạn" card ─▶ founder answers on the page   (tap 2)
+              built, reviewed, QA'd, uncommitted ─▶ founder commits, ships and taps Đã phát hành                (tap 3)
               released ─▶ outcome requirement_shipped + a "launch" topic ─▶ marketing writes about it
 Mon 08:00     review (no model) ─▶ fills in the real change against the baseline; hit = actual at least half of expected
 ```
@@ -186,18 +186,9 @@ A workspace that still runs the removed company-loop plugin moves its history wi
 ([Moving from company-loop](../../plugins/small-business/README.md#moving-from-company-loop)). Its recurring tasks named `company-*`
 are replaced by the five above: `setup.mjs --recurring` creates the new ones and does not remove the old, so stop those first.
 
-Set the product checkout when you set up the workspace (no default, never the real tree
-in a test):
-
-```bash
-node examples/lohi-marketing/setup.mjs ~/.soot/lohi-marketing --blog-remote <git url> --product-repo /path/to/kiem-lai
-```
-
-Credentials: `PRODUCT_ADMIN_KEY` (an `agent_mod` key, shared with marketing) is entered in
-Nest; `CS_RUNTIME_URL` and `CS_RUNTIME_TOKEN` are optional (support gaps join the digest when
-set); reader feedback no longer needs the token: the digest reads the contract item `cs.voc` (`data` on scope `team:cs`) and the old desk scrape runs only when voc is unavailable. Without the key the scoreboard tools answer a quiet `skipped`. If `bbs` is not on the
-machine a Làm still writes the requirement and the page shows the exact command to run; Soot keeps watching that handoff and raises one reminder if the team has not started.
-
+The scoreboard address and its key (an `agent_mod` key) are the product's settings of small-business, entered in Cài đặt; without them
+the scoreboard tools answer a quiet `skipped`. Reader feedback comes from the contract item `cs.voc` (`data` on scope `team:cs`).
+Building is the plugin [product-loop](../../plugins/product-loop/README.md), which this recipe does not install.
 
 ## Set it up
 
@@ -214,7 +205,7 @@ cd ~/.soot/lohi-marketing && soot start
 the Editor's claim key once (never printed, never overwritten). If the runtime
 knows the workspace `env` field, the host settings (`PRODUCT_API_URL`,
 `SOOT_BROWSER_PERSISTENT_SOOTS`, `LOHI_BLOG_TARGET` from `--blog`, and `LOHI_BLOG_REMOTE` from `--blog-remote` with `--blog git`)
-go into the file (plus `LOOP_SOOT_CONFIG`, the workspace's own `deployment.json`; set `YT_DLP_BIN` only when `yt-dlp` is not on PATH). **`LOHI_BLOG_REMOTE` has no default**: with `--blog git` and no `--blog-remote`
+go into the file (set `YT_DLP_BIN` only when `yt-dlp` is not on PATH). **`LOHI_BLOG_REMOTE` has no default**: with `--blog git` and no `--blog-remote`
 the blog chain does not start and `blog-ready` raises one Cần bạn card
 ("Chưa chọn kho đăng blog"), so a test workspace can never push to the real
 blog repo. Run setup again with the live address, since it rewrites the file;

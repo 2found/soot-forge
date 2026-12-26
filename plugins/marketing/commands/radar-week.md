@@ -8,7 +8,7 @@ soot:
     - tool: signals_list
       label: Tín hiệu đã giữ
       input: {"state": "kept", "limit": 40}
-  wake_when: {path: signals, not_empty: true}
+  wake_when: {path: own, not_empty: true}
 ---
 Weekly radar review for ${product}. Follow the marketing-radar skill, section "Weekly grade":
 1. The kept signals of ${product} are attached (one without a product belongs to none yet: grade it only when it clearly fits ${product}); call signals_list again only when "more" is above 0.

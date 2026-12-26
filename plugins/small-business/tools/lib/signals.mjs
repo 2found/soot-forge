@@ -1,66 +1,17 @@
 // signals: the compact packet (at most 4.5 KiB) the weekly opportunities are chosen from. Numbers and refs,
 // never raw text from customers: the active goals and which are behind, metric changes against the previous period, the top
-// sources, why support handed over to a person, what readers asked for or lacked (optional),
+// sources, why support handed over to a person,
 // the opportunities and decisions so far and the last launches.
-import { eq, inList, getJson, getState, safeUrl, short, addDays, ictDay } from './base.mjs';
+import { eq, inList, getState, short, addDays, ictDay } from './base.mjs';
 import { latestBoard, labelOf, boardFor, boardCache, dataProducts } from './board.mjs';
 import { hitRate } from './review.mjs';
 import { productId, rowProduct, scopeProduct } from './products.mjs';
 import { goalOf } from './rules.mjs';
 import { byState, goalNow } from './pace.mjs';
-import { teamUse } from './runtime.mjs';
 
 export const MAX_BYTES = 4608;
 /** Older opportunities the digest must not propose again: every one later, gone or dropped in the last 8 weeks, newest first. */
 const OPEN_MAX = 24, OPEN_DROP_DAYS = 56;
-
-const CS_WHY = { forbidden: () => '', unreachable: () => '', failed: () => '', bad: () => '' };
-
-const KINDS = ['feature_request', 'bug', 'complaint', 'question', 'feedback'];
-const FEEDBACK_DAYS = 14, FEEDBACK_SESSIONS = 40, FEEDBACK_BYTES = 1024, SAMPLES = 5;
-
-/** A short, general line: no address, link, number run, handle or long id survives. */
-export const scrub = text => short(String(text ?? '')
-  .replace(/https?:\/\/\S+|www\.\S+/gi, '')
-  .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '')
-  .replace(/@\w+/g, '')
-  .replace(/\+?\d[\d .-]{5,}\d/g, '')
-  .replace(/\b[A-Za-z0-9_-]{16,}\b/g, '')
-  .replace(/\b[A-Z]{2,8}[-\s]?[A-Z0-9]*\d[A-Z0-9]*\b/g, ''), 70);
-
-/**
- * LEGACY fallback (used only when the contract item cs.voc is unavailable): what readers asked for or lacked, from the CS runtime's feedback desk: each note is a conversation of the
- * `desk` Soot (source event) whose first message holds `Loại:` and `Tóm tắt:`. Counts by kind plus up to five
- * scrubbed samples per kind, at most 1 KiB. Null when unset; {error} on a failure.
- */
-export async function csFeedback(deps) {
-  const url = safeUrl(deps.env.CS_RUNTIME_URL);
-  if (!url || !deps.env.CS_RUNTIME_TOKEN) return null;
-  const headers = { Authorization: `Bearer ${deps.env.CS_RUNTIME_TOKEN}` };
-  const list = await getJson(deps, new URL('/v1/sessions?source=event&limit=100', url), headers, CS_WHY);
-  if (list.error) return { error: list.error.code };
-  const since = deps.now - FEEDBACK_DAYS * 86_400_000;
-  const desk = (Array.isArray(list.out.sessions) ? list.out.sessions : [])
-    .filter(x => x?.soot === 'desk' && typeof x.id === 'string' && /^[\w-]+$/.test(x.id) && !(Date.parse(x.created) < since))
-    .slice(0, FEEDBACK_SESSIONS);
-  const notes = (await Promise.all(desk.map(async x => {
-    const m = await getJson(deps, new URL(`/v1/sessions/${x.id}/messages?limit=1`, url), headers, CS_WHY);
-    const text = String(m.out?.messages?.[0]?.text ?? '');
-    const kind = /^Loại:\s*(\w+)/m.exec(text)?.[1], summary = /^Tóm tắt:\s*(.+)$/m.exec(text)?.[1];
-    return KINDS.includes(kind) ? { kind, summary: scrub(summary) } : null;
-  }))).filter(Boolean);
-  if (!notes.length) return { n: {}, ex: {} };
-  const n = {}, ex = {};
-  for (const x of notes) {
-    n[x.kind] = (n[x.kind] ?? 0) + 1;
-    if (x.summary && (ex[x.kind] ??= []).length < SAMPLES && !ex[x.kind].includes(x.summary)) ex[x.kind].push(x.summary);
-  }
-  const out = { n, ex };
-  for (let keep = SAMPLES; keep >= 0 && Buffer.byteLength(JSON.stringify(out)) > FEEDBACK_BYTES; keep--) {
-    for (const k of Object.keys(ex)) ex[k] = ex[k].slice(0, keep);
-  }
-  return out;
-}
 
 const pct = (v, p) => (Number.isFinite(v) && Number.isFinite(p) && p > 0 ? Math.round(((v - p) / p) * 100) : null);
 
@@ -68,13 +19,12 @@ const pct = (v, p) => (Number.isFinite(v) && Number.isFinite(p) && p > 0 ? Math.
 export function fit(packet) {
   const size = () => Buffer.byteLength(JSON.stringify(packet));
   // The awareness tally is a summary the digest can do without: it goes before any history.
-  const trims = [['cohorts', 2], ['plans', 3], ['awareness'], ['ai_use'], ['decisions', 3], ['decisions', 1], ['sources', 3], ['reasons', 3], ['launched', 1], ['decisions', 0], ['open', 12], ['sources', 1], ['reasons', 1], ['waiting', 3], ['open', 6]];
+  const trims = [['cohorts', 2], ['plans', 3], ['awareness'], ['decisions', 3], ['decisions', 1], ['sources', 3], ['reasons', 3], ['launched', 1], ['decisions', 0], ['open', 12], ['sources', 1], ['reasons', 1], ['waiting', 3], ['open', 6]];
   for (const [k, n] of trims) {
     if (size() <= MAX_BYTES) break;
     if (n === undefined) delete packet[k];
     else if (Array.isArray(packet[k])) packet[k] = packet[k].slice(0, n);
   }
-  if (size() > MAX_BYTES && packet.cs_feedback) packet.cs_feedback = { n: packet.cs_feedback.n };
   for (const t of ['title']) if (size() > MAX_BYTES) for (const list of [packet.waiting, packet.later]) for (const o of list ?? []) o[t] = short(o[t], 40);
   if (size() > MAX_BYTES) for (const o of packet.open ?? []) o.t = short(o.t, 28);
   // The goals say what the week is for, the most useful lines for the digest: they are cut last.
@@ -85,7 +35,7 @@ export function fit(packet) {
   return packet;
 }
 
-export async function pluginetFor(deps, { voc = false, product = null } = {}) {
+export async function packetFor(deps, { voc = false, product = null } = {}) {
   const { store } = deps;
   const want = productId(product);
   const host = await getState(store, 'host_product');
@@ -126,14 +76,9 @@ export async function pluginetFor(deps, { voc = false, product = null } = {}) {
   const cycles = (await Promise.all(active.filter(g => g.level === 'cycle').map(g => goalNow(g, g.project || host, boards, deps.now)))).sort(byState);
   const goals = cycles.slice(0, 8).map(g => ({ id: g.id, t: short(g.title, 70), st: g.state, m: g.key, v: g.value, to: g.target, left: g.days_left }));
   const direction = active.find(g => g.level === 'direction');
-  const aiUse = await teamUse(deps.env);
   // Awareness levels the content topics of the last 8 weeks spoke to, so the digest keeps a mix.
   const since = addDays(ictDay(deps.now), -56), awareness = {};
   for (const t of topics) if (t.kind === 'content' && t.awareness && String(t.created_at).slice(0, 10) >= since) awareness[t.awareness] = (awareness[t.awareness] ?? 0) + 1;
-  // CS_RUNTIME_URL is the host product's support runtime: another product's packet never carries its feedback.
-  const hostCs = !want || want === productId(host);
-  // The contract item cs.voc (read by the digest through the data tool) replaces the desk scrape; the scrape is the fallback when voc is unavailable.
-  const feedback = voc || !hostCs ? null : await csFeedback(deps).catch(() => ({ error: 'failed' }));
   const rate = hitRate(decisions);
   const packet = {
     product: board.product, period: [board.period_from, board.period_to],
@@ -146,8 +91,6 @@ export async function pluginetFor(deps, { voc = false, product = null } = {}) {
     cohorts: board.cohorts ? board.cohorts.slice(0, 4).map(c => ({ c: c.cohort, su: c.signups, w1: c.active_w1, w2: c.active_w2, w4: c.active_w4, fp: c.first_payers })) : null,
     plans: board.plans ? board.plans.slice(0, 6).map(p => ({ t: p.tier, st: p.started, ac: p.active, rev: p.revenue_vnd })) : null,
     ...(voc ? { cs_voc: 'contract' } : {}),
-    ...(feedback && !feedback.error ? { cs_feedback: feedback } : {}),
-    ...(feedback?.error ? { cs_error: feedback.error } : {}),
     waiting: opps.filter(o => o.state === 'proposed').slice(0, 5).map(o => ({ ref: o.ref, title: short(o.title, 60), kind: o.kind })),
     later: opps.filter(o => o.state === 'later').slice(0, 3).map(o => ({ ref: o.ref, title: short(o.title, 60) })),
     // The rest of what is already open, decided or recently dropped, so a new item that names the same problem in other words is skipped.
@@ -156,7 +99,6 @@ export async function pluginetFor(deps, { voc = false, product = null } = {}) {
     hit_rate: rate.measured ? { hits: rate.hits, of: rate.measured } : null,
     launched: handoffs.filter(h => h.state === 'released').slice(0, 3).map(h => ({ ref: h.opportunity, at: String(h.released_at ?? h.updated_at).slice(0, 10) })),
     topics_queued: queued.length,
-    ...(aiUse ? { ai_use: aiUse } : {}),
     ...(Object.keys(awareness).length ? { awareness } : {}),
   };
   return fit(packet);
@@ -172,7 +114,7 @@ export function openOf(opps, now) {
 }
 
 export async function signals(input, deps) {
-  const packet = await pluginetFor(deps, { voc: input?.voc === true, product: scopeProduct(input, deps.env) });
+  const packet = await packetFor(deps, { voc: input?.voc === true, product: scopeProduct(input, deps.env) });
   if (!packet) return { done: true, empty: true, note: 'Chưa có số liệu nào để lập bản tin.' };
   return { packet, notify: true, wake: true };
 }

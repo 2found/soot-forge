@@ -927,8 +927,8 @@ function copyBtn(text, label, k, cls) {
 }
 function pretestBlock(s, d, where) {
   const c = ctx();
-  let x = M.pretestText(d.pretest, c);
-  if (x.state === 'none' && ability('micro_fish') === false) x = M.pretestText({ state: 'unavailable' }, c);
+  const x = M.pretestText(d.pretest, c);
+  if (x.state === 'none' && ability('micro_fish') === false) return null; // nothing to run it with, so nothing to offer
   // Top of the sheet: a result (or a run) is read before the article. Bottom: the offer to run one.
   const top = ['done', 'running', 'failed'].includes(x.state);
   if ((where === 'top') !== top) return null;

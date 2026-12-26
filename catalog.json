@@ -15,18 +15,6 @@
       }
     },
     {
-      "id": "server-care",
-      "name": "Server care",
-      "description": "Guide a Soot through server checks using explicitly granted operations.",
-      "tags": [
-        "operations"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/server-care"
-      }
-    },
-    {
       "id": "vibe_cf",
       "name": "Cloudflare",
       "description": "Share files, deploy Workers, use D1 and manage DNS in a bound account.",
@@ -64,30 +52,6 @@
       }
     },
     {
-      "id": "cs-console",
-      "name": "CS console",
-      "description": "The Khách hàng page for a care team's lead Soot: one timeline per person across channels, with tags, notes and proven identity links.",
-      "tags": [
-        "communication"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/cs-console"
-      }
-    },
-    {
-      "id": "website-chat",
-      "name": "Website chat",
-      "description": "Configure the Live chat on the owner's websites from chat or Nest through one scoped host authority.",
-      "tags": [
-        "communication"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/website-chat"
-      }
-    },
-    {
       "id": "2build",
       "name": "2build",
       "description": "Product engineering workflows and skills maintained in the 2build repository.",
@@ -100,31 +64,6 @@
         "path": "plugins/2build",
         "ref": "04994dc5be63b1313a5291584d41f4d72e1b579c",
         "version": "1.145.1"
-      }
-    },
-    {
-      "id": "artifacts",
-      "name": "Artifacts",
-      "description": "Read, create, export and remove scoped artifacts in an operator-bound store.",
-      "tags": [
-        "storage",
-        "files"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/artifacts"
-      }
-    },
-    {
-      "id": "casework",
-      "name": "Casework",
-      "description": "Optional passive case records and explicit human handoff, without an event dispatcher.",
-      "tags": [
-        "records"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/casework"
       }
     },
     {
@@ -203,19 +142,6 @@
       }
     },
     {
-      "id": "live-chat-sheets",
-      "name": "Live chat Sheets",
-      "description": "Optional Google Sheets transcript export with an explicitly configured gateway binding.",
-      "tags": [
-        "communication",
-        "data"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/live-chat-sheets"
-      }
-    },
-    {
       "id": "team-cs",
       "name": "Team CS",
       "description": "A customer care team starter on live-chat: triage and escalation Soots that hand off to members, with generic triage, handoff, tone and person-memory skills.",
@@ -226,31 +152,6 @@
       "source": {
         "kind": "bundled",
         "path": "plugins/team-cs"
-      }
-    },
-    {
-      "id": "lohi-cs",
-      "name": "Lohi CS (deprecated)",
-      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/plugins) on 2026-11-18; not updated here. Lohi's customer care tools and skills on team-cs: the reader's own wallet, plan, top-ups, chapters and audio through the host-signed principal.",
-      "tags": [
-        "communication",
-        "support"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/lohi-cs"
-      }
-    },
-    {
-      "id": "lohi-character",
-      "name": "Lohi Character (deprecated)",
-      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/plugins) on 2026-11-18; not updated here. The generic character Soot that plays a Lohi novel room's linh thể, bounded by the asker's own chapter, always honest that it is an AI.",
-      "tags": [
-        "communication"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/lohi-character"
       }
     },
     {
@@ -292,18 +193,6 @@
       }
     },
     {
-      "id": "router-care",
-      "name": "Router care",
-      "description": "Interpret 9router release observations and rollout fences through a host-bound status operation.",
-      "tags": [
-        "operations"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/router-care"
-      }
-    },
-    {
       "id": "marketing",
       "name": "Marketing team",
       "description": "A product-neutral marketing team: radar, writing, editing, a publish guard and queue in its own storage with Bài viết and Hàng đợi pages, Search Console numbers, and an optional marketing hub.",
@@ -319,7 +208,7 @@
     {
       "id": "small-business",
       "name": "Small business",
-      "description": "Run a small business with Soot teams: goals a person approves, one overview page (pace, what waits for you, work, results), weekly opportunities from real numbers that a build team delivers, a first answer from your own sales file (Bắt đầu), and cash, debts, month close, stock, replies and quotes.",
+      "description": "Run a small business with Soot teams: goals a person approves, one overview page (pace, what waits for you, work, results), weekly opportunities from real numbers, a first answer from your own sales file (Bắt đầu), and cash, debts, month close, stock, replies and quotes.",
       "tags": [
         "operations",
         "collaboration"
@@ -327,6 +216,19 @@
       "source": {
         "kind": "bundled",
         "path": "plugins/small-business"
+      }
+    },
+    {
+      "id": "product-loop",
+      "name": "Product loop",
+      "description": "For a business that builds its own software: on the computer with the code, it starts the builds a person approved in Small business, brings their questions back to the page, hands topics to Marketing and counts token use per team. Needs Small business and the 2build CLI.",
+      "tags": [
+        "engineering",
+        "operations"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/product-loop"
       }
     },
     {
@@ -341,20 +243,6 @@
       "source": {
         "kind": "bundled",
         "path": "plugins/claude-code"
-      }
-    },
-    {
-      "id": "micro-fish",
-      "name": "Micro Fish",
-      "description": "A simulated society where every persona is its own Soot on a shared feed: test content, a product, a price or a campaign, with deterministic tallies.",
-      "tags": [
-        "research",
-        "marketing",
-        "collaboration"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/micro-fish"
       }
     },
     {
@@ -459,102 +347,6 @@
       "source": {
         "kind": "bundled",
         "path": "plugins/voc"
-      }
-    },
-    {
-      "id": "2found-knowledge",
-      "name": "2found knowledge",
-      "description": "Routing and playbooks for the 2found website reception: which product fits which need, sales and support playbooks; product facts come from knowledge_search, not this plugin.",
-      "tags": [
-        "communication",
-        "support"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/2found-knowledge"
-      }
-    },
-    {
-      "id": "lohi-ops",
-      "name": "Lohi ops (deprecated)",
-      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/plugins) on 2026-11-18; not updated here. Lohi operations tools and skills: catalog health and quality, request/edit/violation queues, enrichment, Litrans, comments, App Store reviews, SEO, pricing.",
-      "tags": [
-        "operations"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/lohi-ops"
-      }
-    },
-    {
-      "id": "social-poster",
-      "name": "Social poster",
-      "description": "Posts approved social posts from a logged-in browser for the marketing hub's accounts and reads X for the hub radar; reports a signed-out channel.",
-      "tags": [
-        "marketing",
-        "communication"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/social-poster"
-      }
-    },
-    {
-      "id": "lohi-brand",
-      "name": "Lohi brand (deprecated)",
-      "description": "Moved to Lohi's own config (kiem-lai 2found/soot/plugins) on 2026-11-18; not updated here. The Lohi brand skill for the marketing team: scope and hub site, readers and language, voice, claims, signal sources, cadence caps and channels.",
-      "tags": [
-        "marketing"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/lohi-brand"
-      }
-    },
-    {
-      "id": "2novel-brand",
-      "name": "2Novel brand",
-      "description": "The 2Novel brand skill for the marketing team: scope and hub site, audience and languages, voice, claims, signal sources, cadence caps and channels.",
-      "tags": [
-        "marketing"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/2novel-brand"
-      }
-    },
-    {
-      "id": "2found-brand",
-      "name": "2found brand",
-      "description": "The 2found brand skill for the marketing team: scope and hub site, audience and languages, voice, claims, signal sources, cadence caps and channels.",
-      "tags": [
-        "marketing"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/2found-brand"
-      }
-    },
-    {
-      "id": "soot-brand",
-      "name": "Soot brand",
-      "description": "The Soot brand skill for the marketing team: scope and hub site, audience and languages, voice, claims, signal sources, cadence caps and channels.",
-      "tags": [
-        "marketing"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/soot-brand"
-      }
-    }
-  ],
-  "retired": [
-    {
-      "id": "nest-no-code",
-      "into": "website-chat",
-      "tools": {
-        "view": "website_view",
-        "action": "website_action"
       }
     }
   ]

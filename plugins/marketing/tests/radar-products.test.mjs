@@ -138,3 +138,12 @@ test('a signal is about the product its source belongs to now: a source moved, o
   await run('signals_mark', { input: { items: [{ ref, state: 'kept', note: 'angle', score: 2, action: 'video' }] } }, { store: w.store, env: {} });
   assert.equal((await w.store.one('signals', [{ column: 'ref', op: 'eq', value: ref }])).product, 'beta');
 });
+
+test('signals_list counts the product\'s own signals: one of no product is shown, and is no reason to wake the weekly grade', async () => {
+  const w = world({ MARKETING_ROOT: library(['alpha'], { alpha: { sources: [A] } }) });
+  await w.store.insert('signals', { ref: 'RS-00000NONE', source: 'lost-feed', title: 'none', url: 'https://n.example/1', state: 'kept', note: 'angle', found_at: new Date(T0).toISOString() });
+  const ask = project => run('signals_list', { input: { state: 'kept' }, project }, { store: w.store, env: {} });
+  assert.deepEqual([(await ask('alpha')).signals.length, (await ask('alpha')).own, (await ask(null)).own], [1, 0, undefined]);
+  await w.store.insert('signals', { ref: 'RS-00000ALPH', source: 'a-feed', product: 'alpha', title: 'mine', url: 'https://n.example/2', state: 'kept', note: 'angle', found_at: new Date(T0).toISOString() });
+  assert.deepEqual([(await ask('alpha')).signals.length, (await ask('alpha')).own], [2, 1]);
+});

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat của khách</title>
+<link rel="stylesheet" href="_kit/piece.css">
+<link rel="stylesheet" href="style.css">
+<main id="app">
+  <section id="side" aria-labelledby="heading">
+    <h1 id="heading" class="sr"></h1>
+    <div id="find"><input id="search" type="search" maxlength="200" autocomplete="off"></div>
+    <div id="scroll">
+      <p id="hint" class="muted" role="status" hidden></p>
+      <div id="list"></div>
+      <div id="listNote" class="empty" role="status"></div>
+      <button id="more" type="button" class="quiet" hidden></button>
+    </div>
+  </section>
+  <section id="detail" aria-labelledby="name">
+    <header id="head" hidden>
+      <button id="back" type="button" class="quiet"><span aria-hidden="true">‹</span></button>
+      <div class="grow">
+        <h2 id="name"></h2>
+        <p id="meta" class="muted"></p>
+      </div>
+      <button id="open" type="button"></button>
+    </header>
+    <div id="thread" tabindex="0" role="region" aria-labelledby="name"></div>
+    <button id="fresh" type="button" class="primary" hidden></button>
+    <div id="chatNote" class="empty" role="status"></div>
+  </section>
+</main>
+<script src="_kit/piece.js"></script>
+<script src="app.js"></script>
+</html>

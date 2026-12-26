@@ -95,10 +95,10 @@ export async function board_read(input, deps) {
   const product = scopeProduct(input, env);
   if (!product) fail('needs_product', 'board_read reads one product\'s scoreboard: run it for a product.');
   const period = periodOf(input);
-  const source = ownSource(deps.settings, product);
+  const source = ownSource(deps, product);
   let refused = null;
   if (source) {
-    const got = await fetchBoard(deps, source, keyFor(source, env), period ?? lastSevenDays(now));
+    const got = await fetchBoard(deps, source, keyFor(env), period ?? lastSevenDays(now));
     if (got.board) {
       const metrics = {};
       for (const [key, m] of Object.entries(got.board.metrics)) {
@@ -119,6 +119,6 @@ export async function board_read(input, deps) {
   }
   if (refused) return { available: false, product, reason_code: `board_${refused}`, summary: `không đọc được bảng số ${product}: ${refused}` };
   if (board) return { available: false, product, reason_code: 'period_not_stored', stored: { from: board.from, to: board.to }, summary: `chỉ có số kỳ ${board.from} đến ${board.to}` };
-  const sync = await getState(store, syncKey({ product }));
+  const sync = await getState(store, syncKey(product));
   return { available: false, product, reason_code: sync?.ok === false ? `board_${sync.code}` : 'optional_setting', key: 'SCOREBOARD_URL', summary: 'sản phẩm này chưa có bảng số: dùng file xuất hoặc số người chủ đưa' };
 }

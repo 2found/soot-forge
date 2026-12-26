@@ -280,7 +280,7 @@ test('team-cs ships only generic skills and role Soots that hand off to members 
   assert.ok(cases >= 7, `P4.7 needs ≥ 7 eval cases, found ${cases}`);
 });
 
-for (const [plugin, name] of [['data-pool-console', 'Kho tài liệu'], ['website-chat', 'Live chat settings']]) test(`the ${name} page bundle passes its own tests (bridge, bodies, no network, current app.js)`, async () => {
+for (const [plugin, name] of [['data-pool-console', 'Kho tài liệu']]) test(`the ${name} page bundle passes its own tests (bridge, bodies, no network, current app.js)`, async () => {
   const file = join(import.meta.dirname, '..', 'plugins', plugin, 'page', 'tests', 'page.test.mjs');
   const { NODE_TEST_CONTEXT, ...env } = process.env; // a nested run reports to stdout, not to this runner
   const { stdout } = await promisify(execFile)(process.execPath, ['--test', '--test-reporter=tap', file], { env });
@@ -296,41 +296,6 @@ test('every plugin Nest lists carries its own localized label, description and k
     for (const field of ['name', 'description']) assert.ok(manifest[field]?.vi && manifest[field]?.en, `${id}: ${field} in vi and en`);
     assert.ok(manifest.keywords?.vi?.length && manifest.keywords?.en?.length, `${id}: keywords in vi and en`);
   }
-});
-
-test('lohi-cs layers on team-cs with no skill conflict, keeps credit-bearing ops operator-approved and holds no price (AC-P4-7, X9)', async () => {
-  const read = async path => JSON.parse(await readFile(join(import.meta.dirname, '..', 'plugins', path), 'utf8'));
-  const lohi = await read('lohi-cs/soot-plugin.json');
-  checkPluginModel(lohi, 'lohi-cs');
-  const names = new Map();
-  for (const id of ['live-chat', 'team-cs', 'lohi-cs']) for (const s of await readSkills(join(import.meta.dirname, '..', 'plugins', id))) {
-    assert.ok(!names.has(s.name), `skill ${s.name} is in both ${names.get(s.name)} and ${id}`);
-    names.set(s.name, id);
-  }
-  const run = name => lohi.tools.find(t => t.name === name).run;
-  assert.equal(run('lohi_recover_topup').approval, 'operator', 'recover_topup credits LT');
-  assert.equal(run('lohi_recover_topup').preflight, true, 'its dry run is the approval card');
-  assert.equal(run('lohi_fix_chapter').approval, 'operator');
-  for (const t of lohi.tools) for (const v of Object.values(t.run.secret_env ?? {})) assert.match(v, /^\{\{cred:LOHI_CS(_EXEC|_BASE)?\}\}$/, `${t.name}: credentials are named only`);
-  const { readdir } = await import('node:fs/promises');
-  const seed = join(import.meta.dirname, '..', 'plugins', 'lohi-cs', 'knowledge', 'lohi-support');
-  const pages = await readdir(seed);
-  assert.ok(pages.length >= 3);
-  for (const page of pages) assert.doesNotMatch(await readFile(join(seed, page), 'utf8'), /\d[\d.,]*\s*(đ|₫|vnđ|vnd|k\b|nghìn|LT\b)/i, `${page}: prices only come from lohi_lookup features`);
-  const evals = JSON.parse(await readFile(join(seed, '..', '..', 'evals', 'lohi-cs', 'support.eval.json'), 'utf8'));
-  const called = new Set(evals.cases.flatMap(c => c.turns.flatMap(t => t.expect.called ?? [])));
-  // The subject view tool is run by the host for Nest and the run envelope, never chosen by the model.
-  const subjectTool = lohi.interface?.subject?.view_tool;
-  if (subjectTool) assert.equal(lohi.tools.find(t => t.name === subjectTool)?.run.mode, 'read', `${subjectTool}: the subject view tool is a read tool of this plugin`);
-  for (const t of lohi.tools) if (t.name !== subjectTool) assert.ok(called.has(`lohi-cs_${t.name}`), `an eval case calls ${t.name}`);
-  assert.ok(evals.cases.some(c => c.tags.includes('price')), 'one price question from features');
-});
-
-test('the lohi-cs runner passes its own tests (principal header, anonymous refusal, no secret in argv)', async () => {
-  const file = join(import.meta.dirname, '..', 'plugins', 'lohi-cs', 'tests', 'tool.test.mjs');
-  const { NODE_TEST_CONTEXT, ...env } = process.env;
-  const { stdout } = await promisify(execFile)(process.execPath, ['--test', '--test-reporter=tap', file], { env });
-  assert.match(stdout, /^# fail 0$/m);
 });
 
 test('a plugin tab sorts after Nest\'s own tabs (goals 10, support 20) and before Kết quả (900), its pieces in their declared order', async () => {
@@ -390,11 +355,15 @@ test('catalog credential titles are words; a replaced key says so and stays opti
       if (/\(cũ, không cần nữa\)$/.test(need.title)) assert.equal(need.optional, true, `${e.id} ${name}: a replaced key is optional`);
     }
   }
-  for (const id of ['marketing', 'lohi-ops']) {
-    const plugin = JSON.parse(await readFile(join(import.meta.dirname, '..', 'plugins', id, 'soot-plugin.json'), 'utf8'));
-    const keys = plugin.needs.credentials;
-    assert.equal(keys.PRODUCT_ADMIN_KEY.title, 'Khoá dùng chung (cũ, không cần nữa)', id);
-    assert.equal(keys.PRODUCT_AGENT_KEY.title, 'Khoá riêng của Soot này cho API sản phẩm', `${id}: one title for one key across plugins`);
-    for (const name of ['PRODUCT_ADMIN_KEY', 'PRODUCT_AGENT_KEY']) assert.doesNotMatch(keys[name].description, ENV_NAME, `${id} ${name}`);
-  }
+  const keys = JSON.parse(await readFile(join(import.meta.dirname, '..', 'plugins', 'marketing', 'soot-plugin.json'), 'utf8')).needs.credentials;
+  assert.equal(keys.PRODUCT_ADMIN_KEY.title, 'Khoá dùng chung (cũ, không cần nữa)');
+  assert.equal(keys.PRODUCT_AGENT_KEY.title, 'Khoá riêng của Soot này cho API sản phẩm');
+  for (const name of ['PRODUCT_ADMIN_KEY', 'PRODUCT_AGENT_KEY']) assert.doesNotMatch(keys[name].description, ENV_NAME, name);
+});
+
+test('the public catalog lists no plugin of one company', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const root = join(import.meta.dirname, '..');
+  const ids = [...(await readCatalog(root)).plugins.map(p => p.id), ...await readdir(join(root, 'plugins'))];
+  assert.deepEqual(ids.filter(id => /^(lohi|2found|2novel|trysoot)(-|$)|-brand$/.test(id)), [], 'a brand, a product\'s support desk or its operations stay in that company\'s own repository');
 });

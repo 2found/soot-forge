@@ -1,0 +1,371 @@
+{
+  "name": {
+    "vi": "Vòng sản phẩm",
+    "en": "Product loop"
+  },
+  "description": {
+    "vi": "Cho máy có mã nguồn sản phẩm: nhận những việc bạn đã chọn Làm ở trang Kinh doanh, mở phiên dựng, chuyển câu hỏi và tiến độ về; và giao chủ đề cho đội Marketing chạy ở máy khác. Đi cùng Doanh nghiệp nhỏ.",
+    "en": "For the machine that has a product's code: takes the changes you said yes to on the Business page, starts each build, carries its questions and progress back; and hands topics to a Marketing team on another machine. Works beside Small business."
+  },
+  "keywords": {
+    "vi": [
+      "dựng",
+      "phát hành",
+      "sản phẩm",
+      "kho mã",
+      "máy dựng",
+      "chủ đề"
+    ],
+    "en": [
+      "build",
+      "ship",
+      "product",
+      "repository",
+      "coding",
+      "topics"
+    ]
+  },
+  "roles": {
+    "builder": {
+      "tools": [
+        "builds_pull",
+        "team_watch"
+      ],
+      "settings": []
+    },
+    "writer": {
+      "tools": [
+        "topics_pull",
+        "topic_report"
+      ],
+      "settings": []
+    }
+  },
+  "needs": {
+    "runtime": [
+      "data.read",
+      "data.insert"
+    ],
+    "env": [
+      "PRODUCT_REPO",
+      "PRODUCT_REPOS",
+      "BUSINESS_TEAM",
+      "BBS_BIN",
+      "BBS_TEAM_AGENT",
+      "BABYSIT_HOME",
+      "LOOP_SOOT_BIN",
+      "LOOP_SOOT_CONFIG",
+      "PATH",
+      "HOME"
+    ]
+  },
+  "storage": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "builds",
+        "description": "Các bản dựng máy này đã nhận: ticket, trạng thái, câu hỏi đang chờ và việc đã báo về đội kinh doanh.",
+        "columns": [
+          {
+            "name": "handoff",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "product",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "repo",
+            "type": "text"
+          },
+          {
+            "name": "requirement_path",
+            "type": "text"
+          },
+          {
+            "name": "team_id",
+            "type": "text"
+          },
+          {
+            "name": "ticket",
+            "type": "text"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "command",
+            "type": "text"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          },
+          {
+            "name": "detail",
+            "type": "text"
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "released_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "pushed",
+            "type": "text"
+          },
+          {
+            "name": "pushed_detail",
+            "type": "text"
+          },
+          {
+            "name": "asked",
+            "type": "text"
+          },
+          {
+            "name": "checkout",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "state",
+        "description": "Trạng thái nhỏ: các chủ đề vừa báo.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "value",
+            "type": "json"
+          }
+        ]
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "builds_pull",
+      "title": "Nhận yêu cầu đã duyệt để dựng",
+      "description": "Tool-only, no model, no approval of its own (the owner's yes on the Kinh doanh page is the approval). On the runtime that has a project for the product (PRODUCT_REPOS, else PRODUCT_REPO) and bbs: reads the approved and queued handoffs of the business team (soot data query --team BUSINESS_TEAM --item handoffs, filter state, and product when given), skips those already in the local builds table (one the owner sent back with Thử lại is started again on its ticket), writes the requirement beside the tickets, opens the ticket and starts its bbs:autopilot session (one build at a time per checkout: the rest are queued), records a builds row and inserts a started or queued event into the business team's handoff_events queue. A repo that cannot be written is the only loud answer. Quiet skipped without PRODUCT_REPO, a runtime token (needs.runtime data.read, data.insert) or the soot CLI. Chain team_watch after it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/loop.mjs",
+          "builds_pull"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "team_watch",
+      "title": "Theo dõi phiên dựng",
+      "description": "Read each open build's ticket with no model (bbs ticket get status, bbs ticket get approval) and report it to the business team as handoff_events; that team raises the owner's cards and records what shipped. A pending approval record is the session's question (its words for the owner start with Hỏi chủ:, the technical part after Chi tiết:): asking. Ticket in_review is delivered (built, reviewed, QA'd, left uncommitted), blocked or cancelled a session that stopped, done shipped. What the owner decided on their page is read back from the handoffs row (soot data query): an answer is written to the ticket here (bbs ticket approval resolve), Đã phát hành closes the build, a build given to a person is no longer read. A build that never started is one reminder card after 2 hours. Nothing changed answers {done: true}. With product it watches only that product's builds.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/loop.mjs",
+          "team_watch"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "topics_pull",
+      "title": "Nhận chủ đề để viết",
+      "description": "For a Marketing team on another Nest than the business team. The content topic to write now, read from the business team's shared topics (soot data query --team BUSINESS_TEAM --item topics): {topic: {ref, kind, query, reason, awareness, product}, waiting, more: [{ref, kind, query}]}. The topic is marked handed there for 48 hours; asking again hands out the same one. more is what else waits: report one the site already covers with topic_report state covered instead of writing it twice. topic null means nothing waits. On the business team's own Nest use small-business_topic_next.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/loop.mjs",
+          "topics_pull"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "topic_report",
+      "title": "Báo kết quả chủ đề",
+      "description": "Tell the business team what came of a topic from topics_pull: written (a draft exists: post = its id or slug), published (url = the live address, and published_at when it was not just now; call it again later with clicks or signups once they are measured), covered (the site already had a post on it: url = that post), or dropped (nothing in it for a reader, such as an internal fix). The last two close the topic; it is never measured. Without a report the topic goes back to the queue after 48 hours.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "^OP-[0-9A-F]{8}$",
+            "description": "The topic's ref."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "content",
+              "launch"
+            ],
+            "description": "The topic's kind; content when left out."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "written",
+              "published",
+              "covered",
+              "dropped"
+            ]
+          },
+          "post": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "published_at": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "ISO time the post went live."
+          },
+          "clicks": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Measured clicks of this post; leave out when not measured, never 0 as a guess."
+          },
+          "signups": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "product": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "A product id. Omitted: the run's own product, else every product."
+          }
+        },
+        "required": [
+          "ref",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/loop.mjs",
+          "topic_report"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "ai_use",
+      "title": "Mức dùng AI theo đội",
+      "description": "Read only: tokens each team of this machine used in the last 7 days, for the weekly money review: {teams: [{t team, k thousand tokens, pct share of its budget}]}, most first. Needs LOOP_SOOT_CONFIG (the absolute path of this workspace's deployment.json); without it a quiet skipped. A team on another machine is not counted.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/loop.mjs",
+          "ai_use"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
+      "name": "history_import",
+      "title": "Chuyển bản dựng cũ sang",
+      "default": "ask",
+      "description": "One-time move of the builds small-business started before this plugin existed. Reads workspace.json of a soot export the operator put at ~/soot-import/ and takes its builds, the handoffs built on this same machine and the topics reported lately. A build already here is kept, so a repeat changes nothing. dry_run counts without writing. Waits for a person.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "dry_run": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/loop.mjs",
+          "history_import"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 65536
+      }
+    }
+  ]
+}

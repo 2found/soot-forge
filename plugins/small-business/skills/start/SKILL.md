@@ -40,7 +40,7 @@ gets one line about `niche-audit` ("bán gì, ngách nào") and the choice.
 One `ask` (agree / change) proposing, in plain words:
 
 - the project, named after the shop or brand (the workspace name until said);
-- the team **Văn phòng**, one Soot with this plugin (`small-business`), and `crm`
+- the team **Văn phòng**, one Soot with this plugin (`small-business:office`), and `crm`
   when the person sells to repeat clients. Add `office` only when the person's
   source is an xlsx, a pdf or a photo: it asks for access to files and for a
   one-time approval card of its own, so say so in the proposal ("cần bạn duyệt thêm
@@ -60,8 +60,9 @@ job. Nothing is created before the yes. After the yes:
 1. `manage` `workspace.project.save` with `id` (a slug of the name) and `name`.
    The profile is written in step 7, not now.
 2. `manage` `team.create {name: "van-phong", title: "Văn phòng", plugins: [...], projects: [<id>]}`.
-   You run it yourself when none of the plugins needs env, credentials or money; a
-   plugin that does (ocr needs a model key) is added later, behind its own card.
+   Pass `small-business:office`. You run it yourself: this plugin asks for no
+   permission. A plugin that needs env, credentials or money (office reads files, ocr
+   needs a model key) is added later, behind its own card.
 
 Say in one line that both can be undone. If the person refuses or says "sửa lại":
 change the proposal once; on a second refusal create nothing and run the job

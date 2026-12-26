@@ -21,7 +21,7 @@ in the members' queue instead of ending it blocked.
 
 The plugin names no product and imports no product skill. Product knowledge is a
 public pool of your data pool (read through the `knowledge` plugin ref), and product facts and actions come from your
-product pack (for Lohi, `lohi-cs` layers on this one).
+product plugin, which stays in that product's own repository.
 
 ## Install in 3 steps
 

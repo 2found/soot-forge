@@ -348,20 +348,20 @@
       "text": "Weekly opportunities. Follow the weekly-opportunities skill: read reader feedback first with data {op:\"query\", scope:\"team:cs\", table:\"voc\"} (contract item cs.voc; if refused or unreachable use the older feedback in the packet), then small-business_signals {voc: true|false} gives the packet (goals, scoreboard, cohorts, plans, support, feedback), rank at most five opportunities (content or product), small-business_digest_save them, record its outcomes, end in one line (the host raises the opportunities card; do not file it). If a step failed (its output is attached), say the plain line in one sentence and stop."
     },
     {
-      "id": "builds-watch",
-      "name": "Theo dõi phiên dựng",
+      "id": "handoff-events",
+      "name": "Gom việc đội dựng báo về",
       "soot": "lohi-editor",
-      "cron": "*/30 7-23 * * *",
+      "cron": "*/15 * * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "tool": {
         "plugin": "small-business",
-        "name": "team_watch",
+        "name": "handoff_events_apply",
         "input": {}
       },
       "wake_when": {
         "notify": true
       },
-      "text": "small-business_team_watch found a requirement released. Record each item of outcomes with the host outcome tool exactly as given, then end with one line. Do nothing else."
+      "text": "small-business_handoff_events_apply says a requirement was released. Record each item of outcomes with the host outcome tool exactly as given, then end with one line. Do nothing else."
     },
     {
       "id": "opportunity-cards",

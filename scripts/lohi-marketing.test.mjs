@@ -35,7 +35,7 @@ test('the Lohi recipe: product Lohi, marketing_claim auto (publish_approval none
   assert.equal(plugins.marketing.tools.find(t => t.name === 'claim').run.approval, 'operator', 'the plugin stays guarded; only this host relaxes it');
 
   const byId = Object.fromEntries(host.schedules.map(s => [s.id, s]));
-  assert.deepEqual(Object.keys(byId).sort(), ['blog-ready', 'builds-watch', 'finance-report', 'marketing-blog', 'marketing-campaigns', 'marketing-channels', 'marketing-dispatch', 'marketing-gsc', 'marketing-plan', 'marketing-probe', 'marketing-replies', 'marketing-report', 'marketing-video-stats', 'opportunities', 'opportunity-cards', 'radar-read', 'results-review', 'scoreboard']);
+  assert.deepEqual(Object.keys(byId).sort(), ['blog-ready', 'finance-report', 'handoff-events', 'marketing-blog', 'marketing-campaigns', 'marketing-channels', 'marketing-dispatch', 'marketing-gsc', 'marketing-plan', 'marketing-probe', 'marketing-replies', 'marketing-report', 'marketing-video-stats', 'opportunities', 'opportunity-cards', 'radar-read', 'results-review', 'scoreboard']);
   // Campaigns: a daily api read that wakes the Đầu mối (the Editor) for lead outcomes and the token budget.
   assert.deepEqual([byId['marketing-campaigns'].tool.name, byId['marketing-campaigns'].at, byId['marketing-campaigns'].wake_when, byId['marketing-campaigns'].soot], ['campaign_report', '07:00', { notify: true }, 'lohi-analyst']);
   assert.ok(host.grants.plugins.marketing.env.includes('PRODUCT_API_URL'), 'the api address is an operator env, never tool input');
@@ -138,18 +138,18 @@ test('the Lohi recipe: product Lohi, marketing_claim auto (publish_approval none
   assert.match(await missionOf('lohi-writer'), /blog-lohi/);
 });
 
-test('the Lohi recipe: scoreboard, goals and the weekly opportunities are Ops plus the Analyst on five schedules, a topic chain into marketing, and no default product repo', async () => {
+test('the Lohi recipe: scoreboard, goals and the weekly opportunities are Ops plus the Analyst on five schedules, and a topic chain into marketing', async () => {
   const host = await recipe();
   const plugin = await json('plugins/small-business/soot-plugin.json');
   const byId = Object.fromEntries(host.schedules.map(s => [s.id, s]));
   const steps = s => [s.tool, ...(s.then ?? []).map(x => ({ plugin: x.plugin, name: x.tool }))].map(x => `${x.plugin}_${x.name}`);
-  const mine = ['scoreboard', 'opportunities', 'builds-watch', 'opportunity-cards', 'results-review'];
+  const mine = ['scoreboard', 'opportunities', 'handoff-events', 'opportunity-cards', 'results-review'];
   assert.deepEqual(mine.map(id => byId[id].soot), ['lohi-editor', 'lohi-analyst', 'lohi-editor', 'lohi-editor', 'lohi-editor'], 'the weekly opportunities are the Analyst\'s');
   assert.ok(mine.every(id => byId[id].text));
   assert.deepEqual([byId.scoreboard.at, byId.scoreboard.every, byId.scoreboard.tool.input, steps(byId.scoreboard), byId.scoreboard.wake_when], ['06:15', '24h', { for_digest: true }, ['small-business_scoreboard_sync', 'small-business_goals_checkin'], { notify: true }], 'the board is read, then the goals are checked in from it');
   assert.deepEqual([byId.opportunities.cron, byId.opportunities.timezone, byId.opportunities.tool.input, steps(byId.opportunities), byId.opportunities.wake_when], ['30 8 * * 1', 'Asia/Ho_Chi_Minh', { for_digest: true }, ['small-business_scoreboard_sync', 'small-business_signals'], { notify: true }]);
   for (const id of ['scoreboard', 'opportunities']) assert.equal(byId[id].then[0].input_from, undefined, `${id}: the second step takes its own empty input, not the sync output`);
-  assert.deepEqual([byId['builds-watch'].cron, steps(byId['builds-watch'])], ['*/30 7-23 * * *', ['small-business_team_watch']]);
+  assert.deepEqual([byId['handoff-events'].cron, steps(byId['handoff-events'])], ['*/15 * * * *', ['small-business_handoff_events_apply']]);
   assert.deepEqual([byId['opportunity-cards'].cron, steps(byId['opportunity-cards']), byId['opportunity-cards'].wake_when], ['*/10 7-23 * * *', ['small-business_opportunities_card'], undefined]);
   assert.deepEqual([byId['results-review'].cron, steps(byId['results-review']), byId['results-review'].wake_when], ['0 8 * * 1', ['small-business_review'], undefined]);
   assert.match(byId.opportunities.text, /weekly-opportunities skill/);
@@ -160,13 +160,11 @@ test('the Lohi recipe: scoreboard, goals and the weekly opportunities are Ops pl
     for (const t of granted) assert.ok(plugin.tools.some(x => x.name === t), `${id} tool ${t}`);
     for (const t of ['decide', 'goal_approve', 'history_import', 'topic_next']) assert.ok(!granted.has(t), `${id} never decides for the founder (${t})`);
   }
-  // Every env the plugin reads is granted from the host; credentials are the Soot's operator store.
-  for (const name of host.grants.plugins['small-business'].env) assert.ok(plugin.needs.env.includes(name), name);
-  assert.ok(host.grants.plugins['small-business'].env.includes('LOOP_SOOT_CONFIG') && host.grants.plugins.marketing.env.includes('YT_DLP_BIN'));
+  // The plugin asks for no permission; the scoreboard address and key are the product's settings, entered by a person.
+  assert.equal(plugin.needs, undefined);
+  assert.equal(host.grants.plugins['small-business'], undefined);
+  assert.ok(host.grants.plugins.marketing.env.includes('YT_DLP_BIN'));
   assert.equal(plugin.tools.find(t => t.name === 'decide').run.approval, 'operator');
-  const { HOST_ENV } = await import('../examples/lohi-marketing/setup.mjs');
-  assert.equal(HOST_ENV.PRODUCT_REPO, undefined, 'a scratch workspace never points at the real repo');
-  assert.equal(HOST_ENV.SCOREBOARD_URL, 'https://api.lohi2.com/admin/analysis/scoreboard');
 });
 
 test('the Lohi recipe: one video path, the Video Soot runs 2build mvf and the Editor uploads from one shared workspace', async () => {

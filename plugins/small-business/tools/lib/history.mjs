@@ -31,7 +31,7 @@ const oldest = (a, b) => String(a?.created_at ?? a?.at ?? '').localeCompare(Stri
 
 /** Everything at once from the `soot export` file of this machine: goals with their check-ins, then the tables. */
 async function importFile(input, deps) {
-  const { tables, goals, checkins } = await readExport(deps.env), dry = input.dry_run ? { dry_run: true } : {};
+  const { tables, goals, checkins } = await readExport(deps.home), dry = input.dry_run ? { dry_run: true } : {};
   const { goals: _named, map, ...moved } = goals.length ? await goals_import({ goals, checkins, ...dry }, deps) : { map: {}, imported: 0, kept: 0, refused: [], checkins: 0 };
   const rows = Object.keys(tables).length ? await importTables({ tables, ...dry }, deps, map) : { tables: {}, imported: 0, kept: 0, refused: [] };
   return { ...rows, goals: moved };

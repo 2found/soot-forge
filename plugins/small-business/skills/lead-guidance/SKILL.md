@@ -37,9 +37,9 @@ to a new Văn phòng.
 
 Roles: a team's coordinator selects `small-business:coordinator` (propose,
 update its drafts, check in); the loop team's Soot `small-business:loop` (goals
-watch, scoreboard, opportunities, review); the Soot on the machine that builds
-`small-business:builder`; other members `small-business:read`. The
-Lead keeps the whole plugin.
+watch, scoreboard, opportunities, review); the Văn phòng Soot
+`small-business:office`; other members `small-business:read`. The Lead keeps the whole
+plugin.
 
 ## Bundle the approvals
 

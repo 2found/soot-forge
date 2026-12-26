@@ -5,7 +5,7 @@ reached, one deal per product with a stage and a next step, and a timeline of
 every touch. Support and the desk record leads, a sales Soot works the
 follow-ups that come due, the business team reads the pipeline as numbers.
 
-It is a passive record, like `casework`: event → Soot → CRM tool. Saving a
+It is a passive record: event → Soot → CRM tool. Saving a
 contact sends nothing and starts no run. Work happens because a deal's next
 step comes due and a tool-only recurring task wakes a Soot.
 

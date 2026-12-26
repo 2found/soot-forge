@@ -41,7 +41,7 @@ test('each template has a five-field cron, a product rule and steps that name re
     assert.ok(t.description && t.body && t.product, t.at);
     assert.equal(t.repeat?.split(' ').length, 5, `${t.at}: cron`);
     assert.doesNotMatch(t.raw, /max_output_tokens/, t.at);
-    if (!t.id.startsWith('lohi-')) assert.doesNotMatch(t.raw, /lohi|2novel|2found|trysoot/i, `${t.at}: no product of one company in a shared plugin`);
+    assert.doesNotMatch(t.raw, /lohi|2novel|2found|trysoot/i, `${t.at}: no product of one company in a shared plugin`);
     for (const step of t.steps) {
       const tool = manifest(step.plugin ?? t.id).tools.find(x => x.name === step.tool);
       assert.ok(tool && step.label, `${t.at}: ${step.tool}`);
@@ -67,9 +67,8 @@ test('a template with steps says when a model wakes; only pure housekeeping neve
 test('a plugin that promises scheduled work has a template, or is known to only lend a step to another', async () => {
   const missing = [];
   for (const id of ids) if (await missingTemplates(join(plugins, id), manifest(id))) missing.push(id);
-  // claude-code: `watch` runs in marketing's video-import. lohi-ops: its repeats are in deployment.fragment.json.
-  // social-poster: the desk's post-due replaced its queue.
-  assert.deepEqual(missing.sort(), ['claude-code', 'lohi-ops', 'social-poster']);
+  // claude-code: `watch` runs in marketing's video-import.
+  assert.deepEqual(missing.sort(), ['claude-code']);
 
   const root = mkdtempSync(join(tmpdir(), 'forge-commands-'));
   try {

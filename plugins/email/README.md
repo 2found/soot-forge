@@ -53,8 +53,8 @@ Bind từ deployment:
 }
 ```
 
-`ARTIFACT_STORE` (tùy chọn) chỉ cần khi gửi attachments (ref `art_…` cùng layout với
-plugin `artifacts`).
+`ARTIFACT_STORE` (tùy chọn) chỉ cần khi gửi attachments (ref `art_…` do
+`writing_export` tạo ra).
 
 ## Tool `email_send`
 

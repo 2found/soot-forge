@@ -5,7 +5,6 @@ import { callerOf, eq, fail, getState, iso, short } from './base.mjs';
 import { adoptProducts } from './products.mjs';
 import { decide, reopen } from './opportunities.mjs';
 import { PERSON_PREFIX, isTask, startHandoff } from './handoff.mjs';
-import { resolveApproval } from './builds-watch.mjs';
 import { activate, goal_update, loadGoal } from './goals.mjs';
 
 /** The handoff of one opportunity in one of `states`, not shipped yet; `why` is said when there is none. */
@@ -28,28 +27,20 @@ const OPS = {
   reopen,
 
   /** The answer to a build session's question: the verdict its ticket waits for. */
-  async answer(input, { store, env }) {
+  async answer(input, { store }) {
     const h = await openHandoff(store, input.id, ['asking'], 'Không có câu hỏi nào đang chờ bạn ở việc này.');
     const note = typeof input.note === 'string' ? input.note.trim() : '';
     if (!['approve', 'redirect', 'drop'].includes(input.action)) fail('invalid_request', 'action là approve, redirect hoặc drop.');
     if (input.action === 'redirect' && !note) fail('invalid_request', 'Góp ý cần nói rõ phải đổi gì.');
     const said = { approve: 'Bạn đã đồng ý', redirect: `Bạn đã góp ý: ${short(note, 200)}`, drop: 'Bạn đã dừng việc này' }[input.action];
-    let set;
-    if (h.repo) {
-      // Built on this runtime: the verdict goes straight to the ticket.
-      const r = await resolveApproval(env, h, input.action, note);
-      if (!r.ok) fail('unavailable', `Chưa gửi được câu trả lời (${r.why}).`);
-      set = { state: 'answered', detail: `${said}. Phiên dựng nhận câu trả lời trong vài phút.` };
-    } else {
-      // Built on the workshop: the answer waits here, tied to this one question; team_watch there writes it to the ticket.
-      set = { state: 'answered', answer: input.action, answer_note: note || null, answer_for: h.asked ?? '', detail: `${said}. Máy dựng nhận câu trả lời ở lượt theo dõi kế tiếp.` };
-    }
+    // The answer waits here, tied to this one question; the machine that builds reads it and writes it to the ticket.
+    const set = { state: 'answered', answer: input.action, answer_note: note || null, answer_for: h.asked ?? '', detail: `${said}. Máy dựng nhận câu trả lời ở lượt theo dõi kế tiếp.` };
     await store.update('handoffs', h.id, set);
     return { handoff: { state: set.state, detail: set.detail } };
   },
 
   /** Committing and releasing are a person's: this is them saying it is out, so the outcome is measured from today. The next
-   * tick (team_watch here, handoff_events_apply for a workshop build) records it and frees the checkout. */
+   * handoff_events_apply records it and the machine that builds frees the checkout. */
   async shipped(input, { store, now }) {
     const h = await openHandoff(store, input.id, x => !isTask(x) && ['delivered', 'building', 'asking', 'answered', 'blocked', 'spawned', 'starting'].includes(x.state), 'Không có bản dựng nào chờ đánh dấu đã phát hành với mã này.');
     await store.update('handoffs', h.id, { released_at: iso(now), detail: 'Bạn đã đánh dấu đã phát hành; kết quả được đo từ hôm nay.' });
@@ -79,7 +70,7 @@ const OPS = {
     const h = await openHandoff(deps.store, input.id, ['draft_ready', 'no_repo', 'task', 'approved', 'blocked'], 'Không có bản dựng nào chờ chạy lại.');
     const opp = await deps.store.one('opportunities', [eq('ref', h.opportunity)]) ?? fail('not_found', 'Cơ hội của bản dựng này không còn.');
     const out = await startHandoff(opp, deps);
-    return { handoff: { state: out.state, note: out.note, command: out.command ?? null } };
+    return { handoff: { state: out.state, note: out.note } };
   },
 
   async goal_approve(input, deps) {

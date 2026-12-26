@@ -28,30 +28,6 @@
       ]
     },
     {
-      "id": "operations",
-      "name": "Operations",
-      "description": "Giao giá trị phía sản phẩm: Operations (Đầu mối) theo dõi sức khoẻ mọi sản phẩm, giữ kho truyện Lohi, chất lượng nội dung, đánh giá App Store và gửi việc thu thập cho xưởng; Moderator kiểm duyệt bình luận và báo cáo vi phạm; Catalog Exec sửa chương, làm giọng đọc và duyệt phát hành trong hạn mức.",
-      "source": "teams/operations/team.source.json",
-      "stability": "experimental",
-      "audience": "internal",
-      "entries": [
-        "curator",
-        "moderator",
-        "catalog-exec"
-      ]
-    },
-    {
-      "id": "workshop",
-      "name": "Workshop",
-      "description": "Trên máy này: Builder kéo yêu cầu đã duyệt từ máy chủ về dựng bằng Claude Code, và chạy cli thu thập. Việc đăng bài và video thuộc đội Marketing.",
-      "source": "teams/workshop/team.source.json",
-      "stability": "experimental",
-      "audience": "internal",
-      "entries": [
-        "builder"
-      ]
-    },
-    {
       "id": "support-team",
       "name": "Support team (deprecated)",
       "description": "Deprecated, use `support`. A website answerer and a feedback desk: visitors get answers from your product facts, and what they ask, report or want lands as voice-of-customer rows for you.",
@@ -71,25 +47,16 @@
     {
       "id": "team-financial",
       "name": "Financial team (deprecated)",
-      "description": "Deprecated, use `business`. Tài chính chỉ đọc: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm. Nhóm này báo cáo và cảnh báo, không bao giờ tự xử lý tiền.",
+      "description": "Deprecated, use `business`. Tài chính chỉ đọc: doanh thu, nhóm người dùng, gói và hiệu quả trên mỗi người dùng. Nhóm này báo cáo và cảnh báo, không bao giờ tự xử lý tiền.",
       "source": "teams/team-financial/team.source.json",
       "stability": "deprecated",
       "audience": "internal",
       "replaced_by": "business"
     },
     {
-      "id": "team-op",
-      "name": "Operations team (one job) (deprecated)",
-      "description": "Deprecated, use `operations`. Nhóm cho một việc vận hành của công ty (danh mục, kho hàng, nhập nội dung). Dùng một lần cho mỗi việc: gói của việc đó đến từ sản phẩm nên mẫu không mang sẵn.",
-      "source": "teams/team-op/team.source.json",
-      "stability": "deprecated",
-      "audience": "internal",
-      "replaced_by": "operations"
-    },
-    {
       "id": "finance",
       "name": "Finance",
-      "description": "Deprecated, use `business`. Tùy chọn, cho doanh nghiệp muốn một kiểm soát tài chính riêng: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng và chi phí Soot của từng nhóm, chỉ đọc. Bản rà soát tiền hằng tuần mặc định do Analyst của Insight viết.",
+      "description": "Deprecated, use `business`. Tùy chọn, cho doanh nghiệp muốn một kiểm soát tài chính riêng: doanh thu, nhóm người dùng, gói, hiệu quả trên mỗi người dùng, chỉ đọc. Bản rà soát tiền hằng tuần mặc định do Analyst của Insight viết.",
       "source": "teams/finance/team.source.json",
       "stability": "deprecated",
       "audience": "internal",

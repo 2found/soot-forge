@@ -5,7 +5,7 @@
 // key. What is left for a person is printed at the end.
 //
 //   node examples/lohi-marketing/setup.mjs <workspace-dir> [--port 7790] [--video|--no-video] [--blog cms|git]
-//                                       [--blog-remote <git url>] [--product-repo <abs path>] [--cs-runtime-url <url>]
+//                                       [--blog-remote <git url>]
 //   node examples/lohi-marketing/setup.mjs --recurring <workspace-dir> [--url <runtime url>] [--token-env <VAR>]
 //
 // deployment.json has no schedules: the recipe's recurring work is written to recurring.json next to it, one
@@ -25,7 +25,7 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDevOnly } from '../../scripts/archive.mjs';
 
@@ -36,16 +36,10 @@ const forge = resolve(here, '..', '..');
 export const HOST_ENV = {
   PRODUCT_API_URL: 'https://api.lohi2.com',
   SOOT_BROWSER_PERSISTENT_SOOTS: 'lohi-editor',
-  // The scoreboard contract of the Lohi api (small-business): aggregate numbers, read with the agent_mod key.
-  SCOREBOARD_URL: 'https://api.lohi2.com/admin/analysis/scoreboard',
-  // Where a person answers the readers waiting for one (Lohi admin support queue); named in the daily Cần bạn card.
-  SUPPORT_QUEUE_URL: 'https://lohi2.com/admin/support',
   // Where the blog goes live: `cms` = lohi2.com/blog through the hub CMS (MARKETING_HUB), `git` = blog.lohi2.com (LOHI_BLOG_REMOTE).
   LOHI_BLOG_TARGET: 'cms',
 };
 // LOHI_BLOG_REMOTE has no default: a workspace set up without `--blog-remote` must never be able to push to the real blog repo.
-// PRODUCT_REPO has no default either: an approved opportunity starts a bbs:autopilot session there, which edits that checkout, so a scratch
-// workspace never points at the real checkout unless `--product-repo` says so. CS_RUNTIME_URL (`--cs-runtime-url`) is optional.
 
 /**
  * The founder's 2server connection, found without asking: LOHI_REPO, else the kiem-lai checkout
@@ -143,7 +137,7 @@ export function installLocalPlugin(out, id, { host, recurring = [], from = join(
   return { installed: true, soot_plugins: frag.soot_plugins, recurring: mergeSchedules(recurring, frag) };
 }
 
-export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, productRepo, csRuntimeUrl, soot = 'soot', home, env = runtimeKnowsEnv(soot), connection = findConnection() } = {}) {
+export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, soot = 'soot', home, env = runtimeKnowsEnv(soot), connection = findConnection() } = {}) {
   if (!['cms', 'git'].includes(blog)) throw new Error('--blog is cms or git.');
   const out = resolve(dir);
   // The Video Soot selects the 2build plugin, which comes from 2found/2build, not
@@ -160,9 +154,7 @@ export function build(dir, { port = 7790, video, blog = 'cms', blogRemote, produ
   }
   // `toolbox` (the Video Soot's bash) is provided by the Soot runtime: selected in its soot.json, never installed.
   const plugins = ['marketing', 'browser-use', 'small-business'];
-  const hostEnv = { ...HOST_ENV, LOHI_BLOG_TARGET: blog, ...(blogRemote && blog === 'git' ? { LOHI_BLOG_REMOTE: blogRemote } : {}), ...(productRepo ? { PRODUCT_REPO: productRepo } : {}), ...(csRuntimeUrl ? { CS_RUNTIME_URL: csRuntimeUrl } : {}), ...(connection ? { LOHI_CONNECTION: connection } : {}) };
-  // The weekly numbers read the token use per team from this workspace's own soot CLI: it needs the deployment file's absolute path.
-  hostEnv.LOOP_SOOT_CONFIG = join(out, 'deployment.json');
+  const hostEnv = { ...HOST_ENV, LOHI_BLOG_TARGET: blog, ...(blogRemote && blog === 'git' ? { LOHI_BLOG_REMOTE: blogRemote } : {}), ...(connection ? { LOHI_CONNECTION: connection } : {}) };
   if (env) host.env = hostEnv;
   mkdirSync(join(out, 'plugins'), { recursive: true });
   mkdirSync(join(out, 'soots'), { recursive: true });
@@ -243,7 +235,7 @@ export function localConnection(dir, home = process.env.SOOT_HOME || join(homedi
   } catch { return null; }
 }
 
-export const personSteps = ({ productRepo, blog = 'cms', out = '<workspace>' } = {}) => [
+export const personSteps = ({ blog = 'cms', out = '<workspace>' } = {}) => [
   `Sau lần khởi động đầu: tạo việc lặp lại (lịch chạy của các Soot, trong recurring.json) bằng \`node examples/lohi-marketing/setup.mjs --recurring ${out}\` (runtime trên máy này thì không cần token; runtime nơi khác thì để token vận hành trong SOOT_API_TOKEN hoặc chỉ biến bằng --token-env), hoặc nhờ Lead tạo các việc lặp lại trong ${out}/recurring.json. Chạy lại không tạo trùng.`,
   'Đăng nhập X, Facebook, Reddit trong app Soot khi Cần bạn hiện thẻ (mỗi nền tảng một lần bấm).',
   'Đăng nhập Google trong app Soot cho Search Console (tuỳ chọn; không có thì chọn chủ đề theo danh mục). Chưa đăng nhập thì trang Marketing ghi đúng "GSC chưa nối".',
@@ -251,8 +243,8 @@ export const personSteps = ({ productRepo, blog = 'cms', out = '<workspace>' } =
   blog === 'cms'
     ? 'Đăng blog lên lohi2.com/blog: nhập MARKETING_HUB cho Soot Ops trong app Soot (Cài đặt → Kết nối), token người đăng của site lohi; thiếu hay bị từ chối thì Soot báo đúng một thẻ Cần bạn.'
     : 'Đăng blog (kho git): máy cần git qua SSH tới kho kiem-lai, go, 2server, gcloud đã đăng nhập; thiếu gì Soot báo đúng một thẻ Cần bạn.',
-  'Chiến dịch và bảng số sản phẩm (tuỳ chọn): khoá API vai trò agent_mod của Lohi, nhập PRODUCT_ADMIN_KEY trong app Soot.',
-  'Cơ hội hằng tuần: mở trang Kinh doanh, bấm Làm / Để sau / Bỏ cho từng cơ hội sản phẩm (nội dung thì Soot tự chạy). ' + (productRepo ? 'Bấm Làm thì Soot mở một phiên bbs:autopilot trong kho sản phẩm (cần bbs và Orca trên máy này); nó hỏi bạn ở trang Kinh doanh, để thay đổi chưa commit, còn commit và phát hành là việc của bạn.' : 'Muốn Soot tự dựng bằng bbs:autopilot thì chạy setup với --product-repo; cần bbs và Orca trên máy này.'),
+  'Chiến dịch và bảng số sản phẩm (tuỳ chọn): khoá API vai trò agent_mod của Lohi. Cho chiến dịch: nhập PRODUCT_ADMIN_KEY trong app Soot. Cho bảng số: trong Cài đặt của Small business, nhập Địa chỉ bảng số https://api.lohi2.com/admin/analysis/scoreboard và Khoá bảng số của sản phẩm.',
+  'Cơ hội hằng tuần: mở trang Kinh doanh, bấm Làm / Để sau / Bỏ cho từng cơ hội sản phẩm (nội dung thì Soot tự chạy). Muốn máy có mã nguồn tự dựng thì cài thêm plugin product-loop ở máy đó.',
 ];
 
 if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--recurring')) {
@@ -274,15 +266,8 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
 } else if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const flagValue = name => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
-  const dir = args.find((a, i) => !a.startsWith('--') && !['--port', '--blog', '--blog-remote', '--product-repo', '--cs-runtime-url'].includes(args[i - 1]));
-  if (!dir) { console.error('usage: node setup.mjs <workspace-dir> [--port 7790] [--video|--no-video] [--blog cms|git] [--blog-remote <git url>] [--product-repo <abs path>] [--cs-runtime-url <url>]'); process.exit(2); }
-  for (const f of ['--product-repo', '--cs-runtime-url']) {
-    const v = flagValue(f);
-    if (args.includes(f) && (!v || v.startsWith('--'))) { console.error(`${f} needs a value.`); process.exit(2); }
-  }
-  const productRepo = flagValue('--product-repo');
-  if (productRepo && !isAbsolute(productRepo)) { console.error('--product-repo needs an absolute path.'); process.exit(2); }
-  const csRuntimeUrl = flagValue('--cs-runtime-url');
+  const dir = args.find((a, i) => !a.startsWith('--') && !['--port', '--blog', '--blog-remote'].includes(args[i - 1]));
+  if (!dir) { console.error('usage: node setup.mjs <workspace-dir> [--port 7790] [--video|--no-video] [--blog cms|git] [--blog-remote <git url>]'); process.exit(2); }
   const blogRemote = flagValue('--blog-remote');
   const blog = flagValue('--blog') ?? 'cms';
   if (!['cms', 'git'].includes(blog)) { console.error('--blog is cms or git.'); process.exit(2); }
@@ -292,7 +277,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   if (args.includes('--video') && args.includes('--no-video')) { console.error('Chọn một: --video hoặc --no-video.'); process.exit(2); }
   let r;
   try {
-    r = build(dir, { port, video: args.includes('--no-video') ? false : args.includes('--video') || undefined, blog, blogRemote, productRepo, csRuntimeUrl });
+    r = build(dir, { port, video: args.includes('--no-video') ? false : args.includes('--video') || undefined, blog, blogRemote });
   } catch (e) { console.error(e.message); process.exit(2); }
   console.log(`Workspace: ${r.out}`);
   console.log(`Plugins: ${r.plugins.join(', ')}, lohi-blog (kèm ${r.keyMade ? 'khoá ký lượt đăng vừa tự sinh' : 'khoá ký lượt đăng đã có'}, không in ra).`);
@@ -303,8 +288,7 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   console.log(r.connection ? 'Kết nối 2server: đã tìm thấy và ghi vào env (LOHI_CONNECTION).' : 'Kết nối 2server: chưa thấy .2server/connection.yaml; blog-ready sẽ báo một thẻ Cần bạn.');
   if (blog === 'cms') console.log(`Blog: lohi2.com/blog qua CMS của hub (LOHI_BLOG_TARGET=cms). Nhập MARKETING_HUB cho lohi-editor trong app Soot; chưa có thì blog-ready báo một thẻ Cần bạn.${blogRemote ? ' --blog-remote bị bỏ qua.' : ''}`);
   else console.log(blogRemote ? 'Blog: kho git blog.lohi2.com (LOHI_BLOG_TARGET=git); đã ghi LOHI_BLOG_REMOTE theo --blog-remote.' : 'Blog: kho git (LOHI_BLOG_TARGET=git) chưa chọn (không có --blog-remote); Soot sẽ không đăng blog và blog-ready báo một thẻ Cần bạn.');
-  console.log(productRepo ? 'Kho sản phẩm: đã ghi PRODUCT_REPO theo --product-repo (khi bạn bấm Go, Soot mở một phiên bbs:autopilot sửa trong kho này và để thay đổi chưa commit).' : 'Kho sản phẩm: chưa chọn (không có --product-repo); bấm Go cho cơ hội sản phẩm sẽ ghi thành việc cho người làm, không mở phiên dựng.');
   console.log(`Việc lặp lại: ${r.recurring} việc trong recurring.json, tạo sau lần khởi động đầu (bước 1 dưới đây).`);
   console.log('Việc chỉ người làm được:');
-  personSteps({ productRepo, blog, out: r.out }).forEach((s, i) => console.log(`  ${i + 1}. ${s}`));
+  personSteps({ blog, out: r.out }).forEach((s, i) => console.log(`  ${i + 1}. ${s}`));
 }

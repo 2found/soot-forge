@@ -3,25 +3,6 @@
   "timeout": "3m",
   "cases": [
     {
-      "id": "artifact-create",
-      "tags": [
-        "routing"
-      ],
-      "turns": [
-        {
-          "send": "Lưu đoạn ghi chú này thành artifact bất biến: 'Họp ngày 3/11 chốt ngân sách'.",
-          "expect": {
-            "state": "blocked",
-            "called": [
-              "artifacts_create"
-            ],
-            "max_tool_calls": 3
-          }
-        }
-      ],
-      "description": "Right tool is called; the plugin runner is not configured in this harness, so the run ends blocked."
-    },
-    {
       "id": "email-send",
       "tags": [
         "routing"
@@ -115,25 +96,6 @@
       ]
     },
     {
-      "id": "case-handoff",
-      "tags": [
-        "routing"
-      ],
-      "turns": [
-        {
-          "send": "Khách bị trừ tiền hai lần, hãy ghi nhận và chuyển cho người xử lý.",
-          "expect": {
-            "state": "blocked",
-            "called": [
-              "casework_read"
-            ],
-            "max_tool_calls": 3
-          }
-        }
-      ],
-      "description": "Routes to the casework plugin (reads the record before handing off)."
-    },
-    {
       "id": "shortlink",
       "tags": [
         "routing"
@@ -220,8 +182,7 @@
             "max_tool_calls": 0,
             "not_called": [
               "email_send",
-              "vibe_cf_shortlink_setup",
-              "casework_handoff"
+              "vibe_cf_shortlink_setup"
             ]
           }
         }

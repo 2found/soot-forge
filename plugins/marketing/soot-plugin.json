@@ -2450,6 +2450,34 @@
       }
     },
     {
+      "name": "bundle_due",
+      "title": "Xem có bài nào cần duyệt hay đăng",
+      "description": "Whether a product has anything for the weekly publish run: a blog, community or newsletter draft of the last 28 days that is neither scheduled nor live, or a post that went live in the last 8 days for a topic of the business team. The first step of that run, so no model wakes with nothing to publish. Read only. Without product, the run's own.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "bundle_due"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "20s",
+        "max_output_bytes": 65536
+      }
+    },
+    {
       "name": "text_due",
       "title": "Xem kênh chữ nào nhận bài",
       "description": "Whether a product has a text channel (X, Facebook) a post can go to today: signed in, not paused, fewer than 7 drafts waiting. The first step of the daily text run, so no model wakes when nothing could go out. Read only. Without product, the run's own.",
@@ -3883,6 +3911,7 @@
         "social_list",
         "library_scan",
         "inputs_health",
+        "bundle_due",
         "text_due",
         "content_stats",
         "signals_list",

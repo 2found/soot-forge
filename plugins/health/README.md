@@ -70,5 +70,4 @@ không gọi địa chỉ nào.
 
 Plugin không tự chạy lịch nào. Muốn kiểm tra định kỳ, tạo việc lặp từ mẫu
 `health-watch`; muốn cảnh báo có debounce/SLA, dùng
-monitoring bên ngoài rồi gửi event. Plugin [server-care](../server-care/README.md)
-thêm skill phân loại cảnh báo và yêu cầu sửa lỗi có duyệt.
+monitoring bên ngoài rồi gửi event. 

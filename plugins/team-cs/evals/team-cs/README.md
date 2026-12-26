@@ -32,8 +32,8 @@ A workspace used only for evals, with both Soots from `../../soots/`:
 - a typed host operation `product_lookup` (a `plan` parameter, `stdin:
   "context"`, mode `read`) listed in both Soots' `operations`, returning
   `{"plan":"pro","price_vnd":149000,"period":"month"}` for `pro` and exiting with an
-  error ("price service timed out") for `max`. A product pack's typed
-  tool replaces it in production; `lohi-cs` has its own evals for its tools;
+  error ("price service timed out") for `max`. A product plugin's typed
+  tool replaces it in production, with its own evals for its tools;
 - the memory cases need both runs to be the same signed-in person, so the
   runtime keeps a person-level `user` memory. `soot eval` runs as an anonymous
   caller, whose memory stays in its conversation, so `memory-recall` passes only

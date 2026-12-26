@@ -3,45 +3,44 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { world, ITEM, DAY, PAGE } from './loop-world.mjs';
-import { startBoardApi, fakeBbs, scratchRepo, KEY } from './loop-fixtures.mjs';
+import { startBoardApi, KEY } from './loop-fixtures.mjs';
 
 const OTHER_KEY = 'novel-product-key-1234';
 const home = await startBoardApi();
 const novel = await startBoardApi({ key: OTHER_KEY });
 novel.over = { product: 'studio' };
 after(() => { home.close(); novel.close(); });
-const env = { SCOREBOARD_URL: home.url, PRODUCT_ADMIN_KEY: KEY, SCOREBOARD_URLS: `studio=${novel.url}`, SCOREBOARD_KEYS: `studio=${OTHER_KEY}` };
+const boards = { shop: { url: home.url, key: KEY }, studio: { url: novel.url, key: OTHER_KEY } };
 
-test('scoreboard_sync: product (input or SOOT_PROJECT) reads only that product\'s source; none reads all', async () => {
+test('scoreboard_sync: a product (input or the run\'s) reads only its own address with its own key', async () => {
   home.calls.length = 0; novel.calls.length = 0;
-  const w = world({ env });
-  const one = await w.call('scoreboard_sync', { product: 'studio' });
-  assert.equal(one.done, true);
+  const w = world({ boards });
+  assert.equal((await w.call('scoreboard_sync', { product: 'studio' })).done, true);
   assert.ok(novel.calls.length && !home.calls.length, 'only the studio board was fetched');
   assert.deepEqual(w.rows('scoreboard').map(r => r.product), ['studio']);
   assert.ok(novel.calls.every(c => c.key === OTHER_KEY));
-  // The run's own product does the same without the model saying it; the single SCOREBOARD_URL is the host's.
   novel.calls.length = 0;
-  const run = world({ env: { ...env, SOOT_PROJECT: 'shop' } });
-  await run.call('scoreboard_sync');
-  assert.ok(home.calls.length && !novel.calls.length, 'the host board only');
-  // Everything, as before.
-  novel.calls.length = 0; home.calls.length = 0;
-  await world({ env }).call('scoreboard_sync');
-  assert.ok(home.calls.length && novel.calls.length);
+  await world({ boards, env: { SOOT_PROJECT: 'shop' } }).call('scoreboard_sync');
+  assert.ok(home.calls.length && !novel.calls.length, 'the shop board only');
+});
+
+test('the address the host filled for the run\'s product is never read as another product\'s', async () => {
+  home.calls.length = 0;
+  const w = world({ boards });
+  const out = await w.call('scoreboard_sync', { product: 'shop' }, { input: { product: 'studio' } });
+  assert.deepEqual([out.skipped, out.product, home.calls.length, w.rows('scoreboard').length], [true, 'studio', 0, 0]);
 });
 
 test('scoreboard_sync: a product with no source is a quiet skip naming it; a malformed product is refused', async () => {
   home.calls.length = 0; novel.calls.length = 0;
-  const w = world({ env });
-  await w.call('scoreboard_sync');
+  const w = world({ boards });
   const out = await w.call('scoreboard_sync', { product: 'trysoot' });
   assert.deepEqual([out.skipped, out.reason, out.product, out.notify], [true, 'no_source_for_product', 'trysoot', false]);
   await assert.rejects(w.call('scoreboard_sync', { product: 'Not A Product' }), /product là mã sản phẩm/);
 });
 
 test('digest_save: the digest\'s product fills items that omit theirs; an item of another product is refused (all or none)', async () => {
-  const w = world({ env: { ...env, SOOT_PROJECT: 'studio' } });
+  const w = world({ boards, env: { SOOT_PROJECT: 'studio' } });
   const { product, ...bare } = ITEM.content;
   const ok = await w.call('digest_save', { opportunities: [bare] });
   assert.equal(ok.saved.length, 1);
@@ -58,7 +57,7 @@ test('digest_save: the digest\'s product fills items that omit theirs; an item o
 });
 
 test('opportunities_card and topic_next serve one product; the card of one product never settles another\'s', async () => {
-  const w = world({ env });
+  const w = world({ boards });
   await w.call('digest_save', { opportunities: [ITEM.product, { ...ITEM.product, product: 'studio', title: 'Dịch lại chương lỗi tự động' }, ITEM.content, { ...ITEM.content, product: 'studio', title: 'Giày ngôn tình dịch full', query: 'giày ngôn tình dịch' }] });
   const all = await w.call('opportunities_card');
   assert.equal(all.waiting, 2);
@@ -79,7 +78,7 @@ test('opportunities_card and topic_next serve one product; the card of one produ
 });
 
 test('review: a product scores only its own decisions', async () => {
-  const w = world({ env });
+  const w = world({ boards });
   await w.call('scoreboard_sync');
   await w.call('digest_save', { opportunities: [ITEM.content, { ...ITEM.content, product: 'studio', title: 'Giày ngôn tình dịch full', query: 'giày ngôn tình dịch' }] });
   w.now += 40 * DAY;
@@ -99,8 +98,8 @@ test('metrics_record defaults its product to SOOT_PROJECT; with neither it refus
 });
 
 test('signals and overview_view default to the run\'s product; the page narrows and says what it left out', async () => {
-  const w = world({ env });
-  await w.call('scoreboard_sync');
+  const w = world({ boards });
+  for (const product of ['shop', 'studio']) await w.call('scoreboard_sync', { product });
   await w.call('digest_save', { opportunities: [ITEM.product, { ...ITEM.product, product: 'studio', title: 'Dịch lại chương lỗi tự động' }] });
   const run = w;
   run.env.SOOT_PROJECT = 'studio';
@@ -112,19 +111,14 @@ test('signals and overview_view default to the run\'s product; the page narrows 
   assert.deepEqual([...new Set(view.waiting.map(x => x.product))], ['studio']);
 });
 
-test('team_watch and goals_checkin accept a product and ignore the others', async () => {
-  const b = fakeBbs(), repo = scratchRepo();
-  const w = world({ env: { ...env, BBS_BIN: b.bin } });
-  await w.store.insert('handoffs', { opportunity: 'OP-00000001', product: 'shop', repo, state: 'spawned', ticket: 'bs-shop0001' });
-  await w.store.insert('handoffs', { opportunity: 'OP-00000002', product: 'studio', repo: scratchRepo(), state: 'spawned', ticket: 'bs-studi001' });
-  for (const t of ['bs-shop0001', 'bs-studi001']) b.ticket(t, { status: 'in_progress' });
-  // A product with no rows of its own is done before it needs bbs.
-  assert.deepEqual(await w.call('team_watch', { product: 'trysoot' }), { done: true });
-  assert.equal(b.calls().length, 0);
-  assert.deepEqual((await w.call('team_watch', { product: 'studio' })).changed, [{ ref: 'OP-00000002', state: 'building' }]);
-  assert.deepEqual([...new Set(b.calls().map(c => c.ticket))], ['bs-studi001'], 'the other product\'s ticket is not read');
-  assert.equal(w.rows('handoffs').find(h => h.product === 'shop').state, 'spawned');
-  assert.deepEqual((await w.call('team_watch', { product: 'shop' })).changed, [{ ref: 'OP-00000001', state: 'building' }]);
-  const g = await w.call('goals_checkin', { product: 'studio' });
-  assert.equal(g.done, true, 'no active goal: nothing to do, whatever the product');
+test('goals_checkin accepts a product and has nothing to do without an active goal of it', async () => {
+  assert.equal((await world({ boards }).call('goals_checkin', { product: 'studio' })).done, true);
+});
+
+test('a run of another product cannot file or decide this product\'s work', async () => {
+  const w = world();
+  await w.call('digest_save', { opportunities: [ITEM.product] });
+  w.env.SOOT_PROJECT = 'studio';
+  await assert.rejects(w.call('digest_save', { opportunities: [{ ...ITEM.product, title: 'Một cơ hội khác của shop' }] }), /không phải studio/);
+  await assert.rejects(w.call('decide', { id: w.rows('opportunities')[0].ref, decision: 'go' }), /thuộc sản phẩm shop, không phải studio/);
 });

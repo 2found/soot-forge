@@ -14,7 +14,7 @@ const screens = readdirSync(plugins).flatMap(id => {
 });
 
 test('every screen tells the app it is ready', () => {
-  assert.ok(screens.length >= 7, `found ${screens.length} screens`);
+  assert.ok(screens.length >= 5, `found ${screens.length} screens`);
   for (const { name, folder } of screens) {
     const html = readFileSync(join(folder, 'index.html'), 'utf8');
     const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map(m => m[1]);

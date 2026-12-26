@@ -4,10 +4,10 @@
 // no scoreboard and no model. A number that is not known is null, never a guess.
 import { bytes, callerOf, getState, inList, iso, short } from './base.mjs';
 import { boardCache, dataProducts, humanLabel, isStale, labelOf, tileOf, unitOf } from './board.mjs';
-import { hostProduct, northStarOf, productId, scoreboardSources, syncKey } from './products.mjs';
+import { HOST_SYNC, hostProduct, northStarOf, productId, syncKey } from './products.mjs';
 import { breaks, goalOf } from './rules.mjs';
 import { byState, goalNow, numberOf } from './pace.mjs';
-import { buildsHere, isTask } from './handoff.mjs';
+import { isTask } from './handoff.mjs';
 import { HANDED } from './topics.mjs';
 import { hitRate, isHit } from './review.mjs';
 import { ownerQuestion, plainNote } from './cards.mjs';
@@ -66,14 +66,11 @@ function named(list) {
   return out;
 }
 
-async function sourceOf(store, env, product, host, board) {
-  const { sources, bad } = scoreboardSources(env);
-  const mapped = sources.some(s => s.product === product), legacy = sources.some(s => s.legacy) && (!host || host === product);
-  // The single address keeps its own state row; a product that moved to its own address has a newer one.
-  const states = [await getState(store, syncKey({ product })), product === host || legacy ? await getState(store, syncKey({ legacy: true })) : null].filter(Boolean);
-  const last = states.sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
-  const code = last?.ok === false ? last.code : !last && bad.includes(product) ? 'bad_url' : null;
-  return { has_source: !!(mapped || legacy || last || board || bad.includes(product)), source_error: code === null ? null : SOURCE_ERRORS.includes(code) ? code : code === 'bad' ? 'bad_board' : 'failed' };
+/** A page belongs to a team and cannot read a product's own setting, so what it knows of the address is what the last read left. */
+async function sourceOf(store, product, host, board) {
+  const states = [await getState(store, syncKey(product)), product === host ? await getState(store, HOST_SYNC) : null].filter(Boolean);
+  const last = states.sort((a, b) => String(b.at).localeCompare(String(a.at)))[0], code = last?.ok === false ? last.code : null;
+  return { has_source: !!(last || board), source_error: code === null ? null : SOURCE_ERRORS.includes(code) ? code : code === 'bad' ? 'bad_board' : 'failed' };
 }
 
 async function productView(id, name, d, { store, env, now, boards, host }) {
@@ -94,7 +91,7 @@ async function productView(id, name, d, { store, env, now, boards, host }) {
   const numbers = (board?.tiles ?? []).filter(t => known(t.value) && !shown.has(t.key)).sort((a, b) => (b.key === north) - (a.key === north)).slice(0, MAX_NUMBERS)
     .map(t => ({ key: t.key, label: humanLabel(t.key, t.label), unit: t.unit, good: t.good, value: t.value, previous: t.previous, pct: t.pct }));
   return {
-    id, name, period: board ? { from: board.from, to: board.to } : null, stale: !!board && isStale(board.to, now), ...await sourceOf(store, env, id, host, board),
+    id, name, period: board ? { from: board.from, to: board.to } : null, stale: !!board && isStale(board.to, now), ...await sourceOf(store, id, host, board),
     direction: direction ? { id: direction.id, title: direction.title, why: direction.why, revision: direction.revision } : null,
     goals: cycles.sort(byState), numbers,
   };
@@ -106,7 +103,7 @@ async function metricOf(key, product, boards) {
   return { label: label && label !== key ? label : null, unit: tile?.unit ?? unitOf(key) };
 }
 
-async function waitingOf(d, { env, boards, now }) {
+async function waitingOf(d, { boards, now }) {
   const goalTitle = new Map(d.goals.map(g => [g.id, g.title])), out = [];
   for (const h of d.handoffs) {
     const left = untaken(h, d.workshop, now), kind = h.released_at ? null : left ? 'stuck' : KIND_OF(h), opp = d.oppOf.get(h.opportunity);
@@ -124,7 +121,7 @@ async function waitingOf(d, { env, boards, now }) {
   }
   for (const o of d.opps.filter(x => x.state === 'proposed')) {
     out.push({ kind: 'opportunity', id: o.ref, product: o.product, title: o.title, summary: o.summary ?? null, pain: o.pain ?? null, effort: o.est_effort ?? null, ...await metricOf(o.target_outcome, o.product, boards),
-      expected: o.expected_delta ?? null, check_after_days: o.check_after_days ?? null, goal_title: goalTitle.get(o.goal) ?? null, can_build: o.kind === 'product' && (buildsHere(env, o.product) || d.workshop), at: o.created_at });
+      expected: o.expected_delta ?? null, check_after_days: o.check_after_days ?? null, goal_title: goalTitle.get(o.goal) ?? null, can_build: o.kind === 'product' && d.workshop, at: o.created_at });
   }
   return out.sort((a, b) => WAITING_ORDER.indexOf(a.kind) - WAITING_ORDER.indexOf(b.kind) || String(a.at ?? '').localeCompare(String(b.at ?? '')));
 }
@@ -139,7 +136,7 @@ export async function overview_view(input, deps) {
   const handoffOf = new Map(d.handoffs.map(h => [h.opportunity, h]));
   const topicOf = new Map(d.topics.filter(t => t.kind === 'content').map(t => [t.opportunity_ref, t]));
 
-  const waiting = await waitingOf(d, { env, boards, now });
+  const waiting = await waitingOf(d, { boards, now });
   const running = d.handoffs.filter(h => !h.released_at && !untaken(h, d.workshop, now) && STAGE_OF[h.state] && d.oppOf.has(h.opportunity))
     .map(h => ({ id: h.opportunity, product: h.product, title: d.oppOf.get(h.opportunity).title, stage: STAGE_OF[h.state], since: h.created_at, check_at: null }));
   const measured = [], gone = d.decisions.filter(x => x.decision === 'go');
@@ -161,8 +158,8 @@ export async function overview_view(input, deps) {
 
   // A product is on the page when it has a goal, numbers, an address or something to decide; an empty Nest project is not.
   const ids = new Set([...d.goals, ...waiting, ...running].map(x => x.product).filter(Boolean));
-  for (const id of [...await dataProducts(store), ...scoreboardSources(env).sources.map(s => s.product), host]) if (id && (!want || id === want)) ids.add(id);
-  for (const id of names.keys()) if (!ids.has(id) && !want && await getState(store, syncKey({ product: id }))) ids.add(id);
+  for (const id of [...await dataProducts(store), host]) if (id && (!want || id === want)) ids.add(id);
+  for (const id of names.keys()) if (!ids.has(id) && !want && await getState(store, syncKey(id))) ids.add(id);
   if (want) ids.add(want);
   const order = [...names.keys()], rank = id => (order.indexOf(id) < 0 ? order.length : order.indexOf(id));
   const products = await Promise.all([...ids].sort((a, b) => rank(a) - rank(b) || (b === host) - (a === host) || a.localeCompare(b))

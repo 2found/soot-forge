@@ -8,8 +8,8 @@ import { skillFrontmatter } from './catalog.mjs';
 // A member's mission names skills; a skill names more skills and the tools it uses. Every plugin tool named by the
 // mission, or by any skill it reaches, must be granted to that member: its plugin selected whole, as ":read" (and the
 // tool a read), by "tools=", or by a role that lists it. Naming a tool the member lacks makes a scheduled run fail with "Tool not found".
-// Only the plugins the team ships count: a skill that says "when available" about another plugin's tool (email, artifacts,
-// micro-fish) is an optional ability, not an instruction the team cannot follow.
+// Only the plugins the team ships count: a skill that says "when available" about another plugin's tool (email,
+// image-gen) is an optional ability, not an instruction the team cannot follow.
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const word = '[A-Za-z0-9_]';

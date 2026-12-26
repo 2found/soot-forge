@@ -22,6 +22,7 @@ import { measure } from './lib/measure.mjs';
 import { geo_record } from './lib/geo.mjs';
 import { retired } from './lib/item-social.mjs';
 import { text_due } from './lib/text-due.mjs';
+import { bundle_due } from './lib/bundle-due.mjs';
 
 export const TOOLS = {
   draft_save: ops.draft_save, items: ops.items, check: ops.check, schedule: ops.schedule, due: ops.due,
@@ -29,7 +30,7 @@ export const TOOLS = {
   page_view, page_action, facts_sync: ops.facts_sync, gsc_sync: ops.gsc_sync, seo_brief: ops.seo_brief,
   channels_setup: ops.channels_setup, raised: ops.raised, answer, replies_sync: ops.replies_sync, reply_save: ops.reply_save,
   video_import, video_brief, video_job, campaign_save, campaign_report, campaign_verify, plan, channels_probe, report,
-  radar_read, signals_list, signals_mark, video_stats, inputs_health, text_due,
+  radar_read, signals_list, signals_mark, video_stats, inputs_health, text_due, bundle_due,
   library_scan, item_save, file_read, publish_bundle, release_due, cms_autopublish, measure, geo_record,
   // The hub social queue takes no new posts: the refusal says where social posts go (item-social.mjs).
   social_queue: async () => retired('social_queue'),

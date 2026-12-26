@@ -1,10 +1,10 @@
 // Products (storage v4): rows carry their product, old rows belong to the host's, the page narrows to one product and
-// says what it leaves out, one or many scoreboard sources, numbers a Soot records, labels and units from the data.
+// says what it leaves out, one address per product, numbers a Soot records, labels and units from the data.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { world, ITEM, DAY, PAGE } from './loop-world.mjs';
-import { startBoardApi, fakeBbs, scratchRepo, KEY } from './loop-fixtures.mjs';
-import { scoreboardSources, northStarOf, adoptProducts } from '../tools/lib/products.mjs';
+import { startBoardApi, KEY } from './loop-fixtures.mjs';
+import { northStarOf, adoptProducts } from '../tools/lib/products.mjs';
 
 const api = await startBoardApi();
 const other = await startBoardApi();
@@ -13,19 +13,18 @@ after(() => { api.close(); other.close(); });
 const view = (w, input = {}) => w.call('overview_view', input, PAGE);
 const act = (w, input) => w.call('overview_action', input, PAGE);
 const SACH = { ...ITEM.product, title: 'Gói đọc thử 3 ngày', product: 'sach-hay', summary: 'Cho người mới đọc thử ba ngày trước khi trả tiền để tăng người nạp lần đầu.', target_outcome: 'first_payers', expected_delta: 4 };
+const boards = { shop: { url: api.url, key: KEY }, 'sach-hay': { url: other.url, key: KEY } };
+const syncAll = async w => { for (const product of Object.keys(w.boards)) await w.call('scoreboard_sync', { product }); };
 const CTX = [{ id: 'shop', name: 'Shop Giày' }, { id: 'sach-hay', name: 'Sách Hay' }];
 
-test('sources: SCOREBOARD_URL stays the single source with its old keys; SCOREBOARD_URLS adds one per product, a bad entry is skipped', () => {
-  const { sources, bad } = scoreboardSources({ SCOREBOARD_URL: 'https://a.example/s', SCOREBOARD_URLS: 'sach-hay=https://b.example/s\nnope, x=http://evil.example/s,sach-hay=https://c.example/s' });
-  assert.deepEqual(sources.map(s => [s.product, s.url.host, s.legacy]), [['sach-hay', 'b.example', false], [null, 'a.example', true]]);
-  assert.equal(bad.length, 3, 'no "=", plain http to another host, a second entry for the same product');
+test('NORTH_STAR: one metric for every product, or one per product', () => {
   assert.equal(northStarOf({ NORTH_STAR: 'signups,sach-hay=first_payers' }, 'sach-hay'), 'first_payers');
   assert.equal(northStarOf({ NORTH_STAR: 'signups,sach-hay=first_payers' }, 'shop'), 'signups');
   assert.equal(northStarOf({}, 'shop'), null);
 });
 
 test('back-compat: rows from storage v3 have no product; they read as the host product, are labeled on the next sync, never dropped', async () => {
-  const w = world({ env: { SCOREBOARD_URL: api.url, PRODUCT_ADMIN_KEY: KEY } });
+  const w = world({ boards: { shop: boards.shop } });
   // What a v3 install left: an opportunity with a product, its decision, handoff and topic without one, and a decision
   // whose opportunity is gone.
   await w.store.insert('opportunities', { ref: 'OP-AAAA0001', title: 'Cũ', product: 'shop', kind: 'product', state: 'go', summary: 's', target_outcome: 'signups', expected_delta: 5, check_after_days: 7 });
@@ -40,20 +39,18 @@ test('back-compat: rows from storage v3 have no product; they read as the host p
   assert.deepEqual([v.waiting.map(x => x.kind), v.history.length], [['task'], 1], 'no_repo with no repo is a task');
   assert.ok(w.rows('decisions').every(r => r.product === null), 'a read tool labels nothing');
 
-  // The single SCOREBOARD_URL sync learns the host from its board (product "shop") and labels the old rows.
-  const out = await w.call('scoreboard_sync');
-  assert.equal(out.done, true);
-  assert.equal(w.rows('state').find(r => r.key === 'host_product').value, 'shop');
-  assert.ok(w.rows('state').find(r => r.key === 'sync'), 'the single source keeps its sync key');
-  assert.match(w.rows('scoreboard')[0].key, /^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$/, 'and its row key');
+  // Once the host product is known (an older version learned it from its one address), the next sync labels the old rows.
+  await w.store.insert('state', { key: 'host_product', value: 'shop' });
+  assert.equal((await w.call('scoreboard_sync')).done, true);
   assert.deepEqual([...w.rows('decisions'), ...w.rows('handoffs'), ...w.rows('topics')].map(r => r.product), ['shop', 'shop', 'shop', 'shop']);
   assert.equal(w.rows('decisions').length, 2, 'nothing dropped');
   assert.equal(await adoptProducts(w.store, 'shop'), 0, 'idempotent');
 });
 
 test('new rows carry their product; scope narrows every section and counts what it leaves out', async () => {
-  const w = world({ env: { SCOREBOARD_URL: api.url, PRODUCT_ADMIN_KEY: KEY, SCOREBOARD_URLS: `sach-hay=${other.url}`, SCOREBOARD_KEYS: `sach-hay=${KEY}`, PRODUCT_REPO: scratchRepo(), BBS_BIN: fakeBbs().bin } });
-  await w.call('scoreboard_sync');
+  const w = world({ boards });
+  await syncAll(w);
+  await w.store.insert('handoff_events', { handoff: 'OP-00000000', state: 'shipped', at: new Date(w.now).toISOString() }); // a machine that builds has reported once
   await w.call('digest_save', { opportunities: [ITEM.content, ITEM.product, SACH] });
   const sachRef = w.rows('opportunities').find(o => o.product === 'sach-hay').ref;
   await act(w, { op: 'go', id: sachRef});
@@ -68,9 +65,9 @@ test('new rows carry their product; scope narrows every section and counts what 
   assert.equal(shop.products[0].numbers.find(n => n.key === 'revenue_vnd').value, 1_200_000);
 
   const sach = await view(w, { project: 'sach-hay', projects: CTX });
-  assert.equal(sach.products[0].numbers.find(n => n.key === 'revenue_vnd').value, 300_000, 'the mapped source feeds its own product');
-  assert.deepEqual([sach.waiting, sach.running.map(r => [r.product, r.stage])], [[], [['sach-hay', 'building']]]);
-  assert.ok(w.rows('scoreboard').some(r => r.key.startsWith('sach-hay|') && r.product === 'sach-hay'), 'the mapping wins over the board label');
+  assert.equal(sach.products[0].numbers.find(n => n.key === 'revenue_vnd').value, 300_000, 'its own address feeds it');
+  assert.deepEqual([sach.waiting, sach.running.map(r => [r.product, r.stage])], [[], [['sach-hay', 'queued']]]);
+  assert.ok(w.rows('scoreboard').some(r => r.key.startsWith('sach-hay|') && r.product === 'sach-hay'), 'the product is the run\'s, not the board\'s label');
   assert.ok(w.rows('state').some(r => r.key === 'sync:sach-hay'));
 
   // Every product, in Nest's order with Nest's names; a project with nothing here is not a product of the page.
@@ -82,13 +79,11 @@ test('new rows carry their product; scope narrows every section and counts what 
 });
 
 test('a refused key on one product source shows on that product, not on the other', async () => {
-  const w = world({ env: { SCOREBOARD_URL: api.url, PRODUCT_ADMIN_KEY: KEY, SCOREBOARD_URLS: `sach-hay=${other.url}`, SCOREBOARD_KEYS: `sach-hay=${KEY}` } });
+  const w = world({ boards });
   other.mode = 'forbidden';
   try {
-    const out = await w.call('scoreboard_sync');
-    assert.equal(out.done, true, 'one source still read');
-    assert.deepEqual(out.sources.map(s => [s.product ?? 'shop', s.ok]), [['sach-hay', false], ['shop', true]]);
-    const errors = Object.fromEntries((await view(w)).products.map(p => [p.id, p.source_error]));
+    await syncAll(w);
+    const errors = Object.fromEntries((await view(w, { projects: CTX })).products.map(p => [p.id, p.source_error]));
     assert.deepEqual(errors, { shop: null, 'sach-hay': 'forbidden' });
   } finally { other.mode = 'ok'; }
 });
@@ -118,7 +113,7 @@ test('no scoreboard address: a Soot records numbers (metrics_record) with its ow
   const sig = await w.call('signals');
   assert.ok(sig.packet.metrics.some(m => m.k === 'mrr_usd' && m.u === 'usd'));
   // NORTH_STAR wins over the recorded flag.
-  w.env.NORTH_STAR = 'acme=signups';
+  w.args = ['NORTH_STAR=acme=signups'];
   assert.equal((await view(w, { project: 'acme' })).products[0].numbers[0].key, 'signups');
   await assert.rejects(w.call('metrics_record', { product: 'Acme!', metrics: [{ key: 'x', value: 1 }] }), /product/);
   await assert.rejects(w.call('metrics_record', { product: 'acme', metrics: [{ key: 'x', value: 'many' }, { key: 'x', value: 1 }] }), /tất cả hoặc không/);
@@ -127,10 +122,11 @@ test('no scoreboard address: a Soot records numbers (metrics_record) with its ow
 });
 
 test('a period of the HTTP board is filled by the recorded keys it lacks; its own number wins', async () => {
-  const w = world({ env: { SCOREBOARD_URL: api.url, PRODUCT_ADMIN_KEY: KEY } });
+  const w = world({ boards });
   await w.call('scoreboard_sync');
   const { period_from: from, period_to: to } = w.rows('scoreboard')[0];
   await w.call('metrics_record', { product: 'shop', period: { from, to }, metrics: [{ key: 'nps', value: 41, label: 'NPS' }, { key: 'signups', value: 1 }] });
+  w.boards = {}; // the stored board, as a product with no address of its own reads it
   const board = await w.call('board_read', { product: 'shop' });
   assert.equal(board.metrics.signups.value, 120);
   const { numbers } = (await view(w, { project: 'shop' })).products[0];
@@ -158,24 +154,4 @@ test('decisions carry their verdict: hit, miss, waiting with its check day, or w
   await w.store.update('handoffs', [{ column: 'opportunity', op: 'eq', value: 'OP-00000002' }], { released_at: new Date(w.now - 40 * DAY).toISOString() });
   const late = await view(w, { project: 'shop' });
   assert.deepEqual([late.running.length, late.results.next_check_at], [1, null], 'a day that has passed is never the next measuring day');
-});
-
-test('board source order: the product\'s own setting, then SCOREBOARD_URLS, then the one SCOREBOARD_URL, then recorded numbers', async () => {
-  const boardOf = (value) => async () => new Response(JSON.stringify({ version: 1, range: { from: '2026-11-02', to: '2026-11-08' }, metrics: { signups: { label: 'Đăng ký', unit: 'count', value, previous: 1 } } }), { status: 200, headers: { 'content-type': 'application/json' } });
-  const seen = [], values = { 'own.example': 1, 'mapped.example': 2, 'single.example': 3 };
-  const fetchImpl = async (url, opts) => { const { host } = new URL(url); seen.push([host, opts.headers['X-API-Key']]); return boardOf(values[host])(); };
-  const env = { SCOREBOARD_KEY: 'k-own', SCOREBOARD_URLS: 'shop=https://mapped.example/s', SCOREBOARD_KEYS: 'shop=k-mapped', SCOREBOARD_URL: 'https://single.example/s', PRODUCT_ADMIN_KEY: 'k-single', SOOT_PROJECT: 'shop' };
-  const signups = async (args, over) => {
-    const w = world({ env: Object.fromEntries(Object.entries({ ...env, ...over }).filter(([, v]) => v)), args, fetchImpl });
-    await w.store.insert('state', { key: 'host_product', value: 'shop' });
-    await w.call('metrics_record', { product: 'shop', period: { from: '2026-11-02', to: '2026-11-08' }, metrics: [{ key: 'signups', value: 4 }] });
-    await w.call('scoreboard_sync', { product: 'shop' });
-    return (await view(w, { project: 'shop' })).products[0].numbers.find(n => n.key === 'signups').value;
-  };
-  const own = ['SCOREBOARD_URL=https://own.example/s'];
-  assert.equal(await signups(own), 1);
-  assert.equal(await signups([]), 2);
-  assert.equal(await signups([], { SCOREBOARD_URLS: '', SCOREBOARD_KEYS: '' }), 3);
-  assert.equal(await signups([], { SCOREBOARD_URLS: '', SCOREBOARD_KEYS: '', SCOREBOARD_URL: '', PRODUCT_ADMIN_KEY: '' }), 4);
-  assert.deepEqual(seen.map(([h, k]) => [h, k]), [['own.example', 'k-own'], ['mapped.example', 'k-mapped'], ['single.example', 'k-single']], 'one source per product, each with its own key');
 });

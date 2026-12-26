@@ -1,9 +1,8 @@
 // The owner's cards for a build, one per thing owed: a question the session asks, a build left for them to release, a
 // session that stopped. The runtime files them (no model); the id is the dedup, so nothing is remembered here and a card
-// that could not be filed is filed on the next tick. They are raised where the Kinh doanh page is: by team_watch for a
-// handoff this runtime builds itself, by handoff_events_apply for one the workshop builds. `h` is {key, repo, ticket,
-// command, detail, asked, updated_at, created_at}: `key` is the opportunity ref. The words are the owner's; a path, a
-// ticket or a command is on its own "Chi tiết kỹ thuật" line.
+// that could not be filed is filed on the next tick. handoff_events_apply raises them where the Kinh doanh page is, from
+// what the plugin that builds (product-loop) reported. `h` is {key, repo, ticket, detail, asked}: `key` is the opportunity
+// ref. The words are the owner's; a path or a ticket is on its own "Chi tiết kỹ thuật" line.
 import { short } from './base.mjs';
 
 export const PAGE_LINK = 'nest://piece/overview';
@@ -26,12 +25,11 @@ export function plainNote(raw) {
   return said ? short(said, 240) : null;
 }
 
-const technical = h => { const parts = [h.repo && `kho mã ${h.repo}`, h.ticket && `ticket ${h.ticket}`, h.command && `lệnh: ${h.command}`].filter(Boolean); return parts.length ? `\nChi tiết kỹ thuật: ${parts.join('; ')}` : ''; };
+const technical = h => { const parts = [h.repo && `kho mã ${h.repo}`, h.ticket && `ticket ${h.ticket}`].filter(Boolean); return parts.length ? `\nChi tiết kỹ thuật: ${parts.join('; ')}` : ''; };
 
 export const askGroup = h => `sb:ask:${h.key}`;
 export const handoverId = h => `sb:handover:${h.key}`;
 export const blockedId = h => `sb:blocked:${h.key}`;
-export const unstartedId = h => `sb:unstarted:${h.key}`;
 
 export const CARD = {
   asking: (h, title) => ({ ...PAGE, id: `${askGroup(h)}:${h.asked ?? ''}`, group: askGroup(h), title: short(`Đội dựng hỏi bạn về "${title}"`, 200),
@@ -41,13 +39,5 @@ export const CARD = {
   blocked: (h, title) => ({ ...PAGE, id: blockedId(h), title: short(`Việc "${title}" đã dừng giữa chừng`, 200),
     why: `Đội dựng dừng và chưa xong. Bấm "Thử lại" ở trang Kinh doanh để làm tiếp từ chỗ đã lưu, hoặc "Tôi tự làm" để nhận việc này.${technical({ repo: h.repo, ticket: h.ticket })}` }),
 };
-/** The card a state leaves behind when it moves on; `spawned` and `answered` are set after the card was raised. */
-export const CARD_OF = { asking: askGroup, answered: askGroup, delivered: handoverId, blocked: blockedId, draft_ready: unstartedId, spawned: unstartedId };
-
-/** A build that never started this long gets one reminder (the id is the dedup and a closed id is never raised again). */
-export const NUDGE_AFTER_MS = 2 * 3_600_000;
-export function unstartedCard(h, title, now) {
-  if (now - Date.parse(h.updated_at ?? h.created_at ?? 0) < NUDGE_AFTER_MS) return null;
-  return { ...PAGE, id: unstartedId(h), title: short(`Việc "${title}" chưa bắt đầu dựng`, 200),
-    why: `Bạn đã chọn làm nhưng phiên dựng chưa mở được (máy dựng chưa có bbs, hoặc Orca chưa chạy). Mở trang Kinh doanh và bấm "Thử lại".${technical({ command: h.command })}` };
-}
+/** The card a state leaves behind when it moves on; `answered` is set after the card was raised. */
+export const CARD_OF = { asking: askGroup, answered: askGroup, delivered: handoverId, blocked: blockedId };

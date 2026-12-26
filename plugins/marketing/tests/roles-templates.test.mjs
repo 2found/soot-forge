@@ -88,3 +88,14 @@ test('task templates: each has a quoted cron, a product rule, and steps that nam
     }
   }
 });
+
+test('seo-refresh sleeps while Search Console is not connected: the time of a failed read is not a reason to wake', async () => {
+  const raw = readFileSync(new URL('../commands/seo-refresh.md', import.meta.url), 'utf8');
+  assert.match(raw, /- tool: seo_brief/);
+  assert.match(raw, /wake_when: \{path: queries, not_empty: true\}/);
+  const { seo_brief } = await import('../tools/lib/ops.mjs');
+  const rows = { settings: [{ key: 'gsc', value: { state: 'not_connected', at: '2027-01-01T00:00:00.000Z' } }] };
+  const store = { query: async t => rows[t] ?? [], one: async t => (rows[t] ?? [])[0] ?? null };
+  const got = await seo_brief({}, { store, now: Date.parse('2027-01-01T02:00:00Z') });
+  assert.deepEqual(got.queries, []);
+});

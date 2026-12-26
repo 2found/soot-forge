@@ -13,13 +13,21 @@ handoff, blocked reports, private projection and publication fences. Use the
 [Nest supervision](../../CONTRIBUTING.md) for members.
 Installing this plugin alone does not enable any of those.
 
+## A screen to read the chats
+
+`screens/customer-chats/` is a ready screen for a team that answers people outside: who waits for the owner first, then
+every chat by day, a search, and the whole conversation beside the list. It only reads, sends nothing, and only the owner
+opens it. "Open chat" goes to the chat in the app, where one box writes to the person or to the assistant alone.
+
+A plugin does not show it by itself: reading what customers wrote is the owner's to allow, team by team. Copy the folder
+into the team's files as `ui/customer-chats/` (Dữ liệu › Tệp of the team, or ask the Lead), `piece.json` last. The app then
+asks the owner once and adds the tab to the team's room. A copy is the team's own: it may change the words and the order.
+
 ## Canonical Live-Chat Browser Widget
 
-> New sites should embed the browser-mode widget of the
-> [website-chat](../website-chat/README.md) plugin, the anonymous level of a `web`
-> binding. The `/public/v1` API and `/public/widget/loader.js` described below are
-> frozen: they keep working unchanged and receive no new features. Both loaders
-> are replayed against the same fixtures in `website-chat/tests/loader-parity.test.mjs`.
+Soot serves this widget itself, at `/public/widget/loader.js` of the address the
+owner opens to the web. The owner adds a website in the Soot app (Cài đặt › Kết
+nối › Chat và web) and pastes the script tag the app shows.
 
 The live-chat plugin contains the canonical standalone static browser widget under `widget/`:
 

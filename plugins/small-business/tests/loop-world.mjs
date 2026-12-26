@@ -1,7 +1,4 @@
 import { run } from '../tools/sb.mjs';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, basename } from 'node:path';
 import { fakeStore } from './fake-store.mjs';
 
 export const T0 = Date.parse('2026-11-09T01:30:00Z'); // Monday 08:30 in Asia/Ho_Chi_Minh
@@ -9,14 +6,24 @@ export const DAY = 86_400_000;
 /** The owner on the Kinh doanh page, as the host says it. */
 export const PAGE = { piece: { soot: 'lead', piece: 'overview', mode: 'view' }, viewer: { kind: 'operator', id: 'owner' } };
 
-/** One workspace: an in-memory plugin store, a clock and the env the host would grant. */
-export function world({ env = {}, home, args = [], fetchImpl = fetch } = {}) {
-  const w = { now: T0, args };
+/** The tools that take a product's own address and key; a recurring task runs them once for each product. */
+const BOARD_TOOLS = ['scoreboard_sync', 'board_read'];
+
+/**
+ * One workspace: an in-memory plugin store and a clock. `boards` ({product: {url, key}}) is what the person entered in Cài
+ * đặt for each product: a call of a board tool runs for its `product` (else the run's, else the first board's) and gets
+ * that product's address and key only, as the host fills them. The plugin asks for no env; `env` is the host's own facts.
+ */
+export function world({ env = {}, home, args = [], boards = {}, fetchImpl = fetch } = {}) {
+  const w = { now: T0, args, boards, env: { ...env } };
   w.store = fakeStore({ clock: () => w.now });
-  w.env = { PATH: process.env.PATH, HOME: home ?? '/nonexistent-home', BABYSIT_HOME: mkdtempSync(join(tmpdir(), 'babysit-home-')), ...env };
-  /** Where a Go writes the requirement of a ticket: beside the tickets, never in the product repo. */
-  w.reqPath = (repo, ref) => join(w.env.BABYSIT_HOME, 'requirements', basename(repo), `REQ-${ref}.md`);
-  w.call = (name, input = {}, extra = {}) => run(name, { input, ...extra }, { args: w.args, store: w.store, now: w.now, env: w.env, fetchImpl, apiTimeoutMs: 500 });
+  w.call = (name, input = {}, extra = {}) => {
+    const product = BOARD_TOOLS.includes(name) ? input.product ?? w.env.SOOT_PROJECT ?? Object.keys(w.boards)[0] : undefined, board = w.boards[product];
+    return run(name, { input, ...(product ? { project: product } : {}), ...extra }, {
+      args: board ? [...w.args, `SCOREBOARD_URL=${board.url}`] : w.args, env: board ? { ...w.env, SCOREBOARD_KEY: board.key } : w.env,
+      store: w.store, now: w.now, home, fetchImpl, apiTimeoutMs: 500,
+    });
+  };
   w.rows = table => w.store.data[table];
   return w;
 }

@@ -25,7 +25,7 @@ test('roles grant declared tools and settings; read is built in', () => {
     for (const t of role.tools) assert.ok(names.has(t), `${name}: ${t}`);
     for (const s of role.settings ?? []) assert.ok(plugin.settings[s], `${name}: ${s}`);
   }
-  assert.deepEqual(Object.keys(plugin.roles).sort(), ['builder', 'coordinator', 'loop', 'office', 'writer']);
+  assert.deepEqual(Object.keys(plugin.roles).sort(), ['coordinator', 'loop', 'office']);
   assert.ok(!plugin.roles.coordinator.tools.includes('goals_watch'), 'the loop steps are the loop team\'s');
 });
 
@@ -37,8 +37,8 @@ test('settings: every placeholder is declared, a sensitive one only in secret_en
       assert.ok(!plugin.settings[key].sensitive, `${t.name}: sensitive ${key} in args`);
     }
     for (const [envName, ref] of Object.entries(t.run.secret_env ?? {})) {
-      const m = /^\$\{user_config\.([A-Z_]+)\}$/.exec(ref), cred = /^\{\{cred:([A-Z_]+)\}\}$/.exec(ref);
-      assert.ok(m ? plugin.settings[m[1]].sensitive : plugin.needs.credentials[cred?.[1]], `${t.name}: ${envName}`);
+      const m = /^\$\{user_config\.([A-Z_]+)\}$/.exec(ref);
+      assert.ok(m && plugin.settings[m[1]].sensitive, `${t.name}: ${envName}`);
     }
   }
   const s = plugin.settings;
@@ -47,10 +47,20 @@ test('settings: every placeholder is declared, a sensitive one only in secret_en
   assert.deepEqual([s.SCOREBOARD_URL.scope, s.SCOREBOARD_KEY.scope, s.SCOREBOARD_KEY.sensitive], ['product', 'product', true]);
   // Only what reads a product's address carries it and its key; the check-in reads the stored board.
   for (const t of plugin.tools) assert.equal(t.run.args.some(a => a.includes('SCOREBOARD_')), ['scoreboard_sync', 'board_read'].includes(t.name), t.name);
-  assert.deepEqual(plugin.tools.filter(t => t.run.secret_env).map(t => t.name).sort(), ['board_read', 'scoreboard_sync', 'signals']);
+  assert.deepEqual(plugin.tools.filter(t => t.run.secret_env).map(t => t.name).sort(), ['board_read', 'scoreboard_sync']);
   assert.equal(plugin.tools.find(t => t.name === 'board_read').run.mode, 'read');
   // A page belongs to a team, not a product: a tool that reads a product setting is refused there (needs_product).
   for (const t of plugin.tools.filter(x => /_(view|action)$/.test(x.name))) for (const [, key] of JSON.stringify(t.run).matchAll(placeholder)) assert.notEqual(s[key].scope, 'product', `${t.name}: ${key}`);
+});
+
+test('the plugin asks for nothing: no env, no runtime scope, no credential, and no tool reads the environment', () => {
+  assert.equal(plugin.needs, undefined);
+  const code = readdirSync(`${root}tools/lib`).map(f => readFileSync(`${root}tools/lib/${f}`, 'utf8')).join('\n');
+  assert.doesNotMatch(code, /process\.env|child_process/);
+  const read = new Set([...code.matchAll(/\benv\??\.([A-Z_]+)\b/g)].map(m => m[1]));
+  assert.deepEqual([...read].sort(), ['NORTH_STAR', 'SCOREBOARD_KEY', 'SOOT_PROJECT', 'SOOT_STORAGE_TOKEN', 'SOOT_STORAGE_URL']);
+  // What an older installation already keeps must stay declared, or the update is refused.
+  assert.deepEqual([plugin.storage.version, plugin.storage.tables.some(t => t.name === 'builds')], [6, true]);
 });
 
 const frontmatter = text => {
@@ -61,7 +71,7 @@ const frontmatter = text => {
 
 test('task templates: a quoted repeat, a product rule, steps of this plugin, wake_when only with steps', () => {
   const files = readdirSync(`${root}commands`).sort();
-  assert.deepEqual(files, ['builds-pull.md', 'builds-watch.md', 'close-month.md', 'cycle-review.md', 'friday-checkin.md', 'goals-watch.md', 'handoff-events.md', 'monday-pulse.md', 'niche-recheck.md', 'opportunities-watch.md', 'opportunities-weekly.md', 'receivables-weekly.md', 'restock-weekly.md', 'review-weekly.md', 'scoreboard-weekly.md', 'weekly-commitment.md', 'weekly-digest.md']);
+  assert.deepEqual(files, ['close-month.md', 'cycle-review.md', 'friday-checkin.md', 'goals-watch.md', 'handoff-events.md', 'monday-pulse.md', 'niche-recheck.md', 'opportunities-watch.md', 'opportunities-weekly.md', 'receivables-weekly.md', 'restock-weekly.md', 'review-weekly.md', 'scoreboard-weekly.md', 'weekly-commitment.md', 'weekly-digest.md']);
   for (const f of files) {
     const { head, body } = frontmatter(readFileSync(`${root}commands/${f}`, 'utf8'));
     assert.match(head, /^description: .+/m, f);

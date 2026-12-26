@@ -47,27 +47,9 @@
           "PRODUCT_API_URL",
           "YT_DLP_BIN",
           "PATH",
-          "HOME"
-        ]
-      },
-      "small-business": {
-        "env": [
-          "SCOREBOARD_URL",
-          "SCOREBOARD_URLS",
-          "PRODUCT_REPO",
-          "PRODUCT_REPOS",
-          "NORTH_STAR",
-          "BUSINESS_TEAM",
-          "BBS_BIN",
-          "BBS_TEAM_AGENT",
-          "CS_RUNTIME_URL",
-          "SUPPORT_QUEUE_URL",
-          "RELEASE_TAGS",
-          "BABYSIT_HOME",
-          "LOOP_SOOT_BIN",
-          "LOOP_SOOT_CONFIG",
-          "PATH",
-          "HOME"
+          "HOME",
+          "MVF_SKILL",
+          "MARKETING_AUTOPUBLISH_SITES"
         ]
       }
     }

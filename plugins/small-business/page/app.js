@@ -56,7 +56,7 @@ function buttons(w, first) {
   const go = (label, cls, input, done) => button(label, cls === 'primary' && !first ? '' : cls, () => act({ id: w.id, ...input }, done));
   switch (w.kind) {
     case 'opportunity': return [
-      w.can_build ? go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Đội dựng bắt đầu trong vài phút.') : go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Việc được xếp hàng cho đội dựng.'),
+      w.can_build ? go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Đội dựng bắt đầu trong vài phút.') : go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Chưa có máy dựng: bấm Tôi tự làm nếu bạn tự lo việc này.'),
       go('Để sau', '', { op: 'later' }, 'Đã để sau.'), go('Bỏ', 'quiet', { op: 'drop' }, 'Đã bỏ. Mở lại được trong Đã quyết.')];
     case 'goal_draft': return [go('Duyệt', 'primary', { op: 'goal_approve', revision: w.revision }, 'Mục tiêu đã chạy.'), go('Bỏ', 'quiet', { op: 'goal_drop', revision: w.revision }, 'Đã bỏ mục tiêu nháp.')];
     case 'question': return [go('Đồng ý', 'primary', { op: 'answer', action: 'approve' }, 'Đã đồng ý. Đội dựng làm tiếp.'),

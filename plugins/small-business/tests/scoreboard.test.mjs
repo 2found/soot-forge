@@ -1,43 +1,51 @@
-// scoreboard_sync: quiet skip without a key or address, one plain line for a refused key, the week
-// written once to the company baseline (bbs), bbs missing a note and not a failure.
+// scoreboard_sync: a product's own address and key, a quiet skip without them, one plain line for a refused key, one card
+// for an address that is gone since addresses are settings.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { world, T0 } from './loop-world.mjs';
-import { startBoardApi, fakeBbs, KEY } from './loop-fixtures.mjs';
+import { world } from './loop-world.mjs';
+import { startBoardApi, KEY } from './loop-fixtures.mjs';
 
 const api = await startBoardApi();
 after(() => api.close());
 const reset = () => { api.mode = 'ok'; api.calls.length = 0; api.over = {}; };
-const live = (over = {}) => world({ env: { SCOREBOARD_URL: api.url, PRODUCT_ADMIN_KEY: KEY, ...over } });
+const live = ({ key = KEY, url = api.url, ...over } = {}) => world({ boards: { shop: { url, key } }, ...over });
+const QUEUE = { args: ['SUPPORT_QUEUE_URL=https://shop.example/admin/support'] };
 
-test('no key or no address: a quiet skipped (never a failure), and nothing is sent', async () => {
+test('no address, or one that is not https: a quiet skip or a plain line, and no key is sent anywhere', async () => {
   reset();
-  const noKey = await world({ env: { SCOREBOARD_URL: api.url } }).call('scoreboard_sync');
-  assert.deepEqual([noKey.skipped, noKey.reason_code, noKey.key, noKey.notify], [true, 'optional_credential', 'PRODUCT_ADMIN_KEY', false]);
-  const noUrl = await world({ env: { PRODUCT_ADMIN_KEY: KEY } }).call('scoreboard_sync');
-  assert.deepEqual([noUrl.skipped, noUrl.key], [true, 'SCOREBOARD_URL']);
-  // The key goes over https or to this machine only.
-  const plain = await world({ env: { SCOREBOARD_URL: 'http://example.com/admin/analysis/scoreboard', PRODUCT_ADMIN_KEY: KEY } }).call('scoreboard_sync');
-  assert.deepEqual([plain.skipped, plain.key], [true, 'SCOREBOARD_URL']);
+  const none = await world().call('scoreboard_sync', { product: 'shop' });
+  assert.deepEqual([none.skipped, none.reason_code, none.key, none.notify, none.raise], [true, 'optional_credential', 'SCOREBOARD_URL', false, undefined]);
+  assert.equal((await live({ url: 'http://example.com/admin/analysis/scoreboard' }).call('scoreboard_sync')).reason_code, 'bad_url');
   assert.equal(api.calls.length, 0);
 });
 
-test('for_digest without a board or key goes on: the digest is written from the signals, not skipped', async () => {
+test('for_digest without a board goes on: the digest is written from the signals, not skipped', async () => {
+  const out = await world().call('scoreboard_sync', { for_digest: true, product: 'studio' });
+  assert.deepEqual([out.ok, out.synced, out.skipped, out.key, out.reason], [true, false, undefined, 'SCOREBOARD_URL', 'no_source_for_product']);
+});
+
+test('a product that was read before and has no address now is one card, in a chain too, and the card closes once it is read again', async () => {
   reset();
-  const noUrl = await world({ env: { PRODUCT_ADMIN_KEY: KEY, SOOT_PROJECT: 'trysoot' } }).call('scoreboard_sync', { for_digest: true });
-  assert.deepEqual([noUrl.ok, noUrl.synced, noUrl.skipped, noUrl.key, noUrl.reason], [true, false, undefined, 'SCOREBOARD_URL', 'no_source_for_product']);
-  const noKey = await world({ env: { SCOREBOARD_URL: api.url } }).call('scoreboard_sync', { for_digest: true });
-  assert.deepEqual([noKey.ok, noKey.synced, noKey.skipped, noKey.key], [true, false, undefined, 'PRODUCT_ADMIN_KEY']);
-  assert.equal(api.calls.length, 0);
+  for (const [key, host] of [['sync:shop', null], ['sync', 'shop']]) {
+    const w = world();
+    await w.store.insert('state', { key, value: { ok: true, at: '2026-11-01T00:00:00Z' } });
+    if (host) await w.store.insert('state', { key: 'host_product', value: host });
+    const out = await w.call('scoreboard_sync', { product: 'shop' });
+    assert.deepEqual([out.skipped, out.raise.id], [true, 'sb:scoreboard:address:shop']);
+    assert.match(out.raise.why, /Cài đặt.*Địa chỉ bảng số.*Khoá bảng số/);
+    assert.equal((await w.call('scoreboard_sync', { product: 'shop', for_digest: true })).raise.id, out.raise.id);
+    assert.equal((await w.call('scoreboard_sync', { product: 'studio' })).raise, undefined, 'another product was never read');
+    w.boards.shop = { url: api.url, key: KEY };
+    assert.ok((await w.call('scoreboard_sync', { product: 'shop' })).settle.includes(out.raise.id));
+  }
 });
 
 test('a sync stores one row per period, sends the key only as X-API-Key, asks for the last 7 full days and answers {done}', async () => {
   reset();
-  const bbs = fakeBbs();
-  const w = live({ BBS_BIN: bbs.bin });
+  const w = live();
   const out = await w.call('scoreboard_sync');
   assert.equal(out.done, true);
-  assert.equal(out.period, '2026-11-02..2026-11-08');
+  assert.equal(out.period, 'shop|2026-11-02..2026-11-08');
   assert.deepEqual([api.calls[0].from, api.calls[0].to, api.calls[0].key, api.calls[0].auth], ['2026-11-02', '2026-11-08', KEY, null]);
   assert.equal(w.rows('scoreboard').length, 1);
   assert.equal(w.rows('scoreboard')[0].metrics.signups.value, 120);
@@ -48,66 +56,13 @@ test('a sync stores one row per period, sends the key only as X-API-Key, asks fo
   assert.equal(w.rows('scoreboard').length, 2);
 });
 
-test('for_digest answers the sync result; the finished week goes to `bbs company scoreboard record` once', async () => {
+test('a refused key is one plain line naming the setting, one card id per incident', async () => {
   reset();
-  const bbs = fakeBbs();
-  const w = live({ BBS_BIN: bbs.bin });
-  const out = await w.call('scoreboard_sync', { for_digest: true });
-  assert.deepEqual([out.ok, out.synced, out.baseline, out.done], [true, true, 'recorded', undefined]);
-  const calls = bbs.calls().filter(c => c.argv[0] === 'company');
-  assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].argv.slice(0, 7), ['company', 'scoreboard', 'record', '--product', 'shop', '--week', '2026-11-02']);
-  const flags = Object.fromEntries(calls[0].argv.slice(7).reduce((a, x, i, all) => (i % 2 === 0 && x.startsWith('--') ? [...a, [x, all[i + 1]]] : a), []));
-  assert.deepEqual([flags['--revenue'], flags['--active-users'], flags['--support-cases']], ['1200000', '900', '30']);
-  // Idempotent: the week is recorded once, however often the daily sync runs.
-  assert.equal((await w.call('scoreboard_sync')).baseline, 'already');
-  w.now += 3 * 86_400_000; // Thursday: the rolling window moved, the last full week is still 2-8 Nov
-  const thu = await w.call('scoreboard_sync');
-  assert.equal(thu.baseline, 'already');
-  assert.equal(bbs.calls().filter(c => c.argv[0] === 'company').length, 1);
-  assert.equal(api.calls.some(c => c.from === '2026-11-02' && c.to === '2026-11-08'), true);
-});
-
-test('on a day the rolling window is not the last full week, that week is fetched for the baseline', async () => {
-  reset();
-  const bbs = fakeBbs();
-  const w = live({ BBS_BIN: bbs.bin });
-  w.now = T0 + 2 * 86_400_000; // Wednesday 11 Nov
-  const out = await w.call('scoreboard_sync', { for_digest: true });
-  assert.equal(out.baseline, 'recorded');
-  assert.deepEqual(api.calls.map(c => [c.from, c.to]), [['2026-11-04', '2026-11-10'], ['2026-11-02', '2026-11-08']]);
-});
-
-test('bbs missing is a note, never a failure, and the week is tried again next time', async () => {
-  reset();
-  const w = live({ BBS_BIN: '/nonexistent/bbs', HOME: '/nonexistent-home', PATH: '/nonexistent' });
-  const out = await w.call('scoreboard_sync', { for_digest: true });
-  assert.deepEqual([out.ok, out.synced, out.baseline], [true, true, 'bbs_missing']);
-  assert.equal(w.rows('state').some(r => r.key.startsWith('baseline:')), false);
-});
-
-test('a failing bbs is told in the note and the week is tried again; the scoreboard row is still kept', async () => {
-  reset();
-  const bbs = fakeBbs();
-  bbs.failCompany(true);
-  const w = live({ BBS_BIN: bbs.bin });
-  const out = await w.call('scoreboard_sync', { for_digest: true });
-  assert.deepEqual([out.ok, out.synced], [true, true]);
-  assert.match(out.baseline, /^bbs_failed: .*invalid product/);
-  assert.equal(w.rows('scoreboard').length, 1);
-  bbs.failCompany(false);
-  w.now += 3_600_000;
-  assert.equal((await w.call('scoreboard_sync')).baseline, 'recorded');
-});
-
-test('a refused key is one plain line naming the key and its role, one card id per incident', async () => {
-  reset();
-  const w = live({ PRODUCT_ADMIN_KEY: 'a-reader-key' });
+  const w = live({ key: 'a-reader-key' });
   const first = await w.call('scoreboard_sync');
   assert.equal(first.ok, false);
   assert.equal(first.reason_code, 'forbidden');
-  assert.match(first.message, /PRODUCT_ADMIN_KEY/);
-  assert.match(first.message, /agent_mod/);
+  assert.match(first.message, /shop: nhập lại Khoá bảng số trong Cài đặt/);
   assert.doesNotMatch(first.message, /a-reader-key/);
   assert.deepEqual([first.notify, first.wake, first.raise.group], [false, false, 'sb:scoreboard:forbidden']);
   assert.match(first.raise.id, /^sb:scoreboard:forbidden:/);
@@ -129,13 +84,13 @@ test('an unreachable or malformed answer keeps old numbers and says so without l
   assert.deepEqual([bad.ok, bad.reason_code], [false, 'bad_board']);
   assert.equal(w.rows('scoreboard').length, 1, 'the last good period stays');
   for (const o of [down, bad]) assert.doesNotMatch(JSON.stringify(o), new RegExp(KEY));
-  const dead = await world({ env: { SCOREBOARD_URL: 'http://127.0.0.1:1/x', PRODUCT_ADMIN_KEY: KEY } }).call('scoreboard_sync');
+  const dead = await live({ url: 'http://127.0.0.1:1/x' }).call('scoreboard_sync');
   assert.equal(dead.reason_code, 'unreachable');
 });
 
 test('readers waiting for a person: one card id per bucket, settled by the sync that finds fewer than 5', async () => {
   reset();
-  const w = live({ SUPPORT_QUEUE_URL: 'https://shop.example/admin/support' });
+  const w = live(QUEUE);
   const waiting = n => { api.over = { support: { by_state: { soot: 20, waiting_human: n, human: 1, resolved: 3 }, handoff_reasons: [] } }; };
   waiting(4);
   const quiet = await w.call('scoreboard_sync');
@@ -155,17 +110,17 @@ test('readers waiting for a person: one card id per bucket, settled by the sync 
   waiting(2);
   w.now += 86_400_000;
   const closed = await w.call('scoreboard_sync');
-  assert.deepEqual([closed.resolves_need, closed.done, closed.raise, closed.settle], [true, true, undefined, ['sb:support:waiting']]);
+  assert.deepEqual([closed.resolves_need, closed.done, closed.raise, closed.settle], [true, true, undefined, ['sb:support:waiting', 'sb:scoreboard:address:shop']]);
   waiting(9);
   w.now += 86_400_000;
   assert.ok((await w.call('scoreboard_sync')).raise, 'and raised again when it climbs back');
-  assert.doesNotMatch(JSON.stringify(first), /agent-mod|PRODUCT_ADMIN/);
+  assert.doesNotMatch(JSON.stringify(first), /agent-mod/);
   api.over = {};
 });
 
 test('readers_waiting (reader spoke last) wins over by_state.waiting_human; without it the old count is used', async () => {
   reset();
-  const w = live({ SUPPORT_QUEUE_URL: 'https://shop.example/admin/support' });
+  const w = live(QUEUE);
   api.over = { support: { by_state: { soot: 140, waiting_human: 22, human: 1, resolved: 5 }, readers_waiting: 3, handoff_reasons: [] } };
   const few = await w.call('scoreboard_sync');
   assert.deepEqual([few.raise, few.resolves_need], [undefined, true], '3 readers really wait: no card, an old one settles');
@@ -185,28 +140,4 @@ test('the first step of a chain answers its cards too, and is neither done nor s
   const out = await w.call('scoreboard_sync', { for_digest: true });
   assert.deepEqual([out.ok, out.synced, out.done, out.skipped, out.raise.id], [true, true, undefined, undefined, 'sb:support:waiting:20']);
   api.over = {};
-});
-
-test('the baseline counts the week\'s release tags of the product repo; none readable leaves the cell empty', async () => {
-  const { execFileSync } = await import('node:child_process');
-  const { scratchRepo } = await import('./loop-fixtures.mjs');
-  const repo = scratchRepo();
-  const git = (args, date) => execFileSync('git', ['-C', repo, ...args], { env: { ...process.env, GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date } });
-  git(['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'init'], '2026-11-01T12:00:00+07:00');
-  // Two in the week 2-8 Nov (ICT), one the Sunday before, one the Monday after, one that is not a release.
-  for (const [tag, date] of [['api-v1.26.0', '2026-11-02T00:30:00+07:00'], ['web-v0.25.0', '2026-11-08T23:30:00+07:00'], ['api-v1.25.0', '2026-11-01T23:59:00+07:00'], ['api-v1.31.0', '2026-11-09T00:01:00+07:00'], ['backup', '2026-11-04T10:00:00+07:00']]) {
-    git(['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'tag', '-a', tag, '-m', tag], date);
-  }
-  reset();
-  const bbs = fakeBbs();
-  const out = await live({ BBS_BIN: bbs.bin, PRODUCT_REPO: repo }).call('scoreboard_sync', { for_digest: true });
-  assert.equal(out.baseline, 'recorded');
-  const argv = bbs.calls().find(c => c.argv[0] === 'company').argv;
-  assert.equal(argv[argv.indexOf('--releases') + 1], '2');
-  // A repo git cannot read: no --releases, the week is still recorded.
-  reset();
-  const bbs2 = fakeBbs();
-  const none = await live({ BBS_BIN: bbs2.bin, PRODUCT_REPO: '/nonexistent/repo' }).call('scoreboard_sync', { for_digest: true });
-  assert.equal(none.baseline, 'recorded');
-  assert.equal(bbs2.calls().find(c => c.argv[0] === 'company').argv.includes('--releases'), false);
 });

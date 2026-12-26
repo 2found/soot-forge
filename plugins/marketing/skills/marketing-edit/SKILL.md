@@ -91,7 +91,7 @@ the words and never sends the item back by itself.
 3. **Mark it running** before you start: `item_save {ref, product, pretest:
    {state: "asked"}}`. A save with only `pretest` keeps the item where it is
    and does not move its revision.
-4. **Brief** (the `micro-fish` plugin's README has the shape): a new `sim` id
+4. **Brief** (the installed Micro Fish README has the shape): a new `sim` id
    from the ref and revision; `goal` one sentence in the audience's language
    (do they stop and read this on that channel, and why); one subject with
    the item's words exactly as saved, `account` the product's name;
@@ -102,7 +102,7 @@ the words and never sends the item back by itself.
    `experts` lens for the place it goes (a moderator of that subreddit, a
    Hacker News regular, a newsletter editor).
 5. **Run** it with the Micro Fish driver as its README says (`node
-   <micro-fish plugin>/tools/driver.mjs run <brief.json> --workspace <the
+   <Micro Fish folder>/tools/driver.mjs run <brief.json> --workspace <the
    society workspace> --out <folder>`, with `bash`; it needs that workspace
    serving). Read every number from `micro-fish_tally` or the tally the driver
    writes; never compute one yourself. With no society workspace serving, save

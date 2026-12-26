@@ -7,7 +7,7 @@ export class SbError extends Error {
 }
 export const fail = (code, message) => { throw new SbError(code, message); };
 
-/** An optional credential, setting or env that is not set: nothing to do, said quietly (the runtime reads it as `skipped`). */
+/** An optional setting that is not set: nothing to do, said quietly (the runtime reads it as `skipped`). */
 export const skippedFor = key => ({ ok: true, skipped: true, reason_code: 'optional_credential', key, notify: false, wake: false });
 
 export function storage(env, fetchImpl = fetch) {
@@ -56,7 +56,7 @@ export async function setState(store, key, value) {
 // The runtime fills ${user_config.KEY} in the tool's arguments; a key with no value and no default stays as
 // written, or is empty. Either means "not set" and the documented default applies.
 const unset = v => v === undefined || v === null || String(v).trim() === '' || String(v).includes('${user_config.');
-export const DEFAULTS = Object.freeze({ cycle_weeks: 6, max_per_project: 3, max_per_team: 3, ops_warn_ratio: 0.3, approve_team_goals: 'person', loop_team: '', scoreboard_url: '' });
+export const DEFAULTS = Object.freeze({ cycle_weeks: 6, max_per_project: 3, max_per_team: 3, ops_warn_ratio: 0.3, approve_team_goals: 'person', loop_team: '', scoreboard_url: '', north_star: '', support_queue_url: '' });
 
 export function settingsOf(args = []) {
   const raw = {};
@@ -70,14 +70,15 @@ export function settingsOf(args = []) {
   };
   // A cap of 0 is the default, as in the workspace goals config it replaces.
   const cap = key => num(key, 3, 0, 20) || 3;
+  const text = key => (unset(raw[key]) ? '' : String(raw[key]).trim());
   return {
     cycle_weeks: num('CYCLE_WEEKS', DEFAULTS.cycle_weeks, 1, 26),
     max_per_project: cap('MAX_PER_PROJECT'),
     max_per_team: cap('MAX_PER_TEAM'),
     ops_warn_ratio: num('OPS_WARN_RATIO', DEFAULTS.ops_warn_ratio, 0, 1, false),
     approve_team_goals: raw.APPROVE_TEAM_GOALS === 'lead' ? 'lead' : 'person',
-    loop_team: unset(raw.LOOP_TEAM) ? '' : String(raw.LOOP_TEAM).trim(),
-    scoreboard_url: unset(raw.SCOREBOARD_URL) ? '' : String(raw.SCOREBOARD_URL).trim(),
+    loop_team: text('LOOP_TEAM'),
+    scoreboard_url: text('SCOREBOARD_URL'), north_star: text('NORTH_STAR'), support_queue_url: text('SUPPORT_QUEUE_URL'),
   };
 }
 

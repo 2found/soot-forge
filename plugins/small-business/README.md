@@ -3,13 +3,18 @@
 How a small business runs with Soot teams, in three layers:
 
 - **Vận hành**: goals at three levels, a scoreboard that feeds them, a weekly choice of what to do
-  next, the build that follows the person's yes, and what came of it. One page: **Kinh doanh**.
+  next, the person's yes, and what came of it. One page: **Kinh doanh**.
 - **Bắt đầu**: the first answer from the owner's own data, the business record (page **Hồ sơ**) and
   the Văn phòng team.
 - **Việc**: the weekly jobs of a one-person shop or studio.
 
 It is domain knowledge, not part of the Nest: the Nest knows teams, tasks, budgets and links. The
-products, their scoreboard addresses and their repositories are settings, never code in this plugin.
+products and their scoreboard addresses are settings, never code in this plugin.
+
+It asks for no permission: no environment variable, no credential, no runtime scope. So the Lead can
+make the Văn phòng team by itself, and a shop that never connects anything can use all of it. A
+business that also builds its own software adds the plugin
+[Product loop](../product-loop/README.md) on the computer that has the code.
 
 ## The loop
 
@@ -18,7 +23,7 @@ scoreboard_sync ─▶ goals_checkin        the numbers, into the goals they bel
 scoreboard_sync ─▶ signals ─▶ digest_save    at most five opportunities a week, each tied to a goal when it moves one
       content ─▶ topic_next ─▶ marketing plan ─▶ topic_sync      goes by itself
       product ─▶ one Cần bạn card ─▶ the Kinh doanh page: Làm / Để sau / Bỏ
-Làm ─▶ a build session (or a task for a person) ─▶ team_watch: its questions, the finished build
+Làm ─▶ a task for a person, or a build by Product loop ─▶ handoff_events_apply: its questions, the finished build
 Đã phát hành ─▶ review                   the real change against what was expected
 ```
 
@@ -50,18 +55,16 @@ or a Soot records it, and `goals_checkin` does the rest. A task links to its goa
 | `goal_propose`, `goal_update`, `goal_checkin` | propose a draft, change or close, check in by hand |
 | `goal_approve` | makes a draft active; asks a person by default |
 | `goals_watch` | daily: one card per project while drafts wait, one per material change a Soot made |
-| `scoreboard_sync` | reads each product's scoreboard (last 7 full days), one stored row per week; one source failing does not stop the others |
+| `scoreboard_sync` | reads the run's product's scoreboard (last 7 full days), one stored row per week; an address that is gone is one card |
 | `metrics_record` | a Soot writes a product's numbers for one period when there is no address |
 | `goals_checkin` | the stored board into every goal whose metric it names, once per period; guardrails are read, and a breach raises one card per period |
 | `board_read` | read only: one product's numbers, live or stored |
-| `signals` | the weekly packet (at most 4.5 KiB): goals with where each stands, number changes, support reasons, opportunities, decisions, launches, topics by awareness, token use per team (`ai_use`) |
+| `signals` | the weekly packet (at most 4.5 KiB): goals with where each stands, number changes, support reasons, opportunities, decisions, launches, topics by awareness |
 | `digest_save` | up to 5 opportunities, all or none; content queues a topic unless one of the last 180 days covers its phrase, product waits for the person. `more_evidence` adds new signals to an opportunity already open; one put off comes back when its signals doubled |
 | `opportunities_card` | keeps the one card for the opportunities still waiting |
 | `decide` | Go, later or drop from a chat; asks a person. No role holds it |
 | `topic_next`, `topic_sync` | the first and last step around marketing's plan: hand out a topic, mark it written |
-| `topics_pull`, `topic_report` | the same for a Marketing team on another machine ([Topics](#topics)) |
-| `team_watch` | every 30 minutes: each open build's questions, end and stops |
-| `builds_pull`, `handoff_events_apply` | the two halves of a build on another machine ([The build](#the-build)) |
+| `handoff_events_apply` | what Product loop reported, into the page and its cards: builds and topics ([The build](#the-build)) |
 | `review` | weekly: the real change of each decision whose time has passed; a hit is at least half of what was expected |
 | `overview_view`, `overview_action` | the Kinh doanh page; the view is also the one read for "how is the business doing" |
 | `goals_import`, `history_import` | one-time moves; both ask a person |
@@ -91,9 +94,7 @@ settings, so it would not read that product's address or key.
 | `scoreboard-weekly` | Mon 08:15 | `scoreboard_sync` → `goals_checkin` |
 | `opportunities-weekly` | Mon 08:30 | `scoreboard_sync` → `signals`, then the `weekly-opportunities` skill |
 | `opportunities-watch` | every 10 minutes, daytime | `opportunities_card` |
-| `builds-watch` | every 30 minutes, daytime | `team_watch` |
-| `builds-pull` | every 10 minutes, on the computer that builds | `builds_pull` |
-| `handoff-events` | every 15 minutes, on the server when another machine builds | `handoff_events_apply` |
+| `handoff-events` | every 15 minutes, when Product loop is used | `handoff_events_apply` |
 | `review-weekly` | Mon 08:00 | `review` |
 | `weekly-commitment`, `friday-checkin`, `cycle-review`, `weekly-digest` | the team's rhythm | a skill |
 | `monday-pulse`, `receivables-weekly`, `restock-weekly`, `close-month`, `niche-recheck` | the shop's jobs | a skill |
@@ -188,9 +189,7 @@ Vietnamese copy for the person.
 A product's board comes from the first of these that it has:
 
 1. its settings `SCOREBOARD_URL` and `SCOREBOARD_KEY`;
-2. its line in `SCOREBOARD_URLS`, with its own line in `SCOREBOARD_KEYS`;
-3. the single `SCOREBOARD_URL` of the host, with `PRODUCT_ADMIN_KEY`, when that board is the product's;
-4. what `metrics_record` stored. Recorded numbers also fill the keys an address does not serve.
+2. what `metrics_record` stored. Recorded numbers also fill the keys an address does not serve.
 
 A key is sent as `X-API-Key` to its own address only (https, or this machine) and is never logged or
 returned. The scoreboard is contract version 1: `GET <address>?from&to` answers
@@ -217,69 +216,36 @@ never a person:
 
 ## The build
 
-A person's yes on a product opportunity starts the build; Soot starts it and relays. The person
-confirms the spec, commits and ships. Building needs a project for the product (`PRODUCT_REPOS`, else
-`PRODUCT_REPO`) and `bbs`. Without a project the yes is recorded for a workshop on another machine, or
-goes to a person as a task. The page's `Tôi tự làm` gives any build that is not running to a person.
-
-**What a yes does here.** It writes `REQ-<id>.md` beside the tickets
-(`$BABYSIT_HOME/requirements/<repo>/`, never the product's working tree), opens a bbs ticket from it
-and starts one `bbs:autopilot --auto` session in the checkout, with `AGENT_ROLE=dashboard` so that its
-questions are the ticket's approval record. The command line is built from the ticket id alone: no
-opportunity text reaches it. The session leaves its change uncommitted; it never commits, lands,
-releases, integrates or seals. One build holds a checkout until what it changed is committed
-(in a git checkout; read from the files it touched, so other people's unfinished work there does not
-count), or the person says it shipped or drops it. Until then the next waits.
-
-**The owner's question.** The requirement tells the session to open each question with `Hỏi chủ:` in
-the owner's language, one or two plain sentences with no path, id or command, and to put the technical
-part after `Chi tiết:`. The card and the page show the first part; the original stays in `raw`.
+A person's yes on a product opportunity records an `approved` handoff that carries the requirement. This
+plugin starts nothing. Either a person does it (`Tôi tự làm` on the page, then Đã xong), or the plugin
+[Product loop](../product-loop/README.md) pulls it on the computer that has the code, starts the build and
+reports back into `handoff_events`; `handoff_events_apply` folds those rows, each once and in order, and
+raises the cards.
 
 | Handoff state | Meaning | Who acts |
 | --- | --- | --- |
-| `approved` | a yes on a runtime with no project; carries the requirement | the workshop pulls it. If none has taken it (at once when no workshop ever reported, else after a day) the page shows it as stuck |
-| `queued` | the checkout holds another build's change, not committed yet | nobody: starts by itself |
+| `approved` | a yes nobody has taken yet. Shown as stuck at once when no machine ever reported here, else after a day | the person: do it themselves, or let the workshop pull it |
+| `queued` | the checkout holds another build's change | nobody: starts by itself |
 | `draft_ready`, `no_repo` | the session could not start; the note says why | the person: fix and try again, or do it themselves |
 | `spawned`, `starting`, `building` | the session reads, plans, builds, reviews and tests | nobody |
 | `asking` | the spec to confirm, or a question the session may not decide | the person, on the page |
-| `answered` | the answer is on its way to the ticket | nobody |
+| `answered` | the answer is on its way to the session | nobody |
 | `blocked` | the session stopped unfinished | the person: try again resumes the same ticket |
 | `delivered` | built, reviewed and tested, uncommitted | the person: commit, release, then Đã phát hành |
 | `released` | shipped; the time to measure starts | nobody |
 | `dropped` | the person stopped it | nobody |
 | `task` | given to a person | that person; marking it done starts the time to measure |
 
-**Two machines.** The person decides where the people are (the always-on server); the build runs where
-the code is. The server cannot reach the computer, so the computer pulls:
-
-1. The server records the yes as an `approved` handoff.
-2. On the workshop, `builds_pull` reads the approved and queued handoffs of the team `BUSINESS_TEAM`
-   and starts each session. The yes was the approval: there is no second one.
-3. `team_watch` there reads the tickets and inserts events into the server's insert-only
-   `handoff_events`; an event that could not be sent goes out on the next run.
-4. On the server, `handoff_events_apply` folds the events into the handoffs, each once and in order,
-   and raises the cards. It takes the place of `team_watch` there.
-5. The person's answer waits on the handoff row; `team_watch` writes it to the ticket while the ticket
-   still asks that same question.
-
-The team `BUSINESS_TEAM` shares two tables of this plugin with the workshop's team
-(`team.<team>.shares`): `handoffs` to read and `handoff_events` to insert (`can: "request"`). Both
-runtimes need this version.
+The team that keeps the goals shares these tables with the team that builds and with Marketing
+(`team.<team>.shares`), on one machine as on two: `handoffs` and `topics` to read, `handoff_events` and
+`topic_events` to insert (`can: "request"`).
 
 ## Topics
 
 A content opportunity needs no yes: it becomes a topic for Marketing. A shipped product change becomes one
-only when its opportunity names a search phrase; a fix does not. On the same machine
-`topic_next` and `topic_sync` stand around marketing's plan. On two machines Marketing pulls:
-
-1. `topics_pull` hands out the oldest topic and lists what else waits. It is the same topic until it is
-   reported, and it goes back to the queue after 48 hours without a report.
-2. `topic_report` says `written` (the draft), `published` (the address; later its clicks and sign-ups),
-   `covered` (the site already had that post) or `dropped` (nothing in it for a reader, such as an
-   internal fix that shipped). The last two close the topic; it is never measured.
-3. `handoff_events_apply` folds both queues, so one recurring task on the server serves builds and topics.
-
-The business team shares `topics` to read and `topic_events` to insert (`can: "request"`).
+only when its opportunity names a search phrase; a fix does not. Where Marketing uses the same tables,
+`topic_next` and `topic_sync` stand around its plan. A Marketing team on another machine uses
+Product loop's `topics_pull` and `topic_report`.
 
 ## Who may do what
 
@@ -293,8 +259,6 @@ The business team shares `topics` to read and `topic_events` to insert (`can: "r
 | --- | --- |
 | `small-business:coordinator` | a team's coordinator: goals, the record, the page's view |
 | `small-business:loop` | the Soot that reads numbers: scoreboard, opportunities, topics, review, watches |
-| `small-business:builder` | the workshop's Soot: `builds_pull` and `team_watch` only |
-| `small-business:writer` | a Marketing Soot on another machine: `topics_pull` and `topic_report` only |
 | `small-business:office` | the Văn phòng Soot: the record, goals read and check-in |
 | `small-business:read` | other members |
 
@@ -313,33 +277,40 @@ plugin. The Soot that records numbers by hand can take `small-business:tools=met
 | `OPS_WARN_RATIO` | Nest | 0.3 |
 | `APPROVE_TEAM_GOALS` | Nest | `person` (or `lead`) |
 | `LOOP_TEAM` | Nest | empty |
+| `NORTH_STAR` | Nest | empty: the headline number, `key`, or `product=key,…`. Else a recorded metric flagged `north_star`, else `revenue_vnd`, else the first |
+| `SUPPORT_QUEUE_URL` | Nest | empty: where a person answers the people waiting; named in the card raised from 5 waiting |
 | `SCOREBOARD_URL` | product | empty |
 | `SCOREBOARD_KEY` | product, sensitive | empty |
 
-Host names, all optional. A missing one answers a quiet `skipped`; a refused key is one plain line and
-one card.
-
-| Name | Kind | Meaning |
-| --- | --- | --- |
-| `SCOREBOARD_URL`, `PRODUCT_ADMIN_KEY` | env, credential | the host product's single scoreboard and its key |
-| `SCOREBOARD_URLS`, `SCOREBOARD_KEYS` | env, credential | `product=https://…` and `product=key` entries, split by comma or newline; a bad or repeated entry is skipped |
-| `NORTH_STAR` | env | the headline number: `key`, or `product=key,…`. Else a recorded metric flagged `north_star`, else `revenue_vnd`, else the first |
-| `PRODUCT_REPOS` | env | `product=<project>` entries. A project is an absolute path or a bbs workspace name; a name this machine cannot resolve is `no_repo` with the reason and never falls back to `PRODUCT_REPO` |
-| `PRODUCT_REPO` | env, no default | the project of every product with no line of its own |
-| `BUSINESS_TEAM` | env | the team that owns `handoffs`, `topics` and their event queues (default `business`) |
-| `BBS_BIN`, `BBS_TEAM_AGENT`, `BABYSIT_HOME` | env | the `bbs` binary, the agent CLI (default `claude`), the ticket home (default `~/.babysit`) |
-| `RELEASE_TAGS` | env | git tag patterns of a release (default `v*,*-v*`), counted into the 2build baseline |
-| `SUPPORT_QUEUE_URL` | env | where a person answers the people waiting; named in the card raised from 5 waiting |
-| `CS_RUNTIME_URL`, `CS_RUNTIME_TOKEN` | env, credential | the feedback desk, read only when the contract item `cs.voc` is unavailable |
-| `LOOP_SOOT_BIN`, `LOOP_SOOT_CONFIG` | env | the `soot` binary and the absolute path of the workspace's `deployment.json`, for the token use per team |
-
-Runtime scopes: `data.read` and `data.insert`, for the workshop's reads and inserts.
+A product with no address answers a quiet `skipped`; a refused key is one plain line and one card.
 
 ## Storage
 
-Version 4, additive over version 3: `goals`, `checkins`, `changes`, `state`, `business`,
-`business_history`, and since version 4 `scoreboard`, `metrics`, `opportunities`, `decisions`,
-`handoffs`, `topics`, `handoff_events` (insert-only) and `builds`.
+Version 6, additive over every version before it: `goals`, `checkins`, `changes`, `state`, `business`,
+`business_history`, `scoreboard`, `metrics`, `opportunities`, `decisions`, `handoffs`, `topics`, and the
+insert-only `handoff_events` and `topic_events`. `builds` stays declared and is no longer written: it holds
+the builds an older version started, for Product loop to import.
+
+## Updating from a version that built
+
+Until this version the plugin also started the builds and read seventeen environment variables. No table
+or row changes; what moved:
+
+| Before | Now |
+| --- | --- |
+| roles `small-business:builder`, `small-business:writer` | `product-loop:builder`, `product-loop:writer` |
+| `builds_pull`, `team_watch`, `topics_pull`, `topic_report` | the same names in `product-loop` |
+| `ai_use` inside `signals` | the tool `product-loop_ai_use` |
+| env `PRODUCT_REPO(S)`, `BUSINESS_TEAM`, `BBS_*`, `BABYSIT_HOME`, `LOOP_SOOT_*` | the same names, granted to `product-loop` |
+| env `SCOREBOARD_URL(S)`, credentials `PRODUCT_ADMIN_KEY`, `SCOREBOARD_KEYS` | the product's settings `SCOREBOARD_URL` and `SCOREBOARD_KEY` |
+| env `NORTH_STAR`, `SUPPORT_QUEUE_URL` | the settings of the same name |
+| `RELEASE_TAGS`, `CS_RUNTIME_*` | gone |
+
+- **A Nest that only keeps goals and numbers** updates by itself. Enter each product's address and key in
+  Cài đặt; until then its last numbers stay and one card per product says what is missing.
+- **A Nest where a Soot holds one of the two roles or four tools** refuses the update and keeps running the
+  old version. Install Product loop, give those Soots its roles and point the recurring tasks at its
+  templates; the update then applies. Its README says how the running builds move.
 
 ## Moving from the workspace goals
 
@@ -356,8 +327,8 @@ the old plugin still installed:
 
 1. Stop its recurring tasks and run `company-loop_handoff_events_apply` once, so no event is half folded.
 2. With the old Soot still running, `soot export <folder>`, and put that folder's `workspace.json` at
-   `~/soot-import/workspace.json` of the user the Nest runs as (`HOME` must be granted). Do the same on
-   the workshop: its builds and old goals are in its own export.
+   `~/soot-import/workspace.json` of the user the Nest runs as. Do the same on
+   the workshop: its old goals are in its own export (its builds go to Product loop).
 3. Call `history_import {export_file: true, dry_run: true}`, read the counts, then call it without
    `dry_run`. It asks a person once and moves the goals, their check-ins and every table; a repeat
    changes nothing. A Soot can also pass rows itself: `goals_import`, then `history_import {tables: …}`,
@@ -373,12 +344,13 @@ running moves with its ticket.
 | company-loop | here |
 | --- | --- |
 | `page_view`, `page_action` | `overview_view`, `overview_action` |
-| `health_sync` | `signals` (`ai_use`) |
+| `health_sync` | `product-loop_ai_use` |
 | `parts_set` | gone |
 | skill `company-digest` | `weekly-opportunities` |
 | page `nest://piece/company` | `nest://piece/overview` |
 | data scope `plugin:company-loop` | `plugin:small-business` |
-| every other tool, setting, credential and env name | the same name |
+| `builds_pull`, `team_watch` | the same names in `product-loop` |
+| every other tool | the same name |
 
 ## Tests
 

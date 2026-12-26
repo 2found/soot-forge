@@ -20,19 +20,18 @@ sub-agents, no other tool than the ones named here.
    name it, `workspace {op: "directory"}` does). Each row has `kind`, `summary`
    and `created`, already free of personal detail. Count the rows of the last 14 days by `kind` and note
    the themes that repeat; that is your customer feedback. If the call is refused,
-   fails or the team is unreachable, you have no voc: say so in one clause and use
-   the packet's `cs_feedback` instead. If it answers with zero rows that is a real
+   fails or the team is unreachable, you have no voc: say so in one clause and go
+   on with the packet. If it answers with zero rows that is a real
    answer ("no feedback"), not a failure.
    Then call `small-business_signals {voc: true}` once (`{voc: false}` when voc was
-   unavailable: the tool then reads the older feedback desk itself). It is a compact packet:
+   unavailable). It is a compact packet:
    `direction` (the one line the business follows), `goals` (the active goals, the
    one behind first: `id`, `t` title, `st` `behind`, `on_track`, `reached`,
    `unknown`, `upcoming` or `ended`, `m` metric key, `v` now, `to` target, `left`
    days left), `metrics`
    (`v` now, `p` before, `pct` change), `sources`, `reasons` (why support handed
    over to a person), `support` (threads by state: `waiting_human` is customers
-   waiting for a person right now), `cs_feedback` (what customers asked for or
-   lacked, when present: `n` counts by kind, `ex` a few short samples per kind),
+   waiting for a person right now),
    `waiting` and `later` (opportunities already open), `open` (every other one still
    later, already Go, or dropped in the last 8 weeks: `s` is `l`, `g` or `d`),
    `decisions` (what was decided, with `act`ual change once measured),
@@ -42,9 +41,7 @@ sub-agents, no other tool than the ones named here.
    `null` means the product does not serve it yet: say "chưa có", never guess a
    retention or plan number. A cohort whose `w1` falls week over week is evidence
    like any falling metric.
-   `awareness` counts the content topics of the last 8 weeks by level. `ai_use`,
-   when present, is each team's AI use in the last days: evidence only when a team
-   uses much and moves nothing.
+   `awareness` counts the content topics of the last 8 weeks by level.
 2. Pick **at most five** opportunities, best first. **Goals first:** read
    `goals`, and between two opportunities with similar evidence take the one that
    moves an active goal that is `behind`; aim it at that goal's metric (`m`) and
@@ -57,7 +54,7 @@ sub-agents, no other tool than the ones named here.
    (`signal_count`, how many numbers and sources point at it), then value over
    effort, then confidence. Prefer the metric that fell or the gap that repeats
    over a metric that merely moved. Customer-service pain counts as evidence:
-   a high `support.waiting_human`, a `reason`, a kind in the voc rows (or `cs_feedback.n`) that
+   a high `support.waiting_human`, a `reason`, a kind in the voc rows that
    repeats (several `feature_request` or `bug` notes about the same thing) each become an opportunity, usually `product`, or
    `content` when a help article would answer the question. Aim it at the metric
    nearest to income that the pain really moves (`revenue_vnd`, `first_payers`, a
@@ -65,8 +62,8 @@ sub-agents, no other tool than the ones named here.
    `support_threads_new` or `support_handoffs` (negative `expected_delta`). Fewer
    support messages is a saving, not growth: it never outranks an item with the
    same evidence that brings income. Cite them as
-   `feedback:<kind>` or `metric:waiting_human`; never copy a sample word for
-   word into a title (samples are summaries, not quotes). Never file twice: the same problem in other words, or on another
+   `feedback:<kind>` or `metric:waiting_human`; never copy a customer's words
+   into a title. Never file twice: the same problem in other words, or on another
    platform of the same feature, is the same item. One already in `waiting`, `later` or
    `open` as `l` that has new evidence this week goes in `more_evidence` (its `ref`, the new
    `evidence_refs`, the whole `signal_count` known now), not in `opportunities`: a

@@ -50,7 +50,6 @@ async function lane(name, program, args, cwd=root) {
   if (result.exit_code !== 0) throw new Error(`Failed: ${name}`);
 }
 try {
-  await lane('owner-support-copy-check', process.execPath, ['scripts/sync-owner-support.mjs', '--check']);
   if (!nodeTests.length || !goModules.length) throw new Error('Unexpected empty runner inventory');
   await lane('plugin-node-tests', process.execPath, ['--test', ...nodeTests.sort()]);
   for (const folder of goModules.sort()) await lane(folder.slice(root.length+1), 'go', ['test', '-race', '-count=1', './...'], folder);

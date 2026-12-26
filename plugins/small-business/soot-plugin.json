@@ -86,7 +86,7 @@
       "type": "string",
       "scope": "product",
       "title": "Địa chỉ bảng số",
-      "description": "Địa chỉ https bảng số của sản phẩm (hợp đồng phiên bản 1: GET ?from&to trả về các chỉ số tuần). Mỗi sản phẩm một địa chỉ. Trống thì dùng địa chỉ máy chủ đã khai cho sản phẩm, hoặc số Soot ghi."
+      "description": "Địa chỉ https bảng số của sản phẩm (hợp đồng phiên bản 1: GET ?from&to trả về các chỉ số tuần). Mỗi sản phẩm một địa chỉ. Trống thì dùng số Soot ghi."
     },
     "SCOREBOARD_KEY": {
       "type": "string",
@@ -94,6 +94,16 @@
       "sensitive": true,
       "title": "Khoá bảng số",
       "description": "Khoá API chỉ để đọc bảng số tổng hợp của sản phẩm, gửi trong header X-API-Key tới đúng địa chỉ bảng số. Giữ trong Kho khóa."
+    },
+    "NORTH_STAR": {
+      "type": "string",
+      "title": "Con số chính",
+      "description": "Mã chỉ số đứng đầu trang Kinh doanh, ví dụ revenue_vnd. Nhiều sản phẩm thì ghi từng dòng sản-phẩm=mã, cách nhau bằng dấu phẩy. Trống thì dùng doanh thu, hoặc chỉ số đầu tiên."
+    },
+    "SUPPORT_QUEUE_URL": {
+      "type": "string",
+      "title": "Trang trả lời khách",
+      "description": "Địa chỉ https nơi người thật trả lời khách đang chờ. Có thì thẻ báo nhiều khách chờ có nút mở thẳng trang đó."
     }
   },
   "roles": {
@@ -117,7 +127,9 @@
         "APPROVE_TEAM_GOALS",
         "LOOP_TEAM",
         "SCOREBOARD_URL",
-        "SCOREBOARD_KEY"
+        "SCOREBOARD_KEY",
+        "NORTH_STAR",
+        "SUPPORT_QUEUE_URL"
       ]
     },
     "loop": {
@@ -134,7 +146,6 @@
         "topic_next",
         "topic_sync",
         "review",
-        "team_watch",
         "handoff_events_apply",
         "overview_view",
         "overview_action",
@@ -149,7 +160,9 @@
         "APPROVE_TEAM_GOALS",
         "LOOP_TEAM",
         "SCOREBOARD_URL",
-        "SCOREBOARD_KEY"
+        "SCOREBOARD_KEY",
+        "NORTH_STAR",
+        "SUPPORT_QUEUE_URL"
       ]
     },
     "office": {
@@ -173,66 +186,10 @@
         "APPROVE_TEAM_GOALS",
         "LOOP_TEAM",
         "SCOREBOARD_URL",
-        "SCOREBOARD_KEY"
+        "SCOREBOARD_KEY",
+        "NORTH_STAR",
+        "SUPPORT_QUEUE_URL"
       ]
-    },
-    "builder": {
-      "tools": [
-        "builds_pull",
-        "team_watch"
-      ],
-      "settings": []
-    },
-    "writer": {
-      "tools": [
-        "topics_pull",
-        "topic_report"
-      ],
-      "settings": []
-    }
-  },
-  "needs": {
-    "runtime": [
-      "data.read",
-      "data.insert"
-    ],
-    "env": [
-      "LOOP_SOOT_BIN",
-      "LOOP_SOOT_CONFIG",
-      "SCOREBOARD_URL",
-      "PRODUCT_REPO",
-      "PRODUCT_REPOS",
-      "BBS_BIN",
-      "BBS_TEAM_AGENT",
-      "CS_RUNTIME_URL",
-      "SUPPORT_QUEUE_URL",
-      "RELEASE_TAGS",
-      "BABYSIT_HOME",
-      "PATH",
-      "HOME",
-      "SCOREBOARD_URLS",
-      "NORTH_STAR",
-      "BUSINESS_TEAM"
-    ],
-    "credentials": {
-      "PRODUCT_ADMIN_KEY": {
-        "title": "Khoá admin sản phẩm",
-        "description": "Khoá API vai trò agent_mod của sản phẩm để đọc bảng số tổng hợp (không có dữ liệu cá nhân) ở địa chỉ SCOREBOARD_URL đơn lẻ của máy chủ. Chỉ gửi tới địa chỉ đó. Sản phẩm đã điền Khoá bảng số trong Cài đặt thì không cần. Nhập trong app Soot, không nhập trong chat.",
-        "from": "operator",
-        "optional": true
-      },
-      "CS_RUNTIME_TOKEN": {
-        "title": "Khoá runtime Hỗ trợ",
-        "description": "Khoá vận hành của runtime Hỗ trợ (CS_RUNTIME_URL) để đọc những điều khách muốn có (bàn ghi nhận). Tuỳ chọn: không có thì gói tín hiệu bỏ phần này. Nhập trong app Soot, không nhập trong chat.",
-        "from": "operator",
-        "optional": true
-      },
-      "SCOREBOARD_KEYS": {
-        "title": "Khoá bảng số theo sản phẩm",
-        "description": "Mỗi sản phẩm một khoá: các dòng “mã-sản-phẩm=khoá” (xuống dòng hoặc dấu phẩy), dùng cho các địa chỉ trong SCOREBOARD_URLS. Khoá của sản phẩm nào chỉ gửi tới địa chỉ của sản phẩm đó; sản phẩm không có dòng riêng thì không gửi khoá. SCOREBOARD_URL đơn lẻ vẫn dùng PRODUCT_ADMIN_KEY. Nhập trong app Soot, không nhập trong chat.",
-        "from": "operator",
-        "optional": true
-      }
     }
   },
   "outcomes": [
@@ -2052,7 +2009,7 @@
     {
       "name": "scoreboard_sync",
       "title": "Đọc bảng số sản phẩm",
-      "description": "Read a product's scoreboard (contract version 1) for the last 7 full days, keep one row per period and append each finished week once to the 2build baseline. One source per product, in this order: the plugin settings SCOREBOARD_URL and SCOREBOARD_KEY; its SCOREBOARD_URLS entry with its SCOREBOARD_KEYS line; the single SCOREBOARD_URL of the host with PRODUCT_ADMIN_KEY; none of them, the numbers metrics_record stored are the board. With no address or key it answers a quiet skipped. A refused key is one plain line and one card. When 5 or more people wait for a human answer it answers one card request (raise) per count bucket (5, 10, 20, 50), settled once fewer than 5 wait. Answers {done: true}; as the first step of a chain pass for_digest true: it answers {ok, synced, ...} so the next step (goals_checkin, signals) runs on the stored numbers. With product (input, else the run's own) it reads only that product.",
+      "description": "Read a product's scoreboard (contract version 1) for the last 7 full days and keep one row per period. The address and its key are the product's own settings SCOREBOARD_URL and SCOREBOARD_KEY; without them the numbers metrics_record stored are the board and this answers a quiet skipped (a product that used to be read gets one card saying its address is missing). A refused key is one plain line and one card. When 5 or more people wait for a human answer it answers one card request (raise) per count bucket (5, 10, 20, 50), settled once fewer than 5 wait. Answers {done: true}; as the first step of a chain pass for_digest true: it answers {ok, synced, ...} so the next step (goals_checkin, signals) runs on the stored numbers. It reads one product (input, else the run's own).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2073,16 +2030,15 @@
         "args": [
           "tools/sb.mjs",
           "scoreboard_sync",
-          "SCOREBOARD_URL=${user_config.SCOREBOARD_URL}"
+          "SCOREBOARD_URL=${user_config.SCOREBOARD_URL}",
+          "SUPPORT_QUEUE_URL=${user_config.SUPPORT_QUEUE_URL}"
         ],
         "stdin": "context",
         "mode": "write",
         "timeout": "60s",
         "max_output_bytes": 65536,
         "secret_env": {
-          "SCOREBOARD_KEY": "${user_config.SCOREBOARD_KEY}",
-          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}",
-          "SCOREBOARD_KEYS": "{{cred:SCOREBOARD_KEYS}}"
+          "SCOREBOARD_KEY": "${user_config.SCOREBOARD_KEY}"
         }
       }
     },
@@ -2191,7 +2147,7 @@
     {
       "name": "signals",
       "title": "Gói tín hiệu của tuần",
-      "description": "The compact packet (at most 4.5 KiB) the weekly opportunities are chosen from: the direction and the active cycle goals with where each stands (goals [{id, t title, st behind|on_track|reached|unknown|upcoming|ended, m metric, v value, to target, left days}], the ones behind first), metric changes against the previous period, top sources, why support handed over, opportunities and decisions with actual_delta, last launches, awareness (content topics by reader awareness over 8 weeks) and, where LOOP_SOOT_CONFIG names the workspace runtime, ai_use (tokens per team over 7 days, for the money review). Customer feedback comes from the team contract item cs.voc, read with the data tool first and reported with voc: true; only when it is unavailable the packet falls back to the feedback desk (needs CS_RUNTIME_TOKEN). Wakes the Soot in a chain. Optional product narrows everything to one product.",
+      "description": "The compact packet (at most 4.5 KiB) the weekly opportunities are chosen from: the direction and the active cycle goals with where each stands (goals [{id, t title, st behind|on_track|reached|unknown|upcoming|ended, m metric, v value, to target, left days}], the ones behind first), metric changes against the previous period, top sources, why support handed over, opportunities and decisions with actual_delta, last launches and awareness (content topics by reader awareness over 8 weeks). Customer feedback is read first, from the support team's voc table with the data tool; say so with voc: true. Wakes the Soot in a chain. Optional product narrows everything to one product.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2212,15 +2168,13 @@
         "program": "node",
         "args": [
           "tools/sb.mjs",
-          "signals"
+          "signals",
+          "NORTH_STAR=${user_config.NORTH_STAR}"
         ],
         "stdin": "context",
         "mode": "read",
         "timeout": "45s",
-        "max_output_bytes": 65536,
-        "secret_env": {
-          "CS_RUNTIME_TOKEN": "{{cred:CS_RUNTIME_TOKEN}}"
-        }
+        "max_output_bytes": 65536
       }
     },
     {
@@ -2429,7 +2383,7 @@
     {
       "name": "decide",
       "title": "Quyết định một cơ hội",
-      "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go on a runtime with a build stage (the product's project: its PRODUCT_REPOS entry, else PRODUCT_REPO) writes REQ-<id>.md beside the tickets, opens a bbs ticket from it and starts one bbs:autopilot --auto session on that ticket in the product checkout (it edits the checkout and leaves the change uncommitted; never commit, land or release); a checkout that holds an uncommitted build makes the go queued; without bbs or Orca the handoff is draft_ready with the reason. On a runtime with no project for the product (the server) nothing is written or started: the handoff is approved and carries the requirement, product and target outcome for builds_pull on the runtime that has the repo. With build person the go is recorded as a task for a person and no build runtime pulls it. Needs the operator approval; the Kinh doanh page does the same on the owner's tap. With product (input, else the run's own) an opportunity of another product is refused.",
+      "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go records an approved handoff that carries the requirement, the product and the target outcome; it starts nothing by itself. A machine that has the product's code and the plugin product-loop takes it from there; without one a person does the work and marks it done on the Kinh doanh page. With build person the go is a task for a person from the start. Needs the operator approval; the Kinh doanh page does the same on the owner's tap. With product (input, else the run's own) an opportunity of another product is refused.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2535,109 +2489,6 @@
       }
     },
     {
-      "name": "topics_pull",
-      "title": "Nhận chủ đề để viết",
-      "description": "For a Marketing team on another Nest than the business team. The content topic to write now, read from the business team's shared topics (soot data query --team BUSINESS_TEAM --item topics): {topic: {ref, kind, query, reason, awareness, product}, waiting, more: [{ref, kind, query}]}. The topic is marked handed there for 48 hours; asking again hands out the same one. more is what else waits: report one the site already covers with topic_report state covered instead of writing it twice. topic null means nothing waits. On the business team's own Nest use topic_next.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "run": {
-        "program": "node",
-        "args": [
-          "tools/sb.mjs",
-          "topics_pull"
-        ],
-        "stdin": "context",
-        "mode": "write",
-        "timeout": "60s",
-        "max_output_bytes": 65536
-      }
-    },
-    {
-      "name": "topic_report",
-      "title": "Báo kết quả chủ đề",
-      "description": "Tell the business team what came of a topic from topics_pull: written (a draft exists: post = its id or slug), published (url = the live address, and published_at when it was not just now; call it again later with clicks or signups once they are measured), covered (the site already had a post on it: url = that post), or dropped (nothing in it for a reader, such as an internal fix). The last two close the topic; it is never measured. Without a report the topic goes back to the queue after 48 hours.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "ref": {
-            "type": "string",
-            "pattern": "^OP-[0-9A-F]{8}$",
-            "description": "The topic's ref."
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "content",
-              "launch"
-            ],
-            "description": "The topic's kind; content when left out."
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "written",
-              "published",
-              "covered",
-              "dropped"
-            ]
-          },
-          "post": {
-            "type": "string",
-            "maxLength": 64
-          },
-          "url": {
-            "type": "string",
-            "maxLength": 300
-          },
-          "published_at": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "ISO time the post went live."
-          },
-          "clicks": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Measured clicks of this post; leave out when not measured, never 0 as a guess."
-          },
-          "signups": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
-        "required": [
-          "ref",
-          "state"
-        ],
-        "additionalProperties": false
-      },
-      "run": {
-        "program": "node",
-        "args": [
-          "tools/sb.mjs",
-          "topic_report"
-        ],
-        "stdin": "context",
-        "mode": "write",
-        "timeout": "60s",
-        "max_output_bytes": 65536
-      }
-    },
-    {
       "name": "review",
       "title": "Chấm kết quả quyết định",
       "description": "For go decisions past check_after_days fill actual_delta from the scoreboard (the target_outcome key is the metric) and return the hit rate: a hit is actual at least half of expected. With product it reviews and scores only that product's decisions.",
@@ -2666,65 +2517,9 @@
       }
     },
     {
-      "name": "team_watch",
-      "title": "Theo dõi phiên dựng",
-      "description": "Read each open build's ticket with no model (bbs ticket get status, bbs ticket get approval). A pending approval record is the session's question (its words for the owner start with Hỏi chủ:, the technical part after Chi tiết:): state asking and one raise (Cần bạn card) the runtime files; the Kinh doanh page answers it. Ticket in_review is delivered (built, reviewed, QA'd, left uncommitted): one card to release. blocked or cancelled is a session that stopped: one card. Shipped (the owner's Đã phát hành on the page, or a ticket closed as done) returns outcomes requirement_shipped to record and queues one launch topic when the opportunity names a search query. A queued handoff starts once its checkout is free (the change in it is committed or shipped); a draft_ready one is reminded once after 2 hours. Nothing changed answers {done: true}. With product it watches only that product's handoffs and builds. Builds (rows of builds_pull) are reported to the business team as handoff_events, and what the owner decided on the business team's page is read back from its handoffs row (soot data query): an answer is written to the ticket here (bbs ticket approval resolve), Đã phát hành closes the build, a build given to a person is no longer read. Handoffs opened for bbs:team (they carry team_id) are no longer read.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "run": {
-        "program": "node",
-        "args": [
-          "tools/sb.mjs",
-          "team_watch"
-        ],
-        "stdin": "context",
-        "mode": "write",
-        "timeout": "120s",
-        "max_output_bytes": 65536
-      }
-    },
-    {
-      "name": "builds_pull",
-      "title": "Nhận yêu cầu đã duyệt để dựng",
-      "description": "Tool-only, no model, no approval of its own (the owner's yes on the server is the approval). On the runtime that has a project for the product (PRODUCT_REPOS, else PRODUCT_REPO) and bbs: reads the approved and queued handoffs of the business team (soot data query --team BUSINESS_TEAM --item handoffs, filter state, and product when given), skips those already in the local builds table (one the owner sent back with Thử lại is started again on its ticket), writes the requirement beside the tickets, opens the ticket and starts its bbs:autopilot session exactly as a local go does (one build at a time per checkout: the rest are queued), records a builds row and inserts a started or queued event into the business team's handoff_events queue. A repo that cannot be written is the only loud answer. Quiet skipped without PRODUCT_REPO, a runtime token (needs.runtime data.read, data.insert) or the soot CLI. Chain team_watch after it.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "run": {
-        "program": "node",
-        "args": [
-          "tools/sb.mjs",
-          "builds_pull"
-        ],
-        "stdin": "context",
-        "mode": "write",
-        "timeout": "120s",
-        "max_output_bytes": 65536
-      }
-    },
-    {
       "name": "handoff_events_apply",
       "title": "Gộp tiến độ dựng vào bàn giao",
-      "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. For the builds the workshop runs it also raises the owner's cards (a question, a build to release, a session that stopped) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (topics_pull, topic_report on another Nest) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
+      "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. It also raises the owner's cards (a question, a build to release, a session that stopped) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (product-loop's topics_pull and topic_report, on another Nest) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2794,7 +2589,8 @@
         "program": "node",
         "args": [
           "tools/sb.mjs",
-          "overview_view"
+          "overview_view",
+          "NORTH_STAR=${user_config.NORTH_STAR}"
         ],
         "stdin": "context",
         "mode": "read",

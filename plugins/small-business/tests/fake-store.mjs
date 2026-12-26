@@ -5,14 +5,15 @@ import { readFileSync } from 'node:fs';
 import { wrap, SbError } from '../tools/lib/base.mjs';
 import { run } from '../tools/sb.mjs';
 
-const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url), 'utf8'));
+const own = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url), 'utf8'));
 
-export function fakeStore({ clock = () => Date.now() } = {}) {
+/** `plugin` and `Refusal` let product-loop's tests run its own tables on the same store. */
+export function fakeStore({ clock = () => Date.now(), plugin = own, Refusal = SbError } = {}) {
   const decl = Object.fromEntries(plugin.storage.tables.map(t => [t.name, t]));
   const data = Object.fromEntries(plugin.storage.tables.map(t => [t.name, []]));
   let seq = 0, tick = 0;
   const stamp = () => new Date(clock() + (tick++)).toISOString();
-  const no = (code, msg) => { throw new SbError(code, msg); };
+  const no = (code, msg) => { throw new Refusal(code, msg); };
   const cols = t => new Set(['id', 'created_at', 'updated_at', ...decl[t].columns.map(c => c.name)]);
   const checkCols = (t, row) => {
     for (const k of Object.keys(row)) if (!cols(t).has(k)) no('invalid', `${t} has no column ${k}`);

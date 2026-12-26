@@ -16,7 +16,7 @@ thành artifact. Plugin được chọn nguyên (`"plugins": ["writing"]`):
 
 `writing_export` nhận **một trong hai** nguồn draft:
 
-- `ref` — `art_…` từ `artifacts_create` hoặc producer khác (draft dài).
+- `ref` — `art_…` từ một lần `writing_export` trước hoặc producer khác (draft dài).
 - `text` — nội dung inline, ≤ ~64 KiB.
 
 và `format` = `markdown` | `html`. `source_format` (mặc định = `format`)
@@ -50,13 +50,10 @@ deployment qua env hoặc file:
 }
 ```
 
-Store root do operator sở hữu — model không chọn scope. Layout store theo
-contract của plugin `artifacts` (`objects/<sha2>/<sha>`, `meta/<id>.json`).
-Không cần plugin `artifacts` để `export` chạy, nhưng cả hai dùng chung layout
-nên có thể trỏ vào cùng một store khi operator bind cùng đường dẫn.
-Writer dùng cùng `.forge-artifacts.lock` với `artifacts` để việc tạo reference
-không chạy đồng thời với garbage collection. Kho bận quá một giây thì từ chối
-trước khi ghi artifact. Nâng cả hai plugin cùng lúc; không xoá lockfile.
+Store root do operator sở hữu — model không chọn scope. Layout store:
+`objects/<sha2>/<sha>` và `meta/<id>.json`; plugin `email` đọc cùng layout để gửi
+tệp đính kèm. Writer giữ `.forge-artifacts.lock` khi tạo reference. Kho bận quá
+một giây thì từ chối trước khi ghi artifact; không xoá lockfile.
 Protocol này dùng `flock` trên Linux/macOS; writer bên ngoài/cũ cần phối hợp riêng.
 
 ## Kiểm tra

@@ -2,7 +2,7 @@
 // Rows there are the store's own: system columns start with `_` and a json column is text. The rest of the file (other
 // plugins' tables, tasks) is never answered or kept.
 import { readFile } from 'node:fs/promises';
-import { isAbsolute, join } from 'node:path';
+import { join } from 'node:path';
 import { fail } from './base.mjs';
 
 export const EXPORT_FILE = 'soot-import/workspace.json';
@@ -21,10 +21,10 @@ export function fromExport(doc) {
   return { tables, goals, checkins: doc?.checkins ?? [] };
 }
 
-export async function readExport(env) {
-  if (!env.HOME || !isAbsolute(env.HOME)) fail('unavailable', 'HOME is not granted to this plugin, so the export cannot be found.');
+/** `home` is the home folder of the user the Nest runs as, as the system says it: no environment variable is asked for. */
+export async function readExport(home) {
   let doc;
-  try { doc = JSON.parse(await readFile(join(env.HOME, EXPORT_FILE), 'utf8')); }
+  try { doc = JSON.parse(await readFile(join(home, EXPORT_FILE), 'utf8')); }
   catch (e) { fail('not_found', e?.code === 'ENOENT' ? `Put workspace.json of a \`soot export\` folder at ~/${EXPORT_FILE} on the machine of this Nest.` : `~/${EXPORT_FILE} cannot be read as an export.`); }
   const out = fromExport(doc);
   if (!Object.keys(out.tables).length && !out.goals.length) fail('not_found', `~/${EXPORT_FILE} holds no company-loop table and no goal. Make it before Soot is updated and before company-loop is removed.`);

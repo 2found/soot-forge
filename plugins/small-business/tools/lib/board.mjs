@@ -25,7 +25,6 @@ export const unitOf = (key, m) => (typeof m?.unit === 'string' && m.unit.trim() 
 export const goodOf = (key, m) => (m?.good === 'down' || m?.good === 'up' ? m.good : METRICS[key]?.[1] ?? 'up');
 
 const WHY = {
-  forbidden: host => `${host} từ chối khoá quản trị: hãy nhập khoá có vai trò agent_mod (hoặc admin) cho PRODUCT_ADMIN_KEY ở Thiết lập.`,
   unreachable: host => `${host} không trả lời bảng số; Soot thử lại hôm sau.`,
   failed: (host, status) => `${host} trả lỗi ${status} khi đọc bảng số.`,
   bad: host => `${host} trả bảng số không đúng dạng (cần version 1 có metrics).`,
@@ -35,8 +34,7 @@ const valid = b => b && b.version === 1 && b.metrics && typeof b.metrics === 'ob
   && /^\d{4}-\d{2}-\d{2}$/.test(b.range?.from ?? '') && /^\d{4}-\d{2}-\d{2}$/.test(b.range?.to ?? '')
   && Object.values(b.metrics).every(m => m && typeof m === 'object' && (m.value === null || Number.isFinite(m.value)) && (m.previous == null || Number.isFinite(m.previous)));
 
-// A mapped source names its product when its key is refused: each product API has its own key.
-const whyFor = source => (source.legacy ? WHY : source.own ? { ...WHY, forbidden: host => `${host} từ chối khoá bảng số của sản phẩm ${source.product}: nhập lại Khoá bảng số trong Cài đặt của plugin.` } : { ...WHY, forbidden: host => `${host} từ chối khoá của sản phẩm ${source.product}: nhập dòng ${source.product}=<khoá agent_mod> cho SCOREBOARD_KEYS ở Thiết lập.` });
+const whyFor = source => ({ ...WHY, forbidden: host => `${host} từ chối khoá bảng số của sản phẩm ${source.product}: nhập lại Khoá bảng số trong Cài đặt của plugin.` });
 
 /** One period of one source: {board} or {error: {code: bad_url|unreachable|forbidden|failed|bad_board, message}}. */
 export async function fetchBoard(deps, source, key, { from, to }) {
@@ -50,7 +48,7 @@ export async function fetchBoard(deps, source, key, { from, to }) {
 
 /**
  * The newest stored HTTP period (by its end day), or null. With a product: that product's newest, where a row without
- * a product label (the single SCOREBOARD_URL before it named one) counts as the host's.
+ * a product label (from before products) counts as the host's.
  */
 export async function latestBoard(store, product, host) {
   if (!product) return (await store.query('scoreboard', [], { order: 'period_to', desc: true, limit: 1 }))[0] ?? null;
@@ -86,7 +84,7 @@ const finite = v => (Number.isFinite(v) ? v : null);
 /**
  * One product's scoreboard: the newest period from either source (an HTTP board wins a tie, and recorded
  * metrics of that same period fill keys it lacks). Every tile carries its label, unit, direction and target from the
- * data, the contract's words as the defaults; the north star is NORTH_STAR, else a recorded `north_star`, else revenue, else
+ * data, the contract's words as the defaults; the north star is the setting NORTH_STAR, else a recorded `north_star`, else revenue, else
  * the first. `trend` is the north star at the same weekday over up to 8 weeks. Null when the product has no numbers.
  */
 export async function boardFor(store, env, product, host) {

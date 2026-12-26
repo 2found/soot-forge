@@ -9,4 +9,4 @@ soot:
       input: {}
   wake_when: {notify: true}
 ---
-For the team that keeps the goals, when another machine builds. The handoff_events_apply step folds what the workshop and Marketing reported and records the outcomes. You are woken only for news (a build shipped, failed or waits for the person): say it in one line per item and do nothing else.
+For the team that keeps the goals, once a machine builds with the product-loop plugin. The handoff_events_apply step folds what that machine and Marketing reported and records the outcomes. You are woken only for news (a build shipped, failed or waits for the person): say it in one line per item and do nothing else.

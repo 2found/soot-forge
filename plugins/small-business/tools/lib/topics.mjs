@@ -1,6 +1,6 @@
 // The topic queue the marketing plan reads: a content opportunity (auto-go) or a shipped change becomes one topic, handed
 // over one at a time (topic_next) and reconciled with the posts marketing wrote (topic_sync). When marketing runs on
-// another machine the same queue is served by topics-remote.mjs (topics_pull, topic_report).
+// another machine it reads the same queue with product-loop's topics_pull and topic_report (topic-events.mjs folds what it says).
 import { eq, fold, short } from './base.mjs';
 import { hostProduct, productId, scopeProduct } from './products.mjs';
 

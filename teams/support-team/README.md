@@ -25,7 +25,7 @@ The answerer talks to the public, so creating the team always waits for your
 approval. It reads only the knowledge you give it — never the workspace's
 tables, memory or files. The Lead leaves one task per missing piece:
 
-- the website chat (Cài đặt → Live chat, `website-chat`) pointed at
+- the website chat (Cài đặt › Kết nối › Chat và web) pointed at
   the answerer, and the product facts it answers from;
 - a route for the answerer's `record_feedback` notes to the desk;
 - a write grant for the desk on the workspace table `voc` (the desk asks for it

@@ -73,17 +73,13 @@ test('build: the Forge plugins are copied exactly as the release archive ships t
   }
 });
 
-test('build: --product-repo has no default; small-business gets the scoreboard address and the repo only when given', async () => {
-  const { build, HOST_ENV } = await import('./setup.mjs');
+test('build: small-business is granted nothing; the scoreboard address and key are its settings, which a person enters', async () => {
+  const { build, HOST_ENV, personSteps } = await import('./setup.mjs');
   const { readFileSync } = await import('node:fs');
-  assert.equal(HOST_ENV.PRODUCT_REPO, undefined, 'the real checkout is never a default');
-  assert.match(HOST_ENV.SCOREBOARD_URL, /^https:\/\/.+\/scoreboard$/);
-  const none = build(tmp(), { env: true, video: false, connection: null, home: tmp() });
-  const d0 = JSON.parse(readFileSync(join(none.out, 'deployment.json'), 'utf8'));
-  assert.equal(d0.env.PRODUCT_REPO, undefined);
-  assert.equal(d0.env.SCOREBOARD_URL, HOST_ENV.SCOREBOARD_URL);
-  const set = build(tmp(), { env: true, video: false, connection: null, home: tmp(), productRepo: '/tmp/scratch-product' });
-  assert.equal(JSON.parse(readFileSync(join(set.out, 'deployment.json'), 'utf8')).env.PRODUCT_REPO, '/tmp/scratch-product');
+  const host = JSON.parse(readFileSync(join(build(tmp(), { env: true, video: false, connection: null, home: tmp() }).out, 'deployment.json'), 'utf8'));
+  assert.equal(host.grants.plugins['small-business'], undefined);
+  for (const name of ['SCOREBOARD_URL', 'PRODUCT_REPO', 'LOOP_SOOT_CONFIG']) assert.ok(!(name in HOST_ENV) && !(name in host.env), name);
+  assert.ok(personSteps().some(s => /Địa chỉ bảng số https:.*Khoá bảng số/.test(s)));
 });
 
 test('build: the Video Soot is added only when the workspace has the 2build plugin (a missing plugin would stop the whole workspace loading)', async () => {
@@ -104,16 +100,16 @@ test('build: the Video Soot is added only when the workspace has the 2build plug
   assert.equal(build(dir, { env: true, video: false, connection: null, home: tmp() }).video, false, '--no-video wins');
 });
 
-test('personSteps: the build step asks for --product-repo only when it was not given; the first step creates the recurring work', async () => {
+test('personSteps: the last step names the plugin that builds; the first step creates the recurring work', async () => {
   const { personSteps } = await import('./setup.mjs');
-  assert.match(personSteps().at(-1), /--product-repo/);
-  assert.doesNotMatch(personSteps({ productRepo: '/tmp/p' }).at(-1), /--product-repo/);
+  assert.match(personSteps().at(-1), /product-loop/);
   const first = personSteps({ out: '/tmp/ws' })[0];
   assert.match(first, /--recurring \/tmp\/ws/);
   assert.match(first, /Lead/);
   assert.match(first, /\/tmp\/ws\/recurring\.json/);
 });
 
+// A SOOT_ name is the runtime's own: it sets it and refuses one in a config.
 test('recipe: every env a Forge plugin asks for is granted (a missing name holds the plugin update for a person)', async () => {
   const { readFileSync } = await import('node:fs');
   const { resolve: r } = await import('node:path');
@@ -121,11 +117,11 @@ test('recipe: every env a Forge plugin asks for is granted (a missing name holds
   for (const id of ['small-business', 'marketing', 'browser-use']) {
     const plugin = JSON.parse(readFileSync(r(import.meta.dirname, '..', '..', 'plugins', id, 'soot-plugin.json'), 'utf8'));
     const granted = host.grants.plugins?.[id]?.env ?? [];
-    assert.deepEqual((plugin.needs?.env ?? []).filter(e => !granted.includes(e)), [], `${id}: env not granted by the recipe`);
+    assert.deepEqual((plugin.needs?.env ?? []).filter(e => !e.startsWith('SOOT_') && !granted.includes(e)), [], `${id}: env not granted by the recipe`);
   }
 });
 
-test('build: the lean team (Ops, Writer, Analyst, Radar) is installed with its missions; LOOP_SOOT_CONFIG points at this workspace; --no-video keeps working', async () => {
+test('build: the lean team (Ops, Writer, Analyst, Radar) is installed with its missions; --no-video keeps working', async () => {
   const { build } = await import('./setup.mjs');
   const { readFileSync, existsSync } = await import('node:fs');
   const r = build(tmp(), { env: true, video: false, connection: null, home: tmp() });
@@ -137,8 +133,6 @@ test('build: the lean team (Ops, Writer, Analyst, Radar) is installed with its m
   assert.ok(!existsSync(join(r.out, 'plugins', 'lohi-ops', 'soots')));
   assert.equal(host.grants.approvals['lohi-ops_appstore_post'], 'operator');
   assert.equal(host.grants.approvals['lohi-ops_comments_resolve'], 'operator');
-  assert.equal(host.env.LOOP_SOOT_CONFIG, join(r.out, 'deployment.json'));
-  assert.equal(host.env.LOOP_SOOT_BIN, undefined, 'no machine path baked in: the CLI is found on PATH');
   assert.ok(existsSync(join(r.out, 'plugins', 'lohi-ops', 'soot-plugin.json')), 'the recipe ships lohi-ops: it is installed');
   assert.ok(r.plugins.includes('lohi-ops'));
   assert.ok(!host.tool_hosts['lohi-video']);
@@ -222,5 +216,4 @@ test('recipe: no workspace env name starts with SOOT_ (the runtime reserves them
   const host = JSON.parse(readFileSync(join(r.out, 'deployment.json'), 'utf8'));
   for (const name of Object.keys(host.env)) if (name !== 'SOOT_BROWSER_PERSISTENT_SOOTS') assert.doesNotMatch(name, /^SOOT_/, name);
   for (const g of Object.values(host.grants.plugins)) for (const name of g.env ?? []) if (name !== 'SOOT_BROWSER_PERSISTENT_SOOTS') assert.doesNotMatch(name, /^SOOT_/, name);
-  assert.ok('LOOP_SOOT_CONFIG' in host.env && !('LOOP_SOOT_CONFIG' in HOST_ENV));
 });
