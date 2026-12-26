@@ -93,11 +93,11 @@ async function readApprovals() {
     return null;
   }
 }
-/** The team's open Cần bạn cards, as a count; null on an older host or when it cannot be read (the desk then counts only its own). */
+/** The team's open Cần bạn cards, as a count (of every product, so only the desk of all of them says it); null on an older host or when it cannot be read (the desk then counts only its own). */
 async function readCards() {
   try { return M.cardCount(await soot.view('team_waits')); } catch { return null; }
 }
-const read = (view, opts = {}) => soot.view(M.viewBody(view, { product: S.product ?? undefined, cards: S.cards ?? undefined, ...opts }, S.approvals)).then(M.output);
+const read = (view, opts = {}) => soot.view(M.viewBody(view, { product: S.product ?? undefined, cards: S.product ? undefined : S.cards ?? undefined, ...opts }, S.approvals)).then(M.output);
 /** The desk's small parts, for the modules that build the jobs, root and preview parts (they never reach into this file). */
 const U = { soot, h, ic, btn, row, sq, pm, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet() };
 function tabOpts(tab) {
@@ -1094,7 +1094,7 @@ function handTiktokBlock(s, d) {
 
 function sheetItem(s) {
   const d = s.data;
-  const by = d.by ? M.WHO[d.by] ?? d.by : null;
+  const by = M.whoText(d.by);
   const body = [];
   const foot = [];
   // A hubless post in its review window is a P- ref; stop pulls it from the queue.
@@ -1202,7 +1202,10 @@ function sheetItem(s) {
   } else if (d.stage === 'making' && canStop) {
     // Same words under the same ask-<ref>: Nest keeps one request, so a resend never doubles the job.
     const again = d.ask_text ? btn('Nhắn lại đội', () => ask(d.ask_text, 'Đã nhắn đội. Trả lời nằm trong cuộc trò chuyện của màn hình này.', { request_id: `ask-${d.ref}` }).catch(() => {}), { cls: 'quiet', icon: 'send', k: 'reask' }) : null;
-    foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Đội đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Đội chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref));
+    // A written draft waited for the weekly run and the desk had no way to send it. The team takes it to its one approval.
+    const written = d.state === 'drafting' && !d.video && !!(d.langs.length || d.posts.length || d.community || d.newsletter);
+    const post = btn('Đăng bài này…', () => ask(`Đưa bài ${d.ref} (${d.title}) đi duyệt để đăng: soát lại, rồi gọi publish_bundle cho đúng bài này. Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Thẻ duyệt sẽ hiện trong Cần bạn; bạn duyệt thì bài mới lên.', { request_id: M.requestId(`publish-${d.ref}`), started: closeSheet }).catch(() => {}), { cls: 'primary', icon: 'send', k: 'publish' });
+    foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Đội đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Đội chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref), written ? post : null);
   } else if (d.state === 'posted') foot.push(h('span', { class: 'note' }, d.format === 'newsletter' ? 'Đã gửi.' : 'Đã lên.'));
   const wide = d.posts.length > 1 && !hand && d.format !== 'community';
   return { title: T.plainTitle(d.title) || d.ref, sub: productSub(d.product, d.format === 'community' ? `${M.FORMAT.community} · ${M.targetText(d.community?.target)}` : M.FORMAT[d.format] ?? d.format, by), body, foot: P.footFor(s, d, foot.flat(), U), w: wide || d.video ? 'w640' : '' };

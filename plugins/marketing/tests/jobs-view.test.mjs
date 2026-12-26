@@ -58,6 +58,14 @@ test('Hôm nay puts the jobs first: a running job shows its chat, newest step an
   assert.doesNotMatch(JSON.stringify(v), new RegExp(TOKEN), 'the token never reaches an answer');
 });
 
+test('a job whose end was lost leaves the desk after three days, with nothing written since', async () => {
+  const w = await world({ hub: false });
+  await started(w, 'video-acme-one', 'cc-1');
+  w.now += 4 * 86_400_000;
+  const v = await view(w, jobsRuntime({}));
+  assert.equal(v.jobs, null);
+});
+
 test('a job the runtime calls stale says how long it has been quiet; a live one does not', async () => {
   const w = await world({ hub: false });
   await started(w, 'video-acme-one', 'cc-1');

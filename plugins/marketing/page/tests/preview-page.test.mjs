@@ -211,6 +211,23 @@ test('a draft: Vẫn là nháp, the round that did not count, no hooks bars', as
   assert.equal(d.all('.mk-hooks').length, 0);
 });
 
+test('a written draft can be sent for its one approval from its sheet; one with no words yet cannot', async () => {
+  const { w } = await setup();
+  const blog = (await w.view({ view: 'content' })).items.find(i => /Chín bộ/.test(i.title));
+  const draft = { state: 'drafting', stage: 'making', approval: null, by: 'marketing-general' };
+  const as = (over) => (input, out) => (out.view === 'item' && out.ref === blog.ref ? { ...out, video: null, ...draft, ...over } : out);
+  let d = await desk(w, { view: as({}) });
+  await open(d, /Chín bộ/);
+  assert.doesNotMatch(sheet(d), /marketing-general/, 'a Soot id is not a name');
+  await press(d, k(d, 'publish'));
+  const asked = d.calls.filter(c => c.mode === 'ask');
+  assert.equal(asked.length, 1);
+  assert.match(JSON.stringify(asked[0].input), new RegExp(`${blog.ref}.*publish_bundle`));
+  d = await desk(w, { view: as({ langs: [], posts: [] }) });
+  await open(d, /Chín bộ/);
+  assert.equal(k(d, 'publish'), null);
+});
+
 test('a text post is a post card with its words, its length and Chép bài', async () => {
   const { w } = await setup();
   const blog = (await w.view({ view: 'content' })).items.find(i => /Chín bộ/.test(i.title));

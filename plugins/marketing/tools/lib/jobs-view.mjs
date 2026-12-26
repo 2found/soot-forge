@@ -55,7 +55,7 @@ function rowOf(j, rt, now) {
  * ended of the last day; at most MAX_ROWS. Each running row with a runtime job is read once, all at the same time.
  */
 export async function jobsOf({ store, env, fetch: fetchImpl, now, product = null }) {
-  const ledger = (await readJobs(store).catch(() => [])).filter(j => !product || !j.product || j.product === product);
+  const ledger = (await readJobs(store, now).catch(() => [])).filter(j => !product || !j.product || j.product === product);
   const shown = ledger.filter(j => j.state === 'running' || j.state === 'waiting' || now - (ms(j.ended_at) ?? ms(j.at) ?? 0) < Math.max(ENDED_SHOWN_MS, FAILED_BLOCKS_MS));
   if (!shown.length) return null;
   const order = { running: 0, waiting: 1, failed: 2, done: 3 };
@@ -88,7 +88,7 @@ export async function withJobs(view, W, input, deps) {
  * it, the same way as Hôm nay, so the two tabs never disagree on a job that went quiet. A read that fails keeps the row.
  */
 export async function contentJobs(deps, now, product = null) {
-  const ledger = await readJobs(deps.store);
+  const ledger = await readJobs(deps.store, now);
   const view = jobsView(ledger, { now, product });
   if (!view) return view;
   const mine = ledger.filter(j => !product || !j.product || j.product === product);

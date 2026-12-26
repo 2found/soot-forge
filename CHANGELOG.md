@@ -5,6 +5,12 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.33.3 — 2026-12-27
+
+- **marketing: a written draft has "Đăng bài này…".** The desk could only stop it; it waited for the weekly run. The team checks it and asks for your one approval in Cần bạn.
+- **marketing: a video job whose end was lost no longer reads as running for good.** It leaves the desk after three days, also when no other job ran since.
+- **marketing: the desk of one product no longer counts what waits in the others**, and an item made by an assistant says "Đội" instead of its id.
+
 ## 0.33.2 — 2026-12-27
 
 - **live-chat: Chat của khách names the product a chat is about** (Soot 0.33.0 sends it), says "Website" for a website, and calls a website's visitor "Khách" beside their messages.

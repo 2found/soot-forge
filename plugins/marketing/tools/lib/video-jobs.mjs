@@ -29,17 +29,18 @@ const runtimeJobOf = (v) => (v && typeof v === 'object' && typeof v.id === 'stri
 const line = (s, max) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, max) : null) || null;
 const iso = (ms) => new Date(ms).toISOString();
 
-export async function readJobs(store) {
+export async function readJobs(store, now) {
   const v = (await store.one('settings', [eq('key', 'video_jobs')]))?.value;
-  return Array.isArray(v?.jobs) ? v.jobs.filter(j => j && typeof j.key === 'string' && JOB_STATES.includes(j.state)) : [];
+  return Array.isArray(v?.jobs) ? v.jobs.filter(j => j && typeof j.key === 'string' && JOB_STATES.includes(j.state) && kept(j, now)) : [];
 }
+/** Whether the ledger still holds an entry. Asked on a read too: with no job written since, one whose end was lost read as running for good. */
+const kept = (j, now) => now - Date.parse(j.state === 'running' ? j.started_at ?? j.at ?? '' : j.ended_at ?? j.at ?? '') < (j.state === 'running' ? STALE_MS : j.state === 'waiting' ? WAIT_MS : KEEP_MS);
 
 /** Writes the ledger: one entry per key (a waiting key started later is that start), ended ones kept KEEP_MS, a busy
  *  answer WAIT_MS, a running one until its end is recorded or, when that end is lost (no watch schedule, the job folder
  *  gone), STALE_MS after it started; newest first. */
 async function writeJobs(store, jobs, now) {
-  const age = j => now - Date.parse(j.state === 'running' ? j.started_at ?? j.at ?? '' : j.ended_at ?? j.at ?? '');
-  const keep = jobs.filter(j => age(j) < (j.state === 'running' ? STALE_MS : j.state === 'waiting' ? WAIT_MS : KEEP_MS))
+  const keep = jobs.filter(j => kept(j, now))
     .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, MAX_JOBS);
   await setSetting(store, 'video_jobs', { jobs: keep });
   return keep;
@@ -62,7 +63,7 @@ export async function video_job(input, { store, now }) {
   const key = input.key;
   if (typeof key !== 'string' || !KEY.test(key)) fail('invalid_request', 'key is the job key claude-code_start answered.');
   const title = line(input.title, 120) ?? key;
-  const jobs = await readJobs(store);
+  const jobs = await readJobs(store, now);
   const others = jobs.filter(j => j.key !== key);
   const product = jobs.find(j => j.key === key)?.product ?? await productOf(store, key);
   if (input.waiting === 'busy' && input.started !== true) {
@@ -105,7 +106,7 @@ async function freeBrief(store, key) {
  * there is no job to record.
  */
 export async function recordEnd(store, now, { job, request_id, state, error, posts }) {
-  const jobs = await readJobs(store);
+  const jobs = await readJobs(store, now);
   const key = typeof job?.key === 'string' && KEY.test(job.key) ? job.key : null;
   const i = jobs.findIndex(j => (job?.id && j.id === job.id) || (key && j.key === key && j.state !== 'done' && j.state !== 'failed') || (request_id && j.request_id === request_id && j.state === 'running'));
   if (i < 0 && !key) return null;

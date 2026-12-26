@@ -256,6 +256,8 @@ const TABS = [
 const FORMAT = { blog: 'Bài blog', social: 'Bài mạng xã hội', video: 'Tập video', community: 'Bài cộng đồng', newsletter: 'Bản tin', launch: 'Gói ra mắt' };
 // Plain words (glossary, spec §G): the founder reads the team, never internal role names (one general Soot does the work).
 const WHO = { writer: 'Đội', editor: 'Đội', poster: 'Máy đăng', builder: 'Đội', producer: 'Đội', desk: 'Bàn Marketing', founder: 'Bạn' };
+/** Who made an item, in words: a Soot by any other id is the team. */
+const whoText = (/** @type {string | null | undefined} */ by) => (by ? WHO[by] ?? 'Đội' : null);
 const LANG = { vi: 'Tiếng Việt', en: 'English' };
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const ITEM_REF = /^MK-[0-9A-Z]{6}$/;
@@ -597,13 +599,13 @@ function itemSub(row, ctx) {
   if (row.format === 'video') return [row.series ? `Series ${row.series}` : 'Video', row.channel_dir].filter(Boolean).join(' · ');
   if (row.state === 'revising' && row.note) return `Ghi chú của bạn: ${row.note}`;
   if (row.state === 'waiting' && row.note) return `Đội hỏi: ${row.note}`;
-  if (row.state === 'asked') return `Đã giao${row.waiting_since ? ` ${when(row.waiting_since, ctx.now)}` : ''}${row.by && WHO[row.by] ? ` · ${WHO[row.by]}` : ''}`;
+  if (row.state === 'asked') return `Đã giao${row.waiting_since ? ` ${when(row.waiting_since, ctx.now)}` : ''}${row.by ? ` · ${whoText(row.by)}` : ''}`;
   if (row.state === 'no_channel') return 'Chưa có kênh nào để đăng bài này';
   const bits = [FORMAT[row.format] ?? row.format];
   if (row.format === 'community' && row.target) bits[0] = `${bits[0]} · ${targetText(row.target)}`;
   if (row.format === 'newsletter' && row.subscribers !== undefined) bits.push(row.subscribers === null ? 'chưa có danh sách người nhận' : `${num(row.subscribers)} người nhận`);
   if (row.files === false) bits.push('chưa có tệp');
-  if (row.by) bits.push(WHO[row.by] ?? row.by);
+  if (row.by) bits.push(whoText(row.by));
   return bits.join(' · ');
 }
 
@@ -1034,7 +1036,7 @@ function setupProduct(f) {
     channels,
   };
 }
-return { TZ, CHANNELS, CH, CHM, targetText, submitUrl, STAGES, TABS, FORMAT, WHO, LANG, REQUEST_ID, ITEM_REF, local, dayDiff, when, day, hm, hoursSince, num, weekLabel, requestId, cardCount, compactApprovals, viewBody, actionBody, intentKey, output, unknownOutcome, errorText, validUrl, URL_HINT, communityKind, profileUrl, safeLink, productMap, statusText, tileText, blockerText, itemState, itemSub, planText, cellText, signInText, profileChoice, profileHint, tiktokHandle, bindToast, accountText, cellWhat, stepText, cadenceText, hubLine, posterLine, whyText, nodeLabel, NODE_ICON, firstNode, stageLabel, shiftWeek, blocks, topLine, queryLine, inputText, nextWhy, NEED_LABEL, replyText, PRETEST_NEEDS, pretestText, SETUP_STEPS, productId, productMark, KINDS, createProblem, createFields, siteUrl, setupProblem, setupProduct };
+return { TZ, CHANNELS, CH, CHM, targetText, submitUrl, STAGES, TABS, FORMAT, WHO, whoText, LANG, REQUEST_ID, ITEM_REF, local, dayDiff, when, day, hm, hoursSince, num, weekLabel, requestId, cardCount, compactApprovals, viewBody, actionBody, intentKey, output, unknownOutcome, errorText, validUrl, URL_HINT, communityKind, profileUrl, safeLink, productMap, statusText, tileText, blockerText, itemState, itemSub, planText, cellText, signInText, profileChoice, profileHint, tiktokHandle, bindToast, accountText, cellWhat, stepText, cadenceText, hubLine, posterLine, whyText, nodeLabel, NODE_ICON, firstNode, stageLabel, shiftWeek, blocks, topLine, queryLine, inputText, nextWhy, NEED_LABEL, replyText, PRETEST_NEEDS, pretestText, SETUP_STEPS, productId, productMark, KINDS, createProblem, createFields, siteUrl, setupProblem, setupProduct };
 })();
 
 // ---- src/media.js ----
@@ -2408,11 +2410,11 @@ async function readApprovals() {
     return null;
   }
 }
-/** The team's open Cần bạn cards, as a count; null on an older host or when it cannot be read (the desk then counts only its own). */
+/** The team's open Cần bạn cards, as a count (of every product, so only the desk of all of them says it); null on an older host or when it cannot be read (the desk then counts only its own). */
 async function readCards() {
   try { return M.cardCount(await soot.view('team_waits')); } catch { return null; }
 }
-const read = (view, opts = {}) => soot.view(M.viewBody(view, { product: S.product ?? undefined, cards: S.cards ?? undefined, ...opts }, S.approvals)).then(M.output);
+const read = (view, opts = {}) => soot.view(M.viewBody(view, { product: S.product ?? undefined, cards: S.product ? undefined : S.cards ?? undefined, ...opts }, S.approvals)).then(M.output);
 /** The desk's small parts, for the modules that build the jobs, root and preview parts (they never reach into this file). */
 const U = { soot, h, ic, btn, row, sq, pm, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet() };
 function tabOpts(tab) {
@@ -3409,7 +3411,7 @@ function handTiktokBlock(s, d) {
 
 function sheetItem(s) {
   const d = s.data;
-  const by = d.by ? M.WHO[d.by] ?? d.by : null;
+  const by = M.whoText(d.by);
   const body = [];
   const foot = [];
   // A hubless post in its review window is a P- ref; stop pulls it from the queue.
@@ -3517,7 +3519,10 @@ function sheetItem(s) {
   } else if (d.stage === 'making' && canStop) {
     // Same words under the same ask-<ref>: Nest keeps one request, so a resend never doubles the job.
     const again = d.ask_text ? btn('Nhắn lại đội', () => ask(d.ask_text, 'Đã nhắn đội. Trả lời nằm trong cuộc trò chuyện của màn hình này.', { request_id: `ask-${d.ref}` }).catch(() => {}), { cls: 'quiet', icon: 'send', k: 'reask' }) : null;
-    foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Đội đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Đội chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref));
+    // A written draft waited for the weekly run and the desk had no way to send it. The team takes it to its one approval.
+    const written = d.state === 'drafting' && !d.video && !!(d.langs.length || d.posts.length || d.community || d.newsletter);
+    const post = btn('Đăng bài này…', () => ask(`Đưa bài ${d.ref} (${d.title}) đi duyệt để đăng: soát lại, rồi gọi publish_bundle cho đúng bài này. Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Thẻ duyệt sẽ hiện trong Cần bạn; bạn duyệt thì bài mới lên.', { request_id: M.requestId(`publish-${d.ref}`), started: closeSheet }).catch(() => {}), { cls: 'primary', icon: 'send', k: 'publish' });
+    foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Đội đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Đội chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref), written ? post : null);
   } else if (d.state === 'posted') foot.push(h('span', { class: 'note' }, d.format === 'newsletter' ? 'Đã gửi.' : 'Đã lên.'));
   const wide = d.posts.length > 1 && !hand && d.format !== 'community';
   return { title: T.plainTitle(d.title) || d.ref, sub: productSub(d.product, d.format === 'community' ? `${M.FORMAT.community} · ${M.targetText(d.community?.target)}` : M.FORMAT[d.format] ?? d.format, by), body, foot: P.footFor(s, d, foot.flat(), U), w: wide || d.video ? 'w640' : '' };

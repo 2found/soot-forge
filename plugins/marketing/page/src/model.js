@@ -43,6 +43,8 @@ export const TABS = [
 export const FORMAT = { blog: 'Bài blog', social: 'Bài mạng xã hội', video: 'Tập video', community: 'Bài cộng đồng', newsletter: 'Bản tin', launch: 'Gói ra mắt' };
 // Plain words (glossary, spec §G): the founder reads the team, never internal role names (one general Soot does the work).
 export const WHO = { writer: 'Đội', editor: 'Đội', poster: 'Máy đăng', builder: 'Đội', producer: 'Đội', desk: 'Bàn Marketing', founder: 'Bạn' };
+/** Who made an item, in words: a Soot by any other id is the team. */
+export const whoText = (/** @type {string | null | undefined} */ by) => (by ? WHO[by] ?? 'Đội' : null);
 export const LANG = { vi: 'Tiếng Việt', en: 'English' };
 export const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 export const ITEM_REF = /^MK-[0-9A-Z]{6}$/;
@@ -384,13 +386,13 @@ export function itemSub(row, ctx) {
   if (row.format === 'video') return [row.series ? `Series ${row.series}` : 'Video', row.channel_dir].filter(Boolean).join(' · ');
   if (row.state === 'revising' && row.note) return `Ghi chú của bạn: ${row.note}`;
   if (row.state === 'waiting' && row.note) return `Đội hỏi: ${row.note}`;
-  if (row.state === 'asked') return `Đã giao${row.waiting_since ? ` ${when(row.waiting_since, ctx.now)}` : ''}${row.by && WHO[row.by] ? ` · ${WHO[row.by]}` : ''}`;
+  if (row.state === 'asked') return `Đã giao${row.waiting_since ? ` ${when(row.waiting_since, ctx.now)}` : ''}${row.by ? ` · ${whoText(row.by)}` : ''}`;
   if (row.state === 'no_channel') return 'Chưa có kênh nào để đăng bài này';
   const bits = [FORMAT[row.format] ?? row.format];
   if (row.format === 'community' && row.target) bits[0] = `${bits[0]} · ${targetText(row.target)}`;
   if (row.format === 'newsletter' && row.subscribers !== undefined) bits.push(row.subscribers === null ? 'chưa có danh sách người nhận' : `${num(row.subscribers)} người nhận`);
   if (row.files === false) bits.push('chưa có tệp');
-  if (row.by) bits.push(WHO[row.by] ?? row.by);
+  if (row.by) bits.push(whoText(row.by));
   return bits.join(' · ');
 }
 
