@@ -120,7 +120,7 @@
     }
   },
   "interface": {
-    "pieces": [
+    "miniapps": [
       {
         "id": "library",
         "slot": "data.tab",

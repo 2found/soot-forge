@@ -1,4 +1,4 @@
-// Kho tài liệu piece bundle (library): bridge v2, request bodies, outcomes and draft recovery.
+// Kho tài liệu mini app bundle (library): bridge v2, request bodies, outcomes and draft recovery.
 // tests/ is not shipped in the plugin archive.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,10 +59,10 @@ test('the public switch sends one guarded pool_update and reads as plain words i
   assert.match(app, /showNews\(root\);\n\}/, 'a question or an outcome is scrolled into view: the button that raised it may be a long page below');
 });
 
-test('the declaration matches soot-pages v2: data.tab piece, operator, read view tool and action tool on stdin context', () => {
-  const [p] = plugin.interface.pieces;
+test('the declaration matches soot-pages v2: data.tab mini app, operator, read view tool and action tool on stdin context', () => {
+  const [p] = plugin.interface.miniapps;
   assert.deepEqual({ id: p.id, slot: p.slot, access: p.access, bundle: p.bundle }, { id: 'library', slot: 'data.tab', access: 'operator', bundle: 'page/' });
-  assert.equal(plugin.interface.tool_area, undefined, 'the tool area is replaced by the piece');
+  assert.equal(plugin.interface.tool_area, undefined, 'the tool area is replaced by the mini app');
   assert.equal(tool(p.data.view_tool).run.mode, 'read');
   assert.equal(tool(p.data.view_tool).run.stdin, 'context');
   assert.equal(tool(p.data.action_tool).run.stdin, 'context');
@@ -272,6 +272,6 @@ test('E6: the page has no h1 of its own (Nest owns it) and B21: it declares the 
   const src = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8') + readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /h\('h1'|<h1/);
   const plugin = JSON.parse(readFileSync(new URL('../../soot-plugin.json', import.meta.url), 'utf8'));
-  const piece = plugin.interface.pieces[0];
-  assert.deepEqual([piece.slot, piece.provides], ['data.tab', ['knowledge']]);
+  const miniapp = plugin.interface.miniapps[0];
+  assert.deepEqual([miniapp.slot, miniapp.provides], ['data.tab', ['knowledge']]);
 });

@@ -14,7 +14,7 @@ const plugin = JSON.parse(readFileSync(`${root}soot-plugin.json`, 'utf8'));
 const names = new Set(plugin.tools.map(t => t.name));
 
 test('a role with a page view also carries the action the page buttons run', () => {
-  for (const { id, data } of plugin.interface.pieces) for (const [name, { tools }] of Object.entries(plugin.roles))
+  for (const { id, data } of plugin.interface.miniapps) for (const [name, { tools }] of Object.entries(plugin.roles))
     assert.equal(tools.includes(data.action_tool), tools.includes(data.view_tool), `${name}: ${id}`);
 });
 

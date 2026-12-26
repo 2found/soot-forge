@@ -4,7 +4,7 @@ import { fakeStore } from './fake-store.mjs';
 export const T0 = Date.parse('2026-11-09T01:30:00Z'); // Monday 08:30 in Asia/Ho_Chi_Minh
 export const DAY = 86_400_000;
 /** The owner on the Kinh doanh page, as the host says it. */
-export const PAGE = { piece: { soot: 'lead', piece: 'overview', mode: 'view' }, viewer: { kind: 'operator', id: 'owner' } };
+export const PAGE = { miniapp: { soot: 'lead', miniapp: 'overview', mode: 'view' }, viewer: { kind: 'operator', id: 'owner' } };
 
 /** The tools that take a product's own address and key; a recurring task runs them once for each product. */
 const BOARD_TOOLS = ['scoreboard_sync', 'board_read'];

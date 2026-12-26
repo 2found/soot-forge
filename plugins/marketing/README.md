@@ -76,7 +76,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs` (no network, no posts).
 
 ## The Marketing desk
 
-The `desk` piece (`slot: "rail"`, order 400, label **Marketing**) is the
+The `desk` mini app (`slot: "rail"`, order 400, label **Marketing**) is the
 founder's one screen for the team's work: **Hôm nay** (why a post has not gone
 out, most urgent first; what is being made; today's slots; what just went
 out), **Nội dung** (every item by stage: idea, making, approval, scheduled,
@@ -84,7 +84,7 @@ live), **Kênh đăng** (who posts where, a matrix of products by channel, each
 cell a sheet with the fix, the pace and what waits), **Thư viện** (the marketing
 folder: posts, video series and campaigns, radars, `videos.csv`) and **Số liệu**
 (the week per product and channel). A product switch narrows every tab. The
-page is built on the kit (`_kit/piece.css`, `--kit-*` tokens, light and dark)
+page is built on the kit (`_kit/miniapp.css`, `--kit-*` tokens, light and dark)
 from `page/src/` into the classic script `page/app.js` by
 `node plugins/marketing/page/tests/build.mjs` (`--check` fails when it is stale).
 Anything not measured reads "—" with a reason, never 0.
@@ -104,10 +104,10 @@ only a count). None of them publishes. **Tạo nội
 dung** writes the item, then asks the serving Soot in the founder's own thread
 (`soot.ask`, request id `ask-<ref>`) to hand it to the Writer or the Builder.
 
-**Which Soot serves it.** The host serves a plugin piece once per runtime: the
+**Which Soot serves it.** The host serves a plugin mini app once per runtime: the
 candidates are the Soots that select this plugin, were granted `page_view`, are
 not archived and that the viewer reaches; the deployment's Lead serves when it
-is a candidate, otherwise the first candidate by id (pieces contract §2). Give
+is a candidate, otherwise the first candidate by id (mini apps contract §2). Give
 `page_view`, `page_action` and `publish_bundle` to `marketing-editor` and not
 to the Lead, so the Editor serves the desk, runs its calls and receives its
 asks.
@@ -129,7 +129,7 @@ rules?}]`), `changelog` (a path in the folder), `langs` and `newsletter`.
 from it. Its preflight refuses a revision or a text that moved since the
 Writer saved, so no card shows a stale post. The desk never approves: its
 **Duyệt…** opens Nest's own card (`nest://needs/approve/<id>`), and it reads the
-cards through the piece's approval query (operator only), which it passes back
+cards through the mini app's approval query (operator only), which it passes back
 to every `page_view` so the desk and **Cần bạn** agree. After Duyệt the tool
 only records the approved set. The tool-only schedule publishes it:
 
@@ -227,7 +227,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   `products.json` is not written). The picker lists the profiles from
   `browser.profiles.read`, marked by who may open them; one profile signs in
   one account per platform (`profile_in_use`). Each binding is written to the
-  profile as a use (`TikTok @handle · <product>`, linking `nest://piece/desk`),
+  profile as a use (`TikTok @handle · <product>`, linking `nest://miniapp/desk`),
   which Kho khóa shows as "Dùng cho". The field is `browser_profile`, never
   `profile`: the host checks a top-level `profile` against the calling Soot's
   grants because it names a profile that call opens; a binding opens nothing,
@@ -317,8 +317,8 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
 - **Words.** The desk uses plain names: máy chủ đăng bài (the hub), máy đăng
   (the browser poster), Người viết, Biên tập, Người dựng video. Skills and tool
   descriptions keep the internal names.
-- **Needs** the Soot runtime that sends `piece.teams` and `piece.plugins` in a
-  piece's tool context (the core release after 0.25.x) for the Quyền link,
+- **Needs** the Soot runtime that sends `miniapp.teams` and `miniapp.plugins` in a
+  mini app's tool context (the core release after 0.25.x) for the Quyền link,
   the pre-test offer and the email send button; with an older runtime those
   read as unknown and the desk still works.
 
@@ -332,7 +332,7 @@ With no `MARKETING_HUB` bound (it is optional), the plugin keeps its own work in
 its storage (`plugin:marketing`, version 1: posts, checks, queue, publish_log,
 metrics, facts, channels, settings and the tables later phases fill). The
 Marketing desk shows these posts as its items (Nội dung, with the `P-…` ref).
-With a marketing folder, the desk runs in hubless mode (see Phase 2). The earlier **Bài viết**, **Hàng đợi** and **Kênh đăng bài** pieces
+With a marketing folder, the desk runs in hubless mode (see Phase 2). The earlier **Bài viết**, **Hàng đợi** and **Kênh đăng bài** mini apps
 are replaced by the desk; `page_view {page: posts|queue}` and their
 `page_action` ops still answer for an older client. **Chiến dịch**
 (`campaigns`, `slot: "project.tab"`, `tab: {id: "marketing"}`) stays, from its
@@ -374,7 +374,7 @@ bound; the new tools never forward.
 
 ## Campaigns
 
-The **Chiến dịch** piece (`campaigns`, also on the Marketing tab) and
+The **Chiến dịch** mini app (`campaigns`, also on the Marketing tab) and
 `campaign_save` make a campaign: a goal (`signups`, `first_topups`, `clicks`
 or `published` with a target), channels, dates, a token budget and one short
 link per channel made by the product api (`POST /admin/links`, `{code, url}`),

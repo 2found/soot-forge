@@ -1,10 +1,10 @@
 // @ts-check
-// The Marketing desk (the plugin's `desk` rail piece). Every read is a
+// The Marketing desk (the plugin's `desk` rail mini app). Every read is a
 // soot.view of page_view; every write is a soot.action of page_action from a
 // press; a new piece of work goes to the team's general Soot with soot.ask. Approving is
 // never drawn here: "Duyệt…" opens Nest's own approval card
 // (nest://needs/approve/<id>), and a browser sign-in opens Cài đặt › Trình
-// duyệt. The approvals the piece's query returns are passed back to every
+// duyệt. The approvals the mini app's query returns are passed back to every
 // view, so the desk and Cần bạn agree on what waits. DOM is built with
 // soot.el (text stays text); the frame CSP allows no inline script or style.
 import * as M from './model.js';

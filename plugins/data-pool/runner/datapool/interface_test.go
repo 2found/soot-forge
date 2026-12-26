@@ -192,7 +192,7 @@ func TestLocalPageCallRunsAndNamesTheSoots(t *testing.T) {
 	call := func(op, operation string, in interfaceInput) (string, error) {
 		input, _ := json.Marshal(in)
 		envelope, _ := json.Marshal(toolCall{APIVersion: "soot/v1", Hook: "tool.call", Soot: "manager", Operation: operation, Interaction: true, Input: input,
-			Piece: &callPiece{SootNames: []sootName{{ID: "manager", Name: "Lead"}}}})
+			MiniApp: &callMiniApp{SootNames: []sootName{{ID: "manager", Name: "Lead"}}}})
 		var out bytes.Buffer
 		err := execute(context.Background(), []string{op}, bytes.NewReader(envelope), &out, string(raw))
 		return out.String(), err

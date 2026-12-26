@@ -1,5 +1,5 @@
 // The Marketing desk's views (spec §5): page_view {view, ...}. Codes and arguments only, never prose: the frame owns every word, in the viewer's language. A number the desk cannot know is null with a `why` code, never 0.
-// Every view says which sources answered (`sources[]`), so the frame draws a partial failure without guessing. Approvals come from the frame, which read them through the piece's approval query (I2) and passes them as `approvals`.
+// Every view says which sources answered (`sources[]`), so the frame draws a partial failure without guessing. Approvals come from the frame, which read them through the mini app's approval query (I2) and passes them as `approvals`.
 //
 // One item = one source and everything made from it (spec ItemRow/Item):
 //   library items       content/<product>/<day>-<slug>/meta.json (item_save, create)
@@ -511,7 +511,7 @@ function statusOf(W, product, bl, replies = 0) {
   const nextArg = next ? { at: next.at, channel: next.channel, product: next.product, about: !!next.about } : null;
   const waiting = bl.filter(b => b.kind === 'approval' || b.kind === 'approval_late').length;
   // Everything else the desk knows waits on the founder: a team question, a hand-off, a held or unsure post, a comment.
-  // Cần bạn cards the team raised outside the desk arrive as a count from the piece's team_waits query.
+  // Cần bạn cards the team raised outside the desk arrive as a count from the mini app's team_waits query.
   const asks = bl.filter(b => b.kind === 'ask').length;
   const cards = W.cards ?? 0;
   const handoffs = bl.filter(b => /^handoff/.test(b.kind)).reduce((n, b) => n + (b.count ?? 1), 0);

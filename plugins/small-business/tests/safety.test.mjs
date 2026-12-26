@@ -18,7 +18,7 @@ test('overview_action without the page context (a model call) can neither Go, an
   const { w } = await ready();
   await w.call('digest_save', { opportunities: [ITEM.product] });
   const ref = refOf(w, 'product');
-  for (const extra of [{}, { piece: null }, { ...PAGE, viewer: { kind: 'member', id: 'm' } }]) {
+  for (const extra of [{}, { miniapp: null }, { ...PAGE, viewer: { kind: 'member', id: 'm' } }]) {
     await assert.rejects(w.call('overview_action', { op: 'go', id: ref}, extra), /Soot không tự quyết/);
   }
   assert.equal(w.rows('opportunities').find(o => o.ref === ref).state, 'proposed');

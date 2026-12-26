@@ -1,7 +1,7 @@
 # Human data-pool interface
 
 This plugin provides the fixed `view` and `action` executables, selected as a whole (`"plugins": ["data-pool-console"]`).
-The human surface is the `library` piece (`interface.pieces`, slot `data.tab`,
+The human surface is the `library` mini app (`interface.miniapps`, slot `data.tab`,
 access `operator`), whose bundle sends exactly the bodies below over the
 soot-pages bridge v2; Nest's link sheets and knowledge picker send the same
 `pools`/`query` bodies to `view`. Both operations

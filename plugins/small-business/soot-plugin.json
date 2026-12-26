@@ -2355,7 +2355,7 @@
     {
       "name": "opportunities_card",
       "title": "Thẻ cơ hội chờ bạn chọn",
-      "description": "Tool-only, no model. Keep the one Cần bạn card for the product opportunities still proposed: raise answers it for the runtime to file (id = the waiting set, count current, link nest://piece/overview); settle answers it once none is proposed. Đã xem only acknowledges. With product the card is that product's own (group sb:proposals:<product>).",
+      "description": "Tool-only, no model. Keep the one Cần bạn card for the product opportunities still proposed: raise answers it for the runtime to file (id = the waiting set, count current, link nest://miniapp/overview); settle answers it once none is proposed. Đã xem only acknowledges. With product the card is that product's own (group sb:proposals:<product>).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3084,7 +3084,7 @@
     }
   ],
   "interface": {
-    "pieces": [
+    "miniapps": [
       {
         "id": "overview",
         "slot": "team.tab",

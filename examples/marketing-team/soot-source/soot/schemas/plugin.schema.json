@@ -82,7 +82,7 @@
     "interface": {
       "additionalProperties": false,
       "properties": {
-        "pieces": {
+        "miniapps": {
           "items": {
             "additionalProperties": false,
             "properties": {

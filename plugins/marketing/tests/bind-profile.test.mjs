@@ -27,7 +27,7 @@ async function desk({ profiles = PROFILES, scopes, token = true } = {}) {
   w.row = key => w.store.data.channels.find(c => c.key === key);
   w.bind = (channel, browser_profile, extra = {}) => w.act({ op: 'set_limits', channel, browser_profile, ...extra });
   w.add = (input) => w.act({ op: 'add_account', product: 'acme', ...input });
-  w.cell = (key = 'acme:tiktok') => w.call('page_view', { view: 'channel', key }, { piece: { soot: 'editor', piece: 'desk', teams: ['growth'] } });
+  w.cell = (key = 'acme:tiktok') => w.call('page_view', { view: 'channel', key }, { miniapp: { soot: 'editor', miniapp: 'desk', teams: ['growth'] } });
   w.uses = id => (w.rt.uses[id] ?? []).map(u => `${u.key}=${u.label}`);
   return w;
 }

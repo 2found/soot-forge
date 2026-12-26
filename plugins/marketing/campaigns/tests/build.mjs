@@ -1,4 +1,4 @@
-// Builds campaigns/app.js (the Chiến dịch piece), one classic script, from the ES modules in campaigns/src/.
+// Builds campaigns/app.js (the Chiến dịch mini app), one classic script, from the ES modules in campaigns/src/.
 // A sandboxed (opaque-origin) frame fetches module scripts in CORS mode, which
 // the bundle route does not answer, so the page ships a classic script. Each
 // module keeps its own function scope; imports become destructuring of the

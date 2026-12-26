@@ -24,7 +24,7 @@ function world({ window = null } = {}) {
   w.env = { MARKETING_CLAIM_KEY: KEY };
   w.fetch = async () => { throw new Error('no network in this test'); };
   w.call = (name, input, extra = {}) => run(name, { input, ...extra }, { store: w.store, now: w.now, env: w.env, fetchImpl: w.fetch });
-  // The desk is a piece (it passes `page`); an agent calls the tool bare.
+  // The desk is a mini app (it passes `page`); an agent calls the tool bare.
   w.page = (op, input = {}) => w.call('page_action', { op, request_id: `r-${Math.random()}`, ...input }, { page: { page: 'desk' } });
   w.agent = (op, input = {}) => w.call('page_action', { op, request_id: `r-${Math.random()}`, ...input });
   w.err = p => p.then(() => assert.fail('expected a refusal'), e => ({ code: e.code, message: e.message }));

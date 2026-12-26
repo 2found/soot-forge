@@ -1,5 +1,5 @@
 // Kinh doanh (small-business): what waits for the owner, each product's goals against its numbers, what is being
-// built, and which bets worked. The kit (_kit/piece.js) carries the bridge: soot.view reads overview_view,
+// built, and which bets worked. The kit (_kit/miniapp.js) carries the bridge: soot.view reads overview_view,
 // soot.action runs overview_action. Text is set only as text (soot.el); no inline style. Words are in words.js.
 'use strict';
 (() => {

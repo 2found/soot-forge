@@ -1,7 +1,7 @@
 // page_view and page_action: the Marketing desk (input.view / the desk ops,
 // lib/desk.mjs and lib/actions.mjs), the Chiến dịch page and the older
 // Bài viết / Hàng đợi models the hubless tool chain still reads. Page tools
-// are never approval-gated: pieces refuse those.
+// are never approval-gated: mini apps refuse those.
 import { fail, eq, gte } from './store.mjs';
 import { briefLint, platformOf, defaultsFor, internalLinks, HOLD_LABEL } from './guard.mjs';
 import { videoView } from './video.mjs';
@@ -64,7 +64,7 @@ export async function metricsRows(store, now) {
 }
 
 export async function page_view(input, deps) {
-  // The Marketing desk (rail piece `desk`) names a view; the campaigns piece keeps its page model.
+  // The Marketing desk (rail mini app `desk`) names a view; the campaigns mini app keeps its page model.
   if (input.view !== undefined) return deskView(input, deps);
   const { store, now, page, env, soot } = deps;
   const id = input.page ?? page;
@@ -258,7 +258,7 @@ export async function page_action(input, deps) {
     // The review window: the owner's edit of a post waiting to go out, and the window setting (review-window.mjs).
     case 'edit': return edit(input, deps);
     case 'review_window': return review_window(input, deps);
-    // Only the desk itself skips the review lead (a piece call); an agent's reschedule or post_now still gets too_soon.
+    // Only the desk itself skips the review lead (a mini app call); an agent's reschedule or post_now still gets too_soon.
     case 'reschedule': {
       if (typeof input.scheduled_at !== 'string') fail('invalid_request', 'scheduled_at is required.');
       return { ...(await schedule({ id: input.id, scheduled_at: input.scheduled_at }, deps, { owner: !!deps.page })), state: 'scheduled' };

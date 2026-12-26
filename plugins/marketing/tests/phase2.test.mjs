@@ -31,7 +31,7 @@ async function hublessBundle(w) {
 
 test('summary names the team and what its plugins allow; both are null when the host does not say', async () => {
   const w = await world();
-  const piece = { piece: { teams: ['marketing', 'ops'], plugins: ['marketing', { id: 'micro-fish' }] } };
+  const piece = { miniapp: { teams: ['marketing', 'ops'], plugins: ['marketing', { id: 'micro-fish' }] } };
   const sum = await w.call('page_view', { view: 'summary', approvals: [] }, piece);
   assert.deepEqual(sum.team, { id: 'marketing' });
   assert.deepEqual(sum.abilities, { micro_fish: true, email: false });
@@ -265,11 +265,11 @@ test('newsletter: the count of subscribers, never an address; export after Duyá»
   it = await itemOf(w, s.ref);
   assert.deepEqual([it.stage, it.state], ['live', 'posted']);
   // With the email plugin the cell sends instead of exporting.
-  const ch = await w.call('page_view', { view: 'channels' }, { piece: { plugins: ['email'] } });
+  const ch = await w.call('page_view', { view: 'channels' }, { miniapp: { plugins: ['email'] } });
   assert.deepEqual([ch.rows[0].cells.newsletter.state, ch.rows[0].cells.newsletter.subscribers], ['email', 3]);
   // Past ten addresses (one Nest approval each) the cell exports even with the email plugin.
   await writeFile(join(w.root, 'acme/newsletter/subscribers.csv'), 'email\n' + Array.from({ length: 11 }, (_, i) => `p${i}@mail.test`).join('\n') + '\n');
-  const big = await w.call('page_view', { view: 'channels' }, { piece: { plugins: ['email'] } });
+  const big = await w.call('page_view', { view: 'channels' }, { miniapp: { plugins: ['email'] } });
   assert.deepEqual([big.rows[0].cells.newsletter.state, big.rows[0].cells.newsletter.via, big.rows[0].cells.newsletter.subscribers], ['export', 'export', 11]);
 });
 
@@ -474,7 +474,7 @@ test('item: the revision moves with the words; a pre-test holds for its revision
   assert.equal(moved.revision, 2);
   it = await itemOf(w, s.ref);
   assert.deepEqual([it.revision, it.pretest.stale], [2, true]);
-  const none = await w.call('page_view', { view: 'item', ref: s.ref }, { piece: { plugins: ['marketing'] } });
+  const none = await w.call('page_view', { view: 'item', ref: s.ref }, { miniapp: { plugins: ['marketing'] } });
   assert.deepEqual(none.pretest, { state: 'unavailable' });
   const bad = await w.call('item_save', { ref: s.ref, product: 'acme', pretest: { state: 'maybe' } });
   assert.equal(bad.error.code, 'invalid_request');

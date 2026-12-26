@@ -62,7 +62,7 @@ test('content opportunities go by themselves (decision by soot) and queue a topi
   const card = await w.call('opportunities_card');
   assert.equal(card.raise.title, '1 cơ hội chờ bạn chọn');
   assert.match(card.raise.id, /^sb:proposals:/);
-  assert.equal(card.raise.link, 'nest://piece/overview', 'a structured link, not text');
+  assert.equal(card.raise.link, 'nest://miniapp/overview', 'a structured link, not text');
   assert.ok(card.raise.options.length >= 1);
   assert.deepEqual((await w.call('opportunities_card')).raise.id, card.raise.id, 'the same set is the same card id');
   const again = await w.call('digest_save', { opportunities: [ITEM.product] });
@@ -157,7 +157,7 @@ test('the decide tool needs the operator approval; the model tool list of the Le
   const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url), 'utf8'));
   assert.equal(plugin.tools.find(t => t.name === 'decide').run.approval, 'operator');
   assert.equal(plugin.tools.find(t => t.name === 'overview_action').run.approval, undefined, 'a page is never approval-gated: the operator-only page is the approval');
-  assert.deepEqual(plugin.interface.pieces.map(p => [p.id, p.slot, p.access]), [['overview', 'team.tab', 'operator'], ['profile', 'team.tab', 'operator']]);
+  assert.deepEqual(plugin.interface.miniapps.map(p => [p.id, p.slot, p.access]), [['overview', 'team.tab', 'operator'], ['profile', 'team.tab', 'operator']]);
 });
 
 // ---------- topic_next ----------

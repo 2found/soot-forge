@@ -14,8 +14,8 @@ import { loadProducts, tiktokChannelId, TIKTOK_HANDLE, PRODUCT_ID } from './libr
 import { PROFILE_RE, profileOf, channels_setup, clearAttention } from './ops.mjs';
 import { PLATFORM_HOST, readProfiles, siteState, handleMismatch, setUsage, removeUsage, signInLink, grantLink } from './profiles.mjs';
 
-/** Where Kho khóa's "Dùng cho" line opens: the Marketing desk (its rail piece). */
-export const DESK_LINK = 'nest://piece/desk';
+/** Where Kho khóa's "Dùng cho" line opens: the Marketing desk (its rail mini app). */
+export const DESK_LINK = 'nest://miniapp/desk';
 const PLATFORM_LABEL = { x: 'X', facebook: 'Facebook', reddit: 'Reddit', tiktok: 'TikTok' };
 const iso = ms => new Date(ms).toISOString();
 const bare = h => String(h ?? '').trim().replace(/^@/, '').toLowerCase();

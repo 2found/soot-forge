@@ -7,7 +7,7 @@ const read = name => readFileSync(new URL(`../plugins/live-chat/screens/customer
 // A screen that shows what customers wrote is the owner's and only reads: Soot refuses it otherwise.
 test('the customer chats screen only reads, for the owner', () => {
   const plugin = JSON.parse(readFileSync(new URL('../plugins/live-chat/soot-plugin.json', import.meta.url), 'utf8'));
-  const [screen] = plugin.interface.pieces;
+  const [screen] = plugin.interface.miniapps;
   assert.deepEqual([screen.bundle, screen.slot, screen.access], ['screens/customer-chats/', 'team.tab', 'operator']);
   assert.deepEqual(screen.data, { queries: { chats: { source: 'chat' } } });
   assert.equal(plugin.needs.chats, true);

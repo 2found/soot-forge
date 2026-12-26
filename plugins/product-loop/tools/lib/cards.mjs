@@ -2,7 +2,7 @@
 // finished build, a session that stopped) is raised by the team that keeps the goals, from the events it receives.
 import { short } from './base.mjs';
 
-const PAGE = { link: 'nest://piece/overview', link_label: 'Mở Kinh doanh', options: [{ id: 'seen', label: 'Đã xem', recommended: true }] };
+const PAGE = { link: 'nest://miniapp/overview', link_label: 'Mở Kinh doanh', options: [{ id: 'seen', label: 'Đã xem', recommended: true }] };
 export const unstartedId = h => `sb:unstarted:${h.handoff}`;
 
 /** A build that never started this long gets one reminder (the id is the dedup and a closed id is never raised again). */

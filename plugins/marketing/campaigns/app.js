@@ -478,8 +478,8 @@ return { strings, num, pos, when, hm, shortUrl, spacing, writeLink, ruleLabel, l
 // ---- src/app.js ----
 const __app = (() => {
 // Bài viết, Hàng đợi and Chiến dịch (marketing plugin, the project's Marketing tab) and the
-// Kênh đăng bài settings piece. One bundle serves the four pieces (posts, queue, campaigns,
-// channels): the view tool answers for the piece in its context. Plain DOM, no network:
+// Kênh đăng bài settings mini app. One bundle serves the four mini apps (posts, queue, campaigns,
+// channels): the view tool answers for the mini app in its context. Plain DOM, no network:
 // every read and write goes through the soot-pages bridge v2.
 // Text is set with textContent only.
 const { createBridge, applyTheme, randomID } = __bridge;

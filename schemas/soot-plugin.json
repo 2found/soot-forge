@@ -117,22 +117,22 @@
     },
     "interface": {
       "additionalProperties": false,
-      "description": "This is presentation metadata, never a capability grant. A plugin declares its tool areas in tool_areas (or one in the legacy tool_area), its pieces and its renderers.",
+      "description": "This is presentation metadata, never a capability grant. A plugin declares its tool areas in tool_areas (or one in the legacy tool_area), its mini apps and its renderers.",
       "properties": {
-        "pieces": {
-          "description": "pieces are the screens the plugin adds to Nest.",
+        "miniapps": {
+          "description": "Mini apps are the screens the plugin adds to Nest.",
           "items": {
             "additionalProperties": false,
             "properties": {
               "access": {
-                "description": "access is who may open the piece.",
+                "description": "access is who may open the mini app.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "bundle": {
-                "description": "bundle is the piece's page file inside the plugin.",
+                "description": "bundle is the mini app's page file inside the plugin.",
                 "type": [
                   "string",
                   "null"
@@ -140,10 +140,10 @@
               },
               "data": {
                 "additionalProperties": false,
-                "description": "data are the tools the piece reads and acts with.",
+                "description": "data are the tools the mini app reads and acts with.",
                 "properties": {
                   "action_tool": {
-                    "description": "action_tool is the tool the piece's buttons run.",
+                    "description": "action_tool is the tool the mini app's buttons run.",
                     "type": [
                       "string",
                       "null"
@@ -173,7 +173,7 @@
                     ]
                   },
                   "ask": {
-                    "description": "ask lets the frame ask the Soot that serves the piece (mode ask, asks).",
+                    "description": "ask lets the frame ask the Soot that serves the mini app (mode ask, asks).",
                     "type": [
                       "boolean",
                       "null"
@@ -184,7 +184,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "ref_field": {
-                          "description": "ref_field (source approval only, optional) names the field of that tool's input that the answer carries as `ref`, so a piece can tell which of its own records an approval is about. Only a value that fits ^[A-Za-z0-9_-]{1,64}$ is carried.",
+                          "description": "ref_field (source approval only, optional) names the field of that tool's input that the answer carries as `ref`, so a mini app can tell which of its own records an approval is about. Only a value that fits ^[A-Za-z0-9_-]{1,64}$ is carried.",
                           "type": [
                             "string",
                             "null"
@@ -210,14 +210,14 @@
                         "null"
                       ]
                     },
-                    "description": "queries are named views: a read tool of this plugin ({source: \"tool\", tool}), the approvals of one of this plugin's own gated tools ({source: \"approval\", tool, ref_field?}) or the open attention items of the serving Soot's teams ({source: \"attention\"}). Or, as all of a piece's queries, the chats people outside had with the room's team ({source: \"chat\"}, with needs.chats).",
+                    "description": "queries are named views: a read tool of this plugin ({source: \"tool\", tool}), the approvals of one of this plugin's own gated tools ({source: \"approval\", tool, ref_field?}) or the open attention items of the serving Soot's teams ({source: \"attention\"}). Or, as all of a mini app's queries, the chats people outside had with the room's team ({source: \"chat\"}, with needs.chats).",
                     "type": [
                       "object",
                       "null"
                     ]
                   },
                   "view_tool": {
-                    "description": "view_tool is the read tool that returns the piece's data. Required, but left out by a piece that shows chats (source chat).",
+                    "description": "view_tool is the read tool that returns the mini app's data. Required, but left out by a mini app that shows chats (source chat).",
                     "type": [
                       "string",
                       "null"
@@ -237,28 +237,28 @@
                 ]
               },
               "icon": {
-                "description": "icon is the piece's icon name.",
+                "description": "icon is the mini app's icon name.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "id": {
-                "description": "id is the piece's id within the plugin.",
+                "description": "id is the mini app's id within the plugin.",
                 "type": [
                   "string",
                   "null"
                 ]
               },
               "kit": {
-                "description": "kit is the kit version the bundle was written for (PieceKit when absent). A version this runtime does not serve is kit_unsupported.",
+                "description": "kit is the kit version the bundle was written for (MiniAppKit when absent). A version this runtime does not serve is kit_unsupported.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "label": {
-                "description": "label is the piece's title.",
+                "description": "label is the mini app's title.",
                 "oneOf": [
                   {
                     "minLength": 1,
@@ -284,14 +284,14 @@
                 ]
               },
               "order": {
-                "description": "order places the piece in its slot (0 to 999, default DefaultPieceOrder); ties break by owner, then id.",
+                "description": "order places the mini app in its slot (0 to 999, default DefaultMiniAppOrder); ties break by owner, then id.",
                 "type": [
                   "integer",
                   "null"
                 ]
               },
               "provides": {
-                "description": "provides declares what the piece offers the host besides being a piece (e.g. \"knowledge\"), so the host picks a piece by capability, never by position or id.",
+                "description": "provides declares what the mini app offers the host besides being a mini app (e.g. \"knowledge\"), so the host picks a mini app by capability, never by position or id.",
                 "items": {
                   "type": [
                     "string",
@@ -304,7 +304,7 @@
                 ]
               },
               "replaces": {
-                "description": "replaces names the built-in screens the piece can stand in for (ReplaceTargetOK). A person chooses whether it does.",
+                "description": "replaces names the built-in screens the mini app can stand in for (ReplaceTargetOK). A person chooses whether it does.",
                 "items": {
                   "type": [
                     "string",
@@ -317,7 +317,7 @@
                 ]
               },
               "slot": {
-                "description": "slot is where in the app the piece appears.",
+                "description": "slot is where in the app the mini app appears.",
                 "type": [
                   "string",
                   "null"
@@ -818,7 +818,7 @@
       "description": "What the plugin's tools need from the host: credentials they reference as {{cred:NAME}} and env variables they inherit. Installing shows these; nothing reaches the tools until the operator enters or the host grants them.",
       "properties": {
         "chats": {
-          "description": "Chats: a piece of the plugin shows the owner the chats people outside had with a team that uses it (data.queries source \"chat\"). Asked of the owner like the other needs; the plugin's tools never read a chat by it. Not yet released.",
+          "description": "Chats: a mini app of the plugin shows the owner the chats people outside had with a team that uses it (data.queries source \"chat\"). Asked of the owner like the other needs; the plugin's tools never read a chat by it. Not yet released.",
           "type": [
             "boolean",
             "null"

@@ -1,6 +1,6 @@
 // The Marketing desk's actions (spec §6): page_action {op, request_id, ...}.
 // The runtime keeps each request_id's receipt for 7 days and replays it without
-// running the tool (pieces §3), so these keep no receipt table of their own;
+// running the tool (mini apps §3), so these keep no receipt table of their own;
 // each op is also keyed on its effect, so the same intent sent with a new id
 // changes nothing twice. None of them publishes: stop and pause only prevent
 // output, and nothing here calls cms_publish or social_publish.

@@ -145,6 +145,6 @@ test('the page sends only ops the tool takes, and has buttons and words for ever
   const sent = new Set([...app.matchAll(/\bop: '([a-z_]+)'/g)].map(m => m[1]));
   assert.ok(sent.size >= 10, 'the page acts');
   for (const op of sent) assert.ok(taken.has(op), op);
-  assert.ok(!/el\('form'|'submit'/.test(app), 'the frame of a piece blocks a form submit: a button must send');
+  assert.ok(!/el\('form'|'submit'/.test(app), 'the frame of a mini app blocks a form submit: a button must send');
   for (const kind of WAITING_ORDER) assert.ok(app.includes(`case '${kind}':`), kind);
 });

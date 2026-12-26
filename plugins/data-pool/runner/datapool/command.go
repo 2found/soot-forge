@@ -43,12 +43,12 @@ type toolCall struct {
 	Interaction bool            `json:"interaction,omitempty"`
 	TeamID      string          `json:"team_id,omitempty"`
 	Event       *callEvent      `json:"event,omitempty"`
-	Piece       *callPiece      `json:"piece,omitempty"`
+	MiniApp     *callMiniApp    `json:"miniapp,omitempty"`
 }
 
-// callPiece is the page a person opened: the host's names for the Soots its
+// callMiniApp is the page a person opened: the host's names for the Soots its
 // overview lists by id.
-type callPiece struct {
+type callMiniApp struct {
 	SootNames []sootName `json:"soot_names,omitempty"`
 }
 

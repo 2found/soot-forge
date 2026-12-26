@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, symlink, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { validateCatalog, validatePlugin, readSkills, checkPluginModel, checkPieceBundles, materialize, sourceLink, installCommand, readCatalog, tagCommit, checkRetiredTarget, checkRuntimeSkills, RUNTIME_PLUGINS } from './catalog.mjs';
+import { validateCatalog, validatePlugin, readSkills, checkPluginModel, checkMiniAppBundles, materialize, sourceLink, installCommand, readCatalog, tagCommit, checkRetiredTarget, checkRuntimeSkills, RUNTIME_PLUGINS } from './catalog.mjs';
 import { archivePlugin } from './archive.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -60,17 +60,17 @@ test('a retired plugin merges into a listed one by an explicit tool map', () => 
   assert.throws(() => checkRetiredTarget({ ...retired, tools: { view: 'view' } }, manifest), /no tool view/);
 });
 
-test('outcomes and piece capabilities are checked like the host checks them', () => {
+test('outcomes and miniapp capabilities are checked like the host checks them', () => {
   const tool = { name: 'view', run: { program: 'tools/run', mode: 'read', stdin: 'context' } };
   const base = () => ({ tools: [tool], outcomes: [{ id: 'conversation_resolved', label: { vi: 'Đã giải quyết' }, unit: 'conversation', void_window: '72h', void_on: 'binding_activity' }],
-    interface: { pieces: [{ id: 'library', slot: 'data.tab', label: 'Kho', icon: 'library', access: 'operator', data: { view_tool: 'view' }, bundle: 'page/', provides: ['knowledge'] }] } });
+    interface: { miniapps: [{ id: 'library', slot: 'data.tab', label: 'Kho', icon: 'library', access: 'operator', data: { view_tool: 'view' }, bundle: 'page/', provides: ['knowledge'] }] } });
   checkPluginModel(base(), 'p');
   const bad = (change, pattern) => assert.throws(() => checkPluginModel(change(base()), 'p'), pattern);
   bad(p => { p.outcomes[0].void_on = 'always'; return p; }, /void_on/);
   bad(p => { p.outcomes[0].void_window = 'soon'; return p; }, /void_window/);
   bad(p => { p.outcomes.push(p.outcomes[0]); return p; }, /duplicate/);
   bad(p => { p.outcomes[0].unit = ''; return p; }, /unit/);
-  bad(p => { p.interface.pieces[0].provides = ['Knowledge!']; return p; }, /provides/);
+  bad(p => { p.interface.miniapps[0].provides = ['Knowledge!']; return p; }, /provides/);
 });
 
 test('the plugin model: write tools are marked, and needs match the credentials tools read', () => {
@@ -158,56 +158,56 @@ test('every external entry names the upstream release its pin belongs to', async
   for (const plugin of external) assert.match(plugin.source.version, /^\d+\.\d+\.\d+$/);
 });
 
-test('pieces and programs name plugin tools with the right mode, or the plugin is refused', () => {
+test('miniapps and programs name plugin tools with the right mode, or the plugin is refused', () => {
   const tool = (name, mode, stdin = 'context') => ({ name, description: name, run: { program: 'soot', args: [], mode, ...(stdin ? { stdin } : {}) } });
   const base = () => ({
     name: { vi: 'Kho tài liệu', en: 'Library' },
     tools: [tool('view', 'read'), tool('action', 'write'), tool('chromium_check', 'read', ''), tool('chromium_install', 'write', '')],
-    interface: { pieces: [{ id: 'library', slot: 'data.tab', label: 'Kho tài liệu', icon: 'library', access: 'operator', data: { view_tool: 'view', action_tool: 'action' }, bundle: 'page/' }] },
+    interface: { miniapps: [{ id: 'library', slot: 'data.tab', label: 'Kho tài liệu', icon: 'library', access: 'operator', data: { view_tool: 'view', action_tool: 'action' }, bundle: 'page/' }] },
     programs: [{ id: 'chromium', label: { vi: 'Trình duyệt Chromium' }, size_mb: 170, check_op: 'chromium_check', install_op: 'chromium_install' }],
   });
   checkPluginModel(base(), 'library');
   const svgBase = base();
-  svgBase.interface.pieces[0].icon = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>';
+  svgBase.interface.miniapps[0].icon = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>';
   checkPluginModel(svgBase, 'library');
   const refusals = [
-    [m => m.interface.pieces[0].data.view_tool = 'action', /view_not_read/],
-    [m => m.interface.pieces[0].data.view_tool = 'missing', /tool_missing/],
+    [m => m.interface.miniapps[0].data.view_tool = 'action', /view_not_read/],
+    [m => m.interface.miniapps[0].data.view_tool = 'missing', /tool_missing/],
     [m => delete m.tools[0].run.stdin, /stdin_not_context/],
     [m => delete m.tools[1].run.stdin, /stdin_not_context action/],
-    [m => m.interface.pieces[0].data.action_tool = 'nope', /tool_missing action_tool/],
-    [m => m.interface.pieces.push(structuredClone(m.interface.pieces[0])), /duplicate_id/],
-    [m => m.interface.pieces[0].slot = 'toolbar', /unknown_slot/],
-    [m => m.interface.pieces[0].kit = 2, /kit_unsupported/],
-    [m => m.interface.pieces[0].slot = 'data', /unknown_slot/],
-    [m => m.interface.pieces[0].slot = 'message', /slot_not_allowed/],
-    [m => m.interface.pieces[0].slot = 'home', /slot_not_allowed/],
-    [m => m.interface.pieces[0].slot = 'tool-area', /unknown_slot/],
-    [m => m.interface.pieces[0].slot = 'team.tab', /tab_required/],
-    [m => m.interface.pieces[0].slot = 'project.tab', /tab_required/],
-    [m => m.interface.pieces[0].tab = { id: 'marketing', label: 'Marketing' }, /tab_not_allowed/],
-    [m => { m.interface.pieces[0].slot = 'project.tab'; m.interface.pieces[0].tab = { id: 'Marketing', label: 'Marketing' }; }, /tab id/],
-    [m => { const [a] = m.interface.pieces; a.slot = 'project.tab'; a.tab = { id: 'marketing', label: { vi: 'Marketing' } }; m.interface.pieces.push({ ...structuredClone(a), id: 'queue', tab: { id: 'marketing', label: { vi: 'Tiếp thị' } } }); }, /tab_conflict/],
-    [m => m.interface.pieces[0].group = 'server', /group_not_allowed/],
-    [m => { m.interface.pieces[0].slot = 'settings'; m.interface.pieces[0].group = 'team'; }, /group_not_allowed/],
-    [m => m.interface.pieces[0].order = 1000, /order/],
-    [m => m.interface.pieces[0].provides = ['flow-marketing'], /flow-/],
-    [m => m.interface.pieces = [], /1 to 8 pieces/],
-    [m => { m.interface.pages = m.interface.pieces; delete m.interface.pieces; }, /interface.pages is retired/],
-    [m => m.interface.pieces[0].access = 'public', /access/],
-    [m => m.interface.pieces[0].id = 'Kho', /invalid id/],
-    [m => m.interface.pieces[0].bundle = 'page', /bundle/],
-    [m => m.interface.pieces[0].label = { en: 'Library' }, /label/],
+    [m => m.interface.miniapps[0].data.action_tool = 'nope', /tool_missing action_tool/],
+    [m => m.interface.miniapps.push(structuredClone(m.interface.miniapps[0])), /duplicate_id/],
+    [m => m.interface.miniapps[0].slot = 'toolbar', /unknown_slot/],
+    [m => m.interface.miniapps[0].kit = 2, /kit_unsupported/],
+    [m => m.interface.miniapps[0].slot = 'data', /unknown_slot/],
+    [m => m.interface.miniapps[0].slot = 'message', /slot_not_allowed/],
+    [m => m.interface.miniapps[0].slot = 'home', /slot_not_allowed/],
+    [m => m.interface.miniapps[0].slot = 'tool-area', /unknown_slot/],
+    [m => m.interface.miniapps[0].slot = 'team.tab', /tab_required/],
+    [m => m.interface.miniapps[0].slot = 'project.tab', /tab_required/],
+    [m => m.interface.miniapps[0].tab = { id: 'marketing', label: 'Marketing' }, /tab_not_allowed/],
+    [m => { m.interface.miniapps[0].slot = 'project.tab'; m.interface.miniapps[0].tab = { id: 'Marketing', label: 'Marketing' }; }, /tab id/],
+    [m => { const [a] = m.interface.miniapps; a.slot = 'project.tab'; a.tab = { id: 'marketing', label: { vi: 'Marketing' } }; m.interface.miniapps.push({ ...structuredClone(a), id: 'queue', tab: { id: 'marketing', label: { vi: 'Tiếp thị' } } }); }, /tab_conflict/],
+    [m => m.interface.miniapps[0].group = 'server', /group_not_allowed/],
+    [m => { m.interface.miniapps[0].slot = 'settings'; m.interface.miniapps[0].group = 'team'; }, /group_not_allowed/],
+    [m => m.interface.miniapps[0].order = 1000, /order/],
+    [m => m.interface.miniapps[0].provides = ['flow-marketing'], /flow-/],
+    [m => m.interface.miniapps = [], /1 to 8 mini apps/],
+    [m => { m.interface.pages = m.interface.miniapps; delete m.interface.miniapps; }, /interface.pages is retired/],
+    [m => m.interface.miniapps[0].access = 'public', /access/],
+    [m => m.interface.miniapps[0].id = 'Kho', /invalid id/],
+    [m => m.interface.miniapps[0].bundle = 'page', /bundle/],
+    [m => m.interface.miniapps[0].label = { en: 'Library' }, /label/],
     [m => m.name = 'x'.repeat(49), /name must be/],
     [m => m.description = { vi: '' }, /description must be/],
     [m => delete m.programs[0].install_op, /install_op undefined must be a write tool/],
     [m => m.programs[0].check_op = 'chromium_install', /check_op chromium_install must be a read tool/],
     [m => m.programs[0].size_mb = 1.5, /size_mb/],
     [m => m.programs.push(structuredClone(m.programs[0])), /duplicate id/],
-    [m => m.interface.pieces[0].icon = 'Library Icon', /icon/],
-    [m => m.interface.pieces[0].icon = '<svg><script>alert(1)</script></svg>', /icon/],
-    [m => m.interface.pieces[0].icon = '<svg viewBox="0 0 24 24"><image href="https://evil.example/x.png"/></svg>', /icon/],
-    [m => m.interface.pieces[0].icon = '<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="url(https://evil.example/x.svg#f)"/></svg>', /icon/],
+    [m => m.interface.miniapps[0].icon = 'Library Icon', /icon/],
+    [m => m.interface.miniapps[0].icon = '<svg><script>alert(1)</script></svg>', /icon/],
+    [m => m.interface.miniapps[0].icon = '<svg viewBox="0 0 24 24"><image href="https://evil.example/x.png"/></svg>', /icon/],
+    [m => m.interface.miniapps[0].icon = '<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="url(https://evil.example/x.svg#f)"/></svg>', /icon/],
     [m => m.keywords = { vi: ['x'.repeat(33)] }, /keywords.vi/],
     [m => m.keywords = { fr: ['livre'] }, /only vi and en/],
     [m => m.interface.tool_area = { id: 'b', kind: 'browser', view_tool: 'view', capabilities: { input: 'mouse' } }, /unsupported capabilities/],
@@ -250,14 +250,14 @@ test('channel.platforms declarations follow the host rules: id, mode, request_pr
   }
 });
 
-test('a piece bundle must hold index.html and stay within 5 MiB', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'piece-bundle-')); t.after(() => rm(root, { recursive: true, force: true }));
-  const manifest = { interface: { pieces: [{ id: 'library', bundle: 'page/' }] } };
-  await assert.rejects(checkPieceBundles(root, manifest), /bundle_missing/);
+test('a miniapp bundle must hold index.html and stay within 5 MiB', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'miniapp-bundle-')); t.after(() => rm(root, { recursive: true, force: true }));
+  const manifest = { interface: { miniapps: [{ id: 'library', bundle: 'page/' }] } };
+  await assert.rejects(checkMiniAppBundles(root, manifest), /bundle_missing/);
   await mkdir(join(root, 'page')); await writeFile(join(root, 'page', 'index.html'), '<!doctype html>');
-  await checkPieceBundles(root, manifest);
+  await checkMiniAppBundles(root, manifest);
   await writeFile(join(root, 'page', 'big.js'), Buffer.alloc(5 * 1024 * 1024));
-  await assert.rejects(checkPieceBundles(root, manifest), /bundle_too_large/);
+  await assert.rejects(checkMiniAppBundles(root, manifest), /bundle_too_large/);
 });
 
 test('team-cs ships only generic skills and role Soots that hand off to members (P4.4, P4.5)', async () => {
@@ -298,18 +298,18 @@ test('every plugin Nest lists carries its own localized label, description and k
   }
 });
 
-test('a plugin tab sorts after Nest\'s own tabs (goals 10, support 20) and before Kết quả (900), its pieces in their declared order', async () => {
+test('a plugin tab sorts after Nest\'s own tabs (goals 10, support 20) and before Kết quả (900), its miniapps in their declared order', async () => {
   const { readdir } = await import('node:fs/promises');
   const dir = join(import.meta.dirname, '..', 'plugins');
   for (const id of await readdir(dir)) {
     let plugin; try { plugin = JSON.parse(await readFile(join(dir, id, 'soot-plugin.json'), 'utf8')); } catch { continue; }
-    const tabs = (plugin.interface?.pieces ?? []).filter(p => p.slot === 'project.tab');
+    const tabs = (plugin.interface?.miniapps ?? []).filter(p => p.slot === 'project.tab');
     for (const p of tabs) { const order = p.order ?? 500; assert.ok(order > 20 && order < 900, `${id}/${p.id}: order ${order} sorts its tab among Nest's own`); }
   }
-  // Marketing keeps one project tab (Chiến dịch); its desk is a rail piece, not a tab.
-  const pieces = JSON.parse(await readFile(join(dir, 'marketing', 'soot-plugin.json'), 'utf8')).interface.pieces;
-  assert.deepEqual(pieces.filter(p => p.slot === 'project.tab').map(p => p.id), ['campaigns']);
-  assert.deepEqual(pieces.filter(p => p.slot === 'rail').map(p => [p.id, p.order]), [['desk', 400]]);
+  // Marketing keeps one project tab (Chiến dịch); its desk is a rail mini app, not a tab.
+  const miniapps = JSON.parse(await readFile(join(dir, 'marketing', 'soot-plugin.json'), 'utf8')).interface.miniapps;
+  assert.deepEqual(miniapps.filter(p => p.slot === 'project.tab').map(p => p.id), ['campaigns']);
+  assert.deepEqual(miniapps.filter(p => p.slot === 'rail').map(p => [p.id, p.order]), [['desk', 400]]);
 });
 
 test('a plugin moving into the Soot runtime is marked deprecated with the runtime version that carries it; one the runtime provides is not listed', async () => {

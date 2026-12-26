@@ -66,11 +66,11 @@ func (s *service) view(ctx context.Context, raw json.RawMessage) (any, error) {
 
 // sootNames are the names the host sent with a page's call, nil for any other.
 func (c toolCall) sootNames() map[string]string {
-	if c.Piece == nil {
+	if c.MiniApp == nil {
 		return nil
 	}
 	names := map[string]string{}
-	for _, s := range c.Piece.SootNames {
+	for _, s := range c.MiniApp.SootNames {
 		names[s.ID] = s.Name
 	}
 	return names

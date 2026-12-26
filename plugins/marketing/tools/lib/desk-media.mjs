@@ -1,6 +1,6 @@
 // What the desk says about the team's files: where the marketing library lives (a block, never a raw path unless asked)
-// and the media of a delivered video as a piece asks the host for it: `{root: "MARKETING_ROOT", path, size}`, where `path`
-// is inside the root. A piece streams it with `soot.media` (the host resolves root + path and reads with ranges); nothing
+// and the media of a delivered video as a mini app asks the host for it: `{root: "MARKETING_ROOT", path, size}`, where `path`
+// is inside the root. A mini app streams it with `soot.media` (the host resolves root + path and reads with ranges); nothing
 // here puts an absolute path or file bytes into an answer.
 import { stat } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
@@ -13,7 +13,7 @@ export function rootBlock(W, input = {}) {
   return { ok: true, kind: W.rootKind, team, label: W.rootKind === 'team' ? null : basename(W.root), ...(input.with_path === true ? { path: W.root } : {}) };
 }
 
-/** What the host streams (pieces §5 "Media"); a `.mov` cut is listed by the library but has no preview. */
+/** What the host streams (mini apps §5 "Media"); a `.mov` cut is listed by the library but has no preview. */
 const SERVED = /\.(mp4|webm|jpe?g|png|webp|srt|vtt)$/i;
 
 /** `{root, path, size}` of a file under the root, or null when it is not a file there or not one the host streams. */

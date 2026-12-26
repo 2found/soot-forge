@@ -5,7 +5,7 @@
 // ref. The words are the owner's; a path or a ticket is on its own "Chi tiết kỹ thuật" line.
 import { short } from './base.mjs';
 
-export const PAGE_LINK = 'nest://piece/overview';
+export const PAGE_LINK = 'nest://miniapp/overview';
 export const PAGE = { link: PAGE_LINK, link_label: 'Mở Kinh doanh', options: [{ id: 'seen', label: 'Đã xem', recommended: true }] };
 
 /** A build session opens a question with this mark; what follows, up to `Chi tiết:`, is for the owner to read. */

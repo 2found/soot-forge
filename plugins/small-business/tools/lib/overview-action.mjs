@@ -1,4 +1,4 @@
-// overview_action: the owner acting on the Kinh doanh page. The host sets `piece` and an operator `viewer`, so a tap here is
+// overview_action: the owner acting on the Kinh doanh page. The host sets `miniapp` and an operator `viewer`, so a tap here is
 // a person's own decision: it chooses an opportunity, answers a build, says what is out or done, and approves, finishes or
 // drops a goal, by the same rules as the tools a Soot calls. A member viewer, or any call without the page, is refused.
 import { callerOf, eq, fail, getState, iso, short } from './base.mjs';

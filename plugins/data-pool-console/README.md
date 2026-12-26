@@ -1,15 +1,15 @@
 # Data pool console
 
 The human interface for the [data-pool](../data-pool/README.md) plugin: the
-**Kho tài liệu** piece (en: *Library*), a tab under Nest's Data area. The
-manifest declares it in `interface.pieces` (id `library`, slot `data.tab`,
+**Kho tài liệu** mini app (en: *Library*), a tab under Nest's Data area. The
+manifest declares it in `interface.miniapps` (id `library`, slot `data.tab`,
 access `operator`, bundle `page/`, `provides: ["knowledge"]`). Two tools,
-`view` (read, the piece's `data.view_tool`) and `action` (write, its
+`view` (read, the mini app's `data.view_tool`) and `action` (write, its
 `data.action_tool`), forward to the data-pool service through the
 `soot tool-forward` form; no binary is built or shipped here.
 
-**Requires a Soot with plugin pieces (soot-pages v2).** An older Soot refuses
-this manifest as an unknown field (`interface.pieces`); a Soot with pieces
+**Requires a Soot with plugin mini apps (soot-pages v2).** An older Soot refuses
+this manifest as an unknown field (`interface.miniapps`); a Soot with mini apps
 refuses the retired `interface.pages` of Forge 0.11.24 and earlier.
 
 Select it only for a conversational Soot that is a namespace manager in the host

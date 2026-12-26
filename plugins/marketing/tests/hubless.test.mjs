@@ -482,13 +482,13 @@ test('the declaration: hub optional, one Marketing desk on the rail and the Chi�
   assert.equal(plugin.needs.credentials.MARKETING_HUB.optional, true);
   assert.equal(plugin.needs.credentials.MARKETING_ROOT.optional, true);
   const marketing = { id: 'marketing', label: { vi: 'Marketing', en: 'Marketing' } };
-  assert.deepEqual(plugin.interface.pieces.map(p => [p.id, p.slot, p.label.vi, p.tab, p.group, p.order, p.bundle]), [
+  assert.deepEqual(plugin.interface.miniapps.map(p => [p.id, p.slot, p.label.vi, p.tab, p.group, p.order, p.bundle]), [
     ['desk', 'rail', 'Marketing', undefined, undefined, 400, 'page/'], ['campaigns', 'project.tab', 'Chiến dịch', marketing, undefined, 530, 'campaigns/']]);
-  const desk = plugin.interface.pieces[0];
+  const desk = plugin.interface.miniapps[0];
   assert.equal(desk.data.ask, true);
   assert.deepEqual(desk.data.queries, { approvals: { source: 'approval', tool: 'publish_bundle', ref_field: 'ref' }, team_waits: { source: 'attention' } });
-  for (const p of plugin.interface.pieces) {
-    assert.equal(p.provides, undefined, `${p.id}: a piece is placed by its slot, never by a flow capability`);
+  for (const p of plugin.interface.miniapps) {
+    assert.equal(p.provides, undefined, `${p.id}: a mini app is placed by its slot, never by a flow capability`);
     assert.equal(tools[p.data.view_tool].run.mode, 'read');
     for (const name of [p.data.view_tool, p.data.action_tool]) assert.equal(tools[name].run.approval, undefined, name);
   }

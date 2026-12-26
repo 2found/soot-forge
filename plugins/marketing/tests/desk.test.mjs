@@ -490,7 +490,7 @@ test('the summary: products from products.json, Hoả Long-style channels withou
   assert.deepEqual(radar.detail.rows.map(r => [r.n, r.title, r.onboard, r.link]), [[1, 'Bộ A', null, 'https://a.example'], [2, 'Bộ B', 'no', null]]);
 });
 
-test('approvals from the piece query move an item to Chờ duyệt; a late one is its own blocker', async () => {
+test('approvals from the mini app query move an item to Chờ duyệt; a late one is its own blocker', async () => {
   const w = await world();
   const s = await saved(w);
   const pending = [{ id: 'ap-1', state: 'pending', tool: 'publish_bundle', ref: s.ref, created_at: new Date(T0 - 7 * H).toISOString(), expires_at: new Date(T0 + 17 * H).toISOString() }];

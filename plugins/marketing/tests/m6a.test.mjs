@@ -247,7 +247,7 @@ test('gsc_sync: an unreadable library is its own skip; a denied property keeps i
   assert.deepEqual([lost.ok, lost.skipped, lost.reason_code, lost.wake], [true, true, 'no_library', false]);
 });
 
-// ---------- team cards in Cần bạn (the piece's team_waits query) ----------
+// ---------- team cards in Cần bạn (the mini app's team_waits query) ----------
 
 test('open Cần bạn cards of the team keep Hôm nay from reading healthy; a bad count is refused', async () => {
   const w = await world({ hub: false });

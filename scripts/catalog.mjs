@@ -273,17 +273,17 @@ export function checkPluginModel(manifest, expectedID) {
   if (problems.length) throw new Error(`Plugin ${expectedID}: ${problems.join('; ')}`);
 }
 
-const pieceID = /^[a-z][a-z0-9-]{1,47}$/;
-// The runtime's slot registry (config.PieceSlots, 2agent
-// docs/contracts/pieces/fixtures/slots.json): whether a plugin may declare the
+const miniappID = /^[a-z][a-z0-9-]{1,47}$/;
+// The runtime's slot registry (config.MiniAppSlots, 2agent
+// docs/contracts/miniapps/fixtures/slots.json): whether a plugin may declare the
 // slot, whether it takes tab (required there) and whether it takes group.
-// `rail` is the app's own now: a plugin piece there still loads and the runtime
-// serves it as a `team.tab` of each team using the plugin, so a new piece says
+// `rail` is the app's own now: a plugin mini app there still loads and the runtime
+// serves it as a `team.tab` of each team using the plugin, so a new mini app says
 // `team.tab`. `home` is the app's; `tool-area` is named `message`.
-// The kit version the runtime serves (2agent config.PieceKit): a piece that
+// The kit version the runtime serves (2agent config.MiniAppKit): a mini app that
 // names another is refused there as kit_unsupported.
-const PIECE_KIT = 1;
-const PIECE_SLOTS = {
+const MINIAPP_KIT = 1;
+const MINIAPP_SLOTS = {
   rail: { plugin: true }, home: { plugin: false }, 'project.tab': { plugin: true, tab: true }, 'team.tab': { plugin: true, tab: true },
   'data.tab': { plugin: true }, settings: { plugin: true, group: true }, message: { plugin: false },
 };
@@ -297,8 +297,8 @@ export function localizedText(value, max) {
     (value.en === undefined || ok(value.en)) && Object.keys(value).every(key => key === 'vi' || key === 'en');
 }
 
-// soot-pages §1 and plugin-manifest-ui §1: pieces and programs name tools of the
-// plugin with the right mode, so the host refusal (piece_invalid) never reaches an
+// soot-pages §1 and plugin-manifest-ui §1: mini apps and programs name tools of the
+// plugin with the right mode, so the host refusal (miniapp_invalid) never reaches an
 // installed plugin. Presentation only: none of this grants an operation.
 function checkPresentation(manifest, byName) {
   const problems = [];
@@ -340,61 +340,61 @@ function checkPresentation(manifest, byName) {
     }
     if (ui.errors !== undefined && !(allowed(ui.errors, Object.keys(ui.errors ?? {})) && Object.entries(ui.errors).every(([code, text]) => /^[a-z][a-z0-9_]{0,63}$/.test(code) && localizedText(text, 400)))) problems.push(`${at}: ui.errors maps lowercase codes to localized text`);
   }
-  // interface.pieces (soot-pages v2 §1, nest-extensions §3), mirroring the host's
-  // validatePieces: a refused piece (piece_invalid) never reaches an installed plugin.
-  if (manifest.interface?.pages !== undefined) problems.push('interface.pages is retired: declare interface.pieces (soot-pages v2)');
-  const pieces = manifest.interface?.pieces;
-  if (pieces !== undefined && !(Array.isArray(pieces) && pieces.length >= 1 && pieces.length <= 8)) problems.push('a plugin declares 1 to 8 pieces');
+  // interface.miniapps (soot-pages v2 §1, nest-extensions §3), mirroring the host's
+  // validateMiniApps: a refused mini app (miniapp_invalid) never reaches an installed plugin.
+  if (manifest.interface?.pages !== undefined) problems.push('interface.pages is retired: declare interface.miniapps (soot-pages v2)');
+  const miniapps = manifest.interface?.miniapps;
+  if (miniapps !== undefined && !(Array.isArray(miniapps) && miniapps.length >= 1 && miniapps.length <= 8)) problems.push('a plugin declares 1 to 8 mini apps');
   const seen = new Set(), tabs = new Map();
   let showsChats = false;
-  for (const piece of Array.isArray(pieces) ? pieces : []) {
-    const at = `Piece ${piece.id}`;
-    if (!pieceID.test(piece.id ?? '')) problems.push(`${at}: invalid id`);
-    else if (seen.has(piece.id)) problems.push(`${at}: duplicate_id`);
-    seen.add(piece.id);
-    const slot = PIECE_SLOTS[piece.slot];
-    if (!slot) problems.push(`${at}: unknown_slot ${piece.slot}`);
-    else if (!slot.plugin) problems.push(`${at}: slot_not_allowed ${piece.slot}`);
-    if (slot?.tab && piece.tab === undefined) problems.push(`${at}: tab_required`);
-    if (slot && !slot.tab && piece.tab !== undefined) problems.push(`${at}: tab_not_allowed`);
-    if (piece.tab !== undefined) {
-      if (!pieceID.test(piece.tab?.id ?? '')) problems.push(`${at}: tab id must match ${pieceID}`);
-      else if (!localizedText(piece.tab.label, 48)) problems.push(`${at}: a tab needs a label of at most 48 characters`);
+  for (const miniapp of Array.isArray(miniapps) ? miniapps : []) {
+    const at = `Mini app ${miniapp.id}`;
+    if (!miniappID.test(miniapp.id ?? '')) problems.push(`${at}: invalid id`);
+    else if (seen.has(miniapp.id)) problems.push(`${at}: duplicate_id`);
+    seen.add(miniapp.id);
+    const slot = MINIAPP_SLOTS[miniapp.slot];
+    if (!slot) problems.push(`${at}: unknown_slot ${miniapp.slot}`);
+    else if (!slot.plugin) problems.push(`${at}: slot_not_allowed ${miniapp.slot}`);
+    if (slot?.tab && miniapp.tab === undefined) problems.push(`${at}: tab_required`);
+    if (slot && !slot.tab && miniapp.tab !== undefined) problems.push(`${at}: tab_not_allowed`);
+    if (miniapp.tab !== undefined) {
+      if (!miniappID.test(miniapp.tab?.id ?? '')) problems.push(`${at}: tab id must match ${miniappID}`);
+      else if (!localizedText(miniapp.tab.label, 48)) problems.push(`${at}: a tab needs a label of at most 48 characters`);
       else {
-        const label = JSON.stringify(typeof piece.tab.label === 'string' ? { vi: piece.tab.label } : { vi: piece.tab.label.vi, en: piece.tab.label.en });
-        if (tabs.has(piece.tab.id) && tabs.get(piece.tab.id) !== label) problems.push(`${at}: tab_conflict ${piece.tab.id}`);
-        tabs.set(piece.tab.id, label);
+        const label = JSON.stringify(typeof miniapp.tab.label === 'string' ? { vi: miniapp.tab.label } : { vi: miniapp.tab.label.vi, en: miniapp.tab.label.en });
+        if (tabs.has(miniapp.tab.id) && tabs.get(miniapp.tab.id) !== label) problems.push(`${at}: tab_conflict ${miniapp.tab.id}`);
+        tabs.set(miniapp.tab.id, label);
       }
     }
-    if (piece.group !== undefined && (!slot?.group || !['server', 'soot'].includes(piece.group))) problems.push(`${at}: group_not_allowed (group is server or soot, only on a settings piece)`);
-    if (piece.order !== undefined && !(Number.isInteger(piece.order) && piece.order >= 0 && piece.order <= 999)) problems.push(`${at}: order is 0 to 999`);
-    if (piece.kit !== undefined && piece.kit !== PIECE_KIT) problems.push(`${at}: kit_unsupported ${piece.kit} (the runtime serves kit ${PIECE_KIT})`);
-    if (!['operator', 'member'].includes(piece.access)) problems.push(`${at}: access must be operator or member`);
-    if (!localizedText(piece.label, 48)) problems.push(`${at}: label must be a string or {vi, en?} of at most 48 characters`);
-    if (!validPluginIcon(piece.icon ?? '')) problems.push(`${at}: icon must be a lowercase icon name or inline SVG`);
-    if (typeof piece.bundle !== 'string' || !bundleDir.test(piece.bundle)) problems.push(`${at}: bundle must be a plugin folder ending in /`);
-    if (piece.provides !== undefined && !(Array.isArray(piece.provides) && piece.provides.length <= 8 && piece.provides.every(c => typeof c === 'string' && pieceID.test(c)))) problems.push(`${at}: provides is at most 8 capability names`);
-    if (Array.isArray(piece.provides) && piece.provides.some(c => typeof c === 'string' && c.startsWith('flow-'))) problems.push(`${at}: provides flow-<id> is refused: use slot project.tab with tab {id, label}`);
-    // A piece that shows customers' chats (a query of source chat) has no tool at all: the host answers the owner.
-    if (Object.values(piece.data?.queries ?? {}).some(q => q?.source === 'chat')) {
-      const { queries, ...rest } = piece.data;
+    if (miniapp.group !== undefined && (!slot?.group || !['server', 'soot'].includes(miniapp.group))) problems.push(`${at}: group_not_allowed (group is server or soot, only on a settings mini app)`);
+    if (miniapp.order !== undefined && !(Number.isInteger(miniapp.order) && miniapp.order >= 0 && miniapp.order <= 999)) problems.push(`${at}: order is 0 to 999`);
+    if (miniapp.kit !== undefined && miniapp.kit !== MINIAPP_KIT) problems.push(`${at}: kit_unsupported ${miniapp.kit} (the runtime serves kit ${MINIAPP_KIT})`);
+    if (!['operator', 'member'].includes(miniapp.access)) problems.push(`${at}: access must be operator or member`);
+    if (!localizedText(miniapp.label, 48)) problems.push(`${at}: label must be a string or {vi, en?} of at most 48 characters`);
+    if (!validPluginIcon(miniapp.icon ?? '')) problems.push(`${at}: icon must be a lowercase icon name or inline SVG`);
+    if (typeof miniapp.bundle !== 'string' || !bundleDir.test(miniapp.bundle)) problems.push(`${at}: bundle must be a plugin folder ending in /`);
+    if (miniapp.provides !== undefined && !(Array.isArray(miniapp.provides) && miniapp.provides.length <= 8 && miniapp.provides.every(c => typeof c === 'string' && miniappID.test(c)))) problems.push(`${at}: provides is at most 8 capability names`);
+    if (Array.isArray(miniapp.provides) && miniapp.provides.some(c => typeof c === 'string' && c.startsWith('flow-'))) problems.push(`${at}: provides flow-<id> is refused: use slot project.tab with tab {id, label}`);
+    // A mini app that shows customers' chats (a query of source chat) has no tool at all: the host answers the owner.
+    if (Object.values(miniapp.data?.queries ?? {}).some(q => q?.source === 'chat')) {
+      const { queries, ...rest } = miniapp.data;
       if (manifest.needs?.chats !== true) problems.push(`${at}: query_invalid a chat query needs needs.chats true`);
-      if (piece.slot !== 'team.tab' || piece.access !== 'operator') problems.push(`${at}: query_invalid a chat query is for a team.tab with access operator`);
-      if (Object.keys(rest).length || Object.values(queries).some(q => q?.source !== 'chat' || Object.keys(q).length > 1)) problems.push(`${at}: query_invalid a piece with a chat query has only chat queries and no tool, action or ask`);
+      if (miniapp.slot !== 'team.tab' || miniapp.access !== 'operator') problems.push(`${at}: query_invalid a chat query is for a team.tab with access operator`);
+      if (Object.keys(rest).length || Object.values(queries).some(q => q?.source !== 'chat' || Object.keys(q).length > 1)) problems.push(`${at}: query_invalid a mini app with a chat query has only chat queries and no tool, action or ask`);
       showsChats = true;
       continue;
     }
-    const view = byName.get(piece.data?.view_tool);
-    if (!view?.run) problems.push(`${at}: tool_missing view_tool ${piece.data?.view_tool}`);
-    else if (view.run.mode !== 'read') problems.push(`${at}: view_not_read ${piece.data.view_tool}`);
-    else if (view.run.stdin !== 'context') problems.push(`${at}: stdin_not_context ${piece.data.view_tool}`);
-    if (piece.data?.action_tool !== undefined) {
-      const action = byName.get(piece.data.action_tool);
-      if (!action?.run) problems.push(`${at}: tool_missing action_tool ${piece.data.action_tool}`);
-      else if (action.run.stdin !== 'context') problems.push(`${at}: stdin_not_context ${piece.data.action_tool}`);
+    const view = byName.get(miniapp.data?.view_tool);
+    if (!view?.run) problems.push(`${at}: tool_missing view_tool ${miniapp.data?.view_tool}`);
+    else if (view.run.mode !== 'read') problems.push(`${at}: view_not_read ${miniapp.data.view_tool}`);
+    else if (view.run.stdin !== 'context') problems.push(`${at}: stdin_not_context ${miniapp.data.view_tool}`);
+    if (miniapp.data?.action_tool !== undefined) {
+      const action = byName.get(miniapp.data.action_tool);
+      if (!action?.run) problems.push(`${at}: tool_missing action_tool ${miniapp.data.action_tool}`);
+      else if (action.run.stdin !== 'context') problems.push(`${at}: stdin_not_context ${miniapp.data.action_tool}`);
     }
   }
-  if (manifest.needs?.chats && !showsChats) problems.push('unused_chats_need: needs.chats without a piece that has a query of source chat');
+  if (manifest.needs?.chats && !showsChats) problems.push('unused_chats_need: needs.chats without a mini app that has a query of source chat');
   // outcomes (host config.validateOutcomes): what a finished unit of work is.
   const outcomes = new Set();
   if ((manifest.outcomes ?? []).length > 32) problems.push('at most 32 outcomes');
@@ -421,10 +421,10 @@ function checkPresentation(manifest, byName) {
   return problems;
 }
 
-// A piece bundle is a plugin folder holding index.html, at most 5 MiB (soot-pages v2 §1).
-export async function checkPieceBundles(root, manifest) {
-  for (const piece of manifest.interface?.pieces ?? []) {
-    const folder = safePath(piece.bundle.replace(/\/$/, ''));
+// A mini app bundle is a plugin folder holding index.html, at most 5 MiB (soot-pages v2 §1).
+export async function checkMiniAppBundles(root, manifest) {
+  for (const miniapp of manifest.interface?.miniapps ?? []) {
+    const folder = safePath(miniapp.bundle.replace(/\/$/, ''));
     let bytes = 0;
     async function size(path) {
       const info = await lstat(path);
@@ -432,9 +432,9 @@ export async function checkPieceBundles(root, manifest) {
       for (const name of await readdir(path)) if (!skipped.has(name)) await size(join(path, name));
     }
     const index = await lstat(join(root, folder, 'index.html')).catch(() => null);
-    if (!index?.isFile()) throw new Error(`Piece ${piece.id}: bundle_missing ${piece.bundle}index.html`);
+    if (!index?.isFile()) throw new Error(`Mini app ${miniapp.id}: bundle_missing ${miniapp.bundle}index.html`);
     await size(join(root, folder));
-    if (bytes > 5 * 1024 * 1024) throw new Error(`Piece ${piece.id}: bundle_too_large (${bytes} bytes; at most 5 MiB)`);
+    if (bytes > 5 * 1024 * 1024) throw new Error(`Mini app ${miniapp.id}: bundle_too_large (${bytes} bytes; at most 5 MiB)`);
   }
 }
 
@@ -496,7 +496,7 @@ export async function validatePlugin(root, expectedID) {
     const lock = await lstat(join(root, 'requirements.lock')).catch(() => null);
     if (!lock?.isFile()) throw new Error(`Plugin ${expectedID}: a credential from "python" needs a requirements.lock at the plugin root`);
   }
-  await checkPieceBundles(root, manifest);
+  await checkMiniAppBundles(root, manifest);
   checkSkills(await readSkills(root), expectedID);
   for (const tool of manifest.tools ?? []) {
     if (!tool.run) continue;

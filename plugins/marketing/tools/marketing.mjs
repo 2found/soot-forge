@@ -47,11 +47,11 @@ export async function run(name, ctx, { env = process.env, store, now = Date.now(
   // The legacy `tiktok` row's one-time repair (ops.retireLegacyTiktok) also runs before the desk's actions and the release
   // schedule; due and channels_setup run it themselves. A preflight never writes.
   if (REPAIRS.has(name) && ctx?.hook !== 'tool.preflight') await ops.retireLegacyTiktok(deps.store, { env, now });
-  return tool(input, { store: deps.store, now, env, fetch: fetchImpl, apiTimeoutMs, exec, soot: ctx?.soot ?? ctx?.piece?.soot ?? ctx?.page?.soot ?? null, page: ctx?.piece?.piece ?? ctx?.page?.page ?? null, request_id: ctx?.request_id ?? input.request_id, hook: ctx?.hook ?? 'tool.call', viewer: ctx?.viewer ?? null, event: ctx?.event ?? null,
+  return tool(input, { store: deps.store, now, env, fetch: fetchImpl, apiTimeoutMs, exec, soot: ctx?.soot ?? ctx?.miniapp?.soot ?? ctx?.page?.soot ?? null, page: ctx?.miniapp?.miniapp ?? ctx?.page?.page ?? null, request_id: ctx?.request_id ?? input.request_id, hook: ctx?.hook ?? 'tool.call', viewer: ctx?.viewer ?? null, event: ctx?.event ?? null,
     // The host's envelope: the run's product and, on a call a person approved, that approval's id.
     project: typeof ctx?.project === 'string' && ctx.project ? ctx.project : null, approval: ctx?.approval?.id ? { id: String(ctx.approval.id) } : null,
-    // The team the piece belongs to and the plugins that team has (Micro Fish, email): the host passes them on the piece.
-    teams: Array.isArray(ctx?.piece?.teams) ? ctx.piece.teams : null, plugins: Array.isArray(ctx?.piece?.plugins) ? ctx.piece.plugins : null });
+    // The team the mini app belongs to and the plugins that team has (Micro Fish, email): the host passes them on the mini app.
+    teams: Array.isArray(ctx?.miniapp?.teams) ? ctx.miniapp.teams : null, plugins: Array.isArray(ctx?.miniapp?.plugins) ? ctx.miniapp.plugins : null });
 }
 
 async function readStdin() {

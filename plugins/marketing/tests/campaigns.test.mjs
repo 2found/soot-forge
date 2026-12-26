@@ -207,7 +207,7 @@ test('the key goes only to PRODUCT_API_URL: no tool takes an api address from it
   assert.equal(plugin.needs.credentials.PRODUCT_ADMIN_KEY.from, 'operator');
   assert.deepEqual(plugin.needs.env, ['PRODUCT_API_URL', 'YT_DLP_BIN', 'PATH', 'HOME', 'MVF_SKILL', 'SOOT_BROWSER_PROFILES', 'SOOT_BROWSER_PROFILE', 'MARKETING_AUTOPUBLISH_SITES'], 'one api address is an operator env; the rest is where yt-dlp is found, the profiles the host granted (the sign-in probe) and the one a task is held to (so a bound Poster can still claim and record), and the sites cms_autopublish may publish');
   assert.equal(plugin.tools.find(t => t.name === 'campaign_report').run.mode, 'write');
-  assert.deepEqual(plugin.interface.pieces.find(p => p.id === 'campaigns').tab, { id: 'marketing', label: { vi: 'Marketing', en: 'Marketing' } });
+  assert.deepEqual(plugin.interface.miniapps.find(p => p.id === 'campaigns').tab, { id: 'marketing', label: { vi: 'Marketing', en: 'Marketing' } });
 });
 
 test('p5 review: span ≤ 62 days, one channel per platform, https-only api, api error code kept, a new budget gets its own 80 % note, an old free-text tag stays editable', async () => {

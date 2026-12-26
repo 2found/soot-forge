@@ -290,7 +290,7 @@ export const claimAssets = assets => (assets ?? []).filter(a => a.kind === 'vide
   .map(a => ({ kind: 'video', root: 'MARKETING_ROOT', path: rootPath(a.path), sha256: a.meta.sha256, bytes: a.meta.bytes ?? null }));
 
 /**
- * The page's video block (Hàng đợi, Bài viết detail). `media` is what a piece asks the host to stream
+ * The page's video block (Hàng đợi, Bài viết detail). `media` is what a mini app asks the host to stream
  * (`soot.media`: a path under MARKETING_ROOT and its size, never an absolute path); `poster` is a small data URI; `hooks`
  * and `method` are the pretest's, flat for the card (the full `pretest` stays).
  */

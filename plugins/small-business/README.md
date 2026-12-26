@@ -104,7 +104,7 @@ Skills of this layer: `business-setup` (roles, teams and the first goals), `goal
 
 ## The Kinh doanh page
 
-The team tab piece `overview` (link `nest://piece/overview`) shows, for the project chosen in Nest:
+The team tab mini app `overview` (link `nest://miniapp/overview`) shows, for the project chosen in Nest:
 is each product on pace, what only the owner can answer, what is being done, what came of it. Opening
 it reads this plugin's tables only: no scoreboard and no model is called. `overview_view` answers
 
@@ -347,7 +347,7 @@ running moves with its ticket.
 | `health_sync` | `product-loop_ai_use` |
 | `parts_set` | gone |
 | skill `company-digest` | `weekly-opportunities` |
-| page `nest://piece/company` | `nest://piece/overview` |
+| page `nest://miniapp/company` | `nest://miniapp/overview` |
 | data scope `plugin:company-loop` | `plugin:small-business` |
 | `builds_pull`, `team_watch` | the same names in `product-loop` |
 | every other tool | the same name |

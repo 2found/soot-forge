@@ -1,4 +1,4 @@
-/* Marketing desk, the plugin's own sheet. Loaded after _kit/piece.css and built
+/* Marketing desk, the plugin's own sheet. Loaded after _kit/miniapp.css and built
    only on the kit tokens (--kit-*) and the Nest tokens the frame receives in
    init (--surface-2, --accent, --soot*). No hex outside a var() fallback. */
 
@@ -233,7 +233,7 @@ div.mk-tile { cursor: default; }
 .mk-support dl { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 10px; margin: 8px 0 0; }
 .mk-support dd { margin: 0; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; overflow-wrap: anywhere; }
 
-/* sheets (drawn by the piece, inside its own frame) */
+/* sheets (drawn by the mini app, inside its own frame) */
 .mk-scrim { position: fixed; inset: 0; background: color-mix(in srgb, var(--kit-fg) 18%, transparent); z-index: 40; }
 .mk-sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--kit-bg); box-shadow: var(--mk-sheet-shadow); z-index: 41; display: flex; flex-direction: column; border-left: 1px solid var(--kit-line); }
 .mk-sheet.w640 { width: min(640px, 100%); } .mk-sheet.w520 { width: min(520px, 100%); } .mk-sheet.w480 { width: min(480px, 100%); }

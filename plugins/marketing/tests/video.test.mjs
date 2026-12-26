@@ -109,7 +109,7 @@ test('an mvf campaign becomes one video draft per channel with its video, captio
     assert.deepEqual(item.video.media, { root: 'MARKETING_ROOT', path: `${DIR}/x/s1-H2-x.mp4`, size: MP4.length }, 'a path under the team root, never an absolute one');
     assert.equal(item.video.method, 'simulated-panel');
     assert.deepEqual(item.video.hooks.map(h => h.id), ['H2', 'H1']);
-    assert.equal(item.video.open_link, undefined, 'the piece streams it; no workspace link');
+    assert.equal(item.video.open_link, undefined, 'the mini app streams it; no workspace link');
     assert.deepEqual(item.video.captions.map(c => c.text), ['Đọc chín bộ tiên hiệp', 'mỗi bộ một lý do']);
     assert.deepEqual(item.video.pretest.hooks.map(h => [h.id, h.score, h.chosen]), [['H2', 46, true], ['H1', 28, false]]);
     assert.equal(item.video.pretest.hooks[0].text, 'Chín bộ tiên hiệp, một tối là mê');

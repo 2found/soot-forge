@@ -3944,7 +3944,7 @@
     }
   },
   "interface": {
-    "pieces": [
+    "miniapps": [
       {
         "id": "desk",
         "slot": "rail",

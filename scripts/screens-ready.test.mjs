@@ -1,6 +1,6 @@
 // A host shows a screen when the page says `ready`, and sends nothing before. A page that never says it loads
 // without an error and stays blank, so every screen the forge ships is
-// checked here: it loads the kit (_kit/piece.js says it by itself) or calls it.
+// checked here: it loads the kit (_kit/miniapp.js says it by itself) or calls it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -9,8 +9,8 @@ import { join } from 'node:path';
 const plugins = join(import.meta.dirname, '..', 'plugins');
 const screens = readdirSync(plugins).flatMap(id => {
   const file = join(plugins, id, 'soot-plugin.json');
-  const pieces = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).interface?.pieces ?? [] : [];
-  return pieces.map(p => ({ name: `${id}:${p.id}`, folder: join(plugins, id, p.bundle) }));
+  const miniapps = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).interface?.miniapps ?? [] : [];
+  return miniapps.map(p => ({ name: `${id}:${p.id}`, folder: join(plugins, id, p.bundle) }));
 });
 
 test('every screen tells the app it is ready', () => {
@@ -18,6 +18,6 @@ test('every screen tells the app it is ready', () => {
   for (const { name, folder } of screens) {
     const html = readFileSync(join(folder, 'index.html'), 'utf8');
     const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map(m => m[1]);
-    assert.ok(scripts.some(src => src === '_kit/piece.js' || /\bbridge\.ready\(/.test(readFileSync(join(folder, src), 'utf8'))), `${name} never says it is ready`);
+    assert.ok(scripts.some(src => src === '_kit/miniapp.js' || /\bbridge\.ready\(/.test(readFileSync(join(folder, src), 'utf8'))), `${name} never says it is ready`);
   }
 });

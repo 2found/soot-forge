@@ -144,7 +144,7 @@ async function postFor(store, input) {
 
 /**
  * page_action {op:"edit", ref, post?, revision, text?, cover?, music?, at?}: the owner changes a post in its window.
- * A piece call only (a save is an approval; an agent re-drafts with draft_save + check). Gates in this order: owner,
+ * A mini app call only (a save is an approval; an agent re-drafts with draft_save + check). Gates in this order: owner,
  * input, revision (`conflict`), lock (`locked`), time (`bad_time`), cover (`cover_refused`), guard (`guard_refused`);
  * nothing is written until all pass.
  */

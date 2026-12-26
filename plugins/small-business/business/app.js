@@ -1,4 +1,4 @@
-// Hồ sơ (small-business). The kit (_kit/piece.js) carries the bridge: soot.view reads business_view, soot.action
+// Hồ sơ (small-business). The kit (_kit/miniapp.js) carries the bridge: soot.view reads business_view, soot.action
 // runs business_action. Text is set only as text (soot.el); no inline style. The view model carries codes and
 // values; the words are here. This is the half of the profile only the back office knows (the Nest's project
 // profile, which every assistant reads, is not shown here and holds no money, tax or payroll).

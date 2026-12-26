@@ -25,7 +25,7 @@
     "chats": true
   },
   "interface": {
-    "pieces": [
+    "miniapps": [
       {
         "id": "customer-chats",
         "slot": "team.tab",

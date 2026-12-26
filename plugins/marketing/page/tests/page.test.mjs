@@ -1,4 +1,4 @@
-// The Marketing desk piece: bodies the page tools accept, "—" and a reason
+// The Marketing desk mini app: bodies the page tools accept, "—" and a reason
 // for anything not measured, approving only through Nest's own card, writes
 // from a press with a request id kept across a lost answer, a bundle that
 // never fetches, sets text only and is the current build, and every tab and
@@ -121,8 +121,8 @@ test('the bundle never fetches, sets text only, has no inline script, style attr
   }
   const html = await readFile(new URL('index.html', page), 'utf8');
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>|<style|\sstyle=|\son[a-z]+=/i);
-  for (const f of ['_kit/piece.css', 'desk.css', '_kit/piece.js', 'app.js']) assert.match(html, new RegExp(`"${f.replace('.', '\\.')}"`), f);
-  assert.ok(html.indexOf('_kit/piece.js') < html.indexOf('"app.js"'), 'the kit loads before the app');
+  for (const f of ['_kit/miniapp.css', 'desk.css', '_kit/miniapp.js', 'app.js']) assert.match(html, new RegExp(`"${f.replace('.', '\\.')}"`), f);
+  assert.ok(html.indexOf('_kit/miniapp.js') < html.indexOf('"app.js"'), 'the kit loads before the app');
   const css = await readFile(new URL('desk.css', page), 'utf8');
   const bare = css.replace(/var\(--[\w-]+, #[0-9a-f]{3,8}\)/gi, '').replace(/#000 85%/g, '');
   assert.deepEqual(bare.match(/#[0-9a-f]{3,8}\b/gi), null, 'colours come from tokens; a hex is only a var() fallback (and the #000 of a mask)');
@@ -526,7 +526,7 @@ test('the account line picks its browser profile: profiles marked by who may ope
   const sent = d.calls.filter(c => c.mode === 'action').map(c => c.input);
   assert.deepEqual(sent.map(i => [i.op, i.channel, i.browser_profile]), [['set_limits', 'tiktok-acme', 'tt-acme']]);
   assert.equal((await channelRow(w, 'tiktok-acme')).rules.profile, 'tt-acme');
-  assert.deepEqual(w.rt.uses['tt-acme'].map(u => [u.label, u.link]), [['TikTok @acme · Acme Truyện', 'nest://piece/desk']]);
+  assert.deepEqual(w.rt.uses['tt-acme'].map(u => [u.label, u.link]), [['TikTok @acme · Acme Truyện', 'nest://miniapp/desk']]);
   assert.match(toastText(d), /Đã đổi sang hồ sơ TikTok Acme\. Đăng nhập TikTok trên hồ sơ này để tài khoản chạy\./);
   assert.match(sheet(d), /@acme.*Đổi hồ sơ.*Hồ sơ TikTok Acme: Chưa đăng nhập/);
   assert.doesNotMatch(sheet(d), BAD_TEXT, sheet(d).match(BAD_TEXT)?.[0]);

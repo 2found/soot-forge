@@ -21,7 +21,7 @@ test('drafts: one card per project, the same id on a repeat run, settled when no
   for (const c of first.raise) {
     assert.match(c.id, /^[A-Za-z0-9][A-Za-z0-9:._@-]{0,127}$/);
     assert.ok(c.title.length <= 200 && c.why.length <= 1500 && c.options.length <= 6);
-    assert.equal(c.link, 'nest://piece/overview');
+    assert.equal(c.link, 'nest://miniapp/overview');
     assert.match(c.why, /\n- /, 'one draft per line');
   }
   const again = await w.tool('goals_watch');
