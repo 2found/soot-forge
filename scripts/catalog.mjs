@@ -346,6 +346,7 @@ function checkPresentation(manifest, byName) {
   const pieces = manifest.interface?.pieces;
   if (pieces !== undefined && !(Array.isArray(pieces) && pieces.length >= 1 && pieces.length <= 8)) problems.push('a plugin declares 1 to 8 pieces');
   const seen = new Set(), tabs = new Map();
+  let showsChats = false;
   for (const piece of Array.isArray(pieces) ? pieces : []) {
     const at = `Piece ${piece.id}`;
     if (!pieceID.test(piece.id ?? '')) problems.push(`${at}: invalid id`);
@@ -374,6 +375,15 @@ function checkPresentation(manifest, byName) {
     if (typeof piece.bundle !== 'string' || !bundleDir.test(piece.bundle)) problems.push(`${at}: bundle must be a plugin folder ending in /`);
     if (piece.provides !== undefined && !(Array.isArray(piece.provides) && piece.provides.length <= 8 && piece.provides.every(c => typeof c === 'string' && pieceID.test(c)))) problems.push(`${at}: provides is at most 8 capability names`);
     if (Array.isArray(piece.provides) && piece.provides.some(c => typeof c === 'string' && c.startsWith('flow-'))) problems.push(`${at}: provides flow-<id> is refused: use slot project.tab with tab {id, label}`);
+    // A piece that shows customers' chats (a query of source chat) has no tool at all: the host answers the owner.
+    if (Object.values(piece.data?.queries ?? {}).some(q => q?.source === 'chat')) {
+      const { queries, ...rest } = piece.data;
+      if (manifest.needs?.chats !== true) problems.push(`${at}: query_invalid a chat query needs needs.chats true`);
+      if (piece.slot !== 'team.tab' || piece.access !== 'operator') problems.push(`${at}: query_invalid a chat query is for a team.tab with access operator`);
+      if (Object.keys(rest).length || Object.values(queries).some(q => q?.source !== 'chat' || Object.keys(q).length > 1)) problems.push(`${at}: query_invalid a piece with a chat query has only chat queries and no tool, action or ask`);
+      showsChats = true;
+      continue;
+    }
     const view = byName.get(piece.data?.view_tool);
     if (!view?.run) problems.push(`${at}: tool_missing view_tool ${piece.data?.view_tool}`);
     else if (view.run.mode !== 'read') problems.push(`${at}: view_not_read ${piece.data.view_tool}`);
@@ -384,6 +394,7 @@ function checkPresentation(manifest, byName) {
       else if (action.run.stdin !== 'context') problems.push(`${at}: stdin_not_context ${piece.data.action_tool}`);
     }
   }
+  if (manifest.needs?.chats && !showsChats) problems.push('unused_chats_need: needs.chats without a piece that has a query of source chat');
   // outcomes (host config.validateOutcomes): what a finished unit of work is.
   const outcomes = new Set();
   if ((manifest.outcomes ?? []).length > 32) problems.push('at most 32 outcomes');

@@ -20,5 +20,38 @@
       "support",
       "chat"
     ]
+  },
+  "needs": {
+    "chats": true
+  },
+  "interface": {
+    "pieces": [
+      {
+        "id": "customer-chats",
+        "slot": "team.tab",
+        "tab": {
+          "id": "customer-chats",
+          "label": {
+            "vi": "Chat của khách",
+            "en": "Customer chats"
+          }
+        },
+        "label": {
+          "vi": "Chat của khách",
+          "en": "Customer chats"
+        },
+        "icon": "messages-square",
+        "order": 100,
+        "access": "operator",
+        "bundle": "screens/customer-chats/",
+        "data": {
+          "queries": {
+            "chats": {
+              "source": "chat"
+            }
+          }
+        }
+      }
+    ]
   }
 }

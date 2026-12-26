@@ -15,13 +15,15 @@ Installing this plugin alone does not enable any of those.
 
 ## A screen to read the chats
 
-`screens/customer-chats/` is a ready screen for a team that answers people outside: who waits for the owner first, then
+The plugin adds the tab "Chat của khách" to the room of every team that uses it: a screen for a team that answers people outside: who waits for the owner first, then
 every chat by day, a search, and the whole conversation beside the list. It only reads, sends nothing, and only the owner
 opens it. "Open chat" goes to the chat in the app, where one box writes to the person or to the assistant alone.
 
-A plugin does not show it by itself: reading what customers wrote is the owner's to allow, team by team. Copy the folder
-into the team's files as `ui/customer-chats/` (Dữ liệu › Tệp of the team, or ask the Lead), `piece.json` last. The app then
-asks the owner once and adds the tab to the team's room. A copy is the team's own: it may change the words and the order.
+The app asks the owner once, when the plugin is added or updated to this version (`needs.chats`), and shows no tab until
+the answer is yes. The answer covers every team that uses the plugin; each room shows its own team's chats. The plugin's
+tools and assistants get nothing by it. To take it back, press "Thu hồi" on the plugin's own page, under Quyền.
+
+A team that copied the screen into its own files (`ui/customer-chats/`) now has two tabs: take its copy down.
 
 ## Canonical Live-Chat Browser Widget
 

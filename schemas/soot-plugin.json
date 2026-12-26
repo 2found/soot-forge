@@ -191,7 +191,7 @@
                           ]
                         },
                         "source": {
-                          "description": "source is tool, approval or attention.",
+                          "description": "source is tool, approval, attention or chat.",
                           "type": [
                             "string",
                             "null"
@@ -210,14 +210,14 @@
                         "null"
                       ]
                     },
-                    "description": "queries are named views: a read tool of this plugin ({source: \"tool\", tool}), the approvals of one of this plugin's own gated tools ({source: \"approval\", tool, ref_field?}) or the open Cần bạn items of the serving Soot's teams ({source: \"attention\"}).",
+                    "description": "queries are named views: a read tool of this plugin ({source: \"tool\", tool}), the approvals of one of this plugin's own gated tools ({source: \"approval\", tool, ref_field?}) or the open attention items of the serving Soot's teams ({source: \"attention\"}). Or, as all of a piece's queries, the chats people outside had with the room's team ({source: \"chat\"}, with needs.chats).",
                     "type": [
                       "object",
                       "null"
                     ]
                   },
                   "view_tool": {
-                    "description": "view_tool is the read tool that returns the piece's data.",
+                    "description": "view_tool is the read tool that returns the piece's data. Required, but left out by a piece that shows chats (source chat).",
                     "type": [
                       "string",
                       "null"
@@ -292,6 +292,19 @@
               },
               "provides": {
                 "description": "provides declares what the piece offers the host besides being a piece (e.g. \"knowledge\"), so the host picks a piece by capability, never by position or id.",
+                "items": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              },
+              "replaces": {
+                "description": "replaces names the built-in screens the piece can stand in for (ReplaceTargetOK). A person chooses whether it does.",
                 "items": {
                   "type": [
                     "string",
@@ -804,12 +817,19 @@
       "additionalProperties": false,
       "description": "What the plugin's tools need from the host: credentials they reference as {{cred:NAME}} and env variables they inherit. Installing shows these; nothing reaches the tools until the operator enters or the host grants them.",
       "properties": {
+        "chats": {
+          "description": "Chats: a piece of the plugin shows the owner the chats people outside had with a team that uses it (data.queries source \"chat\"). Asked of the owner like the other needs; the plugin's tools never read a chat by it. Not yet released.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "credentials": {
           "additionalProperties": {
             "additionalProperties": false,
             "properties": {
               "check": {
-                "description": "check names a read-only tool of the same plugin that tries the stored value against its service and answers {state, ok, message}. Nest offers \"Kiểm tra\" on the key only when the plugin declares one.",
+                "description": "check names a read-only tool of the same plugin that tries the stored value against its service and answers {state, ok, message}. Nest offers a check button on the key only when the plugin declares one.",
                 "type": [
                   "string",
                   "null"
@@ -834,7 +854,7 @@
               },
               "oauth": {
                 "additionalProperties": false,
-                "description": "oauth makes the operator's value a sign-in instead of a typed secret: Nest shows \"Đăng nhập Google\" and the runtime stores the result of an authorization-code + PKCE flow as this credential. Only with from \"operator\".",
+                "description": "oauth makes the operator's value a sign-in instead of a typed secret: Nest shows \"Sign in with Google\" and the runtime stores the result of an authorization-code + PKCE flow as this credential. Only with from \"operator\".",
                 "properties": {
                   "provider": {
                     "description": "provider is the identity provider: \"google\", or an id the plugin declares in oauth_providers.",
@@ -870,7 +890,7 @@
                 ]
               },
               "title": {
-                "description": "What the operator is asked for in the app, e.g. \"Khoá API Google\".",
+                "description": "What the operator is asked for in the app, e.g. \"Google API key\".",
                 "maxLength": 80,
                 "type": "string"
               }
@@ -908,7 +928,7 @@
                 "type": "string"
               },
               "title": {
-                "description": "What the person is asked for in the app, e.g. \"Địa chỉ API sản phẩm\".",
+                "description": "What the person is asked for in the app, e.g. \"Product API address\".",
                 "maxLength": 80,
                 "type": "string"
               }
@@ -1469,7 +1489,7 @@
             ]
           },
           "effects": {
-            "description": "effects marks what the tool changes beyond its own data: money.",
+            "description": "effects says where a call lands: money (moves money, and counts as outside), outside (reaches someone or something outside this runtime), session (acts outside by steps the call does not show) or inside (changes only this runtime).",
             "items": {
               "type": [
                 "string",
@@ -1482,7 +1502,7 @@
             ]
           },
           "label": {
-            "description": "label is the present-tense step Nest shows while a chat or schedule runs the tool (\"Đang kiểm tra bài\"): one short line of plain words.",
+            "description": "label is the present-tense step Nest shows while a chat or schedule runs the tool (\"Checking the post\"): one short line of plain words.",
             "type": [
               "string",
               "null"
@@ -1625,7 +1645,7 @@
                 ]
               },
               "label": {
-                "description": "label is the step Nest shows while the tool runs (\"Đang kiểm tra bài\").",
+                "description": "label is the step Nest shows while the tool runs (\"Checking the post\").",
                 "type": [
                   "string",
                   "null"
@@ -1759,7 +1779,7 @@
             ]
           },
           "title": {
-            "description": "Short name of the action for people, shown in the app's approvals, e.g. \"Đăng bài lên CMS\". The description stays the model's instruction.",
+            "description": "Short name of the action for people, shown in the app's approvals, e.g. \"Publish to the CMS\". The description stays the model's instruction.",
             "maxLength": 80,
             "type": "string"
           },
