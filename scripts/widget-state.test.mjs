@@ -6,9 +6,9 @@ import { runInNewContext } from 'node:vm';
 // The shipped frame with its own modules. Only the DOM, the composer and the
 // clock are substituted; it hears and speaks postMessage like the iframe.
 const widget = new URL('../plugins/live-chat/widget/', import.meta.url);
-const source = ['frame-copy.js', 'frame-prose.js', 'frame-cards.js', 'frame.js'].map(name => readFileSync(new URL(name, widget), 'utf8')
-  .replace(/^import .*;\n/gm, '').replace(/^export /gm, '')).join('\n');
-function frameFixture() {
+const source = ['frame-copy.js', 'frame-prose.js', 'frame-cards.js', 'frame-islands.js', 'frame.js'].map(name => readFileSync(new URL(name, widget), 'utf8')
+  .replace(/^import .*;\n/gm, '').replace(/^export /gm, '')).join('\n').replace(/load: attempt => import\(.*\),$/m, 'load: loadBundle,');
+function frameFixture({ bundle = 'here' } = {}) {
   const elements = new Map(), handlers = new Map(), posted = [], islands = [], intervals = new Map();
   let timerID = 0;
   class Element {
@@ -30,10 +30,17 @@ function frameFixture() {
     visibilityState: 'visible', querySelector: () => null, createElement: tag => Object.assign(new Element(), { tagName: tag }),
     addEventListener: (type, fn) => handlers.set('document:' + type, fn) };
   const parent = { postMessage: message => posted.push(message) };
+  // The bundle: here at once, or when the test says it came or failed.
+  const loads = [];
+  const loadBundle = attempt => ({ then(ok, no) {
+    const got = { createWidgetComposer: context.createWidgetComposer, createWidgetQuestion: context.createWidgetQuestion };
+    loads.push({ attempt, arrive: () => ok(got), fail: () => no(new Error('offline')) });
+    if (bundle === 'here') ok(got);
+  } });
   const composer = { props: {}, update(props) { Object.assign(this.props, props); },
     setValue(value) { element('text').value = value; }, destroy() {} };
-  const context = { document, parent, location: { search: '?parent=https://site.example' }, navigator: { language: 'en-US' }, URLSearchParams, URL,
-    createWidgetComposer: (_container, submit) => { composer.submit = submit; return composer; }, isAgentTranscriptAtEnd: () => true,
+  const context = { document, parent, loadBundle, location: { search: '?parent=https://site.example' }, navigator: { language: 'en-US' }, URLSearchParams, URL,
+    createWidgetComposer: (_container, submit, draft) => { composer.submit = submit; composer.draft = draft; return composer; }, isAgentTranscriptAtEnd: () => true,
     // The 2ui AgentQuestion island, reduced to its controlled props.
     createWidgetQuestion: (container, props) => { const island = { container, props, destroyed: false,
       update(next) { this.props = { ...this.props, ...next }; }, destroy() { this.destroyed = true; } }; islands.push(island); return island; },
@@ -48,9 +55,9 @@ function frameFixture() {
     data: { soot_chat: 1, nonce: 'fixture-nonce', type, ...extra } });
   const init = (extra = {}) => receive('init', { language: 'en', config: { name: 'Support', quick_replies: ['What does 2found do?'] }, ...extra });
   const chat = (extra = {}) => receive('chat', { chat: { restarted: false, messages: [], withdrawn: [], state: 'active', owner: 'agent', pointers: [], accepted: [], ...extra } });
-  const type = value => { element('text').value = value; };
+  const type = value => { element('text').value = value; composer.draft(value); };
   const sent = (what = 'send') => posted.filter(m => m.type === what);
-  return { element, receive, init, chat, type, sent, posted, intervals, composer, context, islands,
+  return { element, receive, init, chat, type, sent, posted, intervals, composer, context, islands, loads,
     error: () => element('error').textContent, retry: () => element('retry'), activity: () => element('activity').textContent,
     log: () => element('transcript').children };
 }
@@ -77,7 +84,7 @@ test('what the visitor sends says where the writing box begins, so a check does 
 });
 
 test('a chat that cannot be reached keeps the page\'s language', () => {
-  const f = frameFixture();
+  const f = frameFixture(); f.element('launcher').click();
   f.receive('unavailable', { language: 'vi', draft: 'nháp', code: 'origin_forbidden' });
   assert.equal(f.context.document.documentElement.lang, 'vi');
   assert.equal(f.retry().textContent, 'Kết nối lại');
@@ -119,7 +126,7 @@ test('runtime status uses localized copy without leaking internal state names', 
 });
 
 test('a send before the loader says hello is kept and sent after it', () => {
-  const f = frameFixture(); f.type('Queued before connect'); f.composer.submit();
+  const f = frameFixture(); f.element('launcher').click(); f.type('Queued before connect'); f.composer.submit();
   assert.equal(f.sent().length, 0);
   f.init();
   assert.deepEqual([f.sent().length, f.sent()[0].nonce, f.sent()[0].text], [1, 'fixture-nonce', 'Queued before connect']);
@@ -430,4 +437,58 @@ test('messages of another origin or nonce are ignored', () => {
 test('the powered-by line links the brand word to the product site in a new tab', () => {
   const f = open(), [before, link, after] = f.element('chat:footer').children;
   assert.deepEqual([before, after, link.tagName, link.textContent, link.href, link.target, link.rel], ['Powered by ', '', 'a', 'Soot', 'https://trysoot.com', '_blank', 'noopener noreferrer']);
+});
+
+test('the writing box is asked for when the chat is opened or about to be, not by every page', () => {
+  const f = frameFixture({ bundle: 'later' }); f.init();
+  assert.equal(f.loads.length, 0, 'a page that only shows the button');
+  f.element('launcher').onpointerenter();
+  f.element('launcher').click();
+  f.receive('open');
+  assert.equal(f.loads.length, 1, 'once');
+  const g = frameFixture({ bundle: 'later' }); g.init(); g.receive('open');
+  assert.equal(g.loads.length, 1, 'the page opened it');
+});
+
+test('what came before the writing box is in it when it arrives: draft, state and an open question', () => {
+  const f = frameFixture({ bundle: 'later' }); f.init({ draft: 'half a sentence' }); f.receive('open');
+  f.chat({ state: 'waiting_input', messages: [from('agent', 1, 'Which?', { question: { item: 'q', prompt: 'Which?', multi: false, options: [{ label: 'A' }, { label: 'B' }] } })] });
+  assert.equal(f.islands.length, 0);
+  f.loads[0].arrive();
+  assert.equal(f.element('text').value, 'half a sentence');
+  assert.equal(f.composer.props.canSend, true);
+  assert.equal(f.islands[0].props.prompt, 'Which?');
+  f.islands[0].props.onValueChange(['1']);
+  f.islands[0].props.onConfirm();
+  assert.deepEqual([...f.sent('answer')[0].choices], [1]);
+});
+
+test('a card that is dropped before the writing box arrives is not drawn', () => {
+  const f = frameFixture({ bundle: 'later' }); f.init(); f.receive('open');
+  f.chat({ messages: [from('agent', 1, 'Which?', { question: { item: 'q', prompt: 'Which?', multi: false, options: [{ label: 'A' }] } })] });
+  f.chat({ restarted: true });
+  f.loads[0].arrive();
+  assert.equal(f.islands.length, 0);
+});
+
+test('a suggestion can be asked before the writing box is there', () => {
+  const f = frameFixture({ bundle: 'later' }); f.init(); f.receive('open');
+  f.element('quick').children[0].click();
+  assert.equal(f.sent()[0].text, 'What does 2found do?');
+  f.receive('done', { what: 'send' });
+  f.loads[0].arrive();
+  assert.equal(f.element('text').value, '', 'the sent words are not left in it');
+});
+
+test('a writing box that did not load says so over a good read, and Reconnect asks for it again', () => {
+  const f = frameFixture({ bundle: 'later' }); f.init(); f.receive('open');
+  f.loads[0].fail();
+  f.chat();
+  assert.match(f.error(), /unavailable/i);
+  assert.equal(f.retry().textContent, 'Reconnect');
+  f.retry().click();
+  assert.deepEqual(f.loads.map(l => l.attempt), [0, 1]);
+  f.loads[1].arrive();
+  assert.equal(f.element('error-bar').hidden, true);
+  assert.equal(f.composer.props.canSend, true);
 });

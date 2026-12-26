@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const port=Number(process.env.PORT || 1439);
 const assets=resolve('plugins/live-chat/widget');
-const files=new Set(['frame.html','frame.js','frame-copy.js','frame-prose.js','frame-cards.js','widget.css','theme.css','agent.css','agent-behavior.js','widget-composer.js']);
+const files=new Set(['frame.html','frame.js','frame-copy.js','frame-prose.js','frame-cards.js','frame-islands.js','widget.css','theme.css','agent.css','agent-behavior.js','widget-composer.js']);
 const host=`<!doctype html><html lang="vi"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Soot widget review</title>
 <link rel="stylesheet" href="/public/widget/theme.css"><style>body{margin:0;background:var(--color-bg);color:var(--color-text);font:14px var(--font-sans)}iframe{display:block;width:min(100%,420px);height:calc(100dvh - 48px);margin:auto;border:0}nav{min-height:48px;display:flex;justify-content:center;align-items:center;gap:8px}button{font:inherit;padding:6px 8px;color:var(--color-text);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm)}</style>
 <nav><button id="fail">Fail next send</button><button id="nores">Fail next reply</button><button id="slow">Slow reply</button><button id="history">Add history</button><button id="theme">Toggle theme</button></nav>

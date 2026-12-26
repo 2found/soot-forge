@@ -44,9 +44,16 @@ test('the widget ships the browser client and the question island', async () => 
   assert.match(composer, /ui-agent-question/);
 });
 
+test('the widget loads its React bundle on demand only', async () => {
+  const root = new URL('../plugins/live-chat/widget/', import.meta.url);
+  for (const name of ['loader.js', 'frame.js', 'frame-copy.js', 'frame-prose.js', 'frame-cards.js', 'frame-islands.js']) {
+    assert.doesNotMatch(await readFile(new URL(name, root), 'utf8'), /^\s*(import|export)\b.*from.*widget-composer/m, name);
+  }
+});
+
 test('no hand-written widget file is over the budget', async () => {
   const root = new URL('../plugins/live-chat/widget/', import.meta.url);
-  for (const name of ['loader.js', 'frame.js', 'frame-copy.js', 'frame-prose.js', 'frame-cards.js']) {
+  for (const name of ['loader.js', 'frame.js', 'frame-copy.js', 'frame-prose.js', 'frame-cards.js', 'frame-islands.js']) {
     assert.ok((await readFile(new URL(name, root), 'utf8')).split('\n').length <= 800, name);
   }
 });

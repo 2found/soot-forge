@@ -41,6 +41,9 @@ The live-chat plugin contains the canonical standalone static browser widget und
 - `frame.html`, `frame.js`: the chat as the visitor sees it, with its words in
   `frame-copy.js`, replies as markdown in `frame-prose.js`, and question cards
   and pointers in `frame-cards.js`. No credential enters the frame or its URL.
+- `frame-islands.js`: loads `widget-composer.js` (the writing box and the question
+  cards, about four fifths of the download) when the visitor opens the chat or
+  points at its button. A page that only shows the button does not fetch it.
 - `widget.css`, `theme.css`: desktop and full-screen mobile, light and dark.
 
 ### Website Embedding

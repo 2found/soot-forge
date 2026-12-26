@@ -1,11 +1,11 @@
 // The chat as the visitor sees it, inside its own frame. The page's loader runs
 // the chat (browser.js) and hands over what it reads; this draws it and says
 // what the visitor did. No credential enters this frame.
-import { createWidgetComposer, createWidgetQuestion } from "./widget-composer.js";
 import { isAgentTranscriptAtEnd } from "./agent-behavior.js";
 import { copy } from "./frame-copy.js";
 import { prose } from "./frame-prose.js";
 import { createCards } from "./frame-cards.js";
+import { createIslands } from "./frame-islands.js";
 
 (() => {
   const params = new URLSearchParams(location.search);
@@ -40,8 +40,19 @@ import { createCards } from "./frame-cards.js";
     if (parentOrigin) parent.postMessage({ soot_chat: 1, type, nonce, ...extra }, parentOrigin);
   };
 
+  const islands = createIslands({
+    // A browser may keep a failed import: another address asks again.
+    load: attempt => import(attempt ? './widget-composer.js?' + attempt : './widget-composer.js'),
+    drawn() {
+      if (errorKind === 'load') error();
+      controls();
+      if (follow) bottom();
+    },
+    failed() { error(t('connect_error'), 'load', t('reconnect'), () => { error(); islands.want(); }); },
+  });
+
   const cards = createCards({
-    t, draw: createWidgetQuestion,
+    t, draw: islands.question,
     place(line, after) {
       $('transcript').insertBefore(line, [...messages].find(([id]) => id > after)?.[1] || tail());
     },
@@ -54,7 +65,7 @@ import { createCards } from "./frame-cards.js";
     },
   });
 
-  const composer = createWidgetComposer($('composer'), submit, text => {
+  const composer = islands.composer($('composer'), submit, text => {
     if (errorKind === 'text' && valid(text)) error();
     controls();
     if (follow) bottom();
@@ -82,7 +93,7 @@ import { createCards } from "./frame-cards.js";
       skillLabel: t('skills'), fileLabel: t('files'), emptyLabel: t('no_match'), mobile: document.documentElement.dataset.layout === 'mobile' });
     $('retry').disabled = $('reset').disabled = $('confirm-reset').disabled = !!doing;
     $('keep').disabled = doing === 'reset';
-    for (const b of $('quick').children) b.disabled = locked || !!$('text').value.trim();
+    for (const b of $('quick').children) b.disabled = locked || !!composer.value.trim();
   }
 
   function bottom() {
@@ -95,6 +106,7 @@ import { createCards } from "./frame-cards.js";
   function expanded(value) {
     const changed = opened !== value;
     opened = value;
+    if (value) islands.want();
     $('chat').hidden = !value;
     $('launcher').hidden = value;
     $('launcher').setAttribute('aria-expanded', String(value));
@@ -270,7 +282,7 @@ import { createCards } from "./frame-cards.js";
       return;
     }
     unsure = pending;
-    if (!pending.answer && !$('text').value) composer.setValue(pending.text);
+    if (!pending.answer && !composer.value) composer.setValue(pending.text);
     error(t('send_error'), 'unsure', t('resend'), retry);
   }
 
@@ -292,7 +304,7 @@ import { createCards } from "./frame-cards.js";
   function submit() {
     if (doing || held || cards.busy) return;
     if (unsure) { retry(); return; }
-    const value = $('text').value.trim();
+    const value = composer.value.trim();
     if (!value) return;
     if (!valid(value)) { error(t('validation_error'), 'text'); return; }
     // The loader takes nothing without its nonce: kept until it says hello.
@@ -308,7 +320,7 @@ import { createCards } from "./frame-cards.js";
   function retry() { if (!doing) start('retry'); }
   function reset() { if (!doing) start('reset'); }
 
-  const sameAsDraft = text => $('text').value.trim() === text.trim();
+  const sameAsDraft = text => composer.value.trim() === text.trim();
 
   function done({ what, item }) {
     if (what === doing) doing = '';
@@ -424,7 +436,7 @@ import { createCards } from "./frame-cards.js";
       // A suggestion is a question the visitor picked: ask it. A draft they are
       // typing is never replaced (the chips are disabled meanwhile).
       b.onclick = () => {
-        if (unsure || held || doing || $('text').value.trim()) return;
+        if (unsure || held || doing || composer.value.trim()) return;
         composer.setValue(title);
         submit();
       };
@@ -435,6 +447,8 @@ import { createCards } from "./frame-cards.js";
   // ---- the page ----
 
   $('launcher').onclick = () => expanded(true);
+  // A pointer or the keyboard on the button: the chat is about to be opened.
+  $('launcher').onpointerenter = $('launcher').onfocus = () => islands.want();
   $('close').onclick = () => expanded(false);
   $('transcript').onscroll = () => {
     follow = isAgentTranscriptAtEnd($('transcript'));
@@ -465,7 +479,7 @@ import { createCards } from "./frame-cards.js";
     if (!nonce || msg.nonce !== nonce) return;
     if (hello) {
       applyLanguage(msg.language);
-      if (typeof msg.draft === 'string' && !$('text').value) composer.setValue(msg.draft);
+      if (typeof msg.draft === 'string' && !composer.value) composer.setValue(msg.draft);
     }
     switch (msg.type) {
       case 'init': {

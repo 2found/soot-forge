@@ -47,37 +47,45 @@ async function errorFromResponse(res) {
 }
 
 // contrib/sdk/typescript/dist/channel/sse.js
-async function* readSSE(body, onBytes) {
+async function* readSSE(body, o = {}) {
   const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buf = "";
-  let event = "";
-  let data = [];
-  let id;
+  const decoder = new TextDecoder("utf-8", { fatal: o.fatal === true });
+  const max = o.maxFrame ?? Infinity;
+  let tail = "", size = 0, cr = false;
+  let event = "", data = [], id;
   try {
     for (; ; ) {
       const { value, done } = await reader.read();
       if (done)
-        break;
-      onBytes();
-      buf += decoder.decode(value, { stream: true });
-      let nl;
-      while ((nl = buf.search(/\r\n|\r|\n/)) >= 0) {
-        const line = buf.slice(0, nl);
-        buf = buf.slice(nl + (buf[nl] === "\r" && buf[nl + 1] === "\n" ? 2 : 1));
+        return;
+      o.onBytes?.();
+      let text = decoder.decode(value, { stream: true });
+      if (text === "")
+        continue;
+      if (cr && text.startsWith("\n"))
+        text = text.slice(1);
+      cr = text.endsWith("\r");
+      const lines = text.split(/\r\n|\r|\n/);
+      lines[0] = tail + lines[0];
+      tail = lines.pop();
+      for (const line of lines) {
+        size += line.length + 1;
+        if (size > max)
+          throw new Error("event stream frame limit");
         if (line === "") {
-          if (data.length)
-            yield { event: event || "message", data: data.join("\n"), ...id !== void 0 ? { id } : {} };
+          if (data.length || id !== void 0)
+            yield { event: data.length ? event || "message" : "", data: data.join("\n"), ...id !== void 0 ? { id } : {} };
           event = "";
           data = [];
           id = void 0;
+          size = 0;
           continue;
         }
-        if (line.startsWith(":"))
+        const colon = line.indexOf(":");
+        if (colon === 0)
           continue;
-        const c = line.indexOf(":");
-        const field = c < 0 ? line : line.slice(0, c);
-        const val = c < 0 ? "" : line.slice(c + 1).replace(/^ /, "");
+        const field = colon < 0 ? line : line.slice(0, colon);
+        const raw = colon < 0 ? "" : line.slice(colon + 1), val = raw.startsWith(" ") ? raw.slice(1) : raw;
         if (field === "event")
           event = val;
         else if (field === "data")
@@ -85,6 +93,8 @@ async function* readSSE(body, onBytes) {
         else if (field === "id")
           id = val;
       }
+      if (size + tail.length > max)
+        throw new Error("event stream frame limit");
     }
   } finally {
     reader.cancel().catch(() => {
@@ -99,6 +109,8 @@ var timing = {
   backoffMaxMs: 6e4,
   /** Attempts for one POST/GET before `unavailable` (same request_id each time). */
   maxAttempts: 6,
+  /** One call without its whole answer. Longer than any the host takes, pictures included. */
+  callMs: 12e4,
   /** No bytes for this long on an open stream → reconnect (§4.7: 45 s). */
   idleMs: 45e3,
   /** Consecutive SSE failures before falling back to long-poll. */
@@ -151,6 +163,9 @@ var ChannelLink = class {
   #cursor;
   #batch = [];
   #flushTimer;
+  /** Ack requests on the wire: `close()` waits for them. */
+  #flushing = /* @__PURE__ */ new Set();
+  #closing;
   // §4.2 status: the last report given, one post in flight at a time, so the
   // host's last write is the latest state.
   #status;
@@ -164,7 +179,7 @@ var ChannelLink = class {
   get closed() {
     return this.#life.signal.aborted;
   }
-  /** One JSON call. Transient failures (network, 429, 5xx) retry with the same body; fatal ones throw at once. */
+  /** One JSON call. Transient failures (network, no answer in time, 429, 5xx) retry with the same body; fatal ones throw at once. */
   call(method, path, body, o = {}) {
     return this.#call(method, path, body, o, false);
   }
@@ -305,7 +320,7 @@ var ChannelLink = class {
           taken = 0;
           this.#o.onState?.("connected");
           try {
-            for await (const ev of readSSE(res.body, touch)) {
+            for await (const ev of readSSE(res.body, { onBytes: touch })) {
               const data = parse(ev.data);
               if (ev.event === "error") {
                 const body = data;
@@ -407,14 +422,9 @@ var ChannelLink = class {
     });
     return this.#posting;
   }
-  /** Ends the stream and the status reports and refuses further calls; queued acks are still sent. */
-  async close() {
-    if (this.closed)
-      return;
-    clearInterval(this.#statusTimer);
-    this.#life.abort();
-    while (this.#batch.length)
-      await this.#flush();
+  /** Ends the stream and the status reports and refuses further calls. Resolves when every ack given before it is answered, so the process may exit then. */
+  close() {
+    return this.#closing ??= this.#close();
   }
   // ── internals ──────────────────────────────────────────────────────────
   get #auth() {
@@ -444,6 +454,13 @@ var ChannelLink = class {
     this.#maxYielded = Math.max(this.#maxYielded, item.seq);
     return false;
   }
+  async #close() {
+    clearInterval(this.#statusTimer);
+    this.#life.abort();
+    while (this.#batch.length)
+      void this.#flush();
+    await Promise.all(this.#flushing);
+  }
   #flush() {
     clearTimeout(this.#flushTimer);
     this.#flushTimer = void 0;
@@ -452,7 +469,7 @@ var ChannelLink = class {
       this.#flushTimer = setTimeout(() => void this.#flush(), 0);
     if (!batch.length)
       return Promise.resolve();
-    return this.#call("POST", "/v1/channel/outbox/ack", { acks: batch.map((p) => p.entry) }, {}, true).then((result) => {
+    const sent = this.#call("POST", "/v1/channel/outbox/ack", { acks: batch.map((p) => p.entry) }, {}, true).then((result) => {
       for (const p of batch) {
         for (const [seq, receipt] of this.#outstanding) {
           if (receipt === p.entry.receipt_id) {
@@ -472,7 +489,11 @@ var ChannelLink = class {
         this.#acking.delete(p.seq);
       for (const p of batch)
         p.reject(err);
+    }).finally(() => {
+      this.#flushing.delete(sent);
     });
+    this.#flushing.add(sent);
+    return sent;
   }
   #advance() {
     let floor = this.#maxYielded;
@@ -541,11 +562,12 @@ var ChannelLink = class {
         const headers = { authorization: this.#auth, accept: "application/json" };
         if (body !== void 0)
           headers["content-type"] = "application/json";
+        const timeout = AbortSignal.timeout(this.#time("callMs"));
         const res = await this.#o.fetch(`${this.#o.base}${path}`, {
           method,
           headers,
           ...body !== void 0 ? { body: JSON.stringify(body) } : {},
-          ...o.signal ? { signal: o.signal } : {}
+          signal: o.signal ? AbortSignal.any([timeout, o.signal]) : timeout
         });
         if (res.ok)
           return await res.json();
