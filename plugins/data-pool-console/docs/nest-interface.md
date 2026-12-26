@@ -2,8 +2,8 @@
 
 This plugin provides the fixed `view` and `action` executables, selected as a whole (`"plugins": ["data-pool-console"]`).
 The human surface is the `library` mini app (`interface.miniapps`, slot `data.tab`,
-access `operator`), whose bundle sends exactly the bodies below over the
-soot-pages bridge v2; Nest's link sheets and knowledge picker send the same
+access `operator`), whose bundle sends exactly the bodies below through the
+app's kit (`_kit/miniapp.js`); Nest's link sheets and knowledge picker send the same
 `pools`/`query` bodies to `view`. Both operations
 require host-derived `interaction: true`, a namespace-manager identity and a
 separate `DATA_POOL_UI` binding. Ordinary model operations ignore a human marker.

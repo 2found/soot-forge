@@ -1,5 +1,5 @@
-/* Bài viết and Hàng đợi (marketing). Colors come from Nest's semantic tokens (bridge init/theme,
-   applied with CSSOM); the fallbacks keep the standalone shell readable. */
+/* Bài viết and Hàng đợi (marketing). Colors come from Nest's semantic tokens (set by the app's kit,
+   _kit/miniapp.js); the fallbacks keep the standalone shell readable. */
 :root {
   color-scheme: light dark;
   --mk-bg: var(--background, #ffffff); --mk-fg: var(--foreground, #1f1f1f);
@@ -18,7 +18,7 @@
 body { margin: 0; background: var(--mk-bg); color: var(--mk-fg); font: 14px/1.5 var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif); }
 main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 48px; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
 @media (max-width: 700px) { main { padding: 12px 16px 40px; } }
-/* Inside Nest (bridge init): fill the frame with Nest's 16 px gutter, so the page lines up with Nest's own rows (audit N12). */
+/* Inside Nest: fill the frame with Nest's 16 px gutter, so the page lines up with Nest's own rows (audit N12). */
 :root[data-embedded] main { max-width: none; margin: 0; padding: 12px 16px 40px; }
 .filter select { width: auto; min-height: 32px; }
 h2 { margin: 0; font-size: 15px; } h3 { margin: 0; font-size: 13px; } .page-title { font-size: 18px; }

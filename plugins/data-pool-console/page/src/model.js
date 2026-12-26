@@ -18,6 +18,15 @@ export function actionBody(kind, input) {
   return { kind, input };
 }
 
+/** A random id from getRandomValues, which works in an opaque-origin frame where randomUUID may not. */
+export function randomID(prefix = 'r', bytes = 12) {
+  return prefix + '-' + Array.from(globalThis.crypto.getRandomValues(new Uint8Array(bytes)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** @typedef {{ ok: true, output: any, receipt?: any } | { ok: false, error: { code: string, message: string } }} CallResult */
+/** The kit's answer to an action as one value: it rejects with a code, and a page must tell refused from unknown. @param {Promise<any>} call @returns {Promise<CallResult>} */
+export const outcome = call => call.then(r => ({ ok: true, ...r }), e => ({ ok: false, error: { code: e.code ?? 'error', message: e.message } }));
+
 export const PAGE = 20;
 export const listDocuments = (/** @type {string} */ pool, after = '') => viewBody('query', { action: 'list', pool, limit: PAGE, ...(after ? { after } : {}) });
 export const searchDocuments = (/** @type {string} */ pool, /** @type {string} */ query, offset = 0) => viewBody('query', { action: 'search', pool, query, offset, limit: PAGE });
@@ -62,10 +71,10 @@ export const setPublic = (pool, value, requestID) => actionBody('manage', { acti
  * - failed: the service stored a terminal failure.
  * - busy: the host had no free slot (429); nothing ran, the same request may be sent again.
  * - unknown: no answer, or still running; check the request before anything else.
- * @param {import('./bridge.js').CallResult} result
+ * @param {CallResult} result
  * @returns {{ state: 'done' | 'conflict' | 'rejected' | 'failed' | 'busy' | 'unknown', replayed?: boolean, message?: string, output?: any }}
  */
-const LOST = new Set(['no_response', 'request_in_flight', 'timeout', 'result_unknown', 'unavailable', 'page_call_failed']);
+const LOST = new Set(['request_in_flight', 'timeout', 'result_unknown', 'unavailable', 'miniapp_call_failed']);
 
 export function classify(result) {
   if (!result.ok) {
@@ -83,19 +92,16 @@ export function classify(result) {
   if (out.status === 'failed') return { state: 'failed', message: out.reason, output: out };
   if (out.status === 'succeeded') {
     // `replayed` is the host's own flag (soot-pages §3, inside the receipt), never a clock comparison.
-    return { state: 'done', replayed: result.receipt?.replayed === true || result.replayed === true || !!out.replay, output: out };
+    return { state: 'done', replayed: result.receipt?.replayed === true || !!out.replay, output: out };
   }
   if (out.status === 'pending' || out.status === 'uncertain') return { state: 'unknown', output: out };
   return { state: 'unknown', message: 'unrecognized receipt', output: out };
 }
 
-/** A view answer: its output, or an Error carrying the host's code. @param {import('./bridge.js').CallResult} result */
-export function viewOutput(result) {
-  if (result.ok) {
-    if (result.output?.status === 'error') throw Object.assign(new Error(result.output.message || 'refused'), { code: result.output.code || 'rejected' });
-    return result.output;
-  }
-  throw Object.assign(new Error(result.error.message), { code: result.error.code });
+/** A view answer, or an Error carrying the tool's own code. @param {any} output */
+export function viewOutput(output) {
+  if (output?.status === 'error') throw Object.assign(new Error(output.message || 'refused'), { code: output.code || 'rejected' });
+  return output;
 }
 
 // Draft recovery (D2.2): only the request id and binding metadata survive a
@@ -134,9 +140,9 @@ export function recall(storage) {
 }
 
 // Behind a host the frame has no usable storage (an opaque-origin sandbox), so
-// the record is held by Nest through three bridge calls (B20): `draft.get`,
+// the record is held by Nest through three view calls (B20): `draft.get`,
 // `draft.set` with `value` and `draft.clear`, 8 KB of JSON at most. `io` is
-// (kind, value?) => Promise<{ok, output}>; with no bridge (a page opened on
+// (kind, value?) => Promise<{ok, output}>; with no host (a page opened on
 // its own) the sessionStorage path above is the fallback.
 /** @typedef {(kind: 'draft.get' | 'draft.set' | 'draft.clear', value?: object) => Promise<{ ok: boolean, output?: any }>} DraftIO */
 /** @param {DraftIO | undefined} io @param {() => Storage | undefined} storage */

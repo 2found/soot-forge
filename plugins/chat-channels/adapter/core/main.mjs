@@ -1,5 +1,6 @@
 // `soot-channel <telegram|discord>` process lifecycle (channel-adapter.v1 §2, §4.1–4.2).
-import {HostClient} from './client.mjs';
+import {ChannelLink} from './link.js';
+import {HostClient, exitOf} from './client.mjs';
 import {EXIT_CONFIG, EXIT_OK, ExitError, PlatformError, backoff, deadline, makeLogger, sleep} from './errors.mjs';
 import {Inbound} from './inbound.mjs';
 import {Journal} from './journal.mjs';
@@ -14,7 +15,6 @@ export const CONTRACT_REVISION = 2;
 const PLATFORMS = {telegram: Telegram, discord: Discord};
 const REQUIRED = ['SOOT_CHANNEL_API', 'SOOT_CHANNEL_TOKEN', 'SOOT_CHANNEL_BINDING', 'SOOT_CHANNEL_PLATFORM', 'SOOT_CHANNEL_PLATFORM_TOKEN', 'SOOT_CHANNEL_STATE_DIR'];
 const STOP_BUDGET_MS = 9000;
-const STATUS_EVERY_MS = 5 * 60_000;
 
 // Reads only the contract environment. Anything missing or inconsistent is a
 // configuration the adapter cannot fix: exit 78.
@@ -34,7 +34,7 @@ export function readConfig(argv, env) {
 }
 
 // Runs until stopped or a terminal condition; resolves to the exit code.
-// `options` exists for tests: platform base URLs, fetch/WebSocket and timings.
+// `options` exists for tests: platform base URLs, fetch/WebSocket and the link's timings.
 export async function runAdapter({argv, env, stop, log = makeLogger(), fetch = globalThis.fetch, platformOptions = {}, timing = {}}) {
   const stopper = new AbortController();
   const signal = stopper.signal;
@@ -43,21 +43,29 @@ export async function runAdapter({argv, env, stop, log = makeLogger(), fetch = g
   try { config = readConfig(argv, env); }
   catch (error) { log('config_invalid', {detail: error.detail}); return error.exitCode; }
 
-  const client = new HostClient({api: config.api, token: config.token, fetch, log, signal, backoffBase: timing.backoffBase});
-  let session, platform, outbox, status;
+  let session, platform, outbox, status, link;
   try {
-    session = await fetchSession(client);
     const journal = new Journal(config.stateDir);
-    platform = new PLATFORMS[config.platform]({token: config.platformToken, fetch, log, backoffBase: timing.backoffBase, ...platformOptions});
-    status = new StatusReporter(client, log);
+    link = new ChannelLink({
+      base: config.api.replace(/\/+$/, ''), secret: config.token, fetch, timing,
+      // The runtime supervises this process and may itself be restarting: wait for it.
+      attempts: Infinity, lastTry: signal, replaceable: true,
+      cursor: journal.cursor ?? undefined, onCursor: seq => journal.setCursor(seq),
+      beforeReconnect: async () => { session = await fetchSession(client); },
+      onState: (state, detail) => { if (state === 'degraded' && !signal.aborted) log('outbox_lost', {detail}); },
+      onRetry: (error, path) => log('host_retry', {path: path.split('?')[0], status: error.status, code: error.code}),
+    });
+    const client = new HostClient(link);
+    session = await fetchSession(client);
+    platform = new PLATFORMS[config.platform]({token: config.platformToken, fetch, log, backoffBase: timing.backoffMinMs, ...platformOptions});
+    status = new StatusReporter(link, log);
     status.report('connecting');
-    const account = await startPlatform(platform, status, signal, timing.backoffBase);
+    const account = await startPlatform(platform, status, signal, timing.backoffMinMs);
     if (!account) return EXIT_OK;
     status.account = account;
-    status.report('connected', null, true);
     // The host serves revision-2 fields (`places`) only once a status has
     // declared that revision; the session read before it lacks them.
-    await Promise.race([status.chain, deadline(3000)]);
+    await Promise.race([status.report('connected', null, true), deadline(3000)]);
     try { session = await fetchSession(client); }
     catch (error) { if (error instanceof ExitError) throw error; log('session_refresh_failed', {name: error?.name}); }
 
@@ -65,21 +73,14 @@ export async function runAdapter({argv, env, stop, log = makeLogger(), fetch = g
     const inbound = new Inbound({client, journal, platform: platform.name, getSession: () => session, ops: platform.ops(), log});
     let fatal;
     const failed = new Promise(resolve => { fatal = resolve; });
-    outbox = new Outbox({
-      client, journal, platform, getSession: () => session, log, onHealth: health,
-      silenceMs: timing.silenceMs, ackDelayMs: timing.ackDelayMs, backoffBase: timing.backoffBase,
-      onConnectionLost: async () => { session = await fetchSession(client); },
-    });
+    outbox = new Outbox({link, journal, platform, getSession: () => session, log, onHealth: health});
     outbox.onFatal = fatal;
-    const heartbeat = setInterval(() => status.report(status.state, status.detail, true, status.reason), STATUS_EVERY_MS);
-    heartbeat.unref?.();
     const stopped = new Promise(resolve => signal.addEventListener('abort', () => resolve(null), {once: true}));
     const outcome = await Promise.race([
       platform.listen(inbound, journal, signal, health).then(() => null, error => error),
       outbox.run(signal).then(() => null, error => error),
       failed, stopped,
     ]);
-    clearInterval(heartbeat);
     stopper.abort();
     await Promise.race([outbox.drain(), deadline(STOP_BUDGET_MS)]);
     return await finish(outcome, status, log);
@@ -89,11 +90,13 @@ export async function runAdapter({argv, env, stop, log = makeLogger(), fetch = g
     return await finish(error, status, log);
   } finally {
     platform?.close?.();
+    link?.close();
   }
 }
 
 async function finish(outcome, status, log) {
   if (!outcome) return EXIT_OK;
+  outcome = exitOf(outcome);
   if (outcome instanceof ExitError) { log('exit', {code: outcome.exitCode, detail: outcome.detail}); return outcome.exitCode; }
   if (outcome instanceof PlatformError && outcome.tokenInvalid) {
     await status?.final('platform_token_invalid', outcome.code, outcome.reason);
@@ -126,20 +129,19 @@ async function startPlatform(platform, status, signal, base = 1000) {
 }
 
 class StatusReporter {
-  constructor(client, log) {
-    this.client = client;
+  constructor(link, log) {
+    this.link = link;
     this.log = log;
     this.state = null;
     this.detail = null;
     this.reason = null;
     this.account = null;
-    this.chain = Promise.resolve();
   }
 
-  // Sent on every change (fire and forget: health never blocks delivery).
+  // Sent on every change (health never blocks delivery); the link repeats it every minute.
   report(state, detail = null, force = false, reason = null) {
-    if (!force && state === this.state && detail === this.detail && reason === this.reason) return;
-    if (!force && state === 'connected' && this.state === 'connected') return;
+    if (!force && state === this.state && detail === this.detail && reason === this.reason) return Promise.resolve();
+    if (!force && state === 'connected' && this.state === 'connected') return Promise.resolve();
     this.state = state;
     this.detail = detail;
     this.reason = reason;
@@ -147,11 +149,10 @@ class StatusReporter {
     if (reason) body.reason = reason;
     if (detail) body.detail = detail;
     if (this.account) body.platform_account = this.account;
-    this.chain = this.chain.then(() => this.client.post('/v1/channel/status', body)).catch(error => this.log('status_failed', {name: error?.name}));
+    return this.link.report(body).catch(error => this.log('status_failed', {code: error?.code}));
   }
 
   async final(state, detail, reason) {
-    this.report(state, detail, true, reason);
-    await Promise.race([this.chain, deadline(3000)]);
+    await Promise.race([this.report(state, detail, true, reason), deadline(3000)]);
   }
 }

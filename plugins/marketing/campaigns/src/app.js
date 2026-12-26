@@ -2,9 +2,8 @@
 // Bài viết, Hàng đợi and Chiến dịch (marketing plugin, the project's Marketing tab) and the
 // Kênh đăng bài settings mini app. One bundle serves the four mini apps (posts, queue, campaigns,
 // channels): the view tool answers for the mini app in its context. Plain DOM, no network:
-// every read and write goes through the soot-pages bridge v2.
+// every read and write goes through the app's kit (_kit/miniapp.js, window.soot).
 // Text is set with textContent only.
-import { createBridge, applyTheme, randomID } from './bridge.js';
 import * as M from './model.js';
 
 const S = {
@@ -18,13 +17,7 @@ const S = {
   campaign: '', /** @type {any} */ sheet: null, sheetError: '',
 };
 
-const bridge = createBridge({
-  post: m => window.parent.postMessage(m, '*'),
-  listen: h => window.addEventListener('message', e => h(e.data, e.source)),
-  parent: window.parent === window ? undefined : window.parent,
-  onInit: init => { applyTheme(init); document.documentElement.dataset.embedded = ''; S.t = M.strings(init.locale); document.documentElement.lang = init.locale; start(); },
-  onTheme: msg => applyTheme(msg),
-});
+const soot = /** @type {any} */ (window).soot;
 
 /** @param {string} tag @param {Record<string, any>} [attrs] @param {...any} kids */
 function h(tag, attrs = {}, ...kids) {
@@ -42,7 +35,7 @@ const badge = (/** @type {string} */ text, /** @type {string} */ state) => h('sp
 
 async function load() {
   S.loadError = '';
-  try { S.data = M.output(await bridge.call('view', M.viewBody(S.filter, S.id, S.campaign))); } catch (e) { S.loadError = M.errorText(S.t, e); }
+  try { S.data = M.output(await soot.view(M.viewBody(S.filter, S.id, S.campaign))); } catch (e) { S.loadError = M.errorText(S.t, e); }
 }
 async function run(/** @type {() => Promise<void>} */ work) {
   if (S.busy) return;
@@ -52,13 +45,13 @@ async function run(/** @type {() => Promise<void>} */ work) {
 /** A write keeps its request id until an answer comes, so a retry never acts twice. */
 async function act(/** @type {string} */ op, rest = {}) {
   // A retry keeps its request id only while it is the same action on the same thing.
-  S.pending = S.pending?.op === op && JSON.stringify(S.pending.rest) === JSON.stringify(rest) ? S.pending : { request_id: randomID('mk', 12), op, rest };
+  S.pending = S.pending?.op === op && JSON.stringify(S.pending.rest) === JSON.stringify(rest) ? S.pending : { request_id: M.randomID('mk', 12), op, rest };
   const p = S.pending;
   await run(async () => {
-    const r = await bridge.call('action', M.actionBody(p.request_id, p.op, p.rest), p.request_id);
-    if (!r.ok && r.error.code === 'no_response') { S.notice = { kind: 'info', text: S.t.unknown }; return; }
+    const r = await M.outcome(soot.action(M.actionBody(p.request_id, p.op, p.rest), { request_id: p.request_id }));
+    if (!r.ok && M.LOST.has(r.error.code)) { S.notice = { kind: 'info', text: S.t.unknown }; return; }
     S.pending = null;
-    try { S.notice = M.doneNotice(S.t, op, M.output(r)); } catch (e) { S.notice = { kind: 'info', text: M.errorText(S.t, e), ...(e?.link ? { fix: { label: 'Mở Kho khóa', link: e.link } } : {}) }; }
+    try { S.notice = M.doneNotice(S.t, op, M.output(M.done(r))); } catch (e) { S.notice = { kind: 'info', text: M.errorText(S.t, e), ...(e?.link ? { fix: { label: 'Mở Kho khóa', link: e.link } } : {}) }; }
     await load();
   });
 }
@@ -66,7 +59,7 @@ async function act(/** @type {string} */ op, rest = {}) {
 /** "Nhờ viết bài": Nest opens a new task for the writer Soot (nest://new). */
 function askWriter(/** @type {any} */ d) {
   if (!d.writer) return null;
-  return button(S.t.askWrite, () => bridge.open(M.writeLink(d.writer, d.project)), 'btn sm out');
+  return button(S.t.askWrite, () => soot.open(M.writeLink(d.writer, d.project)), 'btn sm out');
 }
 
 /** The one button of a next step (do: schedule, post_now, sign_in, …). @param {any} b @param {any} d @param {any} p */
@@ -77,13 +70,13 @@ function doNext(b, d, p) {
     case 'sign_in': return signIn(d, b.channel ?? p?.next?.channel_id, p?.next?.channel);
     case 'resume_channel': return void act('resume', { channel: b.channel ?? p.next.channel_id });
     case 'resume_all': return void act('resume');
-    case 'ask_writer': { const link = p?.id ? M.reviseLink(d.writer, p) : null; return bridge.open(link ?? M.writeLink(d.writer, d.project)); }
-    case 'open': return bridge.open(p.url);
+    case 'ask_writer': { const link = p?.id ? M.reviseLink(d.writer, p) : null; return soot.open(link ?? M.writeLink(d.writer, d.project)); }
+    case 'open': return soot.open(p.url);
     case 'confirm': S.id = p.id; return void run(load);
   }
 }
 /** Sign in on a platform: Nest opens the Soot's browser (nest://browser/<soot>); the person signs in there, then turns the channel on. */
-function signIn(/** @type {any} */ d, /** @type {string} */ id, /** @type {string} */ _label) { bridge.open(M.signInLink(d.editor, id)); }
+function signIn(/** @type {any} */ d, /** @type {string} */ id, /** @type {string} */ _label) { soot.open(M.signInLink(d.editor, id)); }
 /** The next-step line of a post or item, and its one button. */
 function nextBlock(/** @type {any} */ d, /** @type {any} */ p, /** @type {any} */ n = p.next, skip = '') {
   const line = M.nextLine(n, p);
@@ -148,7 +141,7 @@ function refusedCard(d) {
 
 /** The post's words, read as markdown (headings, lists, bold, links); never HTML. */
 function bodyView(/** @type {string} */ text) {
-  const inline = (/** @type {any[]} */ parts) => parts.map(x => x.href ? h('button', { class: 'link inline', type: 'button', title: x.href, onclick: () => bridge.open(x.href) }, x.text) : x.b ? h('b', {}, x.text) : x.text);
+  const inline = (/** @type {any[]} */ parts) => parts.map(x => x.href ? h('button', { class: 'link inline', type: 'button', title: x.href, onclick: () => soot.open(x.href) }, x.text) : x.b ? h('b', {}, x.text) : x.text);
   const out = [];
   let list = null;
   for (const b of M.mdBlocks(text.length > 6000 ? `${text.slice(0, 6000)}…` : text)) {
@@ -170,7 +163,7 @@ function postDetail(d) {
   const head = h('div', { class: 'line wrap' }, h('div', { class: 'line' }, badge(p.late ? 'Bài lỡ giờ' : p.label, p.late ? 'uncertain' : p.state), h('h2', {}, p.title)),
     h('div', { class: 'line' },
       ['ready', 'scheduled', 'failed'].includes(p.state) && p.next?.code !== 'late' && p.next?.code !== 'in_flight' && button(t.postNow, () => void act('post_now', { id: p.id })),
-      d.writer && ['article', 'social'].includes(p.kind) && !['published', 'unpublishing'].includes(p.state) && button('Nhờ sửa bài', () => bridge.open(/** @type {string} */ (M.reviseLink(d.writer, p)))),
+      d.writer && ['article', 'social'].includes(p.kind) && !['published', 'unpublishing'].includes(p.state) && button('Nhờ sửa bài', () => soot.open(/** @type {string} */ (M.reviseLink(d.writer, p)))),
       ['scheduled', 'failed', 'ready'].includes(p.state) && button(t.pull, () => void act('pull', { id: p.id })), p.state === 'published' && button(t.unpublish, () => askUnpublish(p), 'btn sm danger')));
   const left = h('div', { class: 'card pad stack' });
   if (p.reason && ['failed', 'uncertain'].includes(p.state)) left.append(h('p', { class: 'errline', role: 'alert' }, p.state === 'failed' ? M.failWhy(p.reason) : p.reason));
@@ -193,7 +186,7 @@ function postDetail(d) {
   }
   // A published post shows its link first: where it lives is the answer the person came for.
   const link = live && h('div', { class: 'card pad stack' }, h('h3', {}, 'Liên kết bài đã đăng'),
-    h('button', { class: 'link inline', type: 'button', title: p.url, onclick: () => bridge.open(p.url) }, p.url), h('small', { class: 'muted' }, `${p.channel} · đăng ${M.when(p.updated_at)}`));
+    h('button', { class: 'link inline', type: 'button', title: p.url, onclick: () => soot.open(p.url) }, p.url), h('small', { class: 'muted' }, `${p.channel} · đăng ${M.when(p.updated_at)}`));
   return [back, head, nextCard, link, h('div', { class: 'split' }, left, p.state === 'published' ? metrics(d.search_console) : null)].filter(Boolean);
 }
 
@@ -206,7 +199,7 @@ function queue(d) {
   const out = [];
   const head = M.queueHeadline(d);
   out.push(h('div', { class: `notice ${head.tone === 'err' ? 'err' : head.tone === 'warn' ? 'plain warn' : 'plain'}`, role: 'status' }, h('b', {}, head.tone === 'plain' ? 'Soot đang chạy' : 'Cần bạn'), h('span', {}, head.text),
-    head.button && button(head.button.label, () => (head.button.do === 'ask_writer' ? bridge.open(M.writeLink(d.writer, d.project)) : doNext(head.button, d, {})), 'btn sm primary')));
+    head.button && button(head.button.label, () => (head.button.do === 'ask_writer' ? soot.open(M.writeLink(d.writer, d.project)) : doNext(head.button, d, {})), 'btn sm primary')));
   out.push(h('div', { class: 'card pad bar' },
     h('div', { class: 'line gap' }, toggle(t.pauseAll, !d.paused_all, () => void act(d.paused_all ? 'resume' : 'pause')), h('span', { class: 'muted' }, t.switchHint))));
   out.push(h('h3', {}, 'Kênh đăng'), h('ul', { class: 'list card' }, ...d.channels.map((/** @type {any} */ c) => channelRow(d, c))));
@@ -218,11 +211,11 @@ function queue(d) {
   if (d.items.some((/** @type {any} */ q) => q.kind === 'video')) out.push(h('p', { class: 'muted' }, t.videoNote));
   if (d.recent.length) out.push(h('h3', {}, t.recent), h('ul', { class: 'list' }, ...d.recent.map((/** @type {any} */ r) =>
     h('li', { class: 'row' }, h('div', { class: 'who' }, h('b', {}, `${M.when(r.at)} · ${r.channel} · ${r.title}`),
-      r.url && h('button', { class: 'link inline small', type: 'button', title: r.url, onclick: () => bridge.open(r.url) }, M.shortUrl(r.url)),
+      r.url && h('button', { class: 'link inline small', type: 'button', title: r.url, onclick: () => soot.open(r.url) }, M.shortUrl(r.url)),
       h('small', { class: r.status === 'published' || r.status === 'removed' ? 'muted' : 'errline' }, r.status === 'published' ? (r.action === 'unpublish' ? t.removedDone : t.recorded) : r.status === 'removed' ? t.removedDone : r.reason ?? '')),
       badge(r.status === 'published' ? 'Đã đăng' : r.status === 'removed' ? 'Đã gỡ' : r.status === 'needs_person' ? 'Cần bạn' : 'Lỗi',
         r.status === 'published' ? 'published' : r.status === 'removed' ? '' : r.status === 'needs_person' ? 'uncertain' : 'failed'),
-      r.status === 'published' && r.url && button(`↗ ${t.open}`, () => bridge.open(r.url)),
+      r.status === 'published' && r.url && button(`↗ ${t.open}`, () => soot.open(r.url)),
       r.live && r.action === 'publish' && button(t.unpublish, () => askUnpublish(r), 'btn sm danger')))));
   return out;
 }
@@ -243,7 +236,7 @@ function channelRow(/** @type {any} */ d, /** @type {any} */ c) {
     if (on) return void act('pause', { channel: c.id });
     // Turning on a channel nobody signed in to: it would try, fail and stop again. Say so first.
     if (c.paused_reason === 'signed_out') {
-      S.confirm = { title: `${c.label} chưa đăng nhập`, help: `Nếu bật bây giờ, Soot thử đăng rồi dừng lại vì chưa đăng nhập ${c.label}. Đăng nhập trước, rồi quay lại bật.`, yes: `Tôi đã đăng nhập, bật ${c.label}`, keep: `Đăng nhập ${c.label}`, keepRun: () => bridge.open(M.signInLink(d.editor, c.id)), run: () => void act('resume', { channel: c.id }) };
+      S.confirm = { title: `${c.label} chưa đăng nhập`, help: `Nếu bật bây giờ, Soot thử đăng rồi dừng lại vì chưa đăng nhập ${c.label}. Đăng nhập trước, rồi quay lại bật.`, yes: `Tôi đã đăng nhập, bật ${c.label}`, keep: `Đăng nhập ${c.label}`, keepRun: () => soot.open(M.signInLink(d.editor, c.id)), run: () => void act('resume', { channel: c.id }) };
       return render();
     }
     void act('resume', { channel: c.id });
@@ -251,7 +244,7 @@ function channelRow(/** @type {any} */ d, /** @type {any} */ c) {
   return h('li', { class: 'row' },
     toggle(c.label, on, flip),
     h('div', { class: 'who' }, h('small', { class: line.tone === 'warn' ? 'warnline soft' : 'muted' }, line.text)),
-    line.button && button(line.button.label, () => (line.button.do === 'sign_in' ? bridge.open(M.signInLink(d.editor, c.id)) : void act('resume', { channel: c.id })), 'btn sm primary'));
+    line.button && button(line.button.label, () => (line.button.do === 'sign_in' ? soot.open(M.signInLink(d.editor, c.id)) : void act('resume', { channel: c.id })), 'btn sm primary'));
 }
 
 /** Giới hạn kênh, edited in place: posts a day, hours apart, replies a day; saved after a confirmation. */
@@ -362,7 +355,7 @@ function render() {
   else if (d.page === 'channels') out.push(...channelsPage(d));
   else if (d.page === 'campaigns') out.push(...(d.campaign ? campaignDetail(d) : campaignList(d)));
   else out.push(...(d.post ? postDetail(d) : postList(d)));
-  if (S.notice) { const n = S.notice; out.push(h('div', { class: `notice ${n.kind}`, role: 'status' }, h('span', {}, n.text), n.fix && button(n.fix.label, () => bridge.open(/** @type {{link: string}} */ (n.fix).link), 'btn sm primary'))); }
+  if (S.notice) { const n = S.notice; out.push(h('div', { class: `notice ${n.kind}`, role: 'status' }, h('span', {}, n.text), n.fix && button(n.fix.label, () => soot.open(/** @type {{link: string}} */ (n.fix).link), 'btn sm primary'))); }
   if (S.sheet && d?.page === 'campaigns') out.push(...campaignSheet(d));
   const c = S.confirm;
   if (c) out.push(h('div', { class: 'scrim', onclick: closeConfirm }),
@@ -430,8 +423,8 @@ function campaignDetail(/** @type {any} */ d) {
     h('span', {}, button('Tạo lại liên kết', () => void act('campaign_save', { campaign: { id: c.id, name: c.name, goal: { metric: goal.metric, target: goal.target }, channels: c.channel_ids, starts: M.localInput(c.starts).slice(0, 10), ends: M.localInput(c.ends).slice(0, 10), token_budget: c.token_budget } }), 'btn sm out'))));
   // The links to use: one per channel, tagged so every click and signup is counted.
   if (d.links.length) out.push(h('div', { class: 'card pad stack' }, h('h3', {}, 'Liên kết của chiến dịch'), h('small', { class: 'muted' }, 'Dán đúng liên kết của kênh vào bài; Soot viết bài tự gắn khi viết cho chiến dịch.'),
-    ...d.links.map((/** @type {any} */ l) => h('div', { class: 'line' }, h('b', {}, l.label), h('button', { class: 'link inline', type: 'button', title: l.url, onclick: () => bridge.open(l.url) }, l.url))),
-    d.writer && button('Nhờ viết bài cho chiến dịch', () => bridge.open(M.campaignWriteLink(d.writer, c, d.links)), 'btn sm out')));
+    ...d.links.map((/** @type {any} */ l) => h('div', { class: 'line' }, h('b', {}, l.label), h('button', { class: 'link inline', type: 'button', title: l.url, onclick: () => soot.open(l.url) }, l.url))),
+    d.writer && button('Nhờ viết bài cho chiến dịch', () => soot.open(M.campaignWriteLink(d.writer, c, d.links)), 'btn sm out')));
   out.push(h('p', { class: 'muted' }, `${M.tokenLine(c.tokens_used, c.token_budget)} Đăng ký tính theo liên kết người đó bấm đầu tiên khi tạo tài khoản.`));
   return out;
 }
@@ -479,7 +472,7 @@ function campaignSheet(/** @type {any} */ d) {
     h('aside', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mk-sheet-title', onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Escape') closeSheet(); } },
       h('header', {}, h('h2', { id: 'mk-sheet-title' }, 'Tạo chiến dịch'), h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': 'Đóng', onclick: closeSheet }, '✕')),
       body,
-      h('footer', {}, h('span', { id: 'mk-hint', class: S.sheetError ? 'errline grow' : 'muted grow', role: 'status' }, S.sheetError || problem || ''), S.sheetError && S.sheetFix && button(S.sheetFix.label, () => bridge.open(/** @type {{link: string}} */ (S.sheetFix).link), 'btn primary'),
+      h('footer', {}, h('span', { id: 'mk-hint', class: S.sheetError ? 'errline grow' : 'muted grow', role: 'status' }, S.sheetError || problem || ''), S.sheetError && S.sheetFix && button(S.sheetFix.label, () => soot.open(/** @type {{link: string}} */ (S.sheetFix).link), 'btn primary'),
         button('Hủy', closeSheet, 'btn ghost'), h('button', { id: 'mk-create', class: 'btn primary', type: 'button', disabled: S.busy || !!problem, onclick: () => void saveCampaign() }, 'Tạo chiến dịch')))];
 }
 
@@ -487,14 +480,14 @@ function campaignSheet(/** @type {any} */ d) {
 async function saveCampaign() {
   const f = S.sheet;
   if (!f || M.campaignProblem(f)) return;
-  S.pending = S.pending?.op === 'campaign_save' ? S.pending : { request_id: randomID('mk', 12), op: 'campaign_save', rest: { campaign: M.campaignBody(f) } };
+  S.pending = S.pending?.op === 'campaign_save' ? S.pending : { request_id: M.randomID('mk', 12), op: 'campaign_save', rest: { campaign: M.campaignBody(f) } };
   const p = S.pending;
   await run(async () => {
-    const r = await bridge.call('action', M.actionBody(p.request_id, p.op, p.rest), p.request_id);
-    if (!r.ok && r.error.code === 'no_response') { S.sheetError = S.t.unknown; return; }
+    const r = await M.outcome(soot.action(M.actionBody(p.request_id, p.op, p.rest), { request_id: p.request_id }));
+    if (!r.ok && M.LOST.has(r.error.code)) { S.sheetError = S.t.unknown; return; }
     S.pending = null;
     let out;
-    try { out = M.output(r); } catch (e) { S.sheetError = M.errorText(S.t, e); S.sheetFix = e?.link ? { label: 'Mở Kho khóa', link: e.link } : null; return; }
+    try { out = M.output(M.done(r)); } catch (e) { S.sheetError = M.errorText(S.t, e); S.sheetFix = e?.link ? { label: 'Mở Kho khóa', link: e.link } : null; return; }
     S.sheet = null;
     S.campaign = out.id;
     S.notice = out.links_error ? { kind: 'info', text: `Đã tạo chiến dịch. Chưa tạo được liên kết: ${out.links_error.message}` } : { kind: 'success', text: 'Đã tạo chiến dịch và liên kết cho từng kênh.' };
@@ -508,6 +501,6 @@ function start() {
   void run(load);
 }
 
-// The standalone shell may not send init; start anyway after a short wait.
-bridge.ready();
-setTimeout(start, 1500);
+soot.ready((/** @type {any} */ init) => { document.documentElement.dataset.embedded = ''; S.t = M.strings(init.locale); document.documentElement.lang = init.locale; start(); });
+// A page opened on its own has no host to say so: it starts in Vietnamese.
+if (window.parent === window) start();

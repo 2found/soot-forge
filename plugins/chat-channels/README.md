@@ -34,7 +34,7 @@ the deployment starts it; you never run it yourself. When it is missing, Nest's
 Kênh chat pane says so.
 
 `soot-channel --version` prints the adapter and contract version
-(`soot-channel 0.3.0 (channel-adapter.v1)`). The adapter has no dependencies.
+(`soot-channel 0.3.0 (channel-adapter.v1)`). The adapter installs nothing.
 
 ## What it does
 

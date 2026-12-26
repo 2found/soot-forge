@@ -4,8 +4,17 @@
 revision v1.2 (contract §10, `contract_revision: 2`). Version 0.3.0. Bundled inside Nest; a CLI-only
 install puts the compiled binary on PATH.
 Started only by the Soot runtime's supervisor; never by a plugin install, a
-model or a request. Plain ES modules, no dependencies, Node.js 22+ or Bun
-(`bun build --compile cli.mjs` makes one executable). No Soot code is imported.
+model or a request. Plain ES modules, nothing to install, Node.js 22+ or Bun
+(`bun build --compile cli.mjs` makes one executable).
+
+What it says to the host (calls and their retries, the outbox stream and where
+it resumes, acks, status) is the SDK's `@tofound/soot-sdk/channel/link`, the
+same code a product's backend runs, carried here as one bundled file:
+`core/link.js`. Do not edit it. Change it in the Soot repository
+(`contrib/sdk/typescript/src/channel/link.ts`), then run there
+`node scripts/sync-channel-link.mjs --source <this folder>`. The rest of
+`core/` and `platform/` is what an adapter adds: the platforms, the journal,
+the words, and the order of posts in a chat.
 
 ## Environment (exactly contract §2)
 
@@ -100,8 +109,8 @@ Every v1.2 behaviour is triggered by what the host sends, so a v1.1 host (no
   after the platform call and before the ack; a journaled receipt is acked from
   the journal, never posted again. The stream resumes with `Last-Event-ID` = the
   last seq whose ack the host accepted.
-- **Per chat order**, acks batched (≤ 100), 45 s silence → reconnect, backoff
-  1 s → 60 s on host and platform errors.
+- **Per chat order**, acks batched (≤ 100), 45 s silence → reconnect after
+  reading the session again, backoff 1 s → 60 s on host and platform errors.
 - **No content outside the pipe.** Unaddressed group/guild messages never reach
   the host (an owner chat claim is a command, see above). Pairing codes are claimed only in a DM (Telegram `/start <code>` too);
   in a group the person is told to use the DM. Suspected secrets (shared detector)

@@ -1,7 +1,9 @@
-// Outbox consumer (channel-adapter.v1 §4.7–4.9, §6.2–6.4): SSE with Last-Event-ID
-// resume, 45 s silence reconnect, per-chat ordered delivery, journal-first dedup by
-// receipt_id and batched acks.
-import {EXIT_OK, ExitError, PlatformError, backoff, sleep} from './errors.mjs';
+// Outbox consumer (channel-adapter.v1 §4.7–4.9, §6.2–6.4): per-chat ordered delivery
+// and journal-first dedup by receipt_id. The stream, its resume and the batched acks
+// are the SDK's (link.js).
+import {ChannelError, isRunEvent} from './link.js';
+import {exitOf} from './client.mjs';
+import {PlatformError} from './errors.mjs';
 import {renderItem} from './render.mjs';
 import {wordItem} from './words.mjs';
 
@@ -22,87 +24,23 @@ function refusedOutsideDM(item) {
 
 export class Outbox {
   // platform: {name, send(chat, text, {buttons, replyTo}) → id, edit(chat, id, text) → id}
-  constructor({client, journal, platform, getSession, log = () => {}, onHealth = () => {},
-    silenceMs = 45_000, ackDelayMs = 200, backoffBase = 1000, backoffMax = 60_000, onConnectionLost = async () => {}}) {
-    Object.assign(this, {client, journal, platform, getSession, log, onHealth, silenceMs, ackDelayMs, backoffBase, backoffMax, onConnectionLost});
+  constructor({link, journal, platform, getSession, log = () => {}, onHealth = () => {}}) {
+    Object.assign(this, {link, journal, platform, getSession, log, onHealth});
     this.queues = new Map();
-    this.pending = [];           // [{seq, done}] in arrival order; the cursor follows the done prefix
-    this.acks = [];              // [{ack, entry}]
-    this.ackTimer = null;
-    this.flushing = Promise.resolve();
+    this.acks = new Set();
     this.stopping = false;
   }
 
   async run(signal) {
-    this.signal = signal;
-    let attempt = 0;
-    while (!signal.aborted) {
-      const outcome = await this.connect(signal);
-      if (signal.aborted) break;
-      if (outcome === 'closed') { attempt = 0; continue; }
-      await sleep(backoff(attempt++, this.backoffBase, this.backoffMax), signal);
-      if (!signal.aborted) await this.onConnectionLost();
-    }
+    try { for await (const item of this.link.stream({signal})) if (!isRunEvent(item)) this.dispatch(item); }
+    catch (error) { throw exitOf(error); }
   }
 
-  // One stream connection. Returns 'closed' (server ended it: reconnect at once) or 'error'.
-  async connect(signal) {
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    signal.addEventListener('abort', abort, {once: true});
-    let silence;
-    const arm = () => { clearTimeout(silence); silence = setTimeout(() => { this.log('outbox_silence'); controller.abort(); }, this.silenceMs); };
-    try {
-      const headers = this.client.headers({accept: 'text/event-stream'});
-      if (this.journal.cursor !== null) headers['last-event-id'] = String(this.journal.cursor);
-      arm();
-      const response = await this.client.fetch(this.client.api + '/v1/channel/outbox/stream', {headers, signal: controller.signal});
-      if (response.status === 401) throw new ExitError(EXIT_OK, 'credential_invalid');
-      if (response.status === 409) throw new ExitError(EXIT_OK, 'stream_taken');
-      if (response.status !== 200 || !response.body) {
-        this.log('outbox_stream_status', {status: response.status});
-        await response.body?.cancel().catch(() => {});
-        return 'error';
-      }
-      const decoder = new TextDecoder();
-      let buffer = '', event = {};
-      for await (const chunk of response.body) {
-        arm();
-        buffer += decoder.decode(chunk, {stream: true});
-        let newline;
-        while ((newline = buffer.indexOf('\n')) >= 0) {
-          const line = buffer.slice(0, newline).replace(/\r$/, '');
-          buffer = buffer.slice(newline + 1);
-          if (line === '') { this.dispatch(event); event = {}; continue; }
-          if (line.startsWith(':')) continue;
-          const colon = line.indexOf(':');
-          const field = colon < 0 ? line : line.slice(0, colon);
-          const value = colon < 0 ? '' : line.slice(colon + 1).replace(/^ /, '');
-          if (field === 'data') event.data = event.data === undefined ? value : event.data + '\n' + value;
-          else if (field === 'id' || field === 'event') event[field] = value;
-        }
-      }
-      return 'closed';
-    } catch (error) {
-      if (error instanceof ExitError) throw error;
-      if (!signal.aborted) this.log('outbox_stream_error', {name: error?.name});
-      return 'error';
-    } finally {
-      clearTimeout(silence);
-      signal.removeEventListener('abort', abort);
-    }
-  }
-
-  dispatch(event) {
-    if ((event.event ?? 'message') !== 'item' || event.data === undefined) return;
-    let item;
-    try { item = JSON.parse(event.data); } catch { this.log('outbox_bad_item'); return; }
-    if (!item?.receipt_id || !item.chat?.id) { this.log('outbox_bad_item'); return; }
-    const entry = {seq: Number(item.seq ?? event.id), done: false};
-    this.pending.push(entry);
+  dispatch(item) {
+    if (!item.chat?.id) { this.log('outbox_bad_item'); return this.ack(item, {status: 'skipped'}); }
     const key = String(item.chat.id);
     const previous = this.queues.get(key) ?? Promise.resolve();
-    const next = previous.then(() => this.process(item, entry)).catch(error => this.fail(error));
+    const next = previous.then(() => this.process(item)).catch(error => this.fail(error));
     this.queues.set(key, next);
     next.finally(() => { if (this.queues.get(key) === next) this.queues.delete(key); });
   }
@@ -113,24 +51,23 @@ export class Outbox {
     this.onFatal?.(error);
   }
 
-  async process(item, entry) {
+  async process(item) {
     if (this.stopping) return;   // not started: the host redelivers it
-    const ack = await this.deliver(item);
-    this.queueAck(ack, entry);
+    this.ack(item, await this.deliver(item));
   }
 
   async deliver(item) {
     const receipt = item.receipt_id;
-    if (!KNOWN.has(item.kind)) return {receipt_id: receipt, status: 'skipped'};
-    if (refusedOutsideDM(item)) return {receipt_id: receipt, status: 'skipped'};
+    if (!KNOWN.has(item.kind)) return {status: 'skipped'};
+    if (refusedOutsideDM(item)) return {status: 'skipped'};
     const journaled = this.journal.delivered(receipt);
-    if (journaled) return {receipt_id: receipt, status: 'delivered', platform_message_ids: journaled};
+    if (journaled) return {status: 'delivered', platform_message_ids: journaled};
     let rendered;
     try { rendered = renderItem(wordItem(item, this.getSession()), {platform: this.platform.name, copy: this.getSession()?.copy}); }
     catch (error) {
       // A malformed item would crash the adapter on every redelivery: give it up.
       this.log('outbox_render_failed', {receipt_id: receipt, kind: item.kind, name: error?.name});
-      return {receipt_id: receipt, status: 'failed', error: {code: 'render_failed', retryable: false}};
+      return {status: 'failed', reason: 'render_failed'};
     }
     let ids;
     try {
@@ -141,11 +78,11 @@ export class Outbox {
       if (!(error instanceof PlatformError) || error.tokenInvalid) throw error;
       this.onHealth('degraded', error.code, error.reason);
       this.log('outbox_platform_failed', {receipt_id: receipt, code: error.code, retryable: error.retryable});
-      return {receipt_id: receipt, status: 'failed', error: {code: error.code, retryable: error.retryable}};
+      return {status: 'failed', reason: error.code, retryable: error.retryable};
     }
     this.journal.recordDelivery(receipt, item.chat.id, ids);
     this.onHealth('connected');
-    return {receipt_id: receipt, status: 'delivered', platform_message_ids: ids.map(String)};
+    return {status: 'delivered', platform_message_ids: ids.map(String)};
   }
 
   // Edit every message that showed the item; a message that cannot be edited any
@@ -166,39 +103,23 @@ export class Outbox {
     return ids;
   }
 
-  queueAck(ack, entry) {
-    this.acks.push({ack, entry});
-    const batch = this.getSession()?.limits?.ack_batch ?? 100;
-    if (this.acks.length >= batch) this.flush();
-    else if (!this.ackTimer) this.ackTimer = setTimeout(() => this.flush(), this.ackDelayMs);
-  }
-
-  flush() {
-    clearTimeout(this.ackTimer);
-    this.ackTimer = null;
-    this.flushing = this.flushing.then(async () => {
-      while (this.acks.length) {
-        const batch = this.acks.splice(0, this.getSession()?.limits?.ack_batch ?? 100);
-        const {status, body} = await this.client.post('/v1/channel/outbox/ack', {acks: batch.map(entry => entry.ack)});
-        if (status !== 200) this.log('outbox_ack_status', {status, code: body?.code});
-        for (const result of body?.results ?? []) if (result?.ok === false) this.log('outbox_ack_refused', {receipt_id: result.receipt_id, code: result.code});
-        for (const {entry} of batch) entry.done = true;
-        this.advance();
-      }
-    }).catch(error => this.fail(error));
-    return this.flushing;
-  }
-
-  advance() {
-    let seq = null;
-    while (this.pending.length && this.pending[0].done) seq = this.pending.shift().seq;
-    if (seq !== null && Number.isFinite(seq)) this.journal.setCursor(seq);
+  // An item the stream brought twice (a reconnect while it was being posted) is acked once.
+  ack(item, {status, ...options}) {
+    const sent = this.link.ack(item.seq, status, options).then(({results}) => {
+      const own = results?.find(result => result.receipt_id === item.receipt_id);
+      if (own?.ok === false) this.log('outbox_ack_refused', {receipt_id: item.receipt_id, code: own.code});
+    }, error => {
+      if (error instanceof ChannelError && error.status === 0) return;   // acked already, or stopping
+      if (error?.status === 401) return this.fail(exitOf(error));
+      this.log('outbox_ack_status', {receipt_id: item.receipt_id, status: error?.status, code: error?.code});
+    }).finally(() => this.acks.delete(sent));
+    this.acks.add(sent);
   }
 
   // SIGTERM: let in-flight deliveries finish, then send their acks.
   async drain() {
     this.stopping = true;
     await Promise.allSettled([...this.queues.values()]);
-    await this.flush();
+    await Promise.allSettled([...this.acks]);
   }
 }

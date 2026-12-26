@@ -1,125 +1,6 @@
 // Built from src/ by tests/build.mjs; do not edit.
 'use strict';
 (() => {
-// ---- src/bridge.js ----
-const __bridge = (() => {
-// soot-pages bridge v2, frame side. The page never fetches: every read and
-// write is a `call` posted to Nest (or the runtime's standalone shell), which
-// runs this plugin's view/action tool and posts back one `result`. Messages that
-// are not exactly bridge v2 are ignored, as Nest does on its side. Nest's
-// chosen project ({id, name, teams} or null) arrives in `init` and again in
-// `context` when it changes; the standalone shell has none (null). A host may
-// also send `projects` (the projects the viewer can see); this page does not
-// use the list, but a message that carries it is still the same message.
-
-/** @typedef {{ request_id: string, status: string, at: string, replayed?: true }} Receipt */
-/** @typedef {{ ok: true, output: any, receipt?: Receipt, replayed?: true } | { ok: false, error: { code: string, message: string } }} CallResult */
-/** @typedef {{ id: string, name: string, teams: string[] }} Project */
-/** @typedef {{ theme: 'light' | 'dark', locale: 'vi' | 'en', tokens: Record<string, string>, viewer: { kind: 'operator' | 'member' }, project: Project | null, projects?: Project[] }} Init */
-
-const BRIDGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
-
-/** A random id from getRandomValues, which works in an opaque-origin frame where randomUUID may not. */
-function randomID(prefix = 'r', bytes = 12, random = globalThis.crypto) {
-  const data = random.getRandomValues(new Uint8Array(bytes));
-  return prefix + '-' + Array.from(data, b => b.toString(16).padStart(2, '0')).join('');
-}
-
-/** The fields a host message must carry (`required`, or all of `known`). A key this page does not know is
- * ignored, never a reason to drop the message: a later host may send more (Nest 0.18.0 added `level` to `init`).
- * @param {unknown} value @param {string[]} known */
-function hasKeys(value, known, required = known) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  return required.every(k => k in value);
-}
-const isTokens = (/** @type {unknown} */ t) => !!t && typeof t === 'object' && !Array.isArray(t) &&
-  Object.entries(t).every(([k, v]) => /^--[A-Za-z0-9-]{1,64}$/.test(k) && typeof v === 'string' && v.length <= 512);
-/** A project as bridge v2 carries it, or null (every project, or the standalone shell). @param {any} p */
-const isProject = p => p === null || (hasKeys(p, ['id', 'name', 'teams']) && typeof p.id === 'string' && p.id.length >= 1 && p.id.length <= 64 &&
-  typeof p.name === 'string' && p.name.length <= 128 && Array.isArray(p.teams) && p.teams.length <= 64 && p.teams.every((/** @type {unknown} */ t) => typeof t === 'string' && t.length <= 64));
-/** The optional `projects` list: absent, or at most 64 projects (never null entries). @param {any} l */
-const isProjects = l => l === undefined || (Array.isArray(l) && l.length <= 64 && l.every(p => p !== null && isProject(p)));
-
-/** Parse a Nest → frame message; anything else is null and dropped. @param {unknown} m */
-function parseNestMessage(m) {
-  if (!m || typeof m !== 'object' || /** @type {any} */ (m).v !== 2) return null;
-  const msg = /** @type {any} */ (m);
-  switch (msg.type) {
-    case 'init':
-      if (!hasKeys(msg, ['v', 'type', 'theme', 'locale', 'tokens', 'viewer', 'project', 'projects'], ['v', 'type', 'theme', 'locale', 'tokens', 'viewer', 'project']) || !['light', 'dark'].includes(msg.theme) || !['vi', 'en'].includes(msg.locale) || !isTokens(msg.tokens) ||
-        !hasKeys(msg.viewer, ['kind']) || !['operator', 'member'].includes(msg.viewer.kind) || !isProject(msg.project) || !isProjects(msg.projects)) return null;
-      return msg;
-    case 'context':
-      if (!hasKeys(msg, ['v', 'type', 'project', 'projects'], ['v', 'type', 'project']) || !isProject(msg.project) || !isProjects(msg.projects)) return null;
-      return msg;
-    case 'theme':
-      if (!hasKeys(msg, ['v', 'type', 'theme', 'tokens']) || !['light', 'dark'].includes(msg.theme) || !isTokens(msg.tokens)) return null;
-      return msg;
-    case 'result':
-      if (typeof msg.id !== 'string' || !BRIDGE_ID.test(msg.id)) return null;
-      if (msg.ok === true && hasKeys(msg, ['v', 'type', 'id', 'ok', 'output', 'receipt', 'replayed'], ['v', 'type', 'id', 'ok', 'output']) && (msg.replayed === undefined || msg.replayed === true)) return msg;
-      if (msg.ok === false && hasKeys(msg, ['v', 'type', 'id', 'ok', 'error']) && hasKeys(msg.error, ['code', 'message']) &&
-        typeof msg.error.code === 'string' && typeof msg.error.message === 'string') return msg;
-      return null;
-  }
-  return null;
-}
-
-/** Apply Nest's tokens through CSSOM (the page CSP allows it; inline styles are not). */
-function applyTheme(/** @type {{ theme: string, tokens: Record<string, string> }} */ msg, root = globalThis.document?.documentElement) {
-  if (!root) return;
-  for (const [name, value] of Object.entries(msg.tokens)) root.style.setProperty(name, value);
-  root.dataset.theme = msg.theme;
-}
-
-/**
- * @param {{ post: (message: object) => void, listen: (handler: (data: unknown, source: unknown) => void) => void,
- *   parent?: unknown, timeoutMs?: number, onInit?: (init: Init) => void, onTheme?: (msg: any) => void, onContext?: (project: Project | null) => void }} io
- */
-function createBridge(io) {
-  /** @type {Map<string, { resolve: (r: CallResult) => void, timer: any }>} */
-  const waiting = new Map();
-  const timeoutMs = io.timeoutMs ?? 30000;
-  io.listen((data, source) => {
-    if (io.parent !== undefined && source !== io.parent) return;
-    const msg = parseNestMessage(data);
-    if (!msg) return;
-    if (msg.type === 'init') io.onInit?.(msg);
-    else if (msg.type === 'theme') io.onTheme?.(msg);
-    else if (msg.type === 'context') io.onContext?.(msg.project);
-    else {
-      const entry = waiting.get(msg.id);
-      if (!entry) return;
-      waiting.delete(msg.id); clearTimeout(entry.timer);
-      entry.resolve(msg.ok ? { ok: true, output: msg.output, ...(msg.receipt ? { receipt: msg.receipt } : {}), ...(msg.replayed === true ? { replayed: true } : {}) } : { ok: false, error: msg.error });
-    }
-  });
-  return {
-    ready() { io.post({ v: 2, type: 'ready' }); },
-    /** Ask Nest to open an https:// or nest:// link; the frame never navigates itself. @param {string} link */
-    open(link) { if (/^(https|nest):\/\//.test(link) && link.length <= 2048) io.post({ v: 2, type: 'open', link }); },
-    /**
-     * One call. A missing result within the timeout resolves as `no_response`: for an
-     * action the outcome is then unknown, never assumed failed.
-     * @param {'view' | 'action'} mode @param {object} input @param {string} [requestID]
-     * @returns {Promise<CallResult>}
-     */
-    call(mode, input, requestID) {
-      if (mode === 'action' && !(requestID && REQUEST_ID.test(requestID))) throw new Error('action needs a request_id');
-      const id = randomID('c', 8);
-      return new Promise(resolve => {
-        const timer = setTimeout(() => { waiting.delete(id); resolve({ ok: false, error: { code: 'no_response', message: 'no result from the host' } }); }, timeoutMs);
-        waiting.set(id, { resolve, timer });
-        io.post({ v: 2, type: 'call', id, mode, input, ...(requestID ? { request_id: requestID } : {}) });
-      });
-    },
-    pending() { return waiting.size; },
-  };
-}
-return { REQUEST_ID, randomID, parseNestMessage, applyTheme, createBridge };
-})();
-
 // ---- src/model.js ----
 const __model = (() => {
 // Pure page logic for Bài viết and Hàng đợi: strings, number and time text,
@@ -225,30 +106,42 @@ const holdTone = hold => (hold === 'render_failed' ? 'err' : 'warn');
 const hookRows = pretest => [...(pretest?.hooks ?? [])].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
   .map(h => ({ text: h.text ? `"${h.text}"` : h.id, score: h.score == null ? '—' : `${h.score}%`, chosen: !!h.chosen }));
 
+/** A random id from getRandomValues, which works in an opaque-origin frame where randomUUID may not. */
+function randomID(prefix = 'r', bytes = 12) {
+  return prefix + '-' + Array.from(globalThis.crypto.getRandomValues(new Uint8Array(bytes)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** @typedef {{ ok: true, output: any, receipt?: any } | { ok: false, error: { code: string, message: string } }} CallResult */
+/** The kit's answer to an action as one value: it rejects with a code, and a page must tell refused from unknown. @param {Promise<any>} call @returns {Promise<CallResult>} */
+const outcome = call => call.then(r => ({ ok: true, ...r }), e => ({ ok: false, error: { code: e.code ?? 'error', message: e.message } }));
+
+/** No answer yet: the request id is kept, so asking again never acts twice. */
+const LOST = new Set(['timeout', 'request_in_flight', 'unavailable']);
+/** The output of an action, or its error thrown. @param {CallResult} r */
+const done = r => { if (!r.ok) throw r.error; return r.output; };
+
 const viewBody = (/** @type {string} */ filter = 'all', /** @type {string} */ id = '', /** @type {string} */ campaign = '') => (campaign ? { campaign } : id ? { id } : { filter });
 /** @param {string} request_id @param {string} op @param {Record<string, unknown>} [rest] */
 const actionBody = (request_id, op, rest = {}) => ({ op, request_id, ...rest });
 
-/** A failed bridge call or tool error as plain text. @param {ReturnType<typeof strings>} t @param {any} err */
+/** A failed call or tool error as plain text. @param {ReturnType<typeof strings>} t @param {any} err */
 function errorText(t, err) {
-  if (err?.code === 'no_response') return t.unknown;
+  if (LOST.has(err?.code)) return t.unknown;
   if (err?.link) return err.message || t.failed;
   // The runtime's own refusal of a malformed request is English: say it in words and keep the way out.
   if (/does not match|operation parameters|tool_refused|\(refused\)/i.test(`${err?.message ?? ''} ${err?.code ?? ''}`)) return 'Trang gửi một yêu cầu không hợp lệ nên Soot từ chối. Bấm Thử lại; nếu vẫn vậy, nhờ Soot kiểm tra xem giúp.';
   return t.failed + (err?.message || err?.code || '');
 }
 
-/** Unwrap a bridge result: tool errors come back as {error} in the output. @param {any} r */
-function output(r) {
-  if (!r.ok) throw r.error;
+/** Unwrap a tool's output: its own errors come back as {error} in it. @param {any} o */
+function output(o) {
   // A missing credential answers with its fix: a Vietnamese cause, the field's Vietnamese name, and the link that opens it.
-  const o = r.output;
   if (o?.reason_code === 'needs_credential' || o?.needs_credential) {
     const key = o.key ?? o.needs_credential, why = String(o.error?.message ?? '').split(/ Mở (?:Thiết lập|Kho khóa)/)[0];
     throw { code: 'needs_credential', message: `${why || 'Thiếu một khoá để làm việc này.'} Bấm Mở Kho khóa, điền "${KEY_LABEL[key] ?? 'khoá còn thiếu'}" rồi Thử lại.`, link: o.link ?? `${SETUP_LINK}?key=${encodeURIComponent(key)}`, credential: key };
   }
   if (o?.error) throw o.error;
-  return r.output;
+  return o;
 }
 
 /** The notice after an action. A campaign re-read that failed shows its own notice on the page, not "Đã lưu.". */
@@ -472,7 +365,7 @@ function campaignNextLine(c) {
   if (c.phase === 'ended') return 'Chiến dịch đã kết thúc. Mở để xem kết quả.';
   return 'Mở để xem liên kết và kết quả.';
 }
-return { strings, num, pos, when, hm, shortUrl, spacing, writeLink, ruleLabel, localInput, fromLocalInput, postLine, metricLine, tone, holdTone, hookRows, viewBody, actionBody, errorText, output, doneNotice, GOAL_FORM, GOAL_SHORT, slugOf, digits, dayRange, goalPct, goalLine, newCampaign, campaignProblem, campaignBody, readFailLine, tokenLine, signInLink, LOGIN_PAGE, reviseLink, SETUP_LINK, failWhy, nextLine, queueHeadline, channelLine, mdBlocks, limitsBody, limitsAsk, campaignWriteLink, campaignNextLine };
+return { strings, num, pos, when, hm, shortUrl, spacing, writeLink, ruleLabel, localInput, fromLocalInput, postLine, metricLine, tone, holdTone, hookRows, randomID, outcome, LOST, done, viewBody, actionBody, errorText, output, doneNotice, GOAL_FORM, GOAL_SHORT, slugOf, digits, dayRange, goalPct, goalLine, newCampaign, campaignProblem, campaignBody, readFailLine, tokenLine, signInLink, LOGIN_PAGE, reviseLink, SETUP_LINK, failWhy, nextLine, queueHeadline, channelLine, mdBlocks, limitsBody, limitsAsk, campaignWriteLink, campaignNextLine };
 })();
 
 // ---- src/app.js ----
@@ -480,9 +373,8 @@ const __app = (() => {
 // Bài viết, Hàng đợi and Chiến dịch (marketing plugin, the project's Marketing tab) and the
 // Kênh đăng bài settings mini app. One bundle serves the four mini apps (posts, queue, campaigns,
 // channels): the view tool answers for the mini app in its context. Plain DOM, no network:
-// every read and write goes through the soot-pages bridge v2.
+// every read and write goes through the app's kit (_kit/miniapp.js, window.soot).
 // Text is set with textContent only.
-const { createBridge, applyTheme, randomID } = __bridge;
 const M = __model;
 
 const S = {
@@ -496,13 +388,7 @@ const S = {
   campaign: '', /** @type {any} */ sheet: null, sheetError: '',
 };
 
-const bridge = createBridge({
-  post: m => window.parent.postMessage(m, '*'),
-  listen: h => window.addEventListener('message', e => h(e.data, e.source)),
-  parent: window.parent === window ? undefined : window.parent,
-  onInit: init => { applyTheme(init); document.documentElement.dataset.embedded = ''; S.t = M.strings(init.locale); document.documentElement.lang = init.locale; start(); },
-  onTheme: msg => applyTheme(msg),
-});
+const soot = /** @type {any} */ (window).soot;
 
 /** @param {string} tag @param {Record<string, any>} [attrs] @param {...any} kids */
 function h(tag, attrs = {}, ...kids) {
@@ -520,7 +406,7 @@ const badge = (/** @type {string} */ text, /** @type {string} */ state) => h('sp
 
 async function load() {
   S.loadError = '';
-  try { S.data = M.output(await bridge.call('view', M.viewBody(S.filter, S.id, S.campaign))); } catch (e) { S.loadError = M.errorText(S.t, e); }
+  try { S.data = M.output(await soot.view(M.viewBody(S.filter, S.id, S.campaign))); } catch (e) { S.loadError = M.errorText(S.t, e); }
 }
 async function run(/** @type {() => Promise<void>} */ work) {
   if (S.busy) return;
@@ -530,13 +416,13 @@ async function run(/** @type {() => Promise<void>} */ work) {
 /** A write keeps its request id until an answer comes, so a retry never acts twice. */
 async function act(/** @type {string} */ op, rest = {}) {
   // A retry keeps its request id only while it is the same action on the same thing.
-  S.pending = S.pending?.op === op && JSON.stringify(S.pending.rest) === JSON.stringify(rest) ? S.pending : { request_id: randomID('mk', 12), op, rest };
+  S.pending = S.pending?.op === op && JSON.stringify(S.pending.rest) === JSON.stringify(rest) ? S.pending : { request_id: M.randomID('mk', 12), op, rest };
   const p = S.pending;
   await run(async () => {
-    const r = await bridge.call('action', M.actionBody(p.request_id, p.op, p.rest), p.request_id);
-    if (!r.ok && r.error.code === 'no_response') { S.notice = { kind: 'info', text: S.t.unknown }; return; }
+    const r = await M.outcome(soot.action(M.actionBody(p.request_id, p.op, p.rest), { request_id: p.request_id }));
+    if (!r.ok && M.LOST.has(r.error.code)) { S.notice = { kind: 'info', text: S.t.unknown }; return; }
     S.pending = null;
-    try { S.notice = M.doneNotice(S.t, op, M.output(r)); } catch (e) { S.notice = { kind: 'info', text: M.errorText(S.t, e), ...(e?.link ? { fix: { label: 'Mở Kho khóa', link: e.link } } : {}) }; }
+    try { S.notice = M.doneNotice(S.t, op, M.output(M.done(r))); } catch (e) { S.notice = { kind: 'info', text: M.errorText(S.t, e), ...(e?.link ? { fix: { label: 'Mở Kho khóa', link: e.link } } : {}) }; }
     await load();
   });
 }
@@ -544,7 +430,7 @@ async function act(/** @type {string} */ op, rest = {}) {
 /** "Nhờ viết bài": Nest opens a new task for the writer Soot (nest://new). */
 function askWriter(/** @type {any} */ d) {
   if (!d.writer) return null;
-  return button(S.t.askWrite, () => bridge.open(M.writeLink(d.writer, d.project)), 'btn sm out');
+  return button(S.t.askWrite, () => soot.open(M.writeLink(d.writer, d.project)), 'btn sm out');
 }
 
 /** The one button of a next step (do: schedule, post_now, sign_in, …). @param {any} b @param {any} d @param {any} p */
@@ -555,13 +441,13 @@ function doNext(b, d, p) {
     case 'sign_in': return signIn(d, b.channel ?? p?.next?.channel_id, p?.next?.channel);
     case 'resume_channel': return void act('resume', { channel: b.channel ?? p.next.channel_id });
     case 'resume_all': return void act('resume');
-    case 'ask_writer': { const link = p?.id ? M.reviseLink(d.writer, p) : null; return bridge.open(link ?? M.writeLink(d.writer, d.project)); }
-    case 'open': return bridge.open(p.url);
+    case 'ask_writer': { const link = p?.id ? M.reviseLink(d.writer, p) : null; return soot.open(link ?? M.writeLink(d.writer, d.project)); }
+    case 'open': return soot.open(p.url);
     case 'confirm': S.id = p.id; return void run(load);
   }
 }
 /** Sign in on a platform: Nest opens the Soot's browser (nest://browser/<soot>); the person signs in there, then turns the channel on. */
-function signIn(/** @type {any} */ d, /** @type {string} */ id, /** @type {string} */ _label) { bridge.open(M.signInLink(d.editor, id)); }
+function signIn(/** @type {any} */ d, /** @type {string} */ id, /** @type {string} */ _label) { soot.open(M.signInLink(d.editor, id)); }
 /** The next-step line of a post or item, and its one button. */
 function nextBlock(/** @type {any} */ d, /** @type {any} */ p, /** @type {any} */ n = p.next, skip = '') {
   const line = M.nextLine(n, p);
@@ -626,7 +512,7 @@ function refusedCard(d) {
 
 /** The post's words, read as markdown (headings, lists, bold, links); never HTML. */
 function bodyView(/** @type {string} */ text) {
-  const inline = (/** @type {any[]} */ parts) => parts.map(x => x.href ? h('button', { class: 'link inline', type: 'button', title: x.href, onclick: () => bridge.open(x.href) }, x.text) : x.b ? h('b', {}, x.text) : x.text);
+  const inline = (/** @type {any[]} */ parts) => parts.map(x => x.href ? h('button', { class: 'link inline', type: 'button', title: x.href, onclick: () => soot.open(x.href) }, x.text) : x.b ? h('b', {}, x.text) : x.text);
   const out = [];
   let list = null;
   for (const b of M.mdBlocks(text.length > 6000 ? `${text.slice(0, 6000)}…` : text)) {
@@ -648,7 +534,7 @@ function postDetail(d) {
   const head = h('div', { class: 'line wrap' }, h('div', { class: 'line' }, badge(p.late ? 'Bài lỡ giờ' : p.label, p.late ? 'uncertain' : p.state), h('h2', {}, p.title)),
     h('div', { class: 'line' },
       ['ready', 'scheduled', 'failed'].includes(p.state) && p.next?.code !== 'late' && p.next?.code !== 'in_flight' && button(t.postNow, () => void act('post_now', { id: p.id })),
-      d.writer && ['article', 'social'].includes(p.kind) && !['published', 'unpublishing'].includes(p.state) && button('Nhờ sửa bài', () => bridge.open(/** @type {string} */ (M.reviseLink(d.writer, p)))),
+      d.writer && ['article', 'social'].includes(p.kind) && !['published', 'unpublishing'].includes(p.state) && button('Nhờ sửa bài', () => soot.open(/** @type {string} */ (M.reviseLink(d.writer, p)))),
       ['scheduled', 'failed', 'ready'].includes(p.state) && button(t.pull, () => void act('pull', { id: p.id })), p.state === 'published' && button(t.unpublish, () => askUnpublish(p), 'btn sm danger')));
   const left = h('div', { class: 'card pad stack' });
   if (p.reason && ['failed', 'uncertain'].includes(p.state)) left.append(h('p', { class: 'errline', role: 'alert' }, p.state === 'failed' ? M.failWhy(p.reason) : p.reason));
@@ -671,7 +557,7 @@ function postDetail(d) {
   }
   // A published post shows its link first: where it lives is the answer the person came for.
   const link = live && h('div', { class: 'card pad stack' }, h('h3', {}, 'Liên kết bài đã đăng'),
-    h('button', { class: 'link inline', type: 'button', title: p.url, onclick: () => bridge.open(p.url) }, p.url), h('small', { class: 'muted' }, `${p.channel} · đăng ${M.when(p.updated_at)}`));
+    h('button', { class: 'link inline', type: 'button', title: p.url, onclick: () => soot.open(p.url) }, p.url), h('small', { class: 'muted' }, `${p.channel} · đăng ${M.when(p.updated_at)}`));
   return [back, head, nextCard, link, h('div', { class: 'split' }, left, p.state === 'published' ? metrics(d.search_console) : null)].filter(Boolean);
 }
 
@@ -684,7 +570,7 @@ function queue(d) {
   const out = [];
   const head = M.queueHeadline(d);
   out.push(h('div', { class: `notice ${head.tone === 'err' ? 'err' : head.tone === 'warn' ? 'plain warn' : 'plain'}`, role: 'status' }, h('b', {}, head.tone === 'plain' ? 'Soot đang chạy' : 'Cần bạn'), h('span', {}, head.text),
-    head.button && button(head.button.label, () => (head.button.do === 'ask_writer' ? bridge.open(M.writeLink(d.writer, d.project)) : doNext(head.button, d, {})), 'btn sm primary')));
+    head.button && button(head.button.label, () => (head.button.do === 'ask_writer' ? soot.open(M.writeLink(d.writer, d.project)) : doNext(head.button, d, {})), 'btn sm primary')));
   out.push(h('div', { class: 'card pad bar' },
     h('div', { class: 'line gap' }, toggle(t.pauseAll, !d.paused_all, () => void act(d.paused_all ? 'resume' : 'pause')), h('span', { class: 'muted' }, t.switchHint))));
   out.push(h('h3', {}, 'Kênh đăng'), h('ul', { class: 'list card' }, ...d.channels.map((/** @type {any} */ c) => channelRow(d, c))));
@@ -696,11 +582,11 @@ function queue(d) {
   if (d.items.some((/** @type {any} */ q) => q.kind === 'video')) out.push(h('p', { class: 'muted' }, t.videoNote));
   if (d.recent.length) out.push(h('h3', {}, t.recent), h('ul', { class: 'list' }, ...d.recent.map((/** @type {any} */ r) =>
     h('li', { class: 'row' }, h('div', { class: 'who' }, h('b', {}, `${M.when(r.at)} · ${r.channel} · ${r.title}`),
-      r.url && h('button', { class: 'link inline small', type: 'button', title: r.url, onclick: () => bridge.open(r.url) }, M.shortUrl(r.url)),
+      r.url && h('button', { class: 'link inline small', type: 'button', title: r.url, onclick: () => soot.open(r.url) }, M.shortUrl(r.url)),
       h('small', { class: r.status === 'published' || r.status === 'removed' ? 'muted' : 'errline' }, r.status === 'published' ? (r.action === 'unpublish' ? t.removedDone : t.recorded) : r.status === 'removed' ? t.removedDone : r.reason ?? '')),
       badge(r.status === 'published' ? 'Đã đăng' : r.status === 'removed' ? 'Đã gỡ' : r.status === 'needs_person' ? 'Cần bạn' : 'Lỗi',
         r.status === 'published' ? 'published' : r.status === 'removed' ? '' : r.status === 'needs_person' ? 'uncertain' : 'failed'),
-      r.status === 'published' && r.url && button(`↗ ${t.open}`, () => bridge.open(r.url)),
+      r.status === 'published' && r.url && button(`↗ ${t.open}`, () => soot.open(r.url)),
       r.live && r.action === 'publish' && button(t.unpublish, () => askUnpublish(r), 'btn sm danger')))));
   return out;
 }
@@ -721,7 +607,7 @@ function channelRow(/** @type {any} */ d, /** @type {any} */ c) {
     if (on) return void act('pause', { channel: c.id });
     // Turning on a channel nobody signed in to: it would try, fail and stop again. Say so first.
     if (c.paused_reason === 'signed_out') {
-      S.confirm = { title: `${c.label} chưa đăng nhập`, help: `Nếu bật bây giờ, Soot thử đăng rồi dừng lại vì chưa đăng nhập ${c.label}. Đăng nhập trước, rồi quay lại bật.`, yes: `Tôi đã đăng nhập, bật ${c.label}`, keep: `Đăng nhập ${c.label}`, keepRun: () => bridge.open(M.signInLink(d.editor, c.id)), run: () => void act('resume', { channel: c.id }) };
+      S.confirm = { title: `${c.label} chưa đăng nhập`, help: `Nếu bật bây giờ, Soot thử đăng rồi dừng lại vì chưa đăng nhập ${c.label}. Đăng nhập trước, rồi quay lại bật.`, yes: `Tôi đã đăng nhập, bật ${c.label}`, keep: `Đăng nhập ${c.label}`, keepRun: () => soot.open(M.signInLink(d.editor, c.id)), run: () => void act('resume', { channel: c.id }) };
       return render();
     }
     void act('resume', { channel: c.id });
@@ -729,7 +615,7 @@ function channelRow(/** @type {any} */ d, /** @type {any} */ c) {
   return h('li', { class: 'row' },
     toggle(c.label, on, flip),
     h('div', { class: 'who' }, h('small', { class: line.tone === 'warn' ? 'warnline soft' : 'muted' }, line.text)),
-    line.button && button(line.button.label, () => (line.button.do === 'sign_in' ? bridge.open(M.signInLink(d.editor, c.id)) : void act('resume', { channel: c.id })), 'btn sm primary'));
+    line.button && button(line.button.label, () => (line.button.do === 'sign_in' ? soot.open(M.signInLink(d.editor, c.id)) : void act('resume', { channel: c.id })), 'btn sm primary'));
 }
 
 /** Giới hạn kênh, edited in place: posts a day, hours apart, replies a day; saved after a confirmation. */
@@ -840,7 +726,7 @@ function render() {
   else if (d.page === 'channels') out.push(...channelsPage(d));
   else if (d.page === 'campaigns') out.push(...(d.campaign ? campaignDetail(d) : campaignList(d)));
   else out.push(...(d.post ? postDetail(d) : postList(d)));
-  if (S.notice) { const n = S.notice; out.push(h('div', { class: `notice ${n.kind}`, role: 'status' }, h('span', {}, n.text), n.fix && button(n.fix.label, () => bridge.open(/** @type {{link: string}} */ (n.fix).link), 'btn sm primary'))); }
+  if (S.notice) { const n = S.notice; out.push(h('div', { class: `notice ${n.kind}`, role: 'status' }, h('span', {}, n.text), n.fix && button(n.fix.label, () => soot.open(/** @type {{link: string}} */ (n.fix).link), 'btn sm primary'))); }
   if (S.sheet && d?.page === 'campaigns') out.push(...campaignSheet(d));
   const c = S.confirm;
   if (c) out.push(h('div', { class: 'scrim', onclick: closeConfirm }),
@@ -908,8 +794,8 @@ function campaignDetail(/** @type {any} */ d) {
     h('span', {}, button('Tạo lại liên kết', () => void act('campaign_save', { campaign: { id: c.id, name: c.name, goal: { metric: goal.metric, target: goal.target }, channels: c.channel_ids, starts: M.localInput(c.starts).slice(0, 10), ends: M.localInput(c.ends).slice(0, 10), token_budget: c.token_budget } }), 'btn sm out'))));
   // The links to use: one per channel, tagged so every click and signup is counted.
   if (d.links.length) out.push(h('div', { class: 'card pad stack' }, h('h3', {}, 'Liên kết của chiến dịch'), h('small', { class: 'muted' }, 'Dán đúng liên kết của kênh vào bài; Soot viết bài tự gắn khi viết cho chiến dịch.'),
-    ...d.links.map((/** @type {any} */ l) => h('div', { class: 'line' }, h('b', {}, l.label), h('button', { class: 'link inline', type: 'button', title: l.url, onclick: () => bridge.open(l.url) }, l.url))),
-    d.writer && button('Nhờ viết bài cho chiến dịch', () => bridge.open(M.campaignWriteLink(d.writer, c, d.links)), 'btn sm out')));
+    ...d.links.map((/** @type {any} */ l) => h('div', { class: 'line' }, h('b', {}, l.label), h('button', { class: 'link inline', type: 'button', title: l.url, onclick: () => soot.open(l.url) }, l.url))),
+    d.writer && button('Nhờ viết bài cho chiến dịch', () => soot.open(M.campaignWriteLink(d.writer, c, d.links)), 'btn sm out')));
   out.push(h('p', { class: 'muted' }, `${M.tokenLine(c.tokens_used, c.token_budget)} Đăng ký tính theo liên kết người đó bấm đầu tiên khi tạo tài khoản.`));
   return out;
 }
@@ -957,7 +843,7 @@ function campaignSheet(/** @type {any} */ d) {
     h('aside', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mk-sheet-title', onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Escape') closeSheet(); } },
       h('header', {}, h('h2', { id: 'mk-sheet-title' }, 'Tạo chiến dịch'), h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': 'Đóng', onclick: closeSheet }, '✕')),
       body,
-      h('footer', {}, h('span', { id: 'mk-hint', class: S.sheetError ? 'errline grow' : 'muted grow', role: 'status' }, S.sheetError || problem || ''), S.sheetError && S.sheetFix && button(S.sheetFix.label, () => bridge.open(/** @type {{link: string}} */ (S.sheetFix).link), 'btn primary'),
+      h('footer', {}, h('span', { id: 'mk-hint', class: S.sheetError ? 'errline grow' : 'muted grow', role: 'status' }, S.sheetError || problem || ''), S.sheetError && S.sheetFix && button(S.sheetFix.label, () => soot.open(/** @type {{link: string}} */ (S.sheetFix).link), 'btn primary'),
         button('Hủy', closeSheet, 'btn ghost'), h('button', { id: 'mk-create', class: 'btn primary', type: 'button', disabled: S.busy || !!problem, onclick: () => void saveCampaign() }, 'Tạo chiến dịch')))];
 }
 
@@ -965,14 +851,14 @@ function campaignSheet(/** @type {any} */ d) {
 async function saveCampaign() {
   const f = S.sheet;
   if (!f || M.campaignProblem(f)) return;
-  S.pending = S.pending?.op === 'campaign_save' ? S.pending : { request_id: randomID('mk', 12), op: 'campaign_save', rest: { campaign: M.campaignBody(f) } };
+  S.pending = S.pending?.op === 'campaign_save' ? S.pending : { request_id: M.randomID('mk', 12), op: 'campaign_save', rest: { campaign: M.campaignBody(f) } };
   const p = S.pending;
   await run(async () => {
-    const r = await bridge.call('action', M.actionBody(p.request_id, p.op, p.rest), p.request_id);
-    if (!r.ok && r.error.code === 'no_response') { S.sheetError = S.t.unknown; return; }
+    const r = await M.outcome(soot.action(M.actionBody(p.request_id, p.op, p.rest), { request_id: p.request_id }));
+    if (!r.ok && M.LOST.has(r.error.code)) { S.sheetError = S.t.unknown; return; }
     S.pending = null;
     let out;
-    try { out = M.output(r); } catch (e) { S.sheetError = M.errorText(S.t, e); S.sheetFix = e?.link ? { label: 'Mở Kho khóa', link: e.link } : null; return; }
+    try { out = M.output(M.done(r)); } catch (e) { S.sheetError = M.errorText(S.t, e); S.sheetFix = e?.link ? { label: 'Mở Kho khóa', link: e.link } : null; return; }
     S.sheet = null;
     S.campaign = out.id;
     S.notice = out.links_error ? { kind: 'info', text: `Đã tạo chiến dịch. Chưa tạo được liên kết: ${out.links_error.message}` } : { kind: 'success', text: 'Đã tạo chiến dịch và liên kết cho từng kênh.' };
@@ -986,9 +872,9 @@ function start() {
   void run(load);
 }
 
-// The standalone shell may not send init; start anyway after a short wait.
-bridge.ready();
-setTimeout(start, 1500);
+soot.ready((/** @type {any} */ init) => { document.documentElement.dataset.embedded = ''; S.t = M.strings(init.locale); document.documentElement.lang = init.locale; start(); });
+// A page opened on its own has no host to say so: it starts in Vietnamese.
+if (window.parent === window) start();
 
 })();
 })();

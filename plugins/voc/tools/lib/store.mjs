@@ -2,34 +2,10 @@
 // SOOT_STORAGE_URL/TOKEN) and, for the one-time import only, the plugin's folder in the team's Files (runtime scope
 // files.write, per-call SOOT_RUNTIME_URL/TOKEN). Neither address nor token is ever tool input.
 import { fail } from './rules.mjs';
+import { storageClient } from './plugin-storage.mjs';
 
-export function storage(env, fetchImpl = fetch) {
-  const url = env.SOOT_STORAGE_URL, token = env.SOOT_STORAGE_TOKEN;
-  const call = async (table, op, body) => {
-    if (!url || !token) fail('storage_unavailable', 'The host gave this call no plugin storage.');
-    const res = await fetchImpl(`${url.replace(/\/+$/, '')}/${table}/${op}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok) fail(out.code || (res.status === 409 ? 'conflict' : 'storage_failed'), out.error || `plugin storage answered ${res.status}`);
-    return out;
-  };
-  return wrap(call);
-}
-
-export function wrap(call) {
-  return {
-    call,
-    async query(table, where = [], { order = 'day', desc = false, limit = 500 } = {}) {
-      return (await call(table, 'query', { where, order, desc, limit })).rows ?? [];
-    },
-    async one(table, where) { return (await call(table, 'query', { where, limit: 1 })).rows?.[0] ?? null; },
-    async insert(table, row) { return (await call(table, 'insert', { row })).id; },
-    async update(table, id, set) { return (await call(table, 'update', { id, set })).affected ?? 0; },
-  };
-}
-
-export const eq = (column, value) => ({ column, op: 'eq', value });
-export const gte = (column, value) => ({ column, op: 'gte', value });
-export const lte = (column, value) => ({ column, op: 'lte', value });
+export const { storage, wrap } = storageClient({ fail, order: 'day' });
+export { eq, gte, lte } from './plugin-storage.mjs';
 
 function runtimeFiles(env) {
   const base = env.SOOT_RUNTIME_URL, token = env.SOOT_RUNTIME_TOKEN;

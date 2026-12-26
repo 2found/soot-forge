@@ -1,9 +1,8 @@
 // @ts-check
 // Kho tài liệu: the data-pool console as a soot-pages page (D2.1). Plain DOM,
-// no framework, no network: reads and writes go through the bridge to this
-// plugin's view/action tools. Parity: docs/nest-interface.md and 2agent
+// no framework, no network: reads and writes go through the app's kit
+// (_kit/miniapp.js, window.soot) to this plugin's view/action tools. Parity: docs/nest-interface.md and 2agent
 // docs/nest-data-pool.md § Human controls.
-import { createBridge, applyTheme, randomID } from './bridge.js';
 import * as M from './model.js';
 import { strings, docTitle, sourceLine, actorLabel, writerLabel, utf8Bytes, overInlineLimit, readerIds, parseTags } from './text.js';
 
@@ -22,22 +21,16 @@ const S = {
   /** @type {any} */ pending: null, /** @type {{ text: string, run: () => void, yes?: string } | null} */ confirm: null, creating: false,
 };
 
-const bridge = createBridge({
-  post: m => window.parent.postMessage(m, '*'),
-  listen: h => window.addEventListener('message', e => h(e.data, e.source)),
-  parent: window.parent === window ? undefined : window.parent,
-  onInit: init => { applyTheme(init); S.locale = init.locale; S.t = strings(init.locale); document.documentElement.lang = init.locale; start(); },
-  onTheme: msg => applyTheme(msg),
-});
+const soot = /** @type {any} */ (window).soot;
 
-// Draft recovery rides the bridge when there is a host (B20); sessionStorage only without one.
-const draftIO = window.parent === window ? undefined : /** @type {M.DraftIO} */ (async (kind, value) => {
-  const r = await bridge.call('view', { kind, ...(value ? { value } : {}) }, undefined, 5000);
-  return r.ok ? { ok: true, output: r.output } : { ok: false };
-});
+// Draft recovery rides the kit when there is a host (B20); sessionStorage only without one.
+// The page starts by asking for the draft, so it does not wait the kit's full time for it.
+const draftIO = window.parent === window ? undefined : /** @type {M.DraftIO} */ (async (kind, value) => ({
+  ok: true, output: await Promise.race([soot.view({ kind, ...(value ? { value } : {}) }), new Promise((_, late) => setTimeout(() => late(new Error('late')), 5000))]),
+}));
 
 // ---- calls ----
-const view = async (/** @type {object} */ body) => M.viewOutput(await bridge.call('view', body));
+const view = async (/** @type {object} */ body) => M.viewOutput(await soot.view(body));
 const organized = () => !!S.overview?.organization_version;
 const fail = (/** @type {any} */ e) => e?.code === 'busy' ? { kind: /** @type {const} */ ('wait'), text: S.t.busy } : { kind: /** @type {const} */ ('info'), text: e?.message || S.t.loadFailed };
 
@@ -91,7 +84,7 @@ async function mutate(body) {
 async function send() {
   const p = S.pending; if (!p?.body) return;
   S.busy = true; p.state = 'sending'; render();
-  const result = await bridge.call('action', p.body, p.request_id);
+  const result = await M.outcome(soot.action(p.body, { request_id: p.request_id }));
   S.busy = false;
   await settle(M.classify(result));
 }
@@ -124,12 +117,12 @@ async function checkStatus() {
 
 // ---- drafts ----
 function edit(/** @type {'text' | 'url'} */ mode, /** @type {Doc | undefined} */ doc) {
-  S.draft = { pool: S.detail.pool.id, id: doc?.id || randomID('doc', 8), title: doc?.title || '', content: doc ? S.content : '', source: doc?.source || '', url: '', tags: doc?.tags?.join(', ') || '', revision: doc?.revision || 0, generation: S.detail.pool.generation, mode };
+  S.draft = { pool: S.detail.pool.id, id: doc?.id || M.randomID('doc', 8), title: doc?.title || '', content: doc ? S.content : '', source: doc?.source || '', url: '', tags: doc?.tags?.join(', ') || '', revision: doc?.revision || 0, generation: S.detail.pool.generation, mode };
   S.selected = null; S.notice = null; S.conflict = false; S.latestLoaded = false; S.tab = 'documents';
 }
 function saveDraft() {
   const d = S.draft;
-  return mutate(M.saveDocument({ ...d, tags: parseTags(d.tags), ...(d.mode === 'url' ? { url: d.url } : { url: '' }) }, randomID('lib')));
+  return mutate(M.saveDocument({ ...d, tags: parseTags(d.tags), ...(d.mode === 'url' ? { url: d.url } : { url: '' }) }, M.randomID('lib')));
 }
 /** The conflict path: read the latest, keep the person's text, save over that revision when they say so. */
 async function viewLatest() {
@@ -205,7 +198,7 @@ function headerView() {
 
 function createView() {
   const t = S.t;
-  const submit = () => { const value = /** @type {HTMLInputElement} */ (document.getElementById('c-name')).value.trim(); if (value) void mutate(M.createPool({ pool: randomID('collection', 8), name: value, organized: organized() }, randomID('lib'))); else document.getElementById('c-name')?.focus(); };
+  const submit = () => { const value = /** @type {HTMLInputElement} */ (document.getElementById('c-name')).value.trim(); if (value) void mutate(M.createPool({ pool: M.randomID('collection', 8), name: value, organized: organized() }, M.randomID('lib'))); else document.getElementById('c-name')?.focus(); };
   return h('div', { class: 'card stack', role: 'team', 'aria-label': t.newCollection },
     h('div', { class: 'field' }, h('label', { for: 'c-name' }, t.collectionName), h('input', { id: 'c-name', class: 'input', required: true, maxLength: 128, onkeydown: onEnter(submit) })),
     h('div', { class: 'row' }, h('span', { class: 'sp' }), btn(t.cancel, () => { S.creating = false; render(); }, 'quiet'), btn(t.create, submit, 'primary', !!S.pending)));
@@ -228,7 +221,7 @@ function listView() {
       S.docNext || S.searchOffset > 0 ? btn(t.nextPage, later(() => browse(S.docNext, S.searched, S.searchOffset)), 'sm') : null) : null,
     h('hr', { class: 'rule' }),
     h('div', { class: 'row' }, h('span', { class: 'who grow' }, t.documents(d.documents ?? S.docs.length)),
-      btn(t.removeCollection, () => { S.confirm = { text: t.confirmRemovePool(d.pool.name, d.documents ?? 0), run: () => void mutate(M.removePool(d.pool, randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)),
+      btn(t.removeCollection, () => { S.confirm = { text: t.confirmRemovePool(d.pool.name, d.documents ?? 0), run: () => void mutate(M.removePool(d.pool, M.randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)),
   ];
 }
 
@@ -247,7 +240,7 @@ function docView() {
     S.complete && tooLong ? h('p', { class: 'muted' }, t.tooLongToEdit) : null,
     h('hr', { class: 'rule' }),
     h('div', { class: 'row' }, h('span', { class: 'who grow' }, t.removeDocHint),
-      btn(t.remove, () => { S.confirm = { text: t.confirmRemoveDoc(docTitle(doc.title, doc.id, t)), run: () => void mutate(M.removeDocument({ pool: S.detail.pool.id, generation: S.detail.pool.generation }, doc, randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)));
+      btn(t.remove, () => { S.confirm = { text: t.confirmRemoveDoc(docTitle(doc.title, doc.id, t)), run: () => void mutate(M.removeDocument({ pool: S.detail.pool.id, generation: S.detail.pool.generation }, doc, M.randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)));
 }
 
 function editorView() {
@@ -282,7 +275,7 @@ function editorView() {
 /** The public switch. Turning it on asks first; turning it off does not. */
 function publicView() {
   const t = S.t, pool = S.detail.pool, on = !!pool.public;
-  const change = (/** @type {boolean} */ value) => { void mutate(M.setPublic(pool, value, randomID('lib'))); };
+  const change = (/** @type {boolean} */ value) => { void mutate(M.setPublic(pool, value, M.randomID('lib'))); };
   const toggle = (/** @type {Event} */ e) => {
     const want = /** @type {HTMLInputElement} */ (e.target).checked;
     if (want) S.confirm = { text: t.confirmPublic(pool.name), yes: t.confirmPublicYes, run: () => change(true) };
@@ -362,8 +355,8 @@ async function start() {
   void run(load);
 }
 
-// A page opened outside a host (or a host that never sends init) still starts, in Vietnamese.
 window.addEventListener('beforeunload', e => { if (S.draft || S.pending?.body) e.preventDefault(); });
 render();
-bridge.ready();
-setTimeout(start, 1500);
+soot.ready((/** @type {any} */ init) => { S.locale = init.locale; S.t = strings(init.locale); document.documentElement.lang = init.locale; void start(); });
+// A page opened on its own has no host to say so: it starts in Vietnamese.
+if (window.parent === window) void start();

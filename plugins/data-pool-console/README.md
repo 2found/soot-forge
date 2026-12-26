@@ -24,10 +24,10 @@ and opens no database.
 
 `page/` is a static bundle: `index.html`, `app.css` and one classic script
 `app.js`, built from the ES modules in `page/src/` by `page/tests/build.mjs`
-(no dependencies, deterministic; the tests fail when `app.js` is stale). Nest
+(deterministic; the tests fail when `app.js` is stale). Nest
 frames it with `sandbox="allow-scripts"` under `connect-src 'none'`, so the page
-never fetches: every read and write is a soot-pages bridge v2 `call`, and its
-body is the data-pool `{kind, input}` body in [the contract](docs/nest-interface.md).
+never fetches: every read and write goes through the app's kit
+(`_kit/miniapp.js`: `soot.view`, `soot.action`), and its body is the data-pool `{kind, input}` body in [the contract](docs/nest-interface.md).
 
 - Collections: list, open, create, delete (inline confirm).
 - Documents: paged list, fuzzy search, add text, import a public URL, read in
@@ -56,7 +56,7 @@ Develop and check it locally (never against a live host):
 ```sh
 node page/tests/build.mjs            # rebuild app.js after editing src/
 node --test page/tests/page.test.mjs
-node page/tests/serve.mjs 8765       # fake Nest + in-memory pool at /host/host.html
+node page/tests/serve.mjs <kit folder> 8765       # fake Nest + in-memory pool at /host/host.html
 ```
 
 `page/tests/` is not shipped: release archives leave out `tests/` folders and `*.test.mjs`.

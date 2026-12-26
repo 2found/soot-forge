@@ -302,10 +302,43 @@ test('stream: reconnects with Last-Event-ID after the host closes it and after s
   const {runtime, telegram} = await setup(t);
   runtime.streams.push({body: ': connected\n\n' + sseItem(items.ob_7Q2mKx81Ra)});      // closed by the host
   runtime.streams.push({body: ': connected\n\n', hold: true});                          // then silent
-  const adapter = startAdapter({platform: 'telegram', runtime, telegram, timing: {silenceMs: 150}});
+  const adapter = startAdapter({platform: 'telegram', runtime, telegram, timing: {idleMs: 150}});
   await until(() => runtime.streamRequests.length >= 3, 4000);
   assert.equal(runtime.streamRequests[0].headers['last-event-id'], undefined);
   assert.equal(runtime.streamRequests[2].headers['last-event-id'], '41');
-  assert.ok(adapter.logs.some(log => log.event === 'outbox_silence'));
+  assert.ok(adapter.logs.some(log => log.event === 'outbox_lost' && log.detail === 'stream_silent'));
   assert.equal(await adapter.stop(), 0);
+});
+
+test('a host that restarts: the session is read again before the stream reopens, and nothing is posted twice', async t => {
+  const {runtime, telegram} = await setup(t);
+  runtime.streams.push({body: ': connected\n\n', hold: true});
+  const adapter = startAdapter({platform: 'telegram', runtime, telegram});
+  await streaming(runtime);
+  const sessions = runtime.callsTo('/v1/channel/session').length;
+  let down = 3;
+  runtime.routes['GET /v1/channel/session'] = () => (down-- > 0
+    ? {status: 503, body: {code: 'unavailable', error: 'restarting'}} : response('session', 'session: handshake'));
+  runtime.push(items.ob_7Q2mKx81Ra);
+  await until(() => journal(adapter.stateDir).cursor === 41);
+  const streams = runtime.streamRequests.length;
+  for (const res of runtime.openStreams) res.destroy();
+  await until(() => runtime.streamRequests.length > streams);
+  assert.equal(runtime.callsTo('/v1/channel/session').length, sessions + 4, 'waits for the host instead of giving up');
+  assert.equal(runtime.streamRequests.at(-1).headers['last-event-id'], '41');
+  assert.ok(adapter.logs.some(log => log.event === 'host_retry' && log.path === '/v1/channel/session' && log.status === 503));
+  assert.equal(telegram.sent().length, 1);
+  assert.equal(await adapter.stop(), 0);
+});
+
+test('a credential refused in the middle of a stream or an ack ends the process with 0', async t => {
+  for (const route of ['stream', 'ack']) {
+    const {runtime, telegram} = await setup(t);
+    const refused = response('errors', 'errors: credential of a stopped process');
+    if (route === 'stream') runtime.streams.push({status: 401, json: refused.body});
+    else runtime.routes['POST /v1/channel/outbox/ack'] = () => refused;
+    const adapter = startAdapter({platform: 'telegram', runtime, telegram});
+    if (route === 'ack') { await streaming(runtime); runtime.push(items.ob_7Q2mKx81Ra); }
+    assert.equal(await adapter.done, 0, route);
+  }
 });

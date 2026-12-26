@@ -11,12 +11,16 @@ const docs = new Map([
   ])],
   ['lohi-content-style', new Map()],
 ]);
+let draft = null; // the unfinished request Nest keeps for the page
 const receipts = new Map(), hostReceipts = new Map(), activity = [];
 const state = { writes: 0, dropNext: false, busyNext: false, calls: [] };
 const meta = d => ({ id: d.id, title: d.title, source: d.source, tags: d.tags, revision: d.revision, updated_at: d.updated_at, writer: d.writer });
 const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
-function view({ kind, input }) {
+function view({ kind, input, value }) {
   switch (kind) {
+    case 'draft.get': return { value: draft };
+    case 'draft.set': draft = value; return { saved: true };
+    case 'draft.clear': draft = null; return { cleared: true };
     case 'overview': return { namespace: 'lohi', service_identity: 'svc-1', bound_soots: ['le-tan', 'chuyen-tiep'], host_managers: ['kamaji'], limits: { page_size: 20, inline_content_bytes: 12288, content_bytes: 1 << 20, activity_retention: 200 }, available: true };
     case 'pools':
       if (input.pool) { const p = pools.get(input.pool); if (!p) throw new Error('unknown collection'); return { pool: p, documents: docs.get(p.id).size, permission: 'manage', grants: { 'le-tan': 'read', 'chuyen-tiep': 'read' }, host_managers: ['kamaji'], bound_soots: ['le-tan', 'chuyen-tiep'] }; }
@@ -67,7 +71,7 @@ window.addEventListener('message', e => {
   if (e.source !== frame.contentWindow) return;
   const m = e.data, keys = Object.keys(m ?? {});
   if (m?.v !== 2) return;
-  if (m.type === 'ready' && keys.length === 2) { post({ v: 2, type: 'init', theme: 'light', locale: 'vi', tokens, viewer: { kind: 'operator' }, project: null }); return; }
+  if (m.type === 'ready') { post({ v: 2, type: 'init', level: m.level ?? 1, theme: 'light', locale: 'vi', tokens, viewer: { kind: 'operator' }, project: null }); return; }
   if (m.type !== 'call' || keys.some(k => !['v', 'type', 'id', 'mode', 'input', 'request_id'].includes(k))) return;
   state.calls.push({ mode: m.mode, kind: m.input?.kind, request_id: m.request_id });
   const reply = r => setTimeout(() => post({ v: 2, type: 'result', id: m.id, ...r }), 30);

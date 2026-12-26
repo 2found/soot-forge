@@ -1,11 +1,10 @@
 // Bài viết / Hàng đợi bundle: bodies that pass the page tools' parameters,
-// "no data" never shown as 0, links through the bridge, and a bundle that never
+// "no data" never shown as 0, and a bundle that never
 // fetches and is the current build. tests/ is not shipped in the plugin archive.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { createBridge, parseNestMessage, randomID, REQUEST_ID } from '../src/bridge.js';
 import * as M from '../src/model.js';
 import { build } from './build.mjs';
 
@@ -17,8 +16,8 @@ test('every body the page builds passes the page tool parameters; writes carry a
   const ajv = new Ajv2020({ strict: false });
   const view = ajv.compile(tool('page_view').parameters), action = ajv.compile(tool('page_action').parameters);
   for (const body of [M.viewBody(), M.viewBody('published'), M.viewBody('all', 'P-0123456789')]) assert.ok(view(body), JSON.stringify(view.errors));
-  const id = randomID('mk', 12);
-  assert.match(id, REQUEST_ID);
+  const id = M.randomID('mk', 12);
+  assert.match(id, /^[A-Za-z0-9_-]{8,64}$/);
   for (const [op, rest] of [['pull', { id: 'P-0123456789' }], ['restore', { id: 'P-0123456789' }], ['unpublish', { id: 'P-0123456789' }], ['pause', {}], ['resume', {}], ['pause', { channel: 'blog-lohi' }]]) {
     const body = M.actionBody(id, op, rest);
     assert.ok(action(body), JSON.stringify(action.errors));
@@ -36,20 +35,21 @@ test('no Search Console data reads "Chưa có số liệu", never 0; numbers use
 });
 
 test('a tool error in the output is thrown with its code; a lost answer reads as unknown', () => {
-  assert.throws(() => M.output({ ok: true, output: { error: { code: 'not_found', message: 'x' } } }), e => e.code === 'not_found');
-  assert.deepEqual(M.output({ ok: true, output: { page: 'queue' } }), { page: 'queue' });
+  assert.throws(() => M.output({ error: { code: 'not_found', message: 'x' } }), e => e.code === 'not_found');
+  assert.deepEqual(M.output({ page: 'queue' }), { page: 'queue' });
   const t = M.strings('vi');
-  assert.equal(M.errorText(t, { code: 'no_response' }), t.unknown);
+  assert.equal(M.errorText(t, { code: 'timeout' }), t.unknown);
   assert.equal(M.errorText(t, { code: 'x', message: 'Không có bài này.' }), t.failed + 'Không có bài này.');
 });
 
-test('links open through the bridge; the frame never navigates and drops anything but https', () => {
-  const posted = [];
-  const bridge = createBridge({ post: m => posted.push(m), listen: () => {}, parent: {} });
-  bridge.open('https://blog.lohi2.com/truyen-hay/a/vi/');
-  bridge.open('javascript:alert(1)');
-  bridge.open('http://example.com');
-  assert.deepEqual(posted.filter(m => m.type === 'open'), [{ v: 2, type: 'open', link: 'https://blog.lohi2.com/truyen-hay/a/vi/' }]);
+test('an action whose answer was lost keeps its request id; a refused one does not', async () => {
+  const refuse = code => M.outcome(Promise.reject(Object.assign(new Error('x'), { code })));
+  for (const code of ['timeout', 'request_in_flight', 'unavailable']) assert.ok(M.LOST.has((await refuse(code)).error.code), code);
+  // The runtime never runs a result_unknown id again: the person checks, then acts anew.
+  for (const code of ['result_unknown', 'tool_refused', 'no_host']) assert.equal(M.LOST.has((await refuse(code)).error.code), false, code);
+  const refused = await refuse('tool_refused');
+  assert.throws(() => M.done(refused), e => e.code === 'tool_refused' && e.message === 'x');
+  assert.deepEqual(M.done(await M.outcome(Promise.resolve({ output: { ok: 1 }, receipt: { status: 'done' } }))), { ok: 1 });
 });
 
 test('the bundle makes no network call, sets text only and has no inline script, form or modal', async () => {
@@ -84,8 +84,8 @@ test('Chiến dịch: the sheet sends a campaign_save body the tool accepts, and
   const body = M.campaignBody(f);
   assert.deepEqual(body, { name: 'Lohi tháng 12: truyện mới', goal: { metric: 'signups', target: 300 }, channels: ['blog-lohi', 'x-lohi'], starts: '2026-12-01', ends: '2026-12-31', token_budget: 2_000_000 });
   assert.ok(save(body), JSON.stringify(save.errors));
-  assert.ok(action(M.actionBody(randomID('mk', 12), 'campaign_save', { campaign: body })), JSON.stringify(action.errors));
-  assert.ok(action(M.actionBody(randomID('mk', 12), 'campaign_refresh', { campaign_id: 'lohi-thang-12-truyen-moi' })));
+  assert.ok(action(M.actionBody(M.randomID('mk', 12), 'campaign_save', { campaign: body })), JSON.stringify(action.errors));
+  assert.ok(action(M.actionBody(M.randomID('mk', 12), 'campaign_refresh', { campaign_id: 'lohi-thang-12-truyen-moi' })));
   assert.ok(view(M.viewBody('all', '', 'lohi-thang-12-truyen-moi')));
   assert.deepEqual(M.viewBody('all', '', 'c-1'), { campaign: 'c-1' });
 });
@@ -169,7 +169,7 @@ test('limits: a form body only carries what changed, refuses out-of-range in Vie
 });
 
 test('a failing action shows its inline fix: needs_credential becomes a message with the Kho khóa link, not a raw error', () => {
-  const r = { ok: true, output: { ok: false, reason_code: 'needs_credential', key: 'PRODUCT_ADMIN_KEY', link: 'nest://settings/setup', error: { code: 'needs_credential', message: 'Chiến dịch cần khoá API của Lohi để tạo liên kết. Mở Kho khóa để nhập PRODUCT_ADMIN_KEY (nest://settings/setup).' } } };
+  const r = { ok: false, reason_code: 'needs_credential', key: 'PRODUCT_ADMIN_KEY', link: 'nest://settings/setup', error: { code: 'needs_credential', message: 'Chiến dịch cần khoá API của Lohi để tạo liên kết. Mở Kho khóa để nhập PRODUCT_ADMIN_KEY (nest://settings/setup).' } };
   let err; try { M.output(r); } catch (e) { err = e; }
   assert.ok(err, 'throws');
   assert.equal(err.link, 'nest://settings/setup');
@@ -220,53 +220,6 @@ test('a paused channel is the headline, not "Soot đang tự chạy"', () => {
   assert.equal(h.button.do, 'resume_channel');
   assert.match(h.text, /Blog đang dừng/);
   assert.doesNotMatch(h.text, /Không cần làm gì/);
-});
-
-test('bridge v2: posts carry v 2; init carries viewer and project; v1 messages and product contexts are dropped', () => {
-  const posted = [], listeners = [], parent = {}, seen = [];
-  const bridge = createBridge({ post: m => posted.push(m), listen: h => listeners.push(h), parent, timeoutMs: 10, onInit: i => seen.push(['init', i.project]), onContext: p => seen.push(['context', p]) });
-  bridge.ready();
-  assert.deepEqual(posted[0], { v: 2, type: 'ready' });
-  const project = { id: 'lohi', name: 'Lohi', teams: ['marketing'] };
-  const deliver = m => listeners.forEach(h => h(m, parent));
-  deliver({ v: 1, type: 'init', theme: 'light', locale: 'vi', tokens: {} });
-  deliver({ v: 2, type: 'init', theme: 'light', locale: 'vi', tokens: {}, project: null }); // no viewer
-  deliver({ v: 2, type: 'context', product: null, products: [] });
-  deliver({ v: 2, type: 'init', theme: 'light', locale: 'vi', tokens: { '--background': '#fff' }, viewer: { kind: 'operator' }, project });
-  deliver({ v: 2, type: 'context', project: null });
-  assert.deepEqual(seen, [['init', project], ['context', null]]);
-  void bridge.call('view', {});
-  assert.equal(posted[1].v, 2);
-});
-
-test('a later host: keys the page does not know are ignored, so the page never waits for an init it was sent', () => {
-  const listeners = [], parent = {}, seen = [];
-  createBridge({ post: () => {}, listen: h => listeners.push(h), parent, timeoutMs: 10, onInit: i => seen.push(['init', i.project?.id ?? null]), onContext: p => seen.push(['context', p?.id ?? null]) });
-  const project = { id: 'acme', name: 'Acme', teams: ['team-a'] };
-  const deliver = m => listeners.forEach(h => h(m, parent));
-  // Nest 0.18.0's init: `level`, and from level 2 `visible` and `cached`.
-  deliver({ v: 2, type: 'init', level: 1, visible: true, cached: [], theme: 'light', locale: 'vi', tokens: {}, viewer: { kind: 'operator', later: 1 }, project, projects: [{ ...project, later: 1 }] });
-  deliver({ v: 2, type: 'context', project: null, projects: [], later: 1 });
-  assert.deepEqual(seen, [['init', 'acme'], ['context', null]]);
-  assert.equal(parseNestMessage({ v: 2, type: 'theme', theme: 'dark', tokens: {}, later: 1 })?.type, 'theme');
-  assert.equal(parseNestMessage({ v: 2, type: 'result', id: 'c-1', ok: true, output: {}, later: 1 })?.ok, true);
-  assert.equal(parseNestMessage({ v: 2, type: 'result', id: 'c-1', ok: false, error: { code: 'busy', message: 'm', later: 1 } })?.ok, false);
-});
-
-test('bridge v2: a host that also sends projects (the projects the viewer can see) is still heard; a malformed list is dropped', () => {
-  const listeners = [], parent = {}, seen = [];
-  createBridge({ post: () => {}, listen: h => listeners.push(h), parent, timeoutMs: 10, onInit: i => seen.push(['init', i.project]), onContext: p => seen.push(['context', p]) });
-  const project = { id: 'acme', name: 'Acme', teams: ['team-a'] };
-  const deliver = m => listeners.forEach(h => h(m, parent));
-  const init = { v: 2, type: 'init', theme: 'light', locale: 'vi', tokens: {}, viewer: { kind: 'operator' }, project };
-  deliver({ ...init, projects: project });
-  deliver({ ...init, projects: [null] });
-  deliver({ ...init, projects: [{ id: 'acme', name: 'Acme' }] });
-  deliver({ ...init, projects: Array.from({ length: 65 }, () => project) });
-  deliver({ ...init, projects: [project, { id: 'beta', name: 'Beta', teams: [] }] });
-  deliver({ v: 2, type: 'context', project: null, projects: 'x' });
-  deliver({ v: 2, type: 'context', project: null, projects: [] });
-  assert.deepEqual(seen, [['init', project], ['context', null]]);
 });
 
 test('N12 (audit 2026-11-14): Vietnamese text names no English role, the status filter is no third tab row, and the page fills Nest\'s frame', async () => {

@@ -291,7 +291,7 @@ export function startAdapter({platform, runtime, telegram, discord, stateDir = t
     platformOptions: platform === 'telegram'
       ? {apiBase: telegram.url, pollTimeout: 0}
       : {apiBase: discord.apiBase, gatewayUrl: discord.gatewayUrl},
-    timing: {backoffBase: 5, ackDelayMs: 5, silenceMs: 2000, ...timing},
+    timing: {backoffMinMs: 5, ackLingerMs: 5, idleMs: 2000, ...timing},
   });
   return {done, stop: () => { stop.abort(); return done; }, logs, stateDir};
 }

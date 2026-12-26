@@ -1,6 +1,8 @@
 // Shared helpers of the lohi-ops tools: errors, the plugin-storage client (contract plugin-storage v1),
 // Asia/Ho_Chi_Minh days, and the one place that calls the Lohi api with the operator's key.
 
+import { getState, setState, storageClient } from './plugin-storage.mjs';
+
 export class OpsError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
@@ -47,48 +49,8 @@ export async function clearSetup(deps, ...keys) {
   return cleared ? { resolves_need: true } : {};
 }
 
-export function storage(env, fetchImpl = fetch) {
-  const url = env.SOOT_STORAGE_URL, token = env.SOOT_STORAGE_TOKEN;
-  const call = async (table, op, body) => {
-    if (!url || !token) fail('storage_unavailable', 'The host gave this call no plugin storage.');
-    const res = await fetchImpl(`${url.replace(/\/+$/, '')}/${table}/${op}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok) fail(out.code || 'storage_failed', out.error || `plugin storage answered ${res.status}`);
-    return out;
-  };
-  return wrap(call);
-}
-
-export function wrap(call) {
-  return {
-    call,
-    async query(table, where = [], { order = 'created_at', desc = true, limit = 500 } = {}) {
-      return (await call(table, 'query', { where, order, desc, limit })).rows ?? [];
-    },
-    async one(table, where) { return (await call(table, 'query', { where, limit: 1 })).rows?.[0] ?? null; },
-    async insert(table, row) { return (await call(table, 'insert', { row })).id; },
-    async update(table, target, set) {
-      const body = typeof target === 'string' ? { id: target, set } : { where: target, set };
-      return (await call(table, 'update', body)).affected ?? 0;
-    },
-  };
-}
-
-export const eq = (column, value) => ({ column, op: 'eq', value });
-export const inList = (column, values) => ({ column, op: 'in', values });
-
-export async function getState(store, key) { return (await store.one('state', [eq('key', key)]))?.value ?? null; }
-export async function setState(store, key, value) {
-  if (await store.update('state', [eq('key', key)], { value }) === 0) {
-    try { await store.insert('state', { key, value }); } catch (e) { if (e.code !== 'conflict') throw e; await store.update('state', [eq('key', key)], { value }); }
-  }
-}
-/** Insert, or update the row that already holds this unique key. */
-export async function upsert(store, table, keyColumn, row) {
-  if (await store.update(table, [eq(keyColumn, row[keyColumn])], row) === 0) {
-    try { await store.insert(table, row); } catch (e) { if (e.code !== 'conflict') throw e; await store.update(table, [eq(keyColumn, row[keyColumn])], row); }
-  }
-}
+export const { storage, wrap } = storageClient({ fail, desc: true });
+export { eq, inList, getState, setState, upsert } from './plugin-storage.mjs';
 
 // ---------- time (Asia/Ho_Chi_Minh, UTC+7, no DST) ----------
 const DAY = 86_400_000, TZ_MS = 7 * 3_600_000;

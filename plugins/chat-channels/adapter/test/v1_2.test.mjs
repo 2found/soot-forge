@@ -286,7 +286,7 @@ test('SF-8 targeting: owner-chat items post with their buttons, the shared group
   const order = ['ob_TgApr00301', 'ob_TgApr00302', 'ob_TgApr00303', 'ob_TgPtr00304', 'ob_OcApr00201', 'ob_OcGrt00203',
     'ob_TgTm000310', 'ob_BadShr0311', 'ob_BadOcn0312', 'ob_TgRes00305', 'ob_TgRes00306', 'ob_TgRes00307'];
   for (const [index, receipt] of order.entries()) {
-    runtime.push(v12[receipt]);
+    runtime.push({...v12[receipt], seq: 400 + index});   // the host's seqs only rise
     await until(() => acks(runtime).length === index + 1);
   }
   assert.deepEqual(acks(runtime).map(ack => [ack.receipt_id, ack.status]), order.map(receipt =>

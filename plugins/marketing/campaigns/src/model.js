@@ -102,30 +102,42 @@ export const holdTone = hold => (hold === 'render_failed' ? 'err' : 'warn');
 export const hookRows = pretest => [...(pretest?.hooks ?? [])].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
   .map(h => ({ text: h.text ? `"${h.text}"` : h.id, score: h.score == null ? '—' : `${h.score}%`, chosen: !!h.chosen }));
 
+/** A random id from getRandomValues, which works in an opaque-origin frame where randomUUID may not. */
+export function randomID(prefix = 'r', bytes = 12) {
+  return prefix + '-' + Array.from(globalThis.crypto.getRandomValues(new Uint8Array(bytes)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** @typedef {{ ok: true, output: any, receipt?: any } | { ok: false, error: { code: string, message: string } }} CallResult */
+/** The kit's answer to an action as one value: it rejects with a code, and a page must tell refused from unknown. @param {Promise<any>} call @returns {Promise<CallResult>} */
+export const outcome = call => call.then(r => ({ ok: true, ...r }), e => ({ ok: false, error: { code: e.code ?? 'error', message: e.message } }));
+
+/** No answer yet: the request id is kept, so asking again never acts twice. */
+export const LOST = new Set(['timeout', 'request_in_flight', 'unavailable']);
+/** The output of an action, or its error thrown. @param {CallResult} r */
+export const done = r => { if (!r.ok) throw r.error; return r.output; };
+
 export const viewBody = (/** @type {string} */ filter = 'all', /** @type {string} */ id = '', /** @type {string} */ campaign = '') => (campaign ? { campaign } : id ? { id } : { filter });
 /** @param {string} request_id @param {string} op @param {Record<string, unknown>} [rest] */
 export const actionBody = (request_id, op, rest = {}) => ({ op, request_id, ...rest });
 
-/** A failed bridge call or tool error as plain text. @param {ReturnType<typeof strings>} t @param {any} err */
+/** A failed call or tool error as plain text. @param {ReturnType<typeof strings>} t @param {any} err */
 export function errorText(t, err) {
-  if (err?.code === 'no_response') return t.unknown;
+  if (LOST.has(err?.code)) return t.unknown;
   if (err?.link) return err.message || t.failed;
   // The runtime's own refusal of a malformed request is English: say it in words and keep the way out.
   if (/does not match|operation parameters|tool_refused|\(refused\)/i.test(`${err?.message ?? ''} ${err?.code ?? ''}`)) return 'Trang gửi một yêu cầu không hợp lệ nên Soot từ chối. Bấm Thử lại; nếu vẫn vậy, nhờ Soot kiểm tra xem giúp.';
   return t.failed + (err?.message || err?.code || '');
 }
 
-/** Unwrap a bridge result: tool errors come back as {error} in the output. @param {any} r */
-export function output(r) {
-  if (!r.ok) throw r.error;
+/** Unwrap a tool's output: its own errors come back as {error} in it. @param {any} o */
+export function output(o) {
   // A missing credential answers with its fix: a Vietnamese cause, the field's Vietnamese name, and the link that opens it.
-  const o = r.output;
   if (o?.reason_code === 'needs_credential' || o?.needs_credential) {
     const key = o.key ?? o.needs_credential, why = String(o.error?.message ?? '').split(/ Mở (?:Thiết lập|Kho khóa)/)[0];
     throw { code: 'needs_credential', message: `${why || 'Thiếu một khoá để làm việc này.'} Bấm Mở Kho khóa, điền "${KEY_LABEL[key] ?? 'khoá còn thiếu'}" rồi Thử lại.`, link: o.link ?? `${SETUP_LINK}?key=${encodeURIComponent(key)}`, credential: key };
   }
   if (o?.error) throw o.error;
-  return r.output;
+  return o;
 }
 
 /** The notice after an action. A campaign re-read that failed shows its own notice on the page, not "Đã lưu.". */

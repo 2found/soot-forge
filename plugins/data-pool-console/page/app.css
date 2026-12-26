@@ -1,5 +1,5 @@
-/* Kho tài liệu. Colors come from Nest's semantic tokens (bridge init/theme,
-   applied with CSSOM); the fallbacks keep the standalone shell readable. */
+/* Kho tài liệu. Colors come from Nest's semantic tokens (set by the app's kit,
+   _kit/miniapp.js); the fallbacks keep the standalone shell readable. */
 :root {
   color-scheme: light dark;
   --lib-bg: var(--background, #ffffff); --lib-fg: var(--foreground, #1f1f1f);

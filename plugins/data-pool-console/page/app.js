@@ -1,123 +1,6 @@
 // Built from src/ by tests/build.mjs; do not edit.
 'use strict';
 (() => {
-// ---- src/bridge.js ----
-const __bridge = (() => {
-// soot-pages bridge v2, frame side. The page never fetches: every read and
-// write is a `call` posted to Nest (or the runtime's standalone shell), which
-// runs this plugin's view/action tool and posts back one `result`. Messages that
-// are not exactly bridge v2 are ignored, as Nest does on its side. Nest's
-// chosen project ({id, name, teams} or null) arrives in `init` and again in
-// `context` when it changes; the standalone shell has none (null). A host may
-// also send `projects` (the projects the viewer can see); this page does not
-// use the list, but a message that carries it is still the same message.
-
-/** @typedef {{ request_id: string, status: string, at: string, replayed?: true }} Receipt */
-/** @typedef {{ ok: true, output: any, receipt?: Receipt, replayed?: true } | { ok: false, error: { code: string, message: string } }} CallResult */
-/** @typedef {{ id: string, name: string, teams: string[] }} Project */
-/** @typedef {{ theme: 'light' | 'dark', locale: 'vi' | 'en', tokens: Record<string, string>, viewer: { kind: 'operator' | 'member' }, project: Project | null, projects?: Project[] }} Init */
-
-const BRIDGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
-
-/** A random id from getRandomValues, which works in an opaque-origin frame where randomUUID may not. */
-function randomID(prefix = 'r', bytes = 12, random = globalThis.crypto) {
-  const data = random.getRandomValues(new Uint8Array(bytes));
-  return prefix + '-' + Array.from(data, b => b.toString(16).padStart(2, '0')).join('');
-}
-
-/** The fields a host message must carry (`required`, or all of `known`). A key this page does not know is
- * ignored, never a reason to drop the message: a later host may send more (Nest 0.18.0 added `level` to `init`).
- * @param {unknown} value @param {string[]} known */
-function hasKeys(value, known, required = known) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  return required.every(k => k in value);
-}
-const isTokens = (/** @type {unknown} */ t) => !!t && typeof t === 'object' && !Array.isArray(t) &&
-  Object.entries(t).every(([k, v]) => /^--[A-Za-z0-9-]{1,64}$/.test(k) && typeof v === 'string' && v.length <= 512);
-/** A project as bridge v2 carries it, or null (every project, or the standalone shell). @param {any} p */
-const isProject = p => p === null || (hasKeys(p, ['id', 'name', 'teams']) && typeof p.id === 'string' && p.id.length >= 1 && p.id.length <= 64 &&
-  typeof p.name === 'string' && p.name.length <= 128 && Array.isArray(p.teams) && p.teams.length <= 64 && p.teams.every((/** @type {unknown} */ t) => typeof t === 'string' && t.length <= 64));
-/** The optional `projects` list: absent, or at most 64 projects (never null entries). @param {any} l */
-const isProjects = l => l === undefined || (Array.isArray(l) && l.length <= 64 && l.every(p => p !== null && isProject(p)));
-
-/** Parse a Nest → frame message; anything else is null and dropped. @param {unknown} m */
-function parseNestMessage(m) {
-  if (!m || typeof m !== 'object' || /** @type {any} */ (m).v !== 2) return null;
-  const msg = /** @type {any} */ (m);
-  switch (msg.type) {
-    case 'init':
-      if (!hasKeys(msg, ['v', 'type', 'theme', 'locale', 'tokens', 'viewer', 'project', 'projects'], ['v', 'type', 'theme', 'locale', 'tokens', 'viewer', 'project']) || !['light', 'dark'].includes(msg.theme) || !['vi', 'en'].includes(msg.locale) || !isTokens(msg.tokens) ||
-        !hasKeys(msg.viewer, ['kind']) || !['operator', 'member'].includes(msg.viewer.kind) || !isProject(msg.project) || !isProjects(msg.projects)) return null;
-      return msg;
-    case 'context':
-      if (!hasKeys(msg, ['v', 'type', 'project', 'projects'], ['v', 'type', 'project']) || !isProject(msg.project) || !isProjects(msg.projects)) return null;
-      return msg;
-    case 'theme':
-      if (!hasKeys(msg, ['v', 'type', 'theme', 'tokens']) || !['light', 'dark'].includes(msg.theme) || !isTokens(msg.tokens)) return null;
-      return msg;
-    case 'result':
-      if (typeof msg.id !== 'string' || !BRIDGE_ID.test(msg.id)) return null;
-      if (msg.ok === true && hasKeys(msg, ['v', 'type', 'id', 'ok', 'output', 'receipt', 'replayed'], ['v', 'type', 'id', 'ok', 'output']) && (msg.replayed === undefined || msg.replayed === true)) return msg;
-      if (msg.ok === false && hasKeys(msg, ['v', 'type', 'id', 'ok', 'error']) && hasKeys(msg.error, ['code', 'message']) &&
-        typeof msg.error.code === 'string' && typeof msg.error.message === 'string') return msg;
-      return null;
-  }
-  return null;
-}
-
-/** Apply Nest's tokens through CSSOM (the page CSP allows it; inline styles are not). */
-function applyTheme(/** @type {{ theme: string, tokens: Record<string, string> }} */ msg, root = globalThis.document?.documentElement) {
-  if (!root) return;
-  for (const [name, value] of Object.entries(msg.tokens)) root.style.setProperty(name, value);
-  root.dataset.theme = msg.theme;
-}
-
-/**
- * @param {{ post: (message: object) => void, listen: (handler: (data: unknown, source: unknown) => void) => void,
- *   parent?: unknown, timeoutMs?: number, onInit?: (init: Init) => void, onTheme?: (msg: any) => void, onContext?: (project: Project | null) => void }} io
- */
-function createBridge(io) {
-  /** @type {Map<string, { resolve: (r: CallResult) => void, timer: any }>} */
-  const waiting = new Map();
-  const timeoutMs = io.timeoutMs ?? 30000;
-  io.listen((data, source) => {
-    if (io.parent !== undefined && source !== io.parent) return;
-    const msg = parseNestMessage(data);
-    if (!msg) return;
-    if (msg.type === 'init') io.onInit?.(msg);
-    else if (msg.type === 'theme') io.onTheme?.(msg);
-    else if (msg.type === 'context') io.onContext?.(msg.project);
-    else {
-      const entry = waiting.get(msg.id);
-      if (!entry) return;
-      waiting.delete(msg.id); clearTimeout(entry.timer);
-      entry.resolve(msg.ok ? { ok: true, output: msg.output, ...(msg.receipt ? { receipt: msg.receipt } : {}), ...(msg.replayed === true ? { replayed: true } : {}) } : { ok: false, error: msg.error });
-    }
-  });
-  return {
-    ready() { io.post({ v: 2, type: 'ready' }); },
-    /**
-     * One call. A missing result within the timeout resolves as `no_response`: for an
-     * action the outcome is then unknown, never assumed failed.
-     * @param {'view' | 'action'} mode @param {object} input @param {string} [requestID] @param {number} [waitMs]
-     * @returns {Promise<CallResult>}
-     */
-    call(mode, input, requestID, waitMs = timeoutMs) {
-      if (mode === 'action' && !(requestID && REQUEST_ID.test(requestID))) throw new Error('action needs a request_id');
-      const id = randomID('c', 8);
-      return new Promise(resolve => {
-        const timer = setTimeout(() => { waiting.delete(id); resolve({ ok: false, error: { code: 'no_response', message: 'no result from the host' } }); }, waitMs);
-        waiting.set(id, { resolve, timer });
-        io.post({ v: 2, type: 'call', id, mode, input, ...(requestID ? { request_id: requestID } : {}) });
-      });
-    },
-    pending() { return waiting.size; },
-  };
-}
-return { REQUEST_ID, randomID, parseNestMessage, applyTheme, createBridge };
-})();
-
 // ---- src/model.js ----
 const __model = (() => {
 // What the page sends and how it reads the answer. The body of every call is
@@ -138,6 +21,15 @@ function actionBody(kind, input) {
   if (!ACTION_KINDS.includes(kind)) throw new Error(`unsupported data-pool action: ${kind}`);
   return { kind, input };
 }
+
+/** A random id from getRandomValues, which works in an opaque-origin frame where randomUUID may not. */
+function randomID(prefix = 'r', bytes = 12) {
+  return prefix + '-' + Array.from(globalThis.crypto.getRandomValues(new Uint8Array(bytes)), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** @typedef {{ ok: true, output: any, receipt?: any } | { ok: false, error: { code: string, message: string } }} CallResult */
+/** The kit's answer to an action as one value: it rejects with a code, and a page must tell refused from unknown. @param {Promise<any>} call @returns {Promise<CallResult>} */
+const outcome = call => call.then(r => ({ ok: true, ...r }), e => ({ ok: false, error: { code: e.code ?? 'error', message: e.message } }));
 
 const PAGE = 20;
 const listDocuments = (/** @type {string} */ pool, after = '') => viewBody('query', { action: 'list', pool, limit: PAGE, ...(after ? { after } : {}) });
@@ -183,10 +75,10 @@ const setPublic = (pool, value, requestID) => actionBody('manage', { action: 'po
  * - failed: the service stored a terminal failure.
  * - busy: the host had no free slot (429); nothing ran, the same request may be sent again.
  * - unknown: no answer, or still running; check the request before anything else.
- * @param {import('./bridge.js').CallResult} result
+ * @param {CallResult} result
  * @returns {{ state: 'done' | 'conflict' | 'rejected' | 'failed' | 'busy' | 'unknown', replayed?: boolean, message?: string, output?: any }}
  */
-const LOST = new Set(['no_response', 'request_in_flight', 'timeout', 'result_unknown', 'unavailable', 'page_call_failed']);
+const LOST = new Set(['request_in_flight', 'timeout', 'result_unknown', 'unavailable', 'miniapp_call_failed']);
 
 function classify(result) {
   if (!result.ok) {
@@ -204,19 +96,16 @@ function classify(result) {
   if (out.status === 'failed') return { state: 'failed', message: out.reason, output: out };
   if (out.status === 'succeeded') {
     // `replayed` is the host's own flag (soot-pages §3, inside the receipt), never a clock comparison.
-    return { state: 'done', replayed: result.receipt?.replayed === true || result.replayed === true || !!out.replay, output: out };
+    return { state: 'done', replayed: result.receipt?.replayed === true || !!out.replay, output: out };
   }
   if (out.status === 'pending' || out.status === 'uncertain') return { state: 'unknown', output: out };
   return { state: 'unknown', message: 'unrecognized receipt', output: out };
 }
 
-/** A view answer: its output, or an Error carrying the host's code. @param {import('./bridge.js').CallResult} result */
-function viewOutput(result) {
-  if (result.ok) {
-    if (result.output?.status === 'error') throw Object.assign(new Error(result.output.message || 'refused'), { code: result.output.code || 'rejected' });
-    return result.output;
-  }
-  throw Object.assign(new Error(result.error.message), { code: result.error.code });
+/** A view answer, or an Error carrying the tool's own code. @param {any} output */
+function viewOutput(output) {
+  if (output?.status === 'error') throw Object.assign(new Error(output.message || 'refused'), { code: output.code || 'rejected' });
+  return output;
 }
 
 // Draft recovery (D2.2): only the request id and binding metadata survive a
@@ -255,9 +144,9 @@ function recall(storage) {
 }
 
 // Behind a host the frame has no usable storage (an opaque-origin sandbox), so
-// the record is held by Nest through three bridge calls (B20): `draft.get`,
+// the record is held by Nest through three view calls (B20): `draft.get`,
 // `draft.set` with `value` and `draft.clear`, 8 KB of JSON at most. `io` is
-// (kind, value?) => Promise<{ok, output}>; with no bridge (a page opened on
+// (kind, value?) => Promise<{ok, output}>; with no host (a page opened on
 // its own) the sessionStorage path above is the fallback.
 /** @typedef {(kind: 'draft.get' | 'draft.set' | 'draft.clear', value?: object) => Promise<{ ok: boolean, output?: any }>} DraftIO */
 /** @param {DraftIO | undefined} io @param {() => Storage | undefined} storage */
@@ -276,7 +165,7 @@ async function recallDraft(io, storage) {
     return out.ok ? validRecord(out.output?.value) : null;
   } catch { return null; }
 }
-return { VIEW_KINDS, ACTION_KINDS, viewBody, actionBody, PAGE, listDocuments, searchDocuments, readDocument, listPools, poolDetail, activity, requestStatus, saveDocument, removeDocument, createPool, removePool, setPublic, classify, viewOutput, RECOVERY_KEY, recoveryRecord, remember, validRecord, recall, rememberDraft, recallDraft };
+return { VIEW_KINDS, ACTION_KINDS, viewBody, actionBody, randomID, outcome, PAGE, listDocuments, searchDocuments, readDocument, listPools, poolDetail, activity, requestStatus, saveDocument, removeDocument, createPool, removePool, setPublic, classify, viewOutput, RECOVERY_KEY, recoveryRecord, remember, validRecord, recall, rememberDraft, recallDraft };
 })();
 
 // ---- src/text.js ----
@@ -418,10 +307,9 @@ return { STRINGS, strings, docTitle, sourceLine, actorLabel, writerLabel, utf8By
 // ---- src/app.js ----
 const __app = (() => {
 // Kho tài liệu: the data-pool console as a soot-pages page (D2.1). Plain DOM,
-// no framework, no network: reads and writes go through the bridge to this
-// plugin's view/action tools. Parity: docs/nest-interface.md and 2agent
+// no framework, no network: reads and writes go through the app's kit
+// (_kit/miniapp.js, window.soot) to this plugin's view/action tools. Parity: docs/nest-interface.md and 2agent
 // docs/nest-data-pool.md § Human controls.
-const { createBridge, applyTheme, randomID } = __bridge;
 const M = __model;
 const { strings, docTitle, sourceLine, actorLabel, writerLabel, utf8Bytes, overInlineLimit, readerIds, parseTags } = __text;
 
@@ -440,22 +328,16 @@ const S = {
   /** @type {any} */ pending: null, /** @type {{ text: string, run: () => void, yes?: string } | null} */ confirm: null, creating: false,
 };
 
-const bridge = createBridge({
-  post: m => window.parent.postMessage(m, '*'),
-  listen: h => window.addEventListener('message', e => h(e.data, e.source)),
-  parent: window.parent === window ? undefined : window.parent,
-  onInit: init => { applyTheme(init); S.locale = init.locale; S.t = strings(init.locale); document.documentElement.lang = init.locale; start(); },
-  onTheme: msg => applyTheme(msg),
-});
+const soot = /** @type {any} */ (window).soot;
 
-// Draft recovery rides the bridge when there is a host (B20); sessionStorage only without one.
-const draftIO = window.parent === window ? undefined : /** @type {M.DraftIO} */ (async (kind, value) => {
-  const r = await bridge.call('view', { kind, ...(value ? { value } : {}) }, undefined, 5000);
-  return r.ok ? { ok: true, output: r.output } : { ok: false };
-});
+// Draft recovery rides the kit when there is a host (B20); sessionStorage only without one.
+// The page starts by asking for the draft, so it does not wait the kit's full time for it.
+const draftIO = window.parent === window ? undefined : /** @type {M.DraftIO} */ (async (kind, value) => ({
+  ok: true, output: await Promise.race([soot.view({ kind, ...(value ? { value } : {}) }), new Promise((_, late) => setTimeout(() => late(new Error('late')), 5000))]),
+}));
 
 // ---- calls ----
-const view = async (/** @type {object} */ body) => M.viewOutput(await bridge.call('view', body));
+const view = async (/** @type {object} */ body) => M.viewOutput(await soot.view(body));
 const organized = () => !!S.overview?.organization_version;
 const fail = (/** @type {any} */ e) => e?.code === 'busy' ? { kind: /** @type {const} */ ('wait'), text: S.t.busy } : { kind: /** @type {const} */ ('info'), text: e?.message || S.t.loadFailed };
 
@@ -509,7 +391,7 @@ async function mutate(body) {
 async function send() {
   const p = S.pending; if (!p?.body) return;
   S.busy = true; p.state = 'sending'; render();
-  const result = await bridge.call('action', p.body, p.request_id);
+  const result = await M.outcome(soot.action(p.body, { request_id: p.request_id }));
   S.busy = false;
   await settle(M.classify(result));
 }
@@ -542,12 +424,12 @@ async function checkStatus() {
 
 // ---- drafts ----
 function edit(/** @type {'text' | 'url'} */ mode, /** @type {Doc | undefined} */ doc) {
-  S.draft = { pool: S.detail.pool.id, id: doc?.id || randomID('doc', 8), title: doc?.title || '', content: doc ? S.content : '', source: doc?.source || '', url: '', tags: doc?.tags?.join(', ') || '', revision: doc?.revision || 0, generation: S.detail.pool.generation, mode };
+  S.draft = { pool: S.detail.pool.id, id: doc?.id || M.randomID('doc', 8), title: doc?.title || '', content: doc ? S.content : '', source: doc?.source || '', url: '', tags: doc?.tags?.join(', ') || '', revision: doc?.revision || 0, generation: S.detail.pool.generation, mode };
   S.selected = null; S.notice = null; S.conflict = false; S.latestLoaded = false; S.tab = 'documents';
 }
 function saveDraft() {
   const d = S.draft;
-  return mutate(M.saveDocument({ ...d, tags: parseTags(d.tags), ...(d.mode === 'url' ? { url: d.url } : { url: '' }) }, randomID('lib')));
+  return mutate(M.saveDocument({ ...d, tags: parseTags(d.tags), ...(d.mode === 'url' ? { url: d.url } : { url: '' }) }, M.randomID('lib')));
 }
 /** The conflict path: read the latest, keep the person's text, save over that revision when they say so. */
 async function viewLatest() {
@@ -623,7 +505,7 @@ function headerView() {
 
 function createView() {
   const t = S.t;
-  const submit = () => { const value = /** @type {HTMLInputElement} */ (document.getElementById('c-name')).value.trim(); if (value) void mutate(M.createPool({ pool: randomID('collection', 8), name: value, organized: organized() }, randomID('lib'))); else document.getElementById('c-name')?.focus(); };
+  const submit = () => { const value = /** @type {HTMLInputElement} */ (document.getElementById('c-name')).value.trim(); if (value) void mutate(M.createPool({ pool: M.randomID('collection', 8), name: value, organized: organized() }, M.randomID('lib'))); else document.getElementById('c-name')?.focus(); };
   return h('div', { class: 'card stack', role: 'team', 'aria-label': t.newCollection },
     h('div', { class: 'field' }, h('label', { for: 'c-name' }, t.collectionName), h('input', { id: 'c-name', class: 'input', required: true, maxLength: 128, onkeydown: onEnter(submit) })),
     h('div', { class: 'row' }, h('span', { class: 'sp' }), btn(t.cancel, () => { S.creating = false; render(); }, 'quiet'), btn(t.create, submit, 'primary', !!S.pending)));
@@ -646,7 +528,7 @@ function listView() {
       S.docNext || S.searchOffset > 0 ? btn(t.nextPage, later(() => browse(S.docNext, S.searched, S.searchOffset)), 'sm') : null) : null,
     h('hr', { class: 'rule' }),
     h('div', { class: 'row' }, h('span', { class: 'who grow' }, t.documents(d.documents ?? S.docs.length)),
-      btn(t.removeCollection, () => { S.confirm = { text: t.confirmRemovePool(d.pool.name, d.documents ?? 0), run: () => void mutate(M.removePool(d.pool, randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)),
+      btn(t.removeCollection, () => { S.confirm = { text: t.confirmRemovePool(d.pool.name, d.documents ?? 0), run: () => void mutate(M.removePool(d.pool, M.randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)),
   ];
 }
 
@@ -665,7 +547,7 @@ function docView() {
     S.complete && tooLong ? h('p', { class: 'muted' }, t.tooLongToEdit) : null,
     h('hr', { class: 'rule' }),
     h('div', { class: 'row' }, h('span', { class: 'who grow' }, t.removeDocHint),
-      btn(t.remove, () => { S.confirm = { text: t.confirmRemoveDoc(docTitle(doc.title, doc.id, t)), run: () => void mutate(M.removeDocument({ pool: S.detail.pool.id, generation: S.detail.pool.generation }, doc, randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)));
+      btn(t.remove, () => { S.confirm = { text: t.confirmRemoveDoc(docTitle(doc.title, doc.id, t)), run: () => void mutate(M.removeDocument({ pool: S.detail.pool.id, generation: S.detail.pool.generation }, doc, M.randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)));
 }
 
 function editorView() {
@@ -700,7 +582,7 @@ function editorView() {
 /** The public switch. Turning it on asks first; turning it off does not. */
 function publicView() {
   const t = S.t, pool = S.detail.pool, on = !!pool.public;
-  const change = (/** @type {boolean} */ value) => { void mutate(M.setPublic(pool, value, randomID('lib'))); };
+  const change = (/** @type {boolean} */ value) => { void mutate(M.setPublic(pool, value, M.randomID('lib'))); };
   const toggle = (/** @type {Event} */ e) => {
     const want = /** @type {HTMLInputElement} */ (e.target).checked;
     if (want) S.confirm = { text: t.confirmPublic(pool.name), yes: t.confirmPublicYes, run: () => change(true) };
@@ -780,11 +662,11 @@ async function start() {
   void run(load);
 }
 
-// A page opened outside a host (or a host that never sends init) still starts, in Vietnamese.
 window.addEventListener('beforeunload', e => { if (S.draft || S.pending?.body) e.preventDefault(); });
 render();
-bridge.ready();
-setTimeout(start, 1500);
+soot.ready((/** @type {any} */ init) => { S.locale = init.locale; S.t = strings(init.locale); document.documentElement.lang = init.locale; void start(); });
+// A page opened on its own has no host to say so: it starts in Vietnamese.
+if (window.parent === window) void start();
 
 })();
 })();

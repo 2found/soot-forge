@@ -1,10 +1,9 @@
-// Kho tài liệu mini app bundle (library): bridge v2, request bodies, outcomes and draft recovery.
+// Kho tài liệu mini app bundle (library): request bodies, outcomes and draft recovery.
 // tests/ is not shipped in the plugin archive.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { createBridge, parseNestMessage, randomID, REQUEST_ID } from '../src/bridge.js';
 import * as M from '../src/model.js';
 import { docTitle, readerIds, strings, STRINGS, writerLabel } from '../src/text.js';
 import { build } from './build.mjs';
@@ -86,75 +85,6 @@ test('the bundle makes no network call and has no inline script or style (CSP de
   }
 });
 
-function fakeHost() {
-  const posted = [], listeners = [];
-  const parent = { name: 'nest' };
-  const bridge = createBridge({ post: m => posted.push(m), listen: h => listeners.push(h), parent, timeoutMs: 50 });
-  const deliver = (data, source = parent) => listeners.forEach(h => h(data, source));
-  return { bridge, posted, deliver, parent };
-}
-
-test('bridge v2: calls carry only v/type/id/mode/input/request_id; results route by id; foreign or malformed messages are dropped', async () => {
-  const { bridge, posted, deliver } = fakeHost();
-  bridge.ready();
-  assert.deepEqual(posted[0], { v: 2, type: 'ready' });
-  const done = bridge.call('view', M.listPools());
-  const call = posted[1];
-  assert.deepEqual(Object.keys(call).sort(), ['id', 'input', 'mode', 'type', 'v']);
-  assert.ok(call.id.length <= 64);
-  deliver({ v: 2, type: 'result', id: call.id, ok: true }); // no output: dropped
-  deliver({ v: 1, type: 'result', id: call.id, ok: true, output: { pools: [] } }); // other version: dropped
-  deliver({ v: 2, type: 'result', id: call.id, ok: true, output: { pools: [] } }, { name: 'another frame' }); // other source: dropped
-  assert.equal(bridge.pending(), 1);
-  deliver({ v: 2, type: 'result', id: call.id, ok: true, output: { pools: [{ id: 'a' }] } });
-  assert.deepEqual(await done, { ok: true, output: { pools: [{ id: 'a' }] } });
-  assert.throws(() => bridge.call('action', {}), /request_id/);
-  const action = bridge.call('action', M.actionBody('write', {}), 'lib-0123456789abcdef');
-  assert.equal(posted[2].request_id, 'lib-0123456789abcdef');
-  assert.deepEqual(await action, { ok: false, error: { code: 'no_response', message: 'no result from the host' } }, 'a lost answer is unknown, not failed');
-  const init = { v: 2, type: 'init', theme: 'dark', locale: 'vi', viewer: { kind: 'operator' }, project: null };
-  assert.equal(parseNestMessage({ ...init, tokens: { '--background': '#000' } })?.type, 'init');
-  assert.equal(parseNestMessage({ ...init, locale: 'fr', tokens: {} }), null);
-  assert.equal(parseNestMessage({ ...init, tokens: { '--font': 'x'.repeat(512) } })?.type, 'init', 'Nest sends tokens up to 512 chars');
-  assert.equal(parseNestMessage({ ...init, tokens: {}, project: { id: 'lohi', name: 'Lohi', teams: ['cs'] } })?.project.id, 'lohi');
-  assert.equal(parseNestMessage({ ...init, v: 1, tokens: {} }), null, 'a v1 init is dropped');
-  assert.equal(parseNestMessage({ v: 2, type: 'init', theme: 'dark', locale: 'vi', tokens: {}, project: null }), null, 'init names the viewer');
-  assert.equal(parseNestMessage({ v: 2, type: 'context', project: null })?.type, 'context');
-  assert.equal(parseNestMessage({ v: 2, type: 'context', product: null, products: [] }), null, 'a v1 product context is dropped');
-  assert.equal(parseNestMessage({ v: 2, type: 'theme', theme: 'light', tokens: { background: '#fff' } }), null, 'token names start with --');
-  assert.match(randomID('lib'), REQUEST_ID);
-});
-
-test('a later host: keys the page does not know are ignored, so the page never waits for an init it was sent', () => {
-  const listeners = [], parent = {}, seen = [];
-  createBridge({ post: () => {}, listen: h => listeners.push(h), parent, timeoutMs: 10, onInit: i => seen.push(['init', i.project?.id ?? null]), onContext: p => seen.push(['context', p?.id ?? null]) });
-  const project = { id: 'acme', name: 'Acme', teams: ['team-a'] };
-  const deliver = m => listeners.forEach(h => h(m, parent));
-  // Nest 0.18.0's init: `level`, and from level 2 `visible` and `cached`.
-  deliver({ v: 2, type: 'init', level: 1, visible: true, cached: [], theme: 'light', locale: 'vi', tokens: {}, viewer: { kind: 'operator', later: 1 }, project, projects: [{ ...project, later: 1 }] });
-  deliver({ v: 2, type: 'context', project: null, projects: [], later: 1 });
-  assert.deepEqual(seen, [['init', 'acme'], ['context', null]]);
-  assert.equal(parseNestMessage({ v: 2, type: 'theme', theme: 'dark', tokens: {}, later: 1 })?.type, 'theme');
-  assert.equal(parseNestMessage({ v: 2, type: 'result', id: 'c-1', ok: true, output: {}, later: 1 })?.ok, true);
-  assert.equal(parseNestMessage({ v: 2, type: 'result', id: 'c-1', ok: false, error: { code: 'busy', message: 'm', later: 1 } })?.ok, false);
-});
-
-test('bridge v2: a host that also sends projects (the projects the viewer can see) is still heard; a malformed list is dropped', () => {
-  const listeners = [], parent = {}, seen = [];
-  createBridge({ post: () => {}, listen: h => listeners.push(h), parent, timeoutMs: 10, onInit: i => seen.push(['init', i.project]), onContext: p => seen.push(['context', p]) });
-  const project = { id: 'acme', name: 'Acme', teams: ['team-a'] };
-  const deliver = m => listeners.forEach(h => h(m, parent));
-  const init = { v: 2, type: 'init', theme: 'light', locale: 'vi', tokens: {}, viewer: { kind: 'operator' }, project };
-  deliver({ ...init, projects: project });
-  deliver({ ...init, projects: [null] });
-  deliver({ ...init, projects: [{ id: 'acme', name: 'Acme' }] });
-  deliver({ ...init, projects: Array.from({ length: 65 }, () => project) });
-  deliver({ ...init, projects: [project, { id: 'beta', name: 'Beta', teams: [] }] });
-  deliver({ v: 2, type: 'context', project: null, projects: 'x' });
-  deliver({ v: 2, type: 'context', project: null, projects: [] });
-  assert.deepEqual(seen, [['init', project], ['context', null]]);
-});
-
 test('outcomes: a stale revision is a conflict that keeps the draft; 429 is busy; a lost answer is unknown; a resend replays', () => {
   const conflictOut = { ok: true, output: { status: 'error', code: 'conflict', message: 'revision conflict: document doc-1 changed' } };
   assert.equal(M.classify(conflictOut).state, 'conflict');
@@ -164,7 +94,7 @@ test('outcomes: a stale revision is a conflict that keeps the draft; 429 is busy
   assert.equal(M.classify({ ok: false, error: { code: 'busy', message: 'busy' } }).state, 'busy');
   assert.equal(M.classify({ ok: false, error: { code: 'request_in_flight', message: '' } }).state, 'unknown');
   // A lost answer may follow a write that ran: never 'rejected' (which drops the id).
-  for (const code of ['result_unknown', 'unavailable', 'page_call_failed', 'http_502', 'http_500']) {
+  for (const code of ['result_unknown', 'unavailable', 'miniapp_call_failed', 'http_502', 'http_500']) {
     assert.equal(M.classify({ ok: false, error: { code, message: 'x' } }).state, 'unknown', code);
   }
   assert.equal(M.classify({ ok: false, error: { code: 'reloading', message: 'x' } }).state, 'busy');
@@ -177,31 +107,34 @@ test('outcomes: a stale revision is a conflict that keeps the draft; 429 is busy
   const skewed = M.classify({ ok: true, output: { status: 'succeeded' }, receipt: receipt(new Date(Date.now() - 3600e3).toISOString()) });
   assert.equal(skewed.replayed, false, 'an old-looking receipt time alone is not a replay');
   const flagged = M.classify({ ok: true, output: { status: 'succeeded' }, receipt: { ...receipt(new Date().toISOString()), replayed: true } });
-  assert.equal(M.classify({ ok: true, output: { status: 'succeeded' }, replayed: true }).replayed, true, 'top-level form tolerated');
   assert.deepEqual([flagged.state, flagged.replayed], ['done', true]);
   assert.equal(M.classify({ ok: true, output: { status: 'succeeded', replay: true } }).replayed, true);
 });
 
 test('a lost response replayed by the same request id saves exactly once', async () => {
-  // A host that keeps receipts by request id (soot-pages §3) in front of a service that counts writes.
-  const receipts = new Map(); let writes = 0, drop = true;
-  const { bridge, posted, deliver } = fakeHost();
-  const answer = () => {
-    const call = posted.at(-1);
-    let output = receipts.get(call.request_id);
-    if (!output) { writes++; output = { status: 'succeeded', request_id: call.request_id }; receipts.set(call.request_id, output); }
+  // The kit's action (soot.action) in front of a host that keeps receipts by request id (contract miniapps §3).
+  const receipts = new Map(), sent = []; let writes = 0, drop = true;
+  const action = async (input, { request_id }) => {
+    sent.push(request_id);
+    let output = receipts.get(request_id);
+    if (!output) { writes++; output = { status: 'succeeded', request_id }; receipts.set(request_id, output); }
     else output = { ...output, replay: true };
-    if (drop) { drop = false; return; } // the first answer never arrives
-    deliver({ v: 2, type: 'result', id: call.id, ok: true, output, receipt: { request_id: call.request_id, status: 'done', at: new Date().toISOString(), ...(output.replay ? { replayed: true } : {}) } });
+    if (drop) { drop = false; throw Object.assign(new Error('Soot chưa trả lời kịp.'), { code: 'timeout' }); }
+    return { output, receipt: { request_id, status: 'done', at: new Date().toISOString(), ...(output.replay ? { replayed: true } : {}) } };
   };
-  const id = randomID('lib');
+  const id = M.randomID('lib');
+  assert.match(id, /^[A-Za-z0-9_-]{8,64}$/);
   const body = M.saveDocument({ pool: 'p', id: 'doc-1', title: 'T', content: 'body', tags: [], revision: 0, generation: 'g' }, id);
-  const first = bridge.call('action', body, id); answer();
-  assert.equal(M.classify(await first).state, 'unknown');
-  const second = bridge.call('action', body, id); answer();
-  const c = M.classify(await second);
+  const send = () => M.outcome(action(body, { request_id: id }));
+  assert.equal(M.classify(await send()).state, 'unknown');
+  const c = M.classify(await send());
   assert.deepEqual([c.state, c.replayed, writes], ['done', true, 1]);
-  assert.equal(posted.at(-1).request_id, posted.at(-2).request_id);
+  assert.deepEqual(sent, [id, id]);
+});
+
+test('a view answer that says error is thrown with its code', () => {
+  assert.throws(() => M.viewOutput({ status: 'error', code: 'conflict', message: 'x' }), e => e.code === 'conflict');
+  assert.deepEqual(M.viewOutput({ pools: [] }), { pools: [] });
 });
 
 test('draft recovery keeps the request id and metadata only, and survives blocked storage', () => {
@@ -241,7 +174,7 @@ test('the shipped classic app.js is the current build of src/ and parses as a cl
   assert.doesNotThrow(() => new Function(built));
 });
 
-test('B20: behind a host the draft record rides draft.get/set/clear; sessionStorage is the fallback only without a bridge', async () => {
+test('B20: behind a host the draft record rides draft.get/set/clear; sessionStorage is the fallback only without a host', async () => {
   const calls = [];
   let held = null;
   const io = async (kind, value) => {
