@@ -119,3 +119,39 @@ test('board_read: no address is a quiet "not available"; a refused key says so',
   const no = await refused.tool('board_read', {}, { project: 'shop' });
   assert.deepEqual([no.available, no.reason_code], [false, 'board_forbidden']);
 });
+
+test('a goal whose last day the numbers cover is closed with its score, and the page keeps it as just ended', async () => {
+  const w = world({ now: NOW, settings: { SCOREBOARD_URL: 'https://shop.example/admin/scoreboard' }, env: { SCOREBOARD_KEY: 'k-test' }, fetchImpl: board({ paid: { value: 16 }, visits: { value: 90 } }) });
+  const goal = async (title, end, ref = 'shop:paid') => {
+    const g = (await w.tool('goal_propose', { level: 'cycle', title, project: 'shop', start: '2026-11-01', end, metric: { ref, good: 'up', baseline: 10, target: 20 }, guardrails: [{ ref: 'shop:refunds', good: 'down', limit: 5 }] })).goal;
+    await w.tool('goal_approve', { id: g.id }, PERSON);
+    return g.id;
+  };
+  const over = await goal('Kỳ cũ', '2026-12-20'), open = await goal('Kỳ này', '2027-01-31'), apart = await goal('Không ở bảng', '2026-12-20', 'other:paid');
+  const dry = await step(w, { dry_run: true });
+  assert.equal(dry.closed, undefined);
+  assert.equal((await w.tool('goal_get', { id: over })).goal.status, 'active', 'a dry run closes nothing');
+  const out = await step(w);
+  assert.deepEqual(out.closed, [{ goal: over, title: 'Kỳ cũ', value: 16, score: 0.6 }]);
+  assert.equal(out.notify, false, 'a goal that ended on time wakes nobody');
+  const status = async id => (await w.tool('goal_get', { id })).goal;
+  assert.deepEqual([(await status(over)).status, (await status(over)).score], ['done', 0.6]);
+  assert.equal((await status(open)).status, 'active');
+  assert.equal((await status(apart)).status, 'active', 'a goal no scoreboard measures waits for a person');
+  const shown = (await w.tool('overview_view', { project: 'shop' }, page)).products.find(p => p.id === 'shop');
+  assert.ok(!shown.goals.some(g => g.id === over));
+  assert.deepEqual(shown.ended.map(g => [g.title, g.value, g.target, g.score, g.end]), [['Kỳ cũ', 16, 20, 0.6, '2026-12-20']]);
+  const packet = await w.tool('signals', {}, { project: 'shop' });
+  assert.match(JSON.stringify(packet), /"ended":\[\{"t":"Kỳ cũ","v":16,"to":20,"s":0\.6\}\]/);
+});
+
+test('a goal waits for the numbers of its last day before it is closed', async () => {
+  const w = world({ now: NOW, settings: { SCOREBOARD_URL: 'https://shop.example/admin/scoreboard' }, env: { SCOREBOARD_KEY: 'k-test' }, fetchImpl: board({ paid: { value: 16 } }) });
+  const g = (await w.tool('goal_propose', { level: 'cycle', title: 'Hết hôm nay', project: 'shop', start: '2026-11-01', end: '2026-12-21', metric: { ref: 'shop:paid', good: 'up', baseline: 10, target: 20 }, guardrails: [{ ref: 'shop:refunds', good: 'down', limit: 5 }] })).goal;
+  await w.tool('goal_approve', { id: g.id }, PERSON);
+  assert.equal((await step(w)).closed, undefined);
+  w.now += 86_400_000; // Tuesday: the day is past, the stored week still ends on the 20th.
+  assert.equal((await w.tool('goals_checkin', {}, { project: 'shop' })).closed, undefined);
+  w.now += 6 * 86_400_000;
+  assert.equal((await step(w)).closed.length, 1);
+});

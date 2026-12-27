@@ -162,6 +162,7 @@
   "tools": [
     {
       "name": "builds_pull",
+      "stands_alone": true,
       "title": "Nhận yêu cầu đã duyệt để dựng",
       "description": "Tool-only, no model, no approval of its own (the owner's yes on the Kinh doanh page is the approval). On the runtime that has a project for the product (PRODUCT_REPOS, else PRODUCT_REPO) and bbs: reads the approved and queued handoffs of the business team (soot data query --team BUSINESS_TEAM --item handoffs, filter state, and product when given), skips those already in the local builds table (one the owner sent back with Thử lại is started again on its ticket), writes the requirement beside the tickets, opens the ticket and starts its bbs:autopilot session (one build at a time per checkout: the rest are queued), records a builds row and inserts a started or queued event into the business team's handoff_events queue. A repo that cannot be written is the only loud answer. Quiet skipped without PRODUCT_REPO, a runtime token (needs.runtime data.read, data.insert) or the soot CLI. Chain team_watch after it.",
       "parameters": {
@@ -190,6 +191,7 @@
     },
     {
       "name": "team_watch",
+      "stands_alone": true,
       "title": "Theo dõi phiên dựng",
       "description": "Read each open build's ticket with no model (bbs ticket get status, bbs ticket get approval) and report it to the business team as handoff_events; that team raises the owner's cards and records what shipped. A pending approval record is the session's question (its words for the owner start with Hỏi chủ:, the technical part after Chi tiết:): asking. Ticket in_review is delivered (built, reviewed, QA'd, left uncommitted), blocked or cancelled a session that stopped, done shipped. What the owner decided on their page is read back from the handoffs row (soot data query): an answer is written to the ticket here (bbs ticket approval resolve), Đã phát hành closes the build, a build given to a person is no longer read. A build that never started is one reminder card after 2 hours. Nothing changed answers {done: true}. With product it watches only that product's builds.",
       "parameters": {

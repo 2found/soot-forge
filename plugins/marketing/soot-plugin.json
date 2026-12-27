@@ -1863,6 +1863,7 @@
     },
     {
       "name": "gsc_sync",
+      "stands_alone": true,
       "title": "Đọc Search Console",
       "description": "Read Search Console numbers for published posts. No site: every products.json site as sc-domain:<host>; one it cannot read is named and skipped. A missing or revoked Google sign-in answers needs_person.",
       "parameters": {
@@ -2060,6 +2061,7 @@
     },
     {
       "name": "radar_read",
+      "stands_alone": true,
       "title": "Đọc nguồn tin",
       "description": "Read-only radar for a tool-only schedule: seed the sources table (new keys only), read the sources that are due (https feeds, oldest first), keep each new item once in signals. Items off topic (keywords, lang vi) are kept as dismissed and never reach the model. A source answering 429 rests a day and a network error (no HTTP status) rests it 6 h, neither counted; after 3 failures in a row (another HTTP error, or a page that is not a feed) it is switched off and reported in skipped, then read once more every 14 days (a good read turns it back on); retire switches named sources off for good. When no source is left on the answer has starving: true, starving_reason and message, and a scheduled read notifies once (summary says to raise ONE report_blocker) until a source is on again. Wakes the triage Soot only when enough new signals arrived since the last wake, at most once per wake_gap_hours (default 20), counted from the last wake the triage Soot answered (a wake the host refused counts nothing; the batch may wake again 6 h later), with at most 15 of the best new signals (the surplus is dismissed).",
       "parameters": {
@@ -2395,6 +2397,7 @@
     },
     {
       "name": "measure",
+      "stands_alone": true,
       "title": "Đo kết quả (Search Console, chiến dịch, video)",
       "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, no campaign key, no yt-dlp) is reported as missing data, never as a failure. Once a week it notifies with what changed, and in the first week of a month it names the products whose GEO check is due (record it with geo_record).",
       "parameters": {
@@ -2803,6 +2806,7 @@
     },
     {
       "name": "video_import",
+      "stands_alone": true,
       "title": "Nhận video đã dựng",
       "description": "Read a finished 2build marketing-video (mvf) campaign folder under MARKETING_ROOT, the team's one data root (pretest decision: Micro Fish judge numbers or an agent-panel round; 08-delivery/<script>-<canvas>/ files, QA, captions, poster, platform copy; older 08-delivery layouts too) and save one kind \"video\" draft per channel (X, Facebook, TikTok: the 9x16 cut with the platform's own caption; a TikTok draft carries the running campaign's TikTok link) with its assets. A render failure or a hook under the pretest bar stays a draft with the reason. Re-import updates the same drafts. Never publishes. Takes the session's result {request_id, campaign, channels, ...} (claude-code_watch emit \"result\"), or watch's emit \"job\" answer {job, result} / {job, notify} and records the job's end in the Claude Code ledger (settings.video_jobs, the desk's Nội dung): done with its drafts, or failed with the reason and the session's last words, answered {ok: false, notify: true, error: \"job_failed: ...\"}.",
       "parameters": {
@@ -3339,6 +3343,7 @@
     },
     {
       "name": "release_due",
+      "stands_alone": true,
       "title": "Đăng bài đến giờ",
       "description": "The tool-only schedule (every 5 minutes, no model): publishes the due posts of approved bundles through the hub with the approved revision, and writes approved blogs of a product without a hub blog into its site folder (state written). Re-checks revision and words first (a change holds it), writes an intent before each hub call or file, looks a lost answer up instead of sending again, holds a slot missed by more than 6 hours. Its schedule also counts each post that went live once (outcome post_published), cms_autopublish's included: never record those yourself. notify is true only when a post newly needs the founder; then raise ONE report_blocker listing them.",
       "parameters": {
@@ -3371,6 +3376,7 @@
     },
     {
       "name": "library_scan",
+      "stands_alone": true,
       "title": "Quét thư mục marketing",
       "description": "Refresh the desk's index of the marketing library (MARKETING_ROOT): items, video campaigns, radars, videos.csv. Lists hub blog posts that no library item names (hub_only: \"chưa có tệp\"). hub: false skips that hub read.",
       "parameters": {

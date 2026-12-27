@@ -379,6 +379,7 @@
     },
     {
       "name": "ledger_sweep",
+      "stands_alone": true,
       "description": "Tool-only, no model: routes and closes the ledger's open rows by the same rules as ledger_file (a technical bug goes to engineering; a row the customer already got the full answer to, with nothing owed by the founder, closes). Idempotent; meant for a repeat schedule of the desk.",
       "parameters": {
         "type": "object",

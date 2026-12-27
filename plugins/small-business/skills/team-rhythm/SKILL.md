@@ -88,7 +88,8 @@ days, answer "not the end of a cycle" in one line and stop.
 1. **Score** each team goal 0 to 1 against its target at its end date, from the
    last number read. 0.6 to 0.7 is a good result; a team that always scores 1
    set its targets too low. Close your own drafts with `goal_update`; for active
-   goals put the score in the report and let the person or the Lead close them.
+   goals put the score in the report. A goal with a scoreboard number is closed
+   by the weekly check-in; the person or the Lead closes the others.
 2. **Compare the bets**: the decisions or tasks that pointed at the goal, and
    whether each moved the number. Say what the misses had in common.
 3. **Keep, drop or change** each goal, one line each with the reason.

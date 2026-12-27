@@ -3,6 +3,14 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## 0.35.0 — 2026-12-28
+
+**Update Soot to 0.34.1 first.** An older Soot refuses the plugins of this release that say `stands_alone`, and keeps the ones it has.
+
+- **Work that needs no model keeps running when the day's tokens are spent.** The scheduled tools that only read, sync or check (health checks, the scoreboard, goal check-ins, due posts, build and team watches, inbox files, the feedback ledger) say so in their plugin, and what they found waits for the assistant's next wake.
+- **small-business: a goal closes by itself after its last day.** Once the scoreboard covers that day, the weekly check-in closes the goal with its score. The Kinh doanh page shows it under "Kỳ vừa xong", and the weekly message says how it ended. Before, last cycle's goals stood beside the new ones until a person closed each.
+- **small-business: a team's Bàn opens on Kinh doanh** when the team also has Marketing.
+
 ## 0.34.1 — 2026-12-27
 
 - **marketing: saving a post can no longer write over another one.** A save that names an item of another product, or another item's slug, is refused and changes nothing. Before, a draft for one product could replace the approved file of another.

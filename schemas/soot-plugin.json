@@ -1779,6 +1779,13 @@
               "null"
             ]
           },
+          "stands_alone": {
+            "description": "stands_alone says a repeat may run the tool when no model can follow it: what it does counts by itself, and its report waits for the next wake. Leave it out of a tool that claims work for the model.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "title": {
             "description": "Short name of the action for people, shown in the app's approvals, e.g. \"Publish to the CMS\". The description stays the model's instruction.",
             "maxLength": 80,

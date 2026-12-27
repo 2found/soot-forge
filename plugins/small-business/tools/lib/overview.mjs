@@ -6,7 +6,7 @@ import { bytes, callerOf, getState, inList, iso, short } from './base.mjs';
 import { boardCache, dataProducts, humanLabel, isStale, labelOf, tileOf, unitOf } from './board.mjs';
 import { HOST_SYNC, hostProduct, northStarOf, productId, syncKey } from './products.mjs';
 import { breaks, goalOf } from './rules.mjs';
-import { byState, goalNow, numberOf } from './pace.mjs';
+import { byState, endedGoals, goalNow, numberOf } from './pace.mjs';
 import { isTask } from './handoff.mjs';
 import { HANDED } from './topics.mjs';
 import { hitRate, isHit } from './review.mjs';
@@ -47,7 +47,7 @@ async function load(store, host, want) {
     store.query('handoffs', [], { order: 'updated_at', desc: true, limit: 200 }),
     store.query('decisions', [], { order: 'at', desc: true, limit: 500 }),
     store.query('topics', [], { order: 'updated_at', desc: true, limit: 500 }),
-    store.query('goals', [inList('status', ['draft', 'active'])], { limit: 500 }),
+    store.query('goals', [inList('status', ['draft', 'active', 'done'])], { desc: true, limit: 500 }),
     store.query('handoff_events', [], { desc: true, limit: 1 }),
   ]);
   const oppOf = new Map(opps.map(o => [o.ref, o]));
@@ -93,7 +93,7 @@ async function productView(id, name, d, { store, env, now, boards, host }) {
   return {
     id, name, period: board ? { from: board.from, to: board.to } : null, stale: !!board && isStale(board.to, now), ...await sourceOf(store, id, host, board),
     direction: direction ? { id: direction.id, title: direction.title, why: direction.why, revision: direction.revision } : null,
-    goals: cycles.sort(byState), numbers,
+    goals: cycles.sort(byState), ended: await endedGoals(d.goals.filter(g => g.product === id), () => id, boards, now), numbers,
   };
 }
 

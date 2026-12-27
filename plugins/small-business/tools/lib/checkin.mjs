@@ -3,13 +3,15 @@
 // source. Every active goal whose metric ref names a board number gets its reading once per period. A ref is
 // `<product>:<key>` or `small-business:<key>` (the goal's own product; `company-loop:<key>` is the older spelling).
 // Guardrail refs are read, never recorded: a breached one raises a card for its period and wakes the team once; back
-// inside its limit, the card settles. board_read is the same board for a Soot that answers a question.
+// inside its limit, the card settles. A goal whose last day the numbers now cover is closed here with its score: nobody has
+// to remember it, and it no longer stands beside the goal that follows it. board_read is the same board for a Soot that answers a question.
 import { createHash } from 'node:crypto';
-import { eq, fail, getState, iso, lastSevenDays, setState, short, validDate } from './base.mjs';
+import { eq, fail, getState, ictDay, iso, lastSevenDays, setState, short, validDate } from './base.mjs';
 import { boardCache, fetchBoard, isStale, resolveRef, tileOf } from './board.mjs';
 import { hostProduct, keyFor, ownSource, scopeProduct, syncKey } from './products.mjs';
 import { breaks, goalOf } from './rules.mjs';
 import { PAGE } from './cards.mjs';
+import { paceOf } from './pace.mjs';
 
 /** A measurement is not a forecast; the team overrides the confidence at the Friday check-in. */
 export const AUTO_CONFIDENCE = 5;
@@ -41,8 +43,14 @@ export async function goals_checkin(input, deps) {
     const tile = tileOf(board, at.key);
     return Number.isFinite(tile?.value) ? { board, tile, product: at.product } : { why: 'metric_not_in_board' };
   };
-  const checked = [], skipped = [], guardrails = [], raise = [], settle = [];
+  const checked = [], skipped = [], guardrails = [], raise = [], settle = [], closed = [];
   let woke = false;
+  /** Its last day is past and the board reaches it: the goal is done, scored by how far it came from baseline to target. */
+  const closeEnded = async (g, tile, board) => {
+    if (input.dry_run || g.level === 'direction' || !g.end || g.end >= ictDay(now) || board.to < g.end) return;
+    const score = paceOf(g, tile.value, ictDay(now)).progress;
+    if (await store.update('goals', [eq('id', g.id), eq('revision', g.revision)], { status: 'done', score, revision: g.revision + 1 }) > 0) closed.push({ goal: g.id, title: g.title, value: tile.value, score });
+  };
   for (const g of goals) {
     const own = g.project || host;
     for (const r of g.guardrails) {
@@ -61,21 +69,22 @@ export async function goals_checkin(input, deps) {
     const ref = g.metric.ref, period = `${board.from}..${board.to}`, mark = `bảng số ${product} ${period}`;
     if (g.start && board.to < g.start) { skipped.push({ goal: g.id, ref, why: 'period_before_start' }); continue; }
     if (isStale(board.to, now)) { skipped.push({ goal: g.id, ref, why: 'board_stale', period }); continue; }
-    if (typeof g.last_checkin?.note === 'string' && g.last_checkin.note.startsWith(mark)) { skipped.push({ goal: g.id, ref, why: 'already_checked_in' }); continue; }
+    if (typeof g.last_checkin?.note === 'string' && g.last_checkin.note.startsWith(mark)) { skipped.push({ goal: g.id, ref, why: 'already_checked_in' }); await closeEnded(g, tile, board); continue; }
     if (input.dry_run) { checked.push({ goal: g.id, ref, value: tile.value, period, dry_run: true }); continue; }
     const note = short(`${mark}: ${fmt(tile.value)}${Number.isFinite(tile.previous) ? ` (kỳ trước ${fmt(tile.previous)})` : ''}`, 300), at = iso(now);
     await store.insert('checkins', { goal: g.id, value: tile.value, confidence: AUTO_CONFIDENCE, note, author: 'scoreboard', at });
     await store.update('goals', g.id, { last_checkin: { at, value: tile.value, confidence: AUTO_CONFIDENCE, note, by: 'scoreboard' } });
     checked.push({ goal: g.id, ref, value: tile.value, period });
+    await closeEnded(g, tile, board);
   }
   const why = {};
   for (const x of skipped) why[x.why] = (why[x.why] ?? 0) + 1;
-  const summary = [`ghi số ${checked.length} mục tiêu`, ...(skipped.length ? [`bỏ qua ${skipped.length} (${Object.entries(why).map(([k, n]) => `${k} ${n}`).join(', ')})`] : [])].join('; ');
+  const summary = [`ghi số ${checked.length} mục tiêu`, ...(closed.length ? [`chốt ${closed.length} mục tiêu hết hạn`] : []), ...(skipped.length ? [`bỏ qua ${skipped.length} (${Object.entries(why).map(([k, n]) => `${k} ${n}`).join(', ')})`] : [])].join('; ');
   const cards = { ...(raise.length ? { raise: raise.slice(0, 8) } : {}), ...(settle.length ? { settle } : {}) };
   // Nothing could be read at all: a skip with its reason, never a quiet "already checked in".
   const missing = skipped.find(x => ['no_numbers_for_product', 'metric_not_in_board', 'board_stale'].includes(x.why));
   if (!woke && !checked.length && missing) return { ok: true, skipped: true, reason_code: missing.why, summary, at: iso(now), checked, skipped_goals: skipped, guardrails, ...cards, notify: false, wake: false };
-  return { ...(woke ? {} : { done: true }), summary, at: iso(now), checked, skipped, guardrails, ...cards, notify: woke, wake: woke };
+  return { ...(woke ? {} : { done: true }), summary, at: iso(now), checked, ...(closed.length ? { closed } : {}), skipped, guardrails, ...cards, notify: woke, wake: woke };
 }
 
 /** The period of a board_read, or undefined for the default. */

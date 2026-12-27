@@ -7,7 +7,7 @@ import { latestBoard, labelOf, boardFor, boardCache, dataProducts } from './boar
 import { hitRate } from './review.mjs';
 import { productId, rowProduct, scopeProduct } from './products.mjs';
 import { goalOf } from './rules.mjs';
-import { byState, goalNow } from './pace.mjs';
+import { byState, endedGoals, goalNow } from './pace.mjs';
 
 export const MAX_BYTES = 4608;
 /** Older opportunities the digest must not propose again: every one later, gone or dropped in the last 8 weeks, newest first. */
@@ -19,7 +19,7 @@ const pct = (v, p) => (Number.isFinite(v) && Number.isFinite(p) && p > 0 ? Math.
 export function fit(packet) {
   const size = () => Buffer.byteLength(JSON.stringify(packet));
   // The awareness tally is a summary the digest can do without: it goes before any history.
-  const trims = [['cohorts', 2], ['plans', 3], ['awareness'], ['decisions', 3], ['decisions', 1], ['sources', 3], ['reasons', 3], ['launched', 1], ['decisions', 0], ['open', 12], ['sources', 1], ['reasons', 1], ['waiting', 3], ['open', 6]];
+  const trims = [['cohorts', 2], ['plans', 3], ['awareness'], ['ended', 3], ['decisions', 3], ['decisions', 1], ['sources', 3], ['reasons', 3], ['launched', 1], ['decisions', 0], ['open', 12], ['sources', 1], ['reasons', 1], ['waiting', 3], ['open', 6]];
   for (const [k, n] of trims) {
     if (size() <= MAX_BYTES) break;
     if (n === undefined) delete packet[k];
@@ -75,6 +75,8 @@ export async function packetFor(deps, { voc = false, product = null } = {}) {
   const active = (await store.query('goals', [eq('status', 'active'), inList('level', ['direction', 'cycle'])], { limit: 200 })).map(goalOf).filter(g => !want || (g.project || host) === want);
   const cycles = (await Promise.all(active.filter(g => g.level === 'cycle').map(g => goalNow(g, g.project || host, boards, deps.now)))).sort(byState);
   const goals = cycles.slice(0, 8).map(g => ({ id: g.id, t: short(g.title, 70), st: g.state, m: g.key, v: g.value, to: g.target, left: g.days_left }));
+  const over = (await endedGoals((await store.query('goals', [eq('status', 'done'), eq('level', 'cycle')], { desc: true, limit: 50 })).map(goalOf).filter(g => !want || (g.project || host) === want), g => g.project || host, boards, deps.now, 14))
+    .slice(0, 6).map(g => ({ t: short(g.title, 50), v: g.value, to: g.target, s: g.score }));
   const direction = active.find(g => g.level === 'direction');
   // Awareness levels the content topics of the last 8 weeks spoke to, so the digest keeps a mix.
   const since = addDays(ictDay(deps.now), -56), awareness = {};
@@ -82,7 +84,7 @@ export async function packetFor(deps, { voc = false, product = null } = {}) {
   const rate = hitRate(decisions);
   const packet = {
     product: board.product, period: [board.period_from, board.period_to],
-    ...(direction ? { direction: short(direction.title, 100) } : {}), ...(goals.length ? { goals } : {}),
+    ...(direction ? { direction: short(direction.title, 100) } : {}), ...(goals.length ? { goals } : {}), ...(over.length ? { ended: over } : {}),
     metrics,
     sources: (board.sources ?? []).slice(0, 5).map(s => ({ s: short(s.source, 30), su: s.signups, fp: s.first_payers })),
     reasons: (board.support?.handoff_reasons ?? []).slice(0, 5).map(r => ({ r: short(r.reason, 40), n: r.count })),

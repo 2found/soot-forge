@@ -593,6 +593,7 @@
     },
     {
       "name": "inbox_file",
+      "stands_alone": true,
       "title": "Nhận việc từ đội khác",
       "description": "File the rows other teams put in the CRM inbox (kind lead, touch or stage, a payload shaped like lead_record, touch_record or deal_update input). Each row is checked like a tool call; a row that cannot be filed (identity conflict, unknown contact, missing consent) is held with its reason. dismiss or retry held rows by request_id.",
       "parameters": {

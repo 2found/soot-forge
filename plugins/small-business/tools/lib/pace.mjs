@@ -56,4 +56,15 @@ export async function goalNow(goal, own, boards, now) {
     start: goal.start || null, end: goal.end || null, ...paceOf(goal, value, ictDay(now)),
   };
 }
+/** How long the page and the weekly message keep showing a goal that ended. */
+export const ENDED_DAYS = 42;
+/** The goals closed since `days` ago with the number they ended on (their last check-in), the newest end first. */
+export async function endedGoals(goals, hostOrOwn, boards, now, days = ENDED_DAYS) {
+  const today = ictDay(now), since = new Date(at(today) - days * DAY).toISOString().slice(0, 10);
+  const closed = goals.filter(g => g.status === 'done' && g.level !== 'direction' && g.end && g.end >= since && g.end < today).sort((a, b) => b.end.localeCompare(a.end));
+  return Promise.all(closed.map(async g => {
+    const n = await numberOf(g.metric?.ref, hostOrOwn(g), boards), value = g.last_checkin?.value;
+    return { id: g.id, title: g.title, key: n.key, label: n.label, unit: g.metric?.unit || n.unit, value: known(value) ? value : null, target: g.metric?.target ?? null, score: known(g.score) ? g.score : null, end: g.end };
+  }));
+}
 export const byState = (a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state) || String(a.end ?? '').localeCompare(String(b.end ?? ''));

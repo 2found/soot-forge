@@ -27,6 +27,9 @@ One message, at most 15 lines, in the person's language:
 - **Per project**, the direction in one line, then each cycle goal: metric now
   vs target, confidence, and the trend (up, down, flat) from the last two
   check-ins; team goals under it, one line each.
+- **Ended** (`goal_list {status: "done"}`, an `end` in the last 8 days): each
+  with its last number vs target and its score. The scoreboard closes a goal
+  after its last day; nobody has to.
 - **Guardrails** past their limit, each with its goal. Say "none" when none.
 - **Missing**: an active goal with no check-in in the last 8 days, by team.
   The number is unknown, never guessed.

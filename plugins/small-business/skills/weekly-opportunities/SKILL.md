@@ -28,7 +28,8 @@ sub-agents, no other tool than the ones named here.
    `direction` (the one line the business follows), `goals` (the active goals, the
    one behind first: `id`, `t` title, `st` `behind`, `on_track`, `reached`,
    `unknown`, `upcoming` or `ended`, `m` metric key, `v` now, `to` target, `left`
-   days left), `metrics`
+   days left), `ended` (cycle goals closed in the last two weeks: `v` the number
+   they ended on, `to` target, `s` score 0 to 1), `metrics`
    (`v` now, `p` before, `pct` change), `sources`, `reasons` (why support handed
    over to a person), `support` (threads by state: `waiting_human` is customers
    waiting for a person right now),

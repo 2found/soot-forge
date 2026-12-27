@@ -130,6 +130,11 @@ function goalRow(g, name) {
     el('span', { class: 'status' }, badge(state), el('span', { class: 'small muted' }, left(g)))), more));
 }
 
+/** A goal that ended: what it reached of its target. */
+const endedRow = g => el('li', { class: 'line' },
+  el('span', { class: 'grow' }, `${g.label || g.title}: ${W.known(g.value) ? W.num(g.value, g.unit) : 'chưa có số'}${W.known(g.target) ? ` / ${W.num(g.target, g.unit)}` : ''}`),
+  el('span', { class: 'aside small muted' }, [W.known(g.score) ? (g.score >= 1 ? 'Đã đạt' : `Đạt ${Math.round(g.score * 100)}% quãng đường`) : '', `đến ${W.day(g.end)}`].filter(Boolean).join(' · ')));
+
 /** A second tap confirms what cannot be undone here. */
 function sure(btn, label, run) {
   if (btn.dataset.sure) return run();
@@ -145,6 +150,7 @@ function product(p) {
     ...(note ? [el('p', { class: 'notice small' }, note)] : []),
     ...(now.length ? [el('ul', { class: 'rows' }, ...now.map(g => goalRow(g, p.name)))] : p.numbers.length || (p.direction && p.has_source) ? [el('p', { class: 'muted small' }, 'Chưa có mục tiêu đang chạy. Nhờ Lead đề xuất một mục tiêu cho sản phẩm này.')] : []),
     ...(next.length ? [fold(`next:${p.id}`, 'small', el('summary', { class: 'muted' }, `Chu kỳ sau: ${next.length} mục tiêu`), el('ul', { class: 'rows' }, ...next.map(g => goalRow(g, p.name))))] : []),
+    ...(p.ended?.length ? [fold(`ended:${p.id}`, 'small', el('summary', { class: 'muted' }, `Kỳ vừa xong: ${p.ended.length} mục tiêu`), el('ul', { class: 'rows' }, ...p.ended.map(endedRow)))] : []),
     ...(p.numbers.length ? [el('dl', { class: 'numbers' }, ...p.numbers.map(n => el('div', {}, el('dt', {}, n.label), el('dd', {}, W.num(n.value, n.unit)), delta(n) ?? '')))] : []));
 }
 

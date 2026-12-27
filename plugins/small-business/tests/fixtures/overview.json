@@ -125,6 +125,7 @@
           "teams": []
         }
       ],
+      "ended": [],
       "numbers": [
         {
           "key": "revenue_vnd",
@@ -208,6 +209,7 @@
           "teams": []
         }
       ],
+      "ended": [],
       "numbers": []
     }
   ],

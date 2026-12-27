@@ -1752,6 +1752,7 @@
     },
     {
       "name": "goals_watch",
+      "stands_alone": true,
       "title": "Theo dõi mục tiêu",
       "description": "Tool-only daily step: raises one Cần bạn card per project while drafts wait for approval (settled when none waits), and one card per material change of an active goal made by a Soot (status, end date, target). The card ids are stable, so a repeat run raises nothing new. Answers notify true only when a change is newer than the last run (wake_when notify wakes the loop team to re-plan linked tasks); otherwise done.",
       "parameters": {
@@ -1936,6 +1937,7 @@
     },
     {
       "name": "goals_checkin",
+      "stands_alone": true,
       "title": "Ghi bảng số vào mục tiêu",
       "description": "Weekly, tool-only, the step after scoreboard_sync {for_digest: true} in the same chain (or after metrics_record): reads the stored scoreboard and checks in every active goal whose metric ref is <product>:<key> or small-business:<key> (company-loop:<key>, the older spelling, is still read), once per period, confidence 5 and a plain note. Guardrail refs are read, never recorded: a breach raises one card per period and answers notify once; back inside the limit, the card settles. One product (input, else the run's own), else every product. No stored number, or a board older than 8 days: a skip with its reason. dry_run reads and reports.",
       "parameters": {
@@ -2009,6 +2011,7 @@
     },
     {
       "name": "scoreboard_sync",
+      "stands_alone": true,
       "title": "Đọc bảng số sản phẩm",
       "description": "Read a product's scoreboard (contract version 1) for the last 7 full days and keep one row per period. The address and its key are the product's own settings SCOREBOARD_URL and SCOREBOARD_KEY; without them the numbers metrics_record stored are the board and this answers a quiet skipped (a product that used to be read gets one card saying its address is missing). A refused key is one plain line and one card. When 5 or more people wait for a human answer it answers one card request (raise) per count bucket (5, 10, 20, 50), settled once fewer than 5 wait. Answers {done: true}; as the first step of a chain pass for_digest true: it answers {ok, synced, ...} so the next step (goals_checkin, signals) runs on the stored numbers. It reads one product (input, else the run's own).",
       "parameters": {
@@ -2355,6 +2358,7 @@
     },
     {
       "name": "opportunities_card",
+      "stands_alone": true,
       "title": "Thẻ cơ hội chờ bạn chọn",
       "description": "Tool-only, no model. Keep the one Cần bạn card for the product opportunities still proposed: raise answers it for the runtime to file (id = the waiting set, count current, link nest://miniapp/overview); settle answers it once none is proposed. Đã xem only acknowledges. With product the card is that product's own (group sb:proposals:<product>).",
       "parameters": {
@@ -2491,6 +2495,7 @@
     },
     {
       "name": "review",
+      "stands_alone": true,
       "title": "Chấm kết quả quyết định",
       "description": "For go decisions past check_after_days fill actual_delta from the scoreboard (the target_outcome key is the metric) and return the hit rate: a hit is actual at least half of expected. With product it reviews and scores only that product's decisions.",
       "parameters": {
@@ -2519,6 +2524,7 @@
     },
     {
       "name": "handoff_events_apply",
+      "stands_alone": true,
       "title": "Gộp tiến độ dựng vào bàn giao",
       "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. It also raises the owner's cards (a question, a build to release, a session that stopped) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (product-loop's topics_pull and topic_report, on another Nest) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
       "parameters": {
@@ -3089,6 +3095,7 @@
       {
         "id": "overview",
         "slot": "team.tab",
+        "order": 300,
         "tab": {
           "id": "overview",
           "label": {
@@ -3111,6 +3118,7 @@
       {
         "id": "profile",
         "slot": "team.tab",
+        "order": 310,
         "tab": {
           "id": "ho-so",
           "label": {
