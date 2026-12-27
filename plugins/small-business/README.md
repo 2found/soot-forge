@@ -97,6 +97,7 @@ settings, so it would not read that product's address or key.
 | `handoff-events` | every 15 minutes, when Product loop is used | `handoff_events_apply` |
 | `review-weekly` | Mon 08:00 | `review` |
 | `weekly-commitment`, `friday-checkin`, `cycle-review`, `weekly-digest` | the team's rhythm | a skill |
+| `team-result-weekly` | Fri 16:30, once per team | the week's result, one mail to the team that keeps the goals |
 | `monday-pulse`, `receivables-weekly`, `restock-weekly`, `close-month`, `niche-recheck` | the shop's jobs | a skill |
 
 Skills of this layer: `business-setup` (roles, teams and the first goals), `goals`, `team-rhythm`,

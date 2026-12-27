@@ -3,6 +3,11 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## 0.35.4 — 2026-12-28
+
+- **small-business: a weekly result from every team.** The new template `team-result-weekly` (Friday 16:30) has a team tell the one that keeps the goals what it finished, what is stuck and what comes next, in one mail. The Monday report is written from those mails.
+- **Business team template: the Monday report reads the Friday mails, and products with no numbers share one line.** One company's name is gone from a schedule.
+
 ## 0.35.3 — 2026-12-28
 
 - **marketing: the weekly tasks name tools that exist.** The blog and approval templates asked for the topic tools under a name they left, so a new product's weekly post never took a topic from the business team.
