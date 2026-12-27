@@ -114,6 +114,14 @@ export async function chromeForTesting(home=homedir(), platform=process.platform
   return null;
 }
 
+/** Tells other tools of this person (the 2build browse skill) where Soot's build of agent-browser is. */
+export async function shareAgent(program=patchedAgent(),home=homedir()) {
+  if(!program) return;
+  const path=join(home,'.agent-browser','.soot-agent'), tmp=`${path}.${process.pid}.tmp`;
+  if(await readFile(path,'utf8').catch(()=>'')===program+'\n') return;
+  try{await writeFile(tmp,program+'\n',{mode:0o600});await rename(tmp,path);}finally{await rm(tmp,{force:true});}
+}
+
 // A browser is downloaded once per host (Chromium about 190 MB). `soot browser install` warms the default one with
 // `soot-browser prepare`; a conversation's first command may arrive
 // mid-download and must wait for that one download, not start another into
@@ -125,6 +133,7 @@ export async function resolveBrowser(engine=defaultEngine()) {
     let binary=await chromeForTesting();
     if(!binary) {await agent(['install'],{timeout:20*60000,maxBuffer:8*1024*1024});binary=await chromeForTesting();}
     if(!binary) throw Error('Chromium could not be installed');
+    await shareAgent().catch(()=>{});
     if(engine==='chromium') return {binary,args:LIGHT_ARGS};
     const identity=await browserIdentity(binary).catch(()=>null);
     return {binary,args:stealthArgs(identity),...(identity?{identity}:{})};

@@ -71,6 +71,9 @@ it, for the five platforms, so an adapter installed with npm has the unpatched
 agent-browser and gets the launch flags alone. agent-browser is Apache-2.0; its
 licence covers the patched build, and this patch is the notice of what changed.
 
+The adapter leaves the path of its agent-browser in `~/.agent-browser/.soot-agent`,
+so the 2build `browse` skill on the same computer uses the patched build too.
+
 To move to a new agent-browser release:
 
 1. Raise it in `package.json` and `npm-shrinkwrap.json`, and set the tag's commit
