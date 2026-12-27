@@ -60,6 +60,8 @@ export function compact(data) {
     const {observation,...kept}=rest;
     return {...kept,page:page(observation??{})};
   }
+  // Each console line comes with its arguments as DevTools objects; the text already says them.
+  if(Array.isArray(rest.messages)) return {...rest,messages:rest.messages.map(({args:_,...message})=>message)};
   if(typeof rest.content==='string'&&'contentType' in rest) return {url:rest.finalUrl??rest.url,content:rest.content,...(rest.truncated?{truncated:true}:{})};
   return rest;
 }

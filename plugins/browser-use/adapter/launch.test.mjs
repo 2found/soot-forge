@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,readFile,chmod,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {launchSettings,boundedJSON,lock,defaultEngine,chromeForTesting,stealthArgs} from './launch.mjs';
+import {launchSettings,boundedJSON,lock,defaultEngine,chromeForTesting,stealthArgs,stealthEnv,readIdentity,browserIdentity} from './launch.mjs';
 import {agentInvocation,agent,useBundledAgent} from './agent.mjs';
 
 test('launch cache avoids repeated resolution and refreshes stale, oversized or missing executable state',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'browser-launch-'));let resolutions=0;
- const binary=join(dir,'chromium'),cache=join(dir,'launch-chromium.json');
+ const binary=join(dir,'chromium'),cache=join(dir,'launch-stealth.json');
  const resolve=async()=>{resolutions++;await writeFile(binary,'fixture',{mode:0o700});return {binary,args:['--fixture']};};
  try {
   await launchSettings(dir,resolve);await launchSettings(dir,resolve);assert.equal(resolutions,1);
@@ -20,37 +20,52 @@ test('launch cache avoids repeated resolution and refreshes stale, oversized or 
   await rm(binary);await mkdir(binary);await assert.rejects(launchSettings(dir,async()=>({binary,args:[]})),/not a file/);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
-test('host CloakBrowser overrides bypass the launch cache',async()=>{
- const dir=await mkdtemp(join(tmpdir(),'browser-override-'));const key='CLOAKBROWSER_TEST_CACHE';const previous=process.env[key];let calls=0;
- try {
-  process.env[key]='fixture';const binary=join(dir,'chromium');await writeFile(binary,'fixture',{mode:0o700});
-  const resolve=async()=>{calls++;return {binary,args:[]};};
-  await launchSettings(dir,resolve,'cloak');await launchSettings(dir,resolve,'cloak');assert.equal(calls,2);
-  await assert.rejects(readFile(join(dir,'launch-cloak.json')), {code:'ENOENT'});
-  // Chromium does not read CloakBrowser's variables, so they do not stop its cache.
-  await launchSettings(dir,resolve,'chromium');await launchSettings(dir,resolve,'chromium');assert.equal(calls,3);
- }finally{if(previous===undefined)delete process.env[key];else process.env[key]=previous;await rm(dir,{recursive:true,force:true});}
-});
-test('each engine resolves and caches its own browser; the default is Chromium',async()=>{
+test('each engine resolves and caches its own launch; the default is stealth',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'browser-engine-'));const seen=[];
  try {
   const binary=join(dir,'browser');await writeFile(binary,'fixture',{mode:0o700});
-  const resolve=async engine=>{seen.push(engine);return {binary,args:engine==='cloak'?['--fingerprint=1']:[]};};
-  assert.deepEqual((await launchSettings(dir,resolve)).args,[]);
-  assert.deepEqual((await launchSettings(dir,resolve,'cloak')).args,['--fingerprint=1']);
-  await launchSettings(dir,resolve);await launchSettings(dir,resolve,'cloak');
-  assert.deepEqual(seen,['chromium','cloak']);
-  await assert.rejects(launchSettings(dir,resolve,'firefox'),/Unknown browser engine/);
-  assert.equal(defaultEngine({}),'chromium');assert.equal(defaultEngine({SOOT_BROWSER_ENGINE:'stealth'}),'stealth');assert.equal(defaultEngine({SOOT_BROWSER_ENGINE:'x'}),'chromium');
+  const resolve=async engine=>{seen.push(engine);return {binary,args:['--'+engine]};};
+  assert.deepEqual((await launchSettings(dir,resolve)).args,['--stealth']);
+  assert.deepEqual((await launchSettings(dir,resolve,'chromium')).args,['--chromium']);
+  await launchSettings(dir,resolve);await launchSettings(dir,resolve,'chromium');
+  assert.deepEqual(seen,['stealth','chromium']);
+  for(const name of ['firefox','cloak']) await assert.rejects(launchSettings(dir,resolve,name),/Unknown browser engine/);
+  assert.equal(defaultEngine({}),'stealth');assert.equal(defaultEngine({SOOT_BROWSER_ENGINE:'chromium'}),'chromium');assert.equal(defaultEngine({SOOT_BROWSER_ENGINE:'cloak'}),'stealth');
  }finally{await rm(dir,{recursive:true,force:true});}
 });
-test('stealth says the version and system it really is, without the automation signs',()=>{
- const [blink,ua]=stealthArgs('/h/.agent-browser/browsers/chrome-157.0.8103.78/chrome','linux');
- assert.equal(blink,'--disable-blink-features=AutomationControlled');
- assert.equal(ua,'--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36');
- assert.match(stealthArgs('C:\\h\\browsers\\chrome-159.0.1.2\\chrome.exe','win32')[1],/Windows NT 10\.0.*Chrome\/159\./);
- // A browser whose version is unknown would claim a wrong one.
- assert.throws(()=>stealthArgs('/usr/bin/chromium','linux'),/Chrome for Testing/);
+const HEADLESS='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36';
+const HINTS={brands:[{brand:'HeadlessChrome',version:'157'}],fullVersionList:[{brand:'HeadlessChrome',version:'157.0.8103.78'}],platform:'Linux',platformVersion:'',architecture:'x86',bitness:'64',model:'',mobile:false,wow64:false,formFactors:['Desktop']};
+const dumped=value=>`<html><body><pre id="soot">${Buffer.from(JSON.stringify(value)).toString('base64')}</pre></body></html>`;
+test('stealth says the version and system the browser itself reported, without the automation signs',()=>{
+ const identity=readIdentity(dumped({userAgent:HEADLESS,v:HINTS}));
+ assert.equal(identity.userAgent,HEADLESS.replace('Headless',''));
+ assert.deepEqual(identity.metadata.fullVersionList,[{brand:'Chromium',version:'157.0.8103.78'}]);
+ const args=stealthArgs(identity,'linux');
+ assert.equal(args[0],'--disable-blink-features=AutomationControlled');
+ assert.equal(args[1],'--user-agent='+identity.userAgent);
+ assert.match(args[2],/^--screen-info=\{3840x2160 devicePixelRatio=2 workAreaTop=\d+\}$/);
+ assert.deepEqual(stealthArgs(null,'linux'),['--disable-blink-features=AutomationControlled']);
+ assert.doesNotMatch(JSON.stringify([args,stealthEnv(identity,true)]),/Headless/);
+ for(const bad of ['',dumped({userAgent:HEADLESS,v:{...HINTS,brands:[]}}),dumped({userAgent:'curl/8',v:HINTS})]) assert.equal(readIdentity(bad),null);
+});
+test('only the patched agent-browser is given the client hints; the npm build would empty them',()=>{
+ const identity=readIdentity(dumped({userAgent:HEADLESS,v:HINTS}));
+ assert.deepEqual(stealthEnv(identity,false),{});assert.deepEqual(stealthEnv(undefined,true),{});
+ const env=stealthEnv(identity,true);
+ assert.equal(env.AGENT_BROWSER_QUIET,'1');assert.equal(env.AGENT_BROWSER_USER_AGENT,identity.userAgent);
+ assert.deepEqual(JSON.parse(env.AGENT_BROWSER_UA_METADATA),identity.metadata);
+});
+test('the browser is asked who it is once, and again after it or the system changes',async()=>{
+ const home=await mkdtemp(join(tmpdir(),'browser-identity-'));let asked=0;
+ try {
+  await mkdir(join(home,'.agent-browser'));const binary=join(home,'chrome');await writeFile(binary,'x');
+  const ask=async()=>{asked++;return {userAgent:'UA'+asked,metadata:{}};};
+  assert.equal((await browserIdentity(binary,{home,ask,system:'1'})).userAgent,'UA1');
+  assert.equal((await browserIdentity(binary,{home,ask,system:'1'})).userAgent,'UA1');
+  assert.equal((await browserIdentity(binary,{home,ask,system:'2'})).userAgent,'UA2');
+  await writeFile(join(home,'.agent-browser','.soot-identity.json'),'broken');
+  assert.equal((await browserIdentity(binary,{home,ask,system:'2'})).userAgent,'UA3');
+ }finally{await rm(home,{recursive:true,force:true});}
 });
 test('Chrome for Testing is found by version, newest first, never another Chrome',async()=>{
  const home=await mkdtemp(join(tmpdir(),'browser-cft-'));

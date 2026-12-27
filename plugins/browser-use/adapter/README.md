@@ -2,13 +2,13 @@
 
 Standalone executable implementation for the configuration-only browser-use plugin.
 Requires Node.js 24+. From the browser-use plugin directory, install with `npm install -g --install-links ./adapter`.
-Soot publishes `bundle.mjs` compiled into one executable (`bun build.mjs`, which
-stubs the `playwright-core` the adapter never launches through, then `bun build
---compile`) with the matching pinned `agent-browser` binary
-beside it; `soot browser install` (or Nest's button) downloads that pair, so it
+Soot publishes `bundle.mjs` compiled into one executable (`bun build.mjs`, then
+`bun build --compile`) with `agent-browser` beside it, built from the pinned
+release with `agent-browser.patch` (what it changes, and how to move it to a new
+release: [docs/browser-stealth.md](../../../docs/browser-stealth.md)); `soot browser install` (or Nest's button) downloads that pair, so it
 needs neither Node nor this install. `soot-browser prepare` downloads the default
 browser ahead of first use (Chrome for Testing through `agent-browser install`); a host-wide lock keeps it to one download.
-The adapter pins agent-browser and CloakBrowser as its own dependencies. Run `npm test` for isolation and
+The adapter pins agent-browser as its own dependency; an npm install has the unpatched one, so its stealth is the launch flags alone. Run `npm test` for isolation and
 command-boundary checks (for source development, first run `npm ci --ignore-scripts` in `adapter/`). No adapter code is imported into the Soot binary.
 
 `soot-browser control|view` consumes the soot/v1 envelope on stdin, emits JSON,
@@ -30,13 +30,14 @@ Do not install dependencies into a configuration snapshot. The host must resolve
 `soot-browser` and Node 24+ on PATH; each call invokes the pinned native
 agent-browser binary directly when available, with its official wrapper as a
 platform fallback. Chromium and its daemon persist across calls. Verified launch
-settings are cached per conversation and invalidated by package changes, missing
-executables, or host CloakBrowser overrides, in one file per engine
-(`launch-chromium.json`, `launch-stealth.json`). The engine a conversation last
+settings are cached per conversation and invalidated by package or system
+changes and missing executables, in one file per engine
+(`launch-stealth.json`, `launch-chromium.json`). The user agent and client hints
+are read from the browser itself once per version and kept in
+`~/.agent-browser/.soot-identity.json`. The engine a conversation last
 used is kept in its session folder; a call naming the other engine closes the
 browser and relaunches it on the same profile (`<profile>.chromium`), sign-ins
-kept. A sign-in profile older than stealth stays on CloakBrowser
-(`launch-cloak.json`) and is never opened by Chromium. All of them launch with `--use-mock-keychain` and `--password-store=basic`: a Soot's
+kept. A sign-in profile always runs on stealth. Both launch with `--use-mock-keychain` and `--password-store=basic`: a Soot's
 browser never reads the macOS keychain or the desktop keyring.
 
 Human input is ordered and guarded by the intended active tab. A matching

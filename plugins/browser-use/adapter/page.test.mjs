@@ -53,3 +53,6 @@ test('read is for the open tab, never a fetch outside the browser',()=>{
  for(const flag of ['--observe','--full']) assert.throws(()=>command({action:'command',args:['snapshot',flag]}),/Unsupported browser flag/);
  assert.equal(repeatable(['read']),true);
 });
+test('a console line is its text, not its DevTools objects',()=>{
+  assert.deepEqual(compact({messages:[{type:'warning',text:'slow Object',args:[{type:'object',objectId:'1.2.3'}]}]}),{messages:[{type:'warning',text:'slow Object'}]});
+});

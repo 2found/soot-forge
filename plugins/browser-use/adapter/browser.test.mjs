@@ -45,7 +45,7 @@ test('a lost answer is uncertain only for a command that can act on the site',()
 
 test('engine is chromium or stealth',()=>{
  assert.deepEqual(validateInput({action:'navigate',url:'https://example.com',engine:'stealth'}).engine,'stealth');
- assert.throws(()=>validateInput({action:'navigate',url:'https://example.com',engine:'cloak'}),/use chromium or stealth/);
+ assert.throws(()=>validateInput({action:'navigate',url:'https://example.com',engine:'cloak'}),/use stealth or chromium/);
  assert.throws(()=>validateInput({action:'navigate',url:'https://example.com',engine:'firefox'}),/Invalid engine/);
 });
 
@@ -294,22 +294,6 @@ test('screenshot writes a PNG only to a clean workspace path, never through a sy
   } finally { rmSync(root,{recursive:true,force:true}); rmSync(outside,{recursive:true,force:true}); }
 });
 
-import {pageLog,PAGE_LOG_SCRIPT} from './browser.mjs';
-test('the page log shows a loopback page its script errors and console, and records nothing on another site',()=>{
-  const log=pageLog(JSON.stringify([{text:"Uncaught SyntaxError: Unexpected token ';'",url:'http://127.0.0.1:8000/p.html',line:4,column:26},{type:'warn',text:'slow'}]));
-  assert.deepEqual(log.errors,[{text:"Uncaught SyntaxError: Unexpected token ';'",url:'http://127.0.0.1:8000/p.html',line:4,column:26}]);
-  assert.deepEqual(log.messages,[{type:'warn',text:'slow'}]);
-  assert.equal(pageLog('null'),null); assert.equal(pageLog('not json'),null); assert.equal(pageLog(undefined),null);
-  // The script runs in a page; here, a stand-in window per hostname.
-  const run=hostname=>{const listeners={};const w={location:{hostname},addEventListener:(k,f)=>{listeners[k]=f;},console:{log(){},info(){},warn(){},error(){},debug(){}}};
-    new Function('window','location','addEventListener','console','ErrorEvent',PAGE_LOG_SCRIPT)(w,w.location,w.addEventListener,w.console,class{});
-    return {w,listeners};};
-  const other=run('example.com');
-  assert.equal(other.w[Symbol.for('soot.page.log')],undefined); assert.deepEqual(Object.keys(other.listeners),[]);
-  const own=run('127.0.0.1');
-  own.w.console.warn('slow',{a:1});
-  assert.deepEqual(own.w[Symbol.for('soot.page.log')],[{type:'warn',text:'slow {"a":1}'}]);
-});
 test('screenshot steps capture frames between commands, checked and bounded',()=>{
   const list=commandSteps({action:'command',steps:[['open','http://127.0.0.1:8000/'],['screenshot','tmp/f0.png'],['eval','go()'],['screenshot','tmp/f1.png','--full']]});
   assert.deepEqual(list[1],['screenshot','tmp/f0.png']);

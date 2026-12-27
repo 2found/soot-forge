@@ -6,8 +6,9 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 ## Unreleased
 
 - **browser-use: a Soot reads less to do the same work in the browser.** A snapshot no longer lists every control twice, which made it about half as long. After a click or a filled field the answer already says what changed, so the Soot does not ask for the page again. New: `read` gives a page's text, its outline or only the sections about some words.
-- **browser-use: `stealth` replaces CloakBrowser.** It is the current Chrome for Testing without the two signs that say "automated", with no second download and no licence key. A Soot still uses it only when you ask, or when a site blocks the normal browser and you agree. A sign-in you made before keeps CloakBrowser and stays signed in; to move, make a new sign-in under another name.
-- **browser-use: a browser takes about 40 MB less memory**, and agent-browser is 0.45.1, with its security fixes.
+- **browser-use: Soot has its own stealth browser, and every Soot uses it.** Fewer sites take a Soot for a bot and block it. It is the current Chrome for Testing without what tells a page it is automated; what it says about itself is true. CloakBrowser is gone, with its old Chromium, second download and licence key. Your sign-ins stay: a profile made with CloakBrowser opens in it as it is. A CAPTCHA is still yours to pass.
+- **browser-use: `engine: "chromium"` gives the plain browser**, now about 40 MB lighter. agent-browser is 0.45.1, with its security fixes.
+- **browser-use: `errors --clear` and `console --clear`** start the list again, and a console line no longer carries its arguments twice.
 - These need browser adapter 0.2.12, which comes with the next Soot.
 
 ## 0.33.4 — 2026-12-27

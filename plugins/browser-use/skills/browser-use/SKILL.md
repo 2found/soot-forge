@@ -1,16 +1,14 @@
 ---
 name: browser-use
-description: "Browse and interact with websites using the persistent conversation browser, tabs, snapshots and refs; Chromium by default, a stealth start on request."
+description: "Browse and interact with websites using the persistent conversation browser, tabs, snapshots and refs."
 ---
 # Browser use
 
 Use `browser-use_control` for real browser work. It runs Vercel agent-browser
-on Chromium (Chrome for Testing) in the conversation's persistent profile. Pass
-`"engine":"stealth"` to start it without the signs that say "automated": only
-when the person asks for it, or a site blocks the plain browser and the person
-agrees. Switching engine reopens the browser: tabs are lost, sign-ins stay. A
-sign-in profile keeps its own engine. A site that still refuses, or shows a
-CAPTCHA, is the person's to pass in the live browser. The host selects
+on current Chromium (Chrome for Testing) in the conversation's persistent
+profile, started without what tells a page it is automated. Leave `engine` out. A
+site that refuses, or shows a CAPTCHA, is the person's to pass in the live
+browser: say so, and do not retry around it. The host selects
 the conversation ID; never supply a session, a profile path, CDP endpoint,
 executable, or environment flags. All commands in a conversation share tabs, cookies,
 and localStorage. Switching conversations does not
@@ -40,8 +38,8 @@ Workflow:
 3. Use current refs: `click @e2`, `fill @e3 "text"`, `select @e4 "value"`.
    The ref is an argument, never a command. After a snapshot, each action
    answers with `page`: what `changed`, or the `snapshot` of the new page, plus
-   failed requests and page errors. Use the refs in it; snapshot again only when
-   `page` says so. `unchanged` can mean not yet: `wait`, which answers the same way.
+   failed requests; ask `errors` when a script may have failed. Use the refs in
+   it; snapshot again only when `page` says so. `unchanged` can mean not yet: `wait`, which answers the same way.
    Do what you already know in one call with `steps`, a list of commands run in
    order: `{"action":"command","steps":[["fill","@e2","Lan"],["fill","@e3","0901"],["check","@e6"],["click","@e9"]]}`.
    It stops at the first that fails and names it. The last one answers with `page`.

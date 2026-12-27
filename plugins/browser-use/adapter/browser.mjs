@@ -1,7 +1,7 @@
 import { agent } from './agent.mjs';
 import { sendInput, textEvents } from './input.mjs';
 import { idleTimeoutMs, assertProfileFree, sessionNames } from './profile.mjs';
-import { launchSettings, boundedJSON, lock, resolveBrowser, ENGINES, LEGACY_ENGINE, knownEngine, defaultEngine } from './launch.mjs';
+import { launchSettings, boundedJSON, lock, resolveBrowser, ENGINES, knownEngine, defaultEngine, stealthEnv } from './launch.mjs';
 import { readFile, writeFile, rm, access, lstat, realpath, open, mkdir } from 'node:fs/promises';
 import { join, resolve, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,27 +26,6 @@ const SAFE_ID = /^[a-zA-Z0-9_-]{1,128}$/;
 export const DENSITY='2';
 export const DENSITY_ARGS=['--force-device-scale-factor='+DENSITY];
 export const STREAM_ENV={AGENT_BROWSER_STREAM_MAX_WIDTH:'4800',AGENT_BROWSER_STREAM_MAX_HEIGHT:'4800',AGENT_BROWSER_STREAM_QUALITY:'85'};
-
-// CloakBrowser (older sign-in profiles) hides page exceptions and console calls
-// from the DevTools protocol, so agent-browser's `errors` and `console` stay
-// empty there: a Soot checking a page it built cannot
-// see that its script never parsed. This init script records them, only on a
-// loopback page (the Soot's own server), in a symbol-keyed array a site
-// cannot find by name. Nothing is recorded on any other site.
-export const PAGE_LOG_KEY='soot.page.log';
-export const PAGE_LOG_SCRIPT=`(()=>{const h=location.hostname;if(h!=='127.0.0.1'&&h!=='localhost'&&h!=='[::1]')return;
-const log=[],add=e=>{if(log.length<200)log.push(e);};Object.defineProperty(window,Symbol.for('${PAGE_LOG_KEY}'),{value:log});
-addEventListener('error',e=>{if(e instanceof ErrorEvent)add({text:String(e.message||e.error||'error'),url:e.filename||null,line:e.lineno||null,column:e.colno||null});},true);
-addEventListener('unhandledrejection',e=>add({text:'Unhandled rejection: '+String(e.reason&&e.reason.stack||e.reason).slice(0,2000)}));
-for(const level of ['error','warn','log','info','debug']){const f=console[level];console[level]=function(...a){add({type:level,text:a.map(x=>{try{return typeof x==='string'?x:JSON.stringify(x)}catch{return String(x)}}).join(' ').slice(0,2000)});return f.apply(this,a);};}
-})();`;
-const PAGE_LOG_READ=`JSON.stringify(window[Symbol.for('${PAGE_LOG_KEY}')]||null)`;
-/** Splits the page log into agent-browser's errors and console shapes; null when the page records none. */
-export function pageLog(raw) {
-  let log; try { log=JSON.parse(typeof raw==='string'?raw:'null'); } catch { return null; }
-  if (!Array.isArray(log)) return null;
-  return {errors:log.filter(e=>!e.type).map(({text,url,line,column})=>({text,url,line,column})),messages:log.filter(e=>e.type).map(({type,text})=>({type,text}))};
-}
 
 /** Soot ids the host lists in SOOT_BROWSER_PERSISTENT_SOOTS (comma separated). */
 export function persistentSoots(value = process.env.SOOT_BROWSER_PERSISTENT_SOOTS) {
@@ -114,7 +93,7 @@ export function command(input) {
   if (input.action !== 'command') throw new Error('Expected command');
   const args = input.args;
   const verbs = new Set(['open','snapshot','read','click','dblclick','fill','type','press','hover','select','check','uncheck','scroll','scrollintoview','get','eval','back','forward','reload','tab','wait','errors','console','find']);
-  const flags = new Set(['-i','-c','-d','-s','--interactive','--compact','--depth','--selector','--name','--exact','--new-tab','--url','--load','--fn','--text','--timeout','--delta','-u','--urls','--outline','--filter']);
+  const flags = new Set(['-i','-c','-d','-s','--interactive','--compact','--depth','--selector','--name','--exact','--new-tab','--url','--load','--fn','--text','--timeout','--delta','-u','--urls','--outline','--filter','--clear']);
   if (!Array.isArray(args) || !args.length || args.length>32 || args.some(x=>typeof x!=='string'||x.length>8000)) throw new Error('A command is a list of 1 to 32 strings, e.g. ["open","https://example.com"]');
   if (!verbs.has(args[0])) throw new Error(`Unsupported browser command ${JSON.stringify(args[0])}; commands: ${[...verbs].join(', ')}${input.step?', and as steps screenshot and resize':''}`);
   for (const arg of args.slice(1)) if (arg.startsWith('-') && !flags.has(arg)) throw new Error(`Unsupported browser flag ${JSON.stringify(arg)}; flags: ${[...flags].join(', ')}`);
@@ -422,27 +401,22 @@ export async function main() {
     // A named profile is launched through its proxy or not at all (contract §6): decided before anything starts.
     const plan=ident.named&&input.action!=='close'?proxyPlan({id:ident.named,chosen,proxies:parseProxies(),launched:await readLaunched(sessionDir)}):{entry:null,relaunch:false};
     const entry=plan.entry; secretEntry=entry;
-    // A sign-in profile (named or kept for a Soot) stays on the engine it was
-    // made with: stealth, or CloakBrowser when its folder is older than stealth.
-    // A conversation's own browser is Chromium unless the call or host asks for
-    // stealth; switching closes it and reopens it, sign-ins kept.
+    // Stealth, unless the call or the host asks for plain Chromium. A sign-in profile (named or kept for a Soot) is always
+    // stealth, so a site it is signed in to keeps meeting the same browser. Another engine than the last one closes the
+    // browser and reopens it, sign-ins kept; an engine an older version ran (CloakBrowser) ends here too.
     const engineFile=join(sessionDir,'engine');
-    const previous=await readFile(engineFile,'utf8').then(knownEngine,()=>null);
-    const engine=ident.persistent?previous??await access(ident.profile).then(()=>LEGACY_ENGINE,()=>'stealth'):input.engine??previous??defaultEngine();
-    if(ident.persistent&&input.engine==='chromium')throw new Error('A sign-in profile keeps its own engine: leave engine out');
-    const switching=input.action!=='close'&&previous!==null&&previous!==engine;
-    const profile=ident.persistent||engine===LEGACY_ENGINE?ident.profile:`${ident.profile}.chromium`;
+    const recordedEngine=await readFile(engineFile,'utf8').catch(()=>null), previous=knownEngine(recordedEngine);
+    if(ident.persistent&&input.engine==='chromium')throw new Error('A sign-in profile always runs on stealth: leave engine out');
+    const engine=ident.persistent?'stealth':input.engine??previous??defaultEngine();
+    const switching=input.action!=='close'&&recordedEngine!==null&&recordedEngine!==engine;
+    const profile=ident.persistent?ident.profile:`${ident.profile}.chromium`;
     const launch=await launchSettings(sessionDir,undefined,engine);
-    const binary=launch.binary;
-    const seed=10000+parseInt(createHash('sha256').update(ident.session).digest('hex').slice(0,8),16)%90000;
     // The proxy reaches the daemon only through this environment, and only this profile's own; every other
     // session's environment has no proxy variable at all (not even the host's SOOT_BROWSER_PROXIES).
-    const pageLogPath=join(sessionDir,'page-log.js');
-    if(input.action!=='close'&&await readFile(pageLogPath,'utf8').catch(()=>null)!==PAGE_LOG_SCRIPT) await writeFile(pageLogPath,PAGE_LOG_SCRIPT,{mode:0o600});
-    const {env}=launchEnv({...process.env, AGENT_BROWSER_SESSION:ident.session, AGENT_BROWSER_EXECUTABLE_PATH:binary, AGENT_BROWSER_INIT_SCRIPTS:pageLogPath,
-      ...STREAM_ENV,
+    const {env}=launchEnv({...process.env, AGENT_BROWSER_SESSION:ident.session, AGENT_BROWSER_EXECUTABLE_PATH:launch.binary,
+      ...STREAM_ENV,...stealthEnv(launch.identity),
       AGENT_BROWSER_PROFILE:profile, AGENT_BROWSER_HEADED:'0', AGENT_BROWSER_IDLE_TIMEOUT_MS:String(idleTimeoutMs())},
-      {entry,args:[...launch.args.map(a=>a.startsWith('--fingerprint=')?`--fingerprint=${seed}`:a),...DENSITY_ARGS],argsKey:'AGENT_BROWSER_ARGS'});
+      {entry,args:[...launch.args,...DENSITY_ARGS],argsKey:'AGENT_BROWSER_ARGS'});
     // A page is told as changes once this browser gave a whole snapshot to tell them against. A person's own clicks are theirs to see.
     const taken=join(sessionDir,'snapshot-taken');
     const watching=call.interaction!==true&&input.action==='command'&&await access(taken).then(()=>true,()=>false);
@@ -481,7 +455,7 @@ export async function main() {
     if(input.action!=='close') await assertProfileFree({profile,session:ident.session,label:`the browser profile of ${ident.id}`},
       {listSessions:async()=>{const {stdout}=await agent(['--session',ident.session,'--json','session','list'],{timeout:10000,maxBuffer:131072});const r=JSON.parse(stdout);if(!r.success)throw new Error('session list failed');return sessionNames(r);}});
     if(input.action!=='close') await rm(closedFile,{force:true});
-    if(input.action!=='close'&&previous!==engine) await writeFile(engineFile,engine,{mode:0o600});
+    if(input.action!=='close'&&recordedEngine!==engine) await writeFile(engineFile,engine,{mode:0o600});
     if(input.action!=='close') {
       // stream status also proves the named persistent daemon is reachable.
       // Avoid a separate global session enumeration for every agent command.
@@ -504,8 +478,14 @@ export async function main() {
       const path=join(sessionDir,'stream.json');
       if(await readFile(path,'utf8').catch(()=>null)!==descriptor) await writeFile(path,descriptor,{mode:0o600});
     }
-    // The page's own record (PAGE_LOG_SCRIPT) when the browser reported nothing.
-    const recorded=async()=>{try{return pageLog((await run(['eval',PAGE_LOG_READ])).result);}catch{return null;}};
+    // Opening the Soot's own page answers whether its scripts ran, without another call.
+    const visit=async target=>{
+      const own=localReopen(['open',target]);
+      if(own) await run(['errors','--clear']);
+      const opened=await run(['open',target]);
+      const errors=own?(await run(['errors']).catch(()=>null))?.errors:null;
+      return errors?.length?{...opened,page_errors:errors}:opened;
+    };
     // agent-browser writes into the plugin's own session folder; only the checked bytes reach the workspace.
     const capture=async spec=>{
       const shot=join(sessionDir,'screenshot.png');
@@ -533,15 +513,10 @@ export async function main() {
         }
         const args=list[0];
         result=await act(args,true);
-        if(args.length===1&&args[0]==='errors'&&Array.isArray(result?.errors)&&!result.errors.length){const log=await recorded();if(log)result={...result,errors:log.errors};}
-        if(args.length===1&&args[0]==='console'&&Array.isArray(result?.messages)&&!result.messages.length){const log=await recorded();if(log)result={...result,messages:log.messages};}
         break;
       }
       case 'navigate': {
-        result=await run(['open',url()]);
-        // Opening the Soot's own page answers whether its scripts ran, without another call.
-        const log=await recorded();
-        if(log?.errors.length) result={...result,page_errors:log.errors};
+        result=await visit(url());
         break;
       }
       case 'tab_new':result=await run(['tab','new',url()]);break;
@@ -566,9 +541,7 @@ export async function main() {
         // url opens the page first: one call to look at a page, not two.
         let opened;
         if(input.url!==undefined) {
-          opened=await run(['open',url()]);
-          const log=await recorded();
-          if(log?.errors.length) opened={...opened,page_errors:log.errors};
+          opened=await visit(url());
         }
         result={...(opened?{opened}:{}),screenshot:await capture(input)};
         // The host attaches the picture to this result (soot/v1 "show").

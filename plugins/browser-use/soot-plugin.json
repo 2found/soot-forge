@@ -22,7 +22,7 @@
   "tools": [
     {
       "name": "control",
-      "description": "Control a browser with agent-browser: Chromium by default, a stealth start on request (engine). Read browser-use skill first. The host supplies the session: one per conversation, or one kept for the Soot when the host lists it in SOOT_BROWSER_PERSISTENT_SOOTS; never choose a session or a path. profile works in a named sign-in a person granted this Soot (the Soot app › Cài đặt › Trình duyệt); the conversation then stays in it until close. A task bound to a profile always works in that one (profile is then optional and must match), close included, and a profile with a proxy only ever opens through it. command runs one agent-browser command (args), or several in one call (steps); after a snapshot, the last action answers with what changed on the page. upload sends one workspace file to a page's file input. screenshot saves a PNG of the current tab (at 2x CSS pixels) to a workspace path and shows it to you in its result, scaled to fit (url opens a page first). close ends the browser (sign-ins stay); do it when you are done unless the person is using it.",
+      "description": "Control a browser with agent-browser. Read browser-use skill first. The host supplies the session: one per conversation, or one kept for the Soot when the host lists it in SOOT_BROWSER_PERSISTENT_SOOTS; never choose a session or a path. profile works in a named sign-in a person granted this Soot (the Soot app › Cài đặt › Trình duyệt); the conversation then stays in it until close. A task bound to a profile always works in that one (profile is then optional and must match), close included, and a profile with a proxy only ever opens through it. command runs one agent-browser command (args), or several in one call (steps); after a snapshot, the last action answers with what changed on the page. upload sends one workspace file to a page's file input. screenshot saves a PNG of the current tab (at 2x CSS pixels) to a workspace path and shows it to you in its result, scaled to fit (url opens a page first). close ends the browser (sign-ins stay); do it when you are done unless the person is using it.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -150,10 +150,10 @@
           "engine": {
             "type": "string",
             "enum": [
-              "chromium",
-              "stealth"
+              "stealth",
+              "chromium"
             ],
-            "description": "The browser to run on. chromium (the default) is current Chrome for Testing. stealth is the same browser without the signs that say it is automated: use it only when the person asks for it or a site blocks the normal browser and the person agrees. Switching reopens the browser: tabs are lost, sign-ins stay. Leave it out for a sign-in profile, which keeps its own."
+            "description": "Leave it out. stealth (the default) is current Chromium without what tells a page it is automated. chromium is the plain browser: lighter, and its actions report page_errors on their own. Switching reopens the browser: tabs are lost, sign-ins stay. A sign-in profile is always stealth."
           }
         },
         "required": [

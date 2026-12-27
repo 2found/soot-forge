@@ -2,14 +2,11 @@
 
 A configuration and skill plugin. It selects the standalone `soot-browser`
 adapter, which drives [agent-browser](https://github.com/vercel-labs/agent-browser)
-on Chrome for Testing. `engine: "stealth"` on a call, or
-`SOOT_BROWSER_ENGINE=stealth` on the host, starts that same browser without
-`navigator.webdriver` and the word Headless in its user agent; nothing else is
-changed or invented, so it is always the current Chromium. Sign-in profiles use
-it. One made before 0.2.12 stays on
-[CloakBrowser](https://github.com/CloakHQ/cloakbrowser), because its cookies open
-nowhere else; to move, sign in on a new profile with another name.
-See [how the choice was measured](../../docs/browser-stealth.md).
+on Chrome for Testing. It starts as **stealth**: the current Chromium without
+what tells a page it is automated, saying its own real version, system and
+graphics. `engine: "chromium"` on a call, or `SOOT_BROWSER_ENGINE=chromium` on the
+host, starts the plain browser instead, about 40 MB lighter; a sign-in profile is
+always stealth. See [how it works and was measured](../../docs/browser-stealth.md).
 The standalone adapter source is bundled in `adapter/`; it runs separately from Soot. No desktop UI lives in this plugin.
 
 The simplest install needs nothing but Soot: click **Cài trình duyệt** in
