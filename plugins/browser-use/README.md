@@ -2,16 +2,21 @@
 
 A configuration and skill plugin. It selects the standalone `soot-browser`
 adapter, which drives [agent-browser](https://github.com/vercel-labs/agent-browser)
-on Chrome for Testing, or on [CloakBrowser](https://github.com/CloakHQ/cloakbrowser)
-(a stealth-fingerprint Chromium) when a call asks for `engine: "cloak"` or the
-host sets `SOOT_BROWSER_ENGINE=cloak`. Sign-in profiles always use CloakBrowser.
+on Chrome for Testing. `engine: "stealth"` on a call, or
+`SOOT_BROWSER_ENGINE=stealth` on the host, starts that same browser without
+`navigator.webdriver` and the word Headless in its user agent; nothing else is
+changed or invented, so it is always the current Chromium. Sign-in profiles use
+it. One made before 0.2.12 stays on
+[CloakBrowser](https://github.com/CloakHQ/cloakbrowser), because its cookies open
+nowhere else; to move, sign in on a new profile with another name.
+See [how the choice was measured](../../docs/browser-stealth.md).
 The standalone adapter source is bundled in `adapter/`; it runs separately from Soot. No desktop UI lives in this plugin.
 
 The simplest install needs nothing but Soot: click **Cài trình duyệt** in
 Nest's browser panel, or run `soot browser install` on the host that runs the
 Soot. Either downloads a prebuilt single-file `soot-browser` and the pinned
 `agent-browser` (about 30 MB, checksum-pinned by the runtime) into the Soot
-home, then Chrome for Testing (about 190 MB download, 380 MB unpacked; CloakBrowser is a separate download of about 140 MB, fetched only when a Soot first asks for it). Neither the app nor the CLI carries them,
+home, then Chrome for Testing (about 190 MB download, 380 MB unpacked). Neither the app nor the CLI carries them,
 so nobody pays for a browser they never open.
 
 The manifest also declares the browser as a **program** (`programs[chromium]`,

@@ -35,7 +35,7 @@ test('proxy env carries the server and login; argv never does',()=>{
  assert.equal(env.AGENT_BROWSER_PROXY,entry.server);
  assert.equal(env.AGENT_BROWSER_PROXY_USERNAME,'user-secret');assert.equal(env.AGENT_BROWSER_PROXY_PASSWORD,'pass-secret');
  assert.equal(env.SOOT_BROWSER_PROXIES,undefined);assert.equal(env.HTTPS_PROXY,undefined);
- assert.ok(args.includes(WEBRTC_ARG));assert.equal(env.AGENT_BROWSER_ARGS,args.join(','));
+ assert.ok(args.includes(WEBRTC_ARG));assert.equal(env.AGENT_BROWSER_ARGS,args.join('\n'));
  for(const a of args)assert.ok(!a.includes('secret')&&!a.includes('proxy.example'));
  assert.ok(!env.AGENT_BROWSER_ARGS.includes('secret'));
 });

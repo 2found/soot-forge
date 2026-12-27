@@ -7,8 +7,7 @@ stubs the `playwright-core` the adapter never launches through, then `bun build
 --compile`) with the matching pinned `agent-browser` binary
 beside it; `soot browser install` (or Nest's button) downloads that pair, so it
 needs neither Node nor this install. `soot-browser prepare` downloads the default
-engine ahead of first use (Chrome for Testing through `agent-browser install`;
-CloakBrowser when `SOOT_BROWSER_ENGINE=cloak`); a host-wide lock keeps it to one download.
+browser ahead of first use (Chrome for Testing through `agent-browser install`); a host-wide lock keeps it to one download.
 The adapter pins agent-browser and CloakBrowser as its own dependencies. Run `npm test` for isolation and
 command-boundary checks (for source development, first run `npm ci --ignore-scripts` in `adapter/`). No adapter code is imported into the Soot binary.
 
@@ -33,11 +32,11 @@ agent-browser binary directly when available, with its official wrapper as a
 platform fallback. Chromium and its daemon persist across calls. Verified launch
 settings are cached per conversation and invalidated by package changes, missing
 executables, or host CloakBrowser overrides, in one file per engine
-(`launch-chromium.json`, `launch-cloak.json`). The engine a conversation last
+(`launch-chromium.json`, `launch-stealth.json`). The engine a conversation last
 used is kept in its session folder; a call naming the other engine closes the
-browser and relaunches it, on a separate profile (`<profile>.chromium`), so
-CloakBrowser's fingerprinted profile is never opened by plain Chromium. Both
-engines launch with `--use-mock-keychain` and `--password-store=basic`: a Soot's
+browser and relaunches it on the same profile (`<profile>.chromium`), sign-ins
+kept. A sign-in profile older than stealth stays on CloakBrowser
+(`launch-cloak.json`) and is never opened by Chromium. All of them launch with `--use-mock-keychain` and `--password-store=basic`: a Soot's
 browser never reads the macOS keychain or the desktop keyring.
 
 Human input is ordered and guarded by the intended active tab. A matching

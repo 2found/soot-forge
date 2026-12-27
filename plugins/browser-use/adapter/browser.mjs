@@ -1,12 +1,13 @@
 import { agent } from './agent.mjs';
 import { sendInput, textEvents } from './input.mjs';
 import { idleTimeoutMs, assertProfileFree, sessionNames } from './profile.mjs';
-import { launchSettings, boundedJSON, lock, resolveBrowser, ENGINES, defaultEngine } from './launch.mjs';
+import { launchSettings, boundedJSON, lock, resolveBrowser, ENGINES, LEGACY_ENGINE, knownEngine, defaultEngine } from './launch.mjs';
 import { readFile, writeFile, rm, access, lstat, realpath, open, mkdir } from 'node:fs/promises';
 import { join, resolve, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
+import { compact, pageArgs, checkRead } from './page.mjs';
 import { parseProxies, proxyPlan, launchEnv, readLaunched, writeLaunched, mapFailure, scrub } from './proxy.mjs';
 
 // Profiles, daemon names and session files live in the Plugin's state directory,
@@ -26,9 +27,9 @@ export const DENSITY='2';
 export const DENSITY_ARGS=['--force-device-scale-factor='+DENSITY];
 export const STREAM_ENV={AGENT_BROWSER_STREAM_MAX_WIDTH:'4800',AGENT_BROWSER_STREAM_MAX_HEIGHT:'4800',AGENT_BROWSER_STREAM_QUALITY:'85'};
 
-// CloakBrowser hides page exceptions and console calls from the DevTools
-// protocol (a page cannot then tell it is being watched), so agent-browser's
-// `errors` and `console` stay empty: a Soot checking a page it built cannot
+// CloakBrowser (older sign-in profiles) hides page exceptions and console calls
+// from the DevTools protocol, so agent-browser's `errors` and `console` stay
+// empty there: a Soot checking a page it built cannot
 // see that its script never parsed. This init script records them, only on a
 // loopback page (the Soot's own server), in a symbol-keyed array a site
 // cannot find by name. Nothing is recorded on any other site.
@@ -112,18 +113,19 @@ export function identity(call, pluginRoot = root, persistent = persistentSoots()
 export function command(input) {
   if (input.action !== 'command') throw new Error('Expected command');
   const args = input.args;
-  const verbs = new Set(['open','snapshot','click','dblclick','fill','type','press','hover','select','check','uncheck','scroll','scrollintoview','get','eval','back','forward','reload','tab','wait','errors','console','find']);
-  const flags = new Set(['-i','-c','-d','-s','--interactive','--compact','--depth','--selector','--name','--exact','--new-tab','--url','--load','--fn','--text','--timeout']);
+  const verbs = new Set(['open','snapshot','read','click','dblclick','fill','type','press','hover','select','check','uncheck','scroll','scrollintoview','get','eval','back','forward','reload','tab','wait','errors','console','find']);
+  const flags = new Set(['-i','-c','-d','-s','--interactive','--compact','--depth','--selector','--name','--exact','--new-tab','--url','--load','--fn','--text','--timeout','--delta','-u','--urls','--outline','--filter']);
   if (!Array.isArray(args) || !args.length || args.length>32 || args.some(x=>typeof x!=='string'||x.length>8000)) throw new Error('A command is a list of 1 to 32 strings, e.g. ["open","https://example.com"]');
   if (!verbs.has(args[0])) throw new Error(`Unsupported browser command ${JSON.stringify(args[0])}; commands: ${[...verbs].join(', ')}${input.step?', and as steps screenshot and resize':''}`);
   for (const arg of args.slice(1)) if (arg.startsWith('-') && !flags.has(arg)) throw new Error(`Unsupported browser flag ${JSON.stringify(arg)}; flags: ${[...flags].join(', ')}`);
+  if(args[0]==='read') checkRead(args);
   if(args[0]==='open') navigationUrl(args[1]);
   if(args[0]==='tab' && args[1]==='new') navigationUrl(args[2]??'about:blank');
   return args;
 }
 // Commands that change nothing on the site: when no answer comes back, running
 // one again is harmless, so its loss is a plain failure and never a question for a person.
-const REPEATABLE=new Set(['open','snapshot','get','wait','errors','console','screenshot','stream','session']);
+const REPEATABLE=new Set(['open','snapshot','read','get','wait','errors','console','screenshot','stream','session']);
 export const repeatable=args=>REPEATABLE.has(args[0])||(args[0]==='set'&&args[1]==='viewport');
 /**
  * What a failed agent-browser call means. Its own refusal is final: nothing was
@@ -162,13 +164,6 @@ export function commandSteps(input) {
     return args;
   });
   return list;
-}
-// agent-browser reports its daemon's launch bookkeeping on every result; the
-// model never acts on it and it rides every later turn, so it is dropped.
-export function compact(data) {
-  if(!data||typeof data!=='object'||Array.isArray(data)||!('lifecycle' in data)) return data;
-  const {lifecycle, ...rest}=data;
-  return rest;
 }
 // A loopback page is the Soot's own work in progress: opening or reloading it
 // must show the file as it is now, not what Chromium cached on the last visit
@@ -427,16 +422,16 @@ export async function main() {
     // A named profile is launched through its proxy or not at all (contract §6): decided before anything starts.
     const plan=ident.named&&input.action!=='close'?proxyPlan({id:ident.named,chosen,proxies:parseProxies(),launched:await readLaunched(sessionDir)}):{entry:null,relaunch:false};
     const entry=plan.entry; secretEntry=entry;
-    // A sign-in profile (named or kept for a Soot) stays on CloakBrowser, the
-    // engine it was made with: its cookies are sealed to that browser. A
-    // conversation's own browser is Chromium unless the call or host asks for
-    // CloakBrowser; switching closes it and reopens on the other engine.
+    // A sign-in profile (named or kept for a Soot) stays on the engine it was
+    // made with: stealth, or CloakBrowser when its folder is older than stealth.
+    // A conversation's own browser is Chromium unless the call or host asks for
+    // stealth; switching closes it and reopens it, sign-ins kept.
     const engineFile=join(sessionDir,'engine');
-    const previous=await readFile(engineFile,'utf8').then(e=>ENGINES.includes(e)?e:null,()=>null);
-    const engine=ident.persistent?'cloak':input.engine??previous??defaultEngine();
-    if(ident.persistent&&input.engine&&input.engine!=='cloak')throw new Error('A sign-in profile always runs on CloakBrowser');
+    const previous=await readFile(engineFile,'utf8').then(knownEngine,()=>null);
+    const engine=ident.persistent?previous??await access(ident.profile).then(()=>LEGACY_ENGINE,()=>'stealth'):input.engine??previous??defaultEngine();
+    if(ident.persistent&&input.engine==='chromium')throw new Error('A sign-in profile keeps its own engine: leave engine out');
     const switching=input.action!=='close'&&previous!==null&&previous!==engine;
-    const profile=ident.persistent||engine==='cloak'?ident.profile:`${ident.profile}.chromium`;
+    const profile=ident.persistent||engine===LEGACY_ENGINE?ident.profile:`${ident.profile}.chromium`;
     const launch=await launchSettings(sessionDir,undefined,engine);
     const binary=launch.binary;
     const seed=10000+parseInt(createHash('sha256').update(ident.session).digest('hex').slice(0,8),16)%90000;
@@ -448,6 +443,14 @@ export async function main() {
       ...STREAM_ENV,
       AGENT_BROWSER_PROFILE:profile, AGENT_BROWSER_HEADED:'0', AGENT_BROWSER_IDLE_TIMEOUT_MS:String(idleTimeoutMs())},
       {entry,args:[...launch.args.map(a=>a.startsWith('--fingerprint=')?`--fingerprint=${seed}`:a),...DENSITY_ARGS],argsKey:'AGENT_BROWSER_ARGS'});
+    // A page is told as changes once this browser gave a whole snapshot to tell them against. A person's own clicks are theirs to see.
+    const taken=join(sessionDir,'snapshot-taken');
+    const watching=call.interaction!==true&&input.action==='command'&&await access(taken).then(()=>true,()=>false);
+    const act=async(args,last)=>{
+      const sent=pageArgs(args,{watch:last&&watching}),result=await run(sent);
+      if(args[0]==='snapshot'&&sent!==args) await writeFile(taken,'',{mode:0o600});
+      return result;
+    };
     const run=async args=> {
       // A Soot edits its own page and opens it again: the browser must not answer from its cache.
       if(localReopen(args)) await clearCache(run0);
@@ -521,7 +524,7 @@ export async function main() {
             try {
               if(args[0]==='screenshot') {const step={path:args[1],full_page:args[2]==='--full'};done.push({step:i+1,command:'screenshot',result:await capture(step)});(shown??=[]).push(step.path);}
               else if(args[0]==='resize') {done.push({step:i+1,command:'resize',result:await run(['set','viewport',args[1],args[2],DENSITY])});await writeFile(join(sessionDir,'viewport.json'),JSON.stringify({width:Number(args[1]),height:Number(args[2])}),{mode:0o600});}
-              else done.push({step:i+1,command:args[0],result:await run(args)});
+              else done.push({step:i+1,command:args[0],result:await act(args,i===list.length-1)});
             }
             catch(error) {if(!done.length||error.uncertain)throw error;result={steps:done,failed:{step:i+1,command:args[0],error:scrub(error.message,entry)}};break;}
           }
@@ -529,7 +532,7 @@ export async function main() {
           break;
         }
         const args=list[0];
-        result=await run(args);
+        result=await act(args,true);
         if(args.length===1&&args[0]==='errors'&&Array.isArray(result?.errors)&&!result.errors.length){const log=await recorded();if(log)result={...result,errors:log.errors};}
         if(args.length===1&&args[0]==='console'&&Array.isArray(result?.messages)&&!result.messages.length){const log=await recorded();if(log)result={...result,messages:log.messages};}
         break;
@@ -572,7 +575,7 @@ export async function main() {
         shown=[input.path];
         break;
       }
-      case 'close':result=running?await run(['close']):{closed:true};await writeFile(closedFile,'closed',{mode:0o600});if(ident.named&&!bound)await rm(link,{force:true});break;
+      case 'close':result=running?await run(['close']):{closed:true};await rm(taken,{force:true});await writeFile(closedFile,'closed',{mode:0o600});if(ident.named&&!bound)await rm(link,{force:true});break;
       default:throw new Error('Unknown browser action');
     }
     process.stdout.write(JSON.stringify({session:ident.id,...(ident.named?{profile:ident.named}:{}),...(input.action!=='close'?{engine}:{}),...(relaunched?{relaunched:true}:{}),result,...(shown?{show:shown}:{}),resource:{state:input.action==='close'?'closed':'active'}}));

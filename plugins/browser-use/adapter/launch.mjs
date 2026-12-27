@@ -25,11 +25,34 @@ export async function lock(dir, {attempts=600, busy='Browser is busy; try again 
 
 // The browser a session runs on. Chromium is Chrome for Testing, the build
 // agent-browser installs (~/.agent-browser/browsers): current, sandboxed, and
-// its DevTools report page errors. CloakBrowser (a patched Chromium that hides
-// automation) is used only when asked for: the call's `engine`, the host's
-// SOOT_BROWSER_ENGINE, or a sign-in profile made with it.
-export const ENGINES=['chromium','cloak'];
+// its DevTools report page errors. Stealth is that same browser started without
+// the signs that say "automated" (STEALTH below); it is used when asked for (the
+// call's `engine`, the host's SOOT_BROWSER_ENGINE) and for sign-in profiles.
+export const ENGINES=['chromium','stealth'];
+// CloakBrowser, a closed patched Chromium, came before stealth. A sign-in
+// profile made with it stays on it, because its cookies open nowhere else;
+// nothing new starts on it.
+export const LEGACY_ENGINE='cloak';
+const KNOWN=[...ENGINES,LEGACY_ENGINE];
+export const knownEngine=value=>KNOWN.includes(value)?value:null;
 export function defaultEngine(env=process.env) {return ENGINES.includes(env.SOOT_BROWSER_ENGINE)?env.SOOT_BROWSER_ENGINE:'chromium';}
+
+// Chromium starts its built-in extensions and their background pages in two
+// processes no Soot uses: without them one browser takes about 40 MB less.
+// Stealth keeps them, as a person's browser would have them.
+export const LIGHT_ARGS=['--disable-extensions','--disable-component-extensions-with-background-pages'];
+
+// Headless Chrome announces automation in two places: navigator.webdriver and
+// the word Headless in its user agent. Without them a site sees the browser this
+// really is: its own version, system, graphics and client hints. Nothing is
+// invented, so nothing can contradict itself. The user agent is a launch flag
+// because one set over DevTools empties the client hints, which gives it away.
+const UA_SYSTEM={darwin:'Macintosh; Intel Mac OS X 10_15_7',linux:'X11; Linux x86_64',win32:'Windows NT 10.0; Win64; x64'};
+export function stealthArgs(binary,platform=process.platform) {
+  const major=/[\\/]chrome-(\d+)\./.exec(binary)?.[1], system=UA_SYSTEM[platform];
+  if(!major||!system) throw Error('The stealth engine needs Chrome for Testing');
+  return ['--disable-blink-features=AutomationControlled',`--user-agent=Mozilla/5.0 (${system}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`];
+}
 
 const CFT_EXE={darwin:['Google Chrome for Testing.app','Contents','MacOS','Google Chrome for Testing'],linux:['chrome'],win32:['chrome.exe']};
 // The newest installed Chrome for Testing, or null. Never the person's own Chrome.
@@ -46,21 +69,20 @@ export async function chromeForTesting(home=homedir(), platform=process.platform
   return null;
 }
 
-// A browser is downloaded once per host (Chromium about 190 MB, CloakBrowser
-// about 140 MB). `soot browser install` warms the default one with
+// A browser is downloaded once per host (Chromium about 190 MB). `soot browser install` warms the default one with
 // `soot-browser prepare`; a conversation's first command may arrive
 // mid-download and must wait for that one download, not start another into
 // the same directory.
 export async function resolveBrowser(engine=defaultEngine()) {
-  if(!ENGINES.includes(engine)) throw Error('Unknown browser engine');
+  if(!knownEngine(engine)) throw Error('Unknown browser engine');
   const busy={attempts:850,busy:'The browser is still downloading for first use; try again in a minute'};
-  if(engine==='chromium') {
+  if(engine!==LEGACY_ENGINE) {
     const release=await lock(join(homedir(),'.agent-browser','.soot-install'),busy);
     try {
       let binary=await chromeForTesting();
       if(!binary) {await agent(['install'],{timeout:20*60000,maxBuffer:8*1024*1024});binary=await chromeForTesting();}
       if(!binary) throw Error('Chromium could not be installed');
-      return {binary,args:[]};
+      return {binary,args:engine==='stealth'?stealthArgs(binary):LIGHT_ARGS};
     } finally {await release();}
   }
   const release=await lock(join(process.env.CLOAKBROWSER_CACHE_DIR||join(homedir(),'.cloakbrowser'),'.soot-install'),busy);
@@ -85,13 +107,13 @@ export async function boundedJSON(path, limit=32768) {
 // Playwright launch stack. Resolve it once per session and engine; ordinary agent commands only need the executable and
 // flags. Cache no cookies, credentials, provider data, or model-authored argv.
 export async function launchSettings(dir, resolve=resolveBrowser, engine=defaultEngine()) {
-  if(!ENGINES.includes(engine)) throw Error('Unknown browser engine');
+  if(!knownEngine(engine)) throw Error('Unknown browser engine');
   const key=createHash('sha256').update(JSON.stringify(manifest)).update(process.platform+process.arch+engine).digest('hex');
   const path=join(dir,`launch-${engine}.json`);
   const executable=async binary=>{if(!(await stat(binary)).isFile())throw Error('Browser executable is not a file');await access(binary,constants.X_OK);};
   const valid=value=>value && typeof value.binary==='string' && value.binary.length<=4096 && isAbsolute(value.binary) && Array.isArray(value.args) && value.args.length<=64 && value.args.every(a=>typeof a==='string'&&a.length<=2048);
   // Explicit host overrides may carry policy/credentials; never cache them.
-  const cacheable=engine!=='cloak'||!Object.keys(process.env).some(k=>k.startsWith('CLOAKBROWSER_'));
+  const cacheable=engine!==LEGACY_ENGINE||!Object.keys(process.env).some(k=>k.startsWith('CLOAKBROWSER_'));
   if(cacheable)try {
     const cached=await boundedJSON(path);
     if(cached.key===key&&valid(cached)) {await executable(cached.binary);return cached;}

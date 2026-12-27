@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 
-const SOURCES=['agent.mjs','browser.mjs','build.mjs','bundle.mjs','input.mjs','launch.mjs','npm-shrinkwrap.json','profile.mjs','proxy.mjs'];
+const SOURCES=['agent.mjs','browser.mjs','build.mjs','bundle.mjs','input.mjs','launch.mjs','npm-shrinkwrap.json','page.mjs','profile.mjs','proxy.mjs'];
 const read=name=>readFile(new URL(name,import.meta.url),'utf8');
 
 test('changed adapter sources come with a new version to publish',async()=>{

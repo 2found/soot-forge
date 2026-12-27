@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,readFile,chmod,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {launchSettings,boundedJSON,lock,defaultEngine,chromeForTesting} from './launch.mjs';
+import {launchSettings,boundedJSON,lock,defaultEngine,chromeForTesting,stealthArgs} from './launch.mjs';
 import {agentInvocation,agent,useBundledAgent} from './agent.mjs';
 
 test('launch cache avoids repeated resolution and refreshes stale, oversized or missing executable state',async()=>{
@@ -41,8 +41,16 @@ test('each engine resolves and caches its own browser; the default is Chromium',
   await launchSettings(dir,resolve);await launchSettings(dir,resolve,'cloak');
   assert.deepEqual(seen,['chromium','cloak']);
   await assert.rejects(launchSettings(dir,resolve,'firefox'),/Unknown browser engine/);
-  assert.equal(defaultEngine({}),'chromium');assert.equal(defaultEngine({SOOT_BROWSER_ENGINE:'cloak'}),'cloak');assert.equal(defaultEngine({SOOT_BROWSER_ENGINE:'x'}),'chromium');
+  assert.equal(defaultEngine({}),'chromium');assert.equal(defaultEngine({SOOT_BROWSER_ENGINE:'stealth'}),'stealth');assert.equal(defaultEngine({SOOT_BROWSER_ENGINE:'x'}),'chromium');
  }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('stealth says the version and system it really is, without the automation signs',()=>{
+ const [blink,ua]=stealthArgs('/h/.agent-browser/browsers/chrome-157.0.8103.78/chrome','linux');
+ assert.equal(blink,'--disable-blink-features=AutomationControlled');
+ assert.equal(ua,'--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36');
+ assert.match(stealthArgs('C:\\h\\browsers\\chrome-159.0.1.2\\chrome.exe','win32')[1],/Windows NT 10\.0.*Chrome\/159\./);
+ // A browser whose version is unknown would claim a wrong one.
+ assert.throws(()=>stealthArgs('/usr/bin/chromium','linux'),/Chrome for Testing/);
 });
 test('Chrome for Testing is found by version, newest first, never another Chrome',async()=>{
  const home=await mkdtemp(join(tmpdir(),'browser-cft-'));

@@ -105,7 +105,8 @@ export function launchEnv(base, {entry = null, args = [], argsKey = 'AGENT_BROWS
     if (entry.username !== undefined) { env.AGENT_BROWSER_PROXY_USERNAME = entry.username; env.AGENT_BROWSER_PROXY_PASSWORD = entry.password; }
     if (!out.includes(WEBRTC_ARG)) out.push(WEBRTC_ARG);
   }
-  env[argsKey] = out.join(',');
+  // One per line: agent-browser splits on commas only when there is no line break, and a user agent holds a comma.
+  env[argsKey] = out.join('\n');
   return {env, args: out};
 }
 

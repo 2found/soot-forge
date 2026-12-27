@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {commandFailure,identity,command,validateInput,commandSteps,compact,MAX_STEPS,localReopen,clearCache} from './browser.mjs';
+import {commandFailure,identity,command,validateInput,commandSteps,MAX_STEPS,localReopen,clearCache} from './browser.mjs';
 const call={api_version:'soot/v1',hook:'tool.call',soot:'fixture',operation:'browser-use_view',event:{source:'conversation',subject:'conversation-1'}};
 test('host conversation selects stable isolated profile and daemon',()=>{
  const a=identity(call,'/nest/plugins.d/browser-use');
@@ -43,14 +43,9 @@ test('a lost answer is uncertain only for a command that can act on the site',()
  assert.match(commandFailure(['snapshot'],said(lost)).message,/may or may not have run/);
 });
 
-test('results drop the daemon launch bookkeeping',()=>{
- assert.deepEqual(compact({clicked:'@e6',lifecycle:{launched:false,reused:true}}),{clicked:'@e6'});
- assert.deepEqual(compact({enabled:true,port:9}),{enabled:true,port:9});
- assert.equal(compact('text'),'text');assert.equal(compact(null),null);
-});
-
-test('engine is chromium or cloak',()=>{
- assert.deepEqual(validateInput({action:'navigate',url:'https://example.com',engine:'cloak'}).engine,'cloak');
+test('engine is chromium or stealth',()=>{
+ assert.deepEqual(validateInput({action:'navigate',url:'https://example.com',engine:'stealth'}).engine,'stealth');
+ assert.throws(()=>validateInput({action:'navigate',url:'https://example.com',engine:'cloak'}),/use chromium or stealth/);
  assert.throws(()=>validateInput({action:'navigate',url:'https://example.com',engine:'firefox'}),/Invalid engine/);
 });
 
