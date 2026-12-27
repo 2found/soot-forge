@@ -20,8 +20,8 @@ export function agentInvocation(args, {directory=bin, platform=process.platform,
 // build places the same pinned agent-browser binary beside it.
 let bundled;
 export function useBundledAgent(program) { bundled = program; }
-/** Whether agent-browser is Soot's build (agent-browser.patch): the published archives carry it, npm does not. */
-export function patchedAgent() { return bundled ?? null; }
+/** Whether agent-browser is 2build's build (agent-browser.json): the published archives carry it, npm does not. */
+export function patchedAgent() { return !!bundled; }
 export function agent(args, options) {
   const call = bundled ? {program:bundled,args} : agentInvocation(args);
   return exec(call.program, call.args, {...options, windowsHide:true});

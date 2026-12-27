@@ -3,8 +3,8 @@
 Standalone executable implementation for the configuration-only browser-use plugin.
 Requires Node.js 24+. From the browser-use plugin directory, install with `npm install -g --install-links ./adapter`.
 Soot publishes `bundle.mjs` compiled into one executable (`bun build.mjs`, then
-`bun build --compile`) with `agent-browser` beside it, built from the pinned
-release with `agent-browser.patch` (what it changes, and how to move it to a new
+`bun build --compile`) with `agent-browser` beside it: 2build's build of the
+pinned release, named in `agent-browser.json` (why, and how to move to a new
 release: [docs/browser-stealth.md](../../../docs/browser-stealth.md)); `soot browser install` (or Nest's button) downloads that pair, so it
 needs neither Node nor this install. `soot-browser prepare` downloads the default
 browser ahead of first use (Chrome for Testing through `agent-browser install`); a host-wide lock keeps it to one download.

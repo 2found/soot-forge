@@ -1,10 +1,10 @@
 # Soot's stealth browser
 
 Every Soot browses with it (`engine: "stealth"`, the default). It is the current
-Chrome for Testing, driven by agent-browser with a small open patch. One rule
-decides what it changes: **take away what automation adds, and invent nothing.**
-Version, system, graphics, fonts and time zone are the computer's own, so nothing
-it says can contradict something else it says.
+Chrome for Testing, driven by 2build's build of agent-browser, which has a small
+open patch. One rule decides what it changes: **take away what automation adds,
+and invent nothing.** Version, system, graphics, fonts and time zone are the
+computer's own, so nothing it says can contradict something else it says.
 
 ## What it changes
 
@@ -65,27 +65,17 @@ refuses.
 
 ## The patch
 
-`adapter/agent-browser.patch` applies to the release and commit pinned in
-`adapter/agent-browser.json`. Only `scripts/publish-browser.mjs` in 2agent builds
-it, for the five platforms, so an adapter installed with npm has the unpatched
-agent-browser and gets the launch flags alone. agent-browser is Apache-2.0; its
-licence covers the patched build, and this patch is the notice of what changed.
+agent-browser with the patch belongs to 2build, whose `browse` skill uses the same
+build: the patch, how it is built and how to move it to a new release are in
+[2build/browser](https://github.com/2found/2build/tree/main/browser).
+`adapter/agent-browser.json` is a copy of 2build's pin (the files of one release
+and their SHA-256). `scripts/publish-browser.mjs` in 2agent downloads those files
+and packs them beside the adapter. An adapter installed with npm has the unpatched
+agent-browser and gets the launch flags alone.
 
-The adapter leaves the path of its agent-browser in `~/.agent-browser/.soot-agent`,
-so the 2build `browse` skill on the same computer uses the patched build too.
-
-To move to a new agent-browser release:
-
-1. Raise it in `package.json` and `npm-shrinkwrap.json`, and set the tag's commit
-   in `agent-browser.json`.
-2. In a checkout of that tag run `git apply --3way agent-browser.patch`, resolve,
-   and write the patch again with `git diff`. `cdp/quiet.rs` holds the logic; the
-   other files only call it.
-3. Run `cargo test --bin agent-browser`, then open a page with a cross-site frame
-   and each kind of worker and check that all of them report the same version.
-
-If upstream takes a fix (pull request 2974 is about `Runtime.enable`), drop that
-part of the patch.
+To move to a new release: publish it from 2build, copy the pin
+(`.claude/skills/browse/agent-browser.json`) here, and raise `agent-browser` in
+`package.json` and `npm-shrinkwrap.json` to the same upstream version.
 
 ## Why not something else
 

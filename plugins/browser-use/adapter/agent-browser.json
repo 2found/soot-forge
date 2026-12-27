@@ -1,5 +1,4 @@
 {
-  "version": "0.45.1",
-  "commit": "d0f06133e8e30f699c6ac7d435e4dd04c899beea",
-  "repository": "https://github.com/vercel-labs/agent-browser.git"
+  "version": "0.45.1-1",
+  "platforms": {}
 }

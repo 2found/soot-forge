@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,readFile,chmod,rm,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {launchSettings,boundedJSON,lock,defaultEngine,chromeForTesting,stealthArgs,stealthEnv,readIdentity,browserIdentity,shareAgent} from './launch.mjs';
+import {launchSettings,boundedJSON,lock,defaultEngine,chromeForTesting,stealthArgs,stealthEnv,readIdentity,browserIdentity} from './launch.mjs';
 import {agentInvocation,agent,useBundledAgent} from './agent.mjs';
 
 test('launch cache avoids repeated resolution and refreshes stale, oversized or missing executable state',async()=>{
@@ -66,15 +66,6 @@ test('the browser is asked who it is once, and again after it or the system chan
   assert.equal((await browserIdentity(binary,{home,ask,system:'2'})).userAgent,'UA2');
   await writeFile(join(home,'.agent-browser','.soot-identity.json'),'broken');
   assert.equal((await browserIdentity(binary,{home,ask,system:'2'})).userAgent,'UA3');
- }finally{await rm(home,{recursive:true,force:true});}
-});
-test("the path of Soot's agent-browser is left for other tools, and npm's is not",async()=>{
- const home=await mkdtemp(join(tmpdir(),'browser-share-'));const path=join(home,'.agent-browser','.soot-agent');
- try {
-  await mkdir(join(home,'.agent-browser'));
-  await shareAgent(null,home);await assert.rejects(readFile(path));
-  await shareAgent('/a b/agent-browser',home);assert.equal(await readFile(path,'utf8'),'/a b/agent-browser\n');
-  await shareAgent('/new/agent-browser',home);assert.equal(await readFile(path,'utf8'),'/new/agent-browser\n');
  }finally{await rm(home,{recursive:true,force:true});}
 });
 test('Chrome for Testing is found by version, newest first, never another Chrome',async()=>{
