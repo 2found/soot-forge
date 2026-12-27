@@ -11,6 +11,7 @@
 //   channels/<channel>/metrics/videos.csv           posted videos and their numbers
 // library_scan refreshes the index; item_save writes an item's files and its
 // hub drafts (write-through). Codes, never prose, go to the page.
+import { brandText, readBrand } from './brand-sheet.mjs';
 import { createHash } from 'node:crypto';
 import { fail, eq, skippedFor, needsCredential, MarketingError } from './store.mjs';
 import { libraryRoot, list, readText, writeText, exists, segments, resolveInside } from './root.mjs';
@@ -699,6 +700,7 @@ export function libraryTree(rows, products) {
     id: `product:${p.id}`, kind: 'product', product: p.id, label: p.name, children: [
       { id: `posts:${p.id}`, kind: 'posts', label: null, count: rows.filter(r => r.kind === 'item' && r.product === p.id).length },
       ...[...byChannel.keys()].filter(ch => productOfChannel(ch) === p.id).sort().map(ch => channelNode(ch, byChannel.get(ch))),
+      { id: `brand:${p.id}`, kind: 'brand', label: null, count: null },
     ],
   }));
   const others = [...byChannel.keys()].filter(ch => !productOfChannel(ch)).sort();
@@ -706,7 +708,7 @@ export function libraryTree(rows, products) {
   return tree;
 }
 
-const NODE = /^(product|posts|channel|series|campaigns|campaign|radar|metrics|other):?([A-Za-z0-9._/-]{0,160})$/;
+const NODE = /^(product|brand|posts|channel|series|campaigns|campaign|radar|metrics|other):?([A-Za-z0-9._/-]{0,160})$/;
 /** One node's detail: posts | series | campaigns | campaign | radar | metrics. Reads at most one file. */
 export async function libraryDetail(node, { rows, root, items = [] }) {
   const m = NODE.exec(String(node ?? ''));
@@ -714,6 +716,10 @@ export async function libraryDetail(node, { rows, root, items = [] }) {
   const [, kind, key] = m;
   if (key.split('/').some(p => p === '..' || p === '.')) fail('invalid_request', 'node is an id from the library tree.');
   const [ch, rest] = key.includes('/') ? [key.slice(0, key.indexOf('/')), key.slice(key.indexOf('/') + 1)] : [key, ''];
+  if (kind === 'brand') {
+    if (!PRODUCT_ID.test(key)) fail('invalid_request', 'node is an id from the library tree.');
+    return { kind: 'brand', product: key, ...(root ? readBrand(await brandText(root, key)) : { why: 'library' }) };
+  }
   if (kind === 'posts') return { kind: 'posts', product: key, items: items.filter(i => i.product === key).slice(0, 60) };
   if (kind === 'campaigns' || kind === 'series') {
     const list = rows.filter(r => r.kind === 'campaign' && r.channel === ch && (kind === 'campaigns' || r.series === rest)).map(campaignRow);

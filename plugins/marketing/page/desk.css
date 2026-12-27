@@ -747,3 +747,4 @@ svg.i.s16 { width: 16px; height: 16px; }
 .mk-sec > .mk-partial, .mk-sec > .mk-notice { margin-bottom: 8px; }
 .mk-sec > .mk-post { margin-bottom: 10px; }
 .mk-pvside .mk-kv dd > span:has(> svg) { display: inline-flex; align-items: flex-start; gap: 5px; }
+.mk-brand { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }

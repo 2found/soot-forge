@@ -3,6 +3,12 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## 0.35.1 — 2026-12-28
+
+- **marketing: the brand sheet is edited in the app.** Thư viện has "Giọng văn" for each product: what it is, how it sounds, what it never says. The team's assistant can change the same three parts. Before, the sheet was made empty and only a text editor on the machine could fill it.
+- **marketing: the team's memory stays small enough to be read.** Briefs, cluster maps, lessons and last period's counts each have one key per product and replace the old one; a day's log stays in the tables. A team had filled 23 KB, and a run reads 6.
+- **small-business: each product shows its own week** on the Kinh doanh page when their numbers are not of the same seven days. The header used to name one product's week over all of them.
+
 ## 0.35.0 — 2026-12-28
 
 **Update Soot to 0.34.1 first.** An older Soot refuses the plugins of this release that say `stands_alone`, and keeps the ones it has.

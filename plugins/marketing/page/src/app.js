@@ -696,12 +696,47 @@ function libDetail() {
     case 'campaign': return libCampaign(d);
     case 'radar': return libRadar(d);
     case 'metrics': return libMetrics(d);
+    case 'brand': return libBrand(d);
     default: {
       const c = d.counts ?? {};
       return [hd('folder', d.kind === 'other' ? 'Kênh khác' : d.channel ?? ctx().products[d.product]?.name ?? '', d.kind === 'other' ? 'Kênh chưa thuộc sản phẩm nào: không có trong lịch và số liệu' : null),
         h('div', { class: 'bd' }, kv([['Bài viết', M.num(c.item)], ['Series', M.num(c.series)], ['Chiến dịch', M.num(c.campaign)], ['Radar', M.num(c.radar)], ['File số liệu', M.num(c.metrics)]]))];
     }
   }
+}
+/** The brand sheet: what every piece is written by. The person fills it here; the team's assistant may too. */
+const BRAND_FIELDS = [
+  ['about', 'Sản phẩm làm gì, cho ai', 600, 'Ví dụ: tặng quà kèm một lời nhắn bằng giọng nói; cho người ở xa nhà'],
+  ['voice', 'Nói thế nào', 1500, 'Mỗi dòng một ý. Ví dụ: ấm, gần gũi, câu ngắn; xưng "mình", gọi "bạn"'],
+  ['avoid', 'Không nói gì', 1500, 'Mỗi dòng một ý. Ví dụ: không so sánh với đối thủ; không hứa tính năng chưa có'],
+];
+function libBrand(d) {
+  const name = ctx().products[d.product]?.name ?? d.product;
+  const top = hd('pen', `Giọng văn ${name}`, 'Đội đọc trang này trước khi viết mỗi bài');
+  if (d.why) return [top, h('div', { class: 'bd' }, notice('plain', 'info', 'Chưa đọc được trang giọng văn', 'Cần thư mục marketing (MARKETING_ROOT) để đọc và sửa trang này.'))];
+  const now = d.draft ?? (d.draft = { about: d.about ?? '', voice: d.voice ?? '', avoid: d.avoid ?? '' });
+  const moved = () => BRAND_FIELDS.map(([k]) => k).filter(k => now[k].trim() !== String(d[k] ?? '').trim());
+  const save = btn('Lưu', async () => {
+    const ks = moved();
+    // The first part has no empty form: a sheet always says what the product is.
+    if (ks.includes('about') && !now.about.trim()) { toast('Viết một câu cho biết sản phẩm làm gì.', 'err'); return; }
+    const out = await act('setup', { product: { id: d.product, ...Object.fromEntries(ks.map(k => [k, now[k].trim()])) }, change: true }, save);
+    if (!out) return;
+    for (const k of ks) d[k] = now[k].trim();
+    toast(`Đã lưu giọng văn ${name}. Bài viết sau dùng bản này.`);
+    renderMain();
+  }, { cls: 'primary', k: `brand:save:${d.product}` });
+  const sync = () => { /** @type {any} */ (save).disabled = !moved().length; };
+  const fields = BRAND_FIELDS.map(([k, label, max, ph]) => {
+    const id = `brand-${k}`;
+    const el = h('textarea', { id, rows: k === 'about' ? '3' : '5', maxlength: String(max), placeholder: ph, 'data-k': `brand:${k}` });
+    /** @type {any} */ (el).value = now[k];
+    el.addEventListener('input', () => { now[k] = /** @type {any} */ (el).value; sync(); });
+    return h('div', { class: 'mk-field' }, h('label', { for: id }, label), el);
+  });
+  sync();
+  const empty = !d.voice && !d.avoid ? notice('plain', 'info', 'Trang này còn trống', 'Vài dòng về cách nói và điều không nói là bài đầu đã đúng giọng hơn.') : null;
+  return [top, h('div', { class: 'bd mk-brand' }, empty, ...fields, h('div', { class: 'row' }, save))];
 }
 function libCampaign(d) {
   const post = d.delivered && d.ref ? btn('Đăng tay', () => openSheet('item', d.ref), { icon: 'video', k: `post:${d.ref}` }) : null;
@@ -1578,7 +1613,7 @@ function sheetSetup(s) {
       body: [
         h('div', { class: 'mk-done', role: 'status' }, sq('ok', 'check_circle'), h('div', null, h('b', null, `${shown} đã có trên bàn Marketing`), h('span', null, 'Bàn đã ghi sản phẩm và một trang giọng văn ngắn (brand.md) cho đội đọc khi viết.'))),
         h('div', { class: 'mk-sec' }, h('h3', null, 'Tiếp theo'), h('ol', { class: 'mk-steplist' },
-          h('li', null, h('div', { class: 'grow' }, h('b', null, 'Đọc lại giọng văn'), h('span', null, 'Một trang: sản phẩm làm gì, cho ai, nói thế nào, tránh nói gì. Sửa vài câu là bài đầu đã đúng giọng hơn.'), h('div', null, btn('Mở trong Thư viện', () => { closeSheet(); S.tab = 'library'; S.lib.node = `product:${f.saved.id}`; loadTab(); }, { icon: 'folder', k: 'su:brand' })))),
+          h('li', null, h('div', { class: 'grow' }, h('b', null, 'Đọc lại giọng văn'), h('span', null, 'Một trang: sản phẩm làm gì, cho ai, nói thế nào, tránh nói gì. Sửa vài câu là bài đầu đã đúng giọng hơn.'), h('div', null, btn('Mở trong Thư viện', () => { closeSheet(); S.tab = 'library'; S.lib.node = `brand:${f.saved.id}`; loadTab(); }, { icon: 'folder', k: 'su:brand' })))),
           h('li', null, h('div', { class: 'grow' }, h('b', null, 'Tạo bài đầu tiên'), h('span', null, 'Chọn đề tài, đội soạn. Bài nằm ở Chờ duyệt tới khi bạn duyệt.'))))) ],
       foot: [h('span', { class: 'note' }), btn('Đóng', closeSheet, { cls: 'quiet', k: 'su:close' }), btn('Tạo bài đầu tiên', () => openSheet('create', null, { product: f.saved.id }), { cls: 'primary', icon: 'plus', k: 'su:first' })] };
   }

@@ -605,13 +605,14 @@ export function nodeLabel(n, ctx) {
     case 'product': return n.label ?? pname(ctx, n.product);
     case 'other': return 'Kênh khác';
     case 'posts': return 'Bài viết';
+    case 'brand': return 'Giọng văn';
     case 'campaigns': return 'Chiến dịch';
     case 'metrics': return 'Số liệu video';
     case 'radar': { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n.label ?? ''); return m ? `Radar ${m[3]}/${m[2]}` : `Radar ${n.label}`; }
   }
   return n.label ?? n.id;
 }
-export const NODE_ICON = { posts: 'file', channel: 'clapper', series: 'layers', campaigns: 'folder', radar: 'radar', metrics: 'table', product: 'folder', other: 'folder' };
+export const NODE_ICON = { posts: 'file', channel: 'clapper', series: 'layers', campaigns: 'folder', radar: 'radar', metrics: 'table', product: 'folder', brand: 'pen', other: 'folder' };
 /** The first node worth opening in a tree: the first product's posts. */
 export function firstNode(tree) {
   for (const g of tree ?? []) for (const n of g.children ?? []) return n.id;

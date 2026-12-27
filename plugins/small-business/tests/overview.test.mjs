@@ -148,3 +148,11 @@ test('the page sends only ops the tool takes, and has buttons and words for ever
   assert.ok(!/el\('form'|'submit'/.test(app), 'the frame of a mini app blocks a form submit: a button must send');
   for (const kind of WAITING_ORDER) assert.ok(app.includes(`case '${kind}':`), kind);
 });
+
+test('the header names a week only when every product is read to it', () => {
+  const week = (from, to) => ({ period: { from, to } });
+  const a = week('2026-12-19', '2026-12-25'), b = week('2026-12-20', '2026-12-26');
+  assert.equal(script.exports.period(script.exports.sharedPeriod([a, a, { period: null }])), 'Số tuần 19/12 – 25/12');
+  assert.equal(script.exports.sharedPeriod([a, b]), null);
+  assert.equal(script.exports.sharedPeriod([{ period: null }]), null);
+});

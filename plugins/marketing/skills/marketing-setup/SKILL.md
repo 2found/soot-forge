@@ -86,8 +86,12 @@ the server already has the site and nothing waits for the person; `unknown_site`
 means the site must be added to the server first, which is the one task to give
 them. To change a product that exists, send `change: true` with its `id` and only
 the fields that move, e.g. `{op: "setup", change: true, product: {id: "acme",
-blog: "hub"}}`. Then save its waiting drafts again (`marketing_item_save` with
-the same `ref`), so they reach the server too.
+blog: "hub"}}`. `about`, `voice` and `avoid` are the three parts of its brand
+sheet (`<id>/brand.md`): what it is, how it sounds, what it never says, plain
+lines; send only the part the person changed. They edit the same sheet in the
+Marketing app, Thư viện › Giọng văn. After `blog` moves, save its waiting
+drafts again (`marketing_item_save` with the same `ref`), so they reach the
+server too.
 
 Its repeats come from this plugin's templates: `blog-week`, `publish-week`,
 `radar-week`, `seo-week`, `seo-refresh` and, for a product with text channels,

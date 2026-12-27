@@ -34,12 +34,13 @@ next cycle uses.
 ## A review
 
 1. Compare what went out with the goal in `team.brief` and with last period's
-   numbers in team memory.
+   numbers in team memory (`counts`).
 2. Name what worked and what did not, each with the rows or URLs behind it.
 3. `learn` at most three lessons in team memory, one fact each (what to repeat
-   or stop, and the evidence). Update an earlier lesson instead of adding a
-   near-copy. Save this period's counts as one fact so the next review compares
-   against it.
+   or stop, and the evidence), under the key `lessons.<product>`. Update an
+   earlier lesson instead of adding a near-copy. This period's counts, of
+   every product, are one fact under the key `counts`: it replaces last period's, never
+   stands beside it. The report itself is your answer, not a memory.
 4. Report in a few lines: shipped, waiting, the lessons, and the one change you
    propose for the next period. A change to the budget, the schedule or the
    team is the person's decision: propose it, do not make it.
@@ -47,8 +48,8 @@ next cycle uses.
 ## Weekly SEO lists
 
 Once a week per product, after `gsc_sync`, `seo_brief` gives the queries and
-the posts' numbers. Turn them into three short lists in team memory (the SEO
-brief for that product), five lines at most each, every line with its numbers:
+the posts' numbers. Turn them into three short lists in team memory (key
+`seo.brief.<product>`, replaced each week), five lines at most each, every line with its numbers:
 
 1. **Seen, not clicked**: queries with impressions and a click-through under
    1 %. The fix is the title and meta of the page that shows.
@@ -57,6 +58,10 @@ brief for that product), five lines at most each, every line with its numbers:
 3. **Almost there**: queries at position 11-20. One internal link from a
    strong page of the same cluster, or one section that answers the query,
    can lift them.
+
+A run reads only the first few kilobytes of team memory: what is true for one
+day (what was posted, which channel is signed out, an incident that ended) is
+in the tables and never a memory.
 
 Search Console reports with a delay of two or three days and rounds small
 numbers: compare weeks, never days, and treat a change under ten clicks as

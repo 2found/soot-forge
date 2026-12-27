@@ -1530,7 +1530,7 @@
     {
       "name": "page_action",
       "title": "Đổi bàn Marketing",
-      "description": "Desk actions; never publish. Ops: stop {ref}; drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {product, format, topic, series?, channels?}; scan {}; setup {product, change?}; reply_done {ref}; export {ref} (newsletter); subscribers {product, list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {product, handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
+      "description": "Desk actions; never publish. Ops: stop {ref}; drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {product, format, topic, series?, channels?}; scan {}; setup {product, change?} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {product, list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {product, handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1666,7 +1666,7 @@
             ],
             "maxLength": 32,
             "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "{id, name, site?, langs?, about?, blog?: hub|{dir}|none, channels?}; change: true edits one"
+            "description": "{id, name, site?, langs?, about?, blog?: hub|{dir}|none, channels?, voice?, avoid?}; change: true edits one"
           },
           "format": {
             "type": "string",

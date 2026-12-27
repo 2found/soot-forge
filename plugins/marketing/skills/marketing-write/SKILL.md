@@ -251,8 +251,8 @@ cluster posts that each answer one narrower search and link up to the pillar.
   goes live, add a link to it from the pillar or the newest sibling (an edit
   saved with `item_save`, sent in the next weekly bundle).
 - Plain link text that says where the link goes; never "bấm vào đây".
-- Keep the cluster map in team memory (one fact per cluster: pillar slug and
-  member slugs), so the next post finds it.
+- Keep the cluster map in team memory (key `cluster.<product>`, one line per
+  cluster: pillar slug and member slugs; the new map replaces the old), so the next post finds it.
 
 ## Fact-check pass
 

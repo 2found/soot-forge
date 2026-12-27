@@ -29,6 +29,8 @@ const words = (() => {
   }
 
   const day = s => { const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T12:00:00` : s); return Number.isNaN(+d) ? '' : `${d.getDate()}/${d.getMonth() + 1}`; };
+  /** The one week every product's numbers are of, or null: products are read apart, so one can be a day ahead. */
+  const sharedPeriod = products => { const all = products.map(p => p.period).filter(Boolean); return all.every(p => p.from === all[0].from && p.to === all[0].to) ? all[0] ?? null : null; };
   const period = p => (p ? `Số tuần ${day(p.from)} – ${day(p.to)}` : '');
 
   const GOAL = { reached: ['Đã đạt', 'success'], on_track: ['Đúng nhịp', 'success'], behind: ['Đang chậm', 'warning'], unknown: ['Chưa có số', ''], upcoming: ['Sắp chạy', ''], ended: ['Hết hạn', 'warning'] };
@@ -57,6 +59,6 @@ const words = (() => {
     stale: 'Mục này vừa đổi. Trang đã đọc lại, bạn xem rồi bấm lại nếu vẫn muốn.',
     forbidden: 'Chỉ người chủ mới bấm được ở trang này.',
   };
-  return { known, num, signed, change, day, period, team, bare, GOAL, STAGE, VERDICT, DECISION, LEVEL, EFFORT, SOURCE, REFUSED };
+  return { known, num, signed, change, day, period, sharedPeriod, team, bare, GOAL, STAGE, VERDICT, DECISION, LEVEL, EFFORT, SOURCE, REFUSED };
 })();
 if (typeof module !== 'undefined') module.exports = words;

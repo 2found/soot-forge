@@ -147,6 +147,7 @@ function product(p) {
   return el('div', { class: 'product' },
     ...(several() && !S.product ? [el('h2', {}, p.name)] : [el('h2', {}, 'Mục tiêu')]),
     ...(p.direction ? [el('p', { class: 'lead' }, p.direction.title)] : []),
+    ...(p.period && !S.week ? [el('p', { class: 'small muted' }, W.period(p.period))] : []),
     ...(note ? [el('p', { class: 'notice small' }, note)] : []),
     ...(now.length ? [el('ul', { class: 'rows' }, ...now.map(g => goalRow(g, p.name)))] : p.numbers.length || (p.direction && p.has_source) ? [el('p', { class: 'muted small' }, 'Chưa có mục tiêu đang chạy. Nhờ Lead đề xuất một mục tiêu cho sản phẩm này.')] : []),
     ...(next.length ? [fold(`next:${p.id}`, 'small', el('summary', { class: 'muted' }, `Chu kỳ sau: ${next.length} mục tiêu`), el('ul', { class: 'rows' }, ...next.map(g => goalRow(g, p.name))))] : []),
@@ -206,7 +207,8 @@ function draw() {
   if (!d) return;
   const products = d.products.filter(p => !S.product || p.id === S.product);
   picker();
-  $('period').textContent = W.period(products.find(p => p.period)?.period);
+  S.week = W.sharedPeriod(products);
+  $('period').textContent = W.period(S.week);
   waiting();
   // What needs a look first: goals behind, then any goal, then numbers, a bare product last. The switch keeps its order.
   const rank = p => (p.goals.some(g => g.state === 'behind') ? 0 : p.goals.length ? 1 : p.period ? 2 : 3);

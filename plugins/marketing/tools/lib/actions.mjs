@@ -7,6 +7,7 @@
 import { fail, eq } from './store.mjs';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { libraryRoot, readText, writeText, exists, segments } from './root.mjs';
+import { saveBrand } from './brand-sheet.mjs';
 import { itemRow, putItem, refFor, itemDir, slugify, markRadar, appendVideo, refreshIndex, loadProducts, askText, tiktokChannelId, normalProduct, targetOf, targetLabel, changelogSection, TZ, FORMATS, ITEM_REF, CHANNEL_KEY, PRODUCT_ID } from './library.mjs';
 import { fold as foldAccents } from './guard.mjs';
 import { setPause, setRules, deskState, rulesFor, stopReleases, holdApproved, LOCAL_ID } from './bundle.mjs';
@@ -398,6 +399,14 @@ async function setup(input, { store, env, now }) {
   if (langs.some(l => !['vi', 'en'].includes(l)) || langs.length > 2) fail('invalid_request', 'product.langs is vi and/or en.');
   const about = typeof p.about === 'string' ? p.about.trim() : '';
   if (about.length > 600) fail('invalid_request', 'product.about is at most 600 characters.');
+  // The brand sheet's parts: given ones replace that part of <id>/brand.md.
+  const sheet = {};
+  for (const k of ['voice', 'avoid']) {
+    if (p[k] === undefined) continue;
+    if (typeof p[k] !== 'string' || p[k].trim().length > 1500 || /^#{1,2}\s/m.test(p[k])) fail('invalid_request', `product.${k} is plain lines, at most 1500 characters, with no heading.`);
+    sheet[k] = p[k].trim();
+  }
+  if (about) sheet.about = about;
   const blog = p.blog === undefined || p.blog === null ? null : p.blog === 'hub' || p.blog === 'none' ? p.blog : typeof p.blog === 'object' ? { dir: await blogDirOf(lr.root, p.blog.dir) } : fail('invalid_request', 'product.blog is "hub", "none" or {dir}.');
   const ch = p.channels && typeof p.channels === 'object' ? p.channels : {};
   const account = (v, k) => (v === undefined || v === null || v === '' || v === false ? null : typeof v === 'string' && v.trim().length <= 80 ? v.trim() : fail('invalid_request', `channels.${k} is the account name (up to 80 characters).`));
@@ -426,7 +435,8 @@ async function setup(input, { store, env, now }) {
       await writeText(lr.root, 'products.json', JSON.stringify(Array.isArray(raw) ? list : { ...raw, products: list }, null, 2) + '\n');
       await refreshIndex(store, lr.root, now);
     }
-    return { ok: true, op: 'setup', id: p.id, name, files: ['products.json'], changed: true, ...(replayed ? { replayed: true } : {}) };
+    const said = Object.keys(sheet).length > 0 && await saveBrand(lr.root, p.id, name, sheet);
+    return { ok: true, op: 'setup', id: p.id, name, files: said ? files : ['products.json'], changed: true, ...(replayed && !said ? { replayed: true } : {}) };
   }
   if (have) {
     if (JSON.stringify(have) === JSON.stringify(entry)) return { ok: true, op: 'setup', id: p.id, name, files, replayed: true };
@@ -437,6 +447,7 @@ async function setup(input, { store, env, now }) {
   await writeText(lr.root, 'products.json', JSON.stringify(Array.isArray(raw) ? list : { ...raw, products: list }, null, 2) + '\n');
   if (!(await exists(lr.root, `${p.id}/brand.md`))) {
     await writeText(lr.root, `${p.id}/brand.md`, `# ${name}\n\n${about || 'Sản phẩm này làm gì, cho ai.'}\n\n## Giọng\n\n- \n\n## Không nói\n\n- \n`);
+    if (sheet.voice || sheet.avoid) await saveBrand(lr.root, p.id, name, sheet);
   }
   await refreshIndex(store, lr.root, now);
   return { ok: true, op: 'setup', id: p.id, name, files, site };

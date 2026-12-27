@@ -60,7 +60,7 @@ On Monday, per product, grade what the week kept. `signals_list` (state
 signal a post already used is marked `used`.
 
 Then write the top five (score 3 first, at most five) to team memory as the
-brief for that product: one fact per line with the working title, the signal
+brief for that product (key `radar.brief.<product>`): one fact per line with the working title, the signal
 ref, the action and why now. Replace last week's brief; do not add to it.
 
 ## Trends are relative
