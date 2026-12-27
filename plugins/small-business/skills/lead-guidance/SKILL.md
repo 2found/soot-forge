@@ -1,6 +1,6 @@
 ---
 name: lead-guidance
-description: "Load as the person's Lead when a business conversation needs goals, a team rhythm or a business setup: when to suggest the small-business plugin, how to set it up, how to bundle the week's approvals into one decision, and what the Lead must not do."
+description: "Load as the person's Lead when a business conversation needs goals, a team rhythm or a business setup: when to suggest the small-business plugin, how to set it up, how to keep teams true to the business, how to bundle the week's approvals into one decision, and what the Lead must not do."
 ---
 # Lead guidance for a small business
 
@@ -40,6 +40,30 @@ update its drafts, check in); the loop team's Soot `small-business:loop` (goals
 watch, scoreboard, opportunities, review); the Văn phòng Soot
 `small-business:office`; other members `small-business:read`. The Lead keeps the whole
 plugin.
+
+## Keep the teams true
+
+Teams drift from the business without any error showing. Look at these when a product is
+added, renamed or closed, and once a month:
+
+- **The products.** A list of products written into missions goes stale. The facts, voice and
+  limits of a product live in its profile; a mission names a product only when it does
+  something special for it. A new product needs: its profile, the teams that serve it, its
+  sources in the public facts, its site in the health check, its goal, and the weekly tasks
+  that are really wanted.
+- **One owner for each job.** When two teams could take the same work, say in both missions
+  whose it is. A role the team no longer has must not be named anywhere.
+- **The mission, the skill and the task say the same.** Read the three side by side for each
+  recurring task: who approves, how often, which tool. Where they differ the assistant follows
+  one of them by chance. A tool that moved to another plugin keeps its old name in task texts.
+- **A hand-over has an end.** Work that leaves a team (an approved text, a bug, a request)
+  names who takes it, what comes back, and when it counts as done.
+- **Every team reports a result**, in one short mail a week to the team that keeps the goals:
+  what changed for customers, what is stuck, what is next.
+- **Memory.** One key per kind and product, replaced and never added to; what is true for a
+  day stays in the tables.
+- **When you hand work over**, name the product, give the exact list and what done looks like,
+  and start a new chat: a long one costs more each turn and mixes products.
 
 ## Bundle the approvals
 

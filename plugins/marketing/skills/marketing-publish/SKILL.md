@@ -99,6 +99,15 @@ The founder decides once a week per product, never once a day. The
 5. A second tool-only schedule, `library_scan {hub: false}` every 30 minutes,
    keeps the desk's library in step with the folder.
 
+### A product whose blog is not on the hub
+
+A product with `blog: {dir}` in `products.json` keeps its blog outside the hub, also
+on a team that has one. Its approved post is a Markdown file in that folder: that is
+a finished text, not a live page. When the team brief names who owns the site's code,
+send them one mail with the file's path, the slug, the title and the page it should
+answer at, and ask for the live URL back. Report the post as waiting for the site
+until the page opens; never call it live because the file exists.
+
 ### Without a hub (hubless desk)
 
 When `MARKETING_HUB` is not bound, the desk still works, and so does this flow:

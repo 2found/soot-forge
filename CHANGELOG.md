@@ -3,6 +3,14 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## 0.35.3 — 2026-12-28
+
+- **marketing: the weekly tasks name tools that exist.** The blog and approval templates asked for the topic tools under a name they left, so a new product's weekly post never took a topic from the business team.
+- **marketing: one rule for social posts.** Daily drafts wait for Monday, when each gets its slot; they never go in a bundle. The template and two skills said different things.
+- **marketing: a blog that lives outside the hub.** An approved post is a file until the site shows it, and the team sends it to whoever owns the site's code. An empty voice page now points to Giọng văn, not to a file.
+- **small-business: the Lead's guidance says how to keep teams true to the business**: products, owners, matching instructions, hand-overs, weekly results.
+- **Business team template: no company's products are written into it.** They come from the workspace.
+
 ## 0.35.2 — 2026-12-28
 
 - **marketing: "Giọng văn" opens.** 0.35.1 listed the page in Thư viện, but the app's input check refused it. Words you have not saved now stay while you look at another item, and the item you opened stays in view beside a long list.

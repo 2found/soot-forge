@@ -115,7 +115,7 @@ Start with the product's `accounts` in `products.json` and its channel's limits
 ## A product with only brand.md
 
 A product added from the desk ("Bắt đầu marketing") has no brand skill yet,
-only `<product>/brand.md` in the marketing folder: a title, one paragraph on
+only its Giọng văn page, kept as `<product>/brand.md` in the marketing folder: a title, one paragraph on
 what the product does and for whom, and two lists, `## Giọng` and `## Không
 nói`. Read it with `marketing_file_read {path: "<product>/brand.md"}` before
 the first draft for that product, and follow it like a brand skill.
@@ -125,11 +125,12 @@ When the file is still the stub (the lists hold only `- `, or the paragraph is
 product page or the task states, no superlatives, no promises, no prices. Then,
 as the last call of your turn and after your save, raise one ask with
 `report_blocker`: `summary` "Cần vài dòng giọng văn cho <tên sản phẩm>",
-`missing` "Mở Marketing › Thư viện › <tên sản phẩm> rồi sửa file brand.md: vài
-câu về người đọc, giọng văn và những điều không bao giờ nói. Chưa có thì Người
-viết viết giản dị, không quảng cáo." Ask once per product: `learn` one
-team fact ("brand.md of <product> is a stub; asked <date>") and do not ask
-again while that fact stands. A file you cannot read counts as a stub; say so
+`missing` "Mở Marketing › Thư viện › <tên sản phẩm> › Giọng văn rồi điền vài
+câu về người đọc, giọng văn và những điều không bao giờ nói. Chưa có thì đội
+viết giản dị, không quảng cáo." Ask once per product: `learn` one
+team fact under the key `brand.<product>` ("the voice page of <product> is empty;
+asked <date>"), do not ask again while that fact stands, and take it out with
+`memory_edit` once the page is filled. A file you cannot read counts as a stub; say so
 on the task.
 
 ## Kinds on the desk
@@ -313,8 +314,8 @@ dump.
   that invites replies; the link goes in a reply, not the post.
 - Same facts as the source and the fact-check pass; write per channel, never
   the same text twice.
-- Text posts for a product go to the founder in Monday's weekly bundle; a
-  day's drafts wait for it.
+- A day's text posts stay drafts until Monday's publish-week reviews them and
+  gives each its slot; the founder says yes to a post when its slot comes.
 
 ## Self check (before you hand a draft on)
 
