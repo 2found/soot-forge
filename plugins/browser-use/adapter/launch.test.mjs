@@ -44,6 +44,7 @@ test('stealth says the version and system the browser itself reported, without t
  assert.equal(args[0],'--disable-blink-features=AutomationControlled');
  assert.equal(args[1],'--user-agent='+identity.userAgent);
  assert.match(args[2],/^--screen-info=\{3840x2160 devicePixelRatio=2 workAreaTop=\d+\}$/);
+ assert.match(args[3],/^--blink-settings=primaryPointerType=4/);assert.equal(stealthArgs(identity,'darwin').length,3);
  assert.deepEqual(stealthArgs(null,'linux'),['--disable-blink-features=AutomationControlled']);
  assert.doesNotMatch(JSON.stringify([args,stealthEnv(identity,true)]),/Headless/);
  for(const bad of ['',dumped({userAgent:HEADLESS,v:{...HINTS,brands:[]}}),dumped({userAgent:'curl/8',v:HINTS})]) assert.equal(readIdentity(bad),null);

@@ -16,6 +16,7 @@ it says can contradict something else it says.
 | Client hints emptied by the changed user agent | the browser's own, asked for once per version (`browserIdentity` in `adapter/launch.mjs`) | patch |
 | The same gap in cross-site frames, popups and dedicated, shared and service workers | the page's identity, set before their first line runs | patch |
 | `Runtime.enable`: a logged object is read by the DevTools client | never sent while browsing | patch |
+| No mouse on Linux without a display | a mouse, which the Soot does move | launch flag |
 | Popups let through without a click | blocked, as in any browser | patch |
 | `navigator.modelContext` (experimental WebMCP) | absent | agent-browser option |
 
@@ -43,10 +44,11 @@ samples: a comparison on one day, not a pass rate.
 | Rebrowser detector | 5 signs | brand only (below) | none |
 | A public TikTok tag page | CAPTCHA | opens | opens |
 
-In a Linux container the launch flags alone were tried: bot.sannysoft.com failed
-one check (software graphics), and the Cloudflare practice page blocked every
-browser, CloakBrowser too. The patched build compiles for Linux and has **not been
-run there yet**: open a page with it on Linux before publishing.
+In a Linux container, with the archive `publish-browser.mjs` builds: every frame
+and worker tells one identity, BrowserScan says Normal, and bot.sannysoft.com
+fails one check (software graphics). **The Cloudflare practice page still blocked
+it, 0 of 3**, as it did CloakBrowser. Declaring the mouse did not change that;
+drawing in software is the likely reason, not a proven one.
 
 A data-centre address was not tested; the address alone can be the reason a site
 refuses.

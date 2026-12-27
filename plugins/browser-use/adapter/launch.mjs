@@ -50,12 +50,15 @@ export const LIGHT_ARGS=['--disable-extensions','--disable-component-extensions-
 //   one (4K at 200%, which fits the live view's 2x) with a menu bar or taskbar;
 // - client hints emptied by a changed user agent, and the Runtime domain a page
 //   can feel: both need Soot's build of agent-browser (agent-browser.patch).
+// - on Linux without a display, no mouse at all: a page then takes the computer for
+//   a touch screen and hides what opens on hover, though the Soot does move one.
+const MOUSE='--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2';
 const SCREEN={darwin:'workAreaTop=66',linux:'workAreaTop=64',win32:'workAreaBottom=96'};
 export function stealthArgs(identity,platform=process.platform) {
   const flag='--disable-blink-features=AutomationControlled';
   // A browser that did not say who it is still opens, less well disguised, rather than not at all or under a made-up name.
   if(!identity) return [flag];
-  return [flag,`--user-agent=${identity.userAgent}`,`--screen-info={3840x2160 devicePixelRatio=2 ${SCREEN[platform]??''}}`];
+  return [flag,`--user-agent=${identity.userAgent}`,`--screen-info={3840x2160 devicePixelRatio=2 ${SCREEN[platform]??''}}`,...(platform==='linux'?[MOUSE]:[])];
 }
 /** What the patched agent-browser reads. The npm build would empty the client hints instead, so it gets the flags alone. */
 export function stealthEnv(identity,patched=patchedAgent()) {
