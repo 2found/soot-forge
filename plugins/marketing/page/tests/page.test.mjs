@@ -358,6 +358,22 @@ test('channels, a channel sheet, the library radar and a video hand-off draw fro
   await press(d, d.find('[data-k="node:campaigns:acme-video"]'));
   assert.match(main(d), /Ep 1/);
 
+  // The brand sheet: unsaved words outlive another node; one save sends only the part that moved.
+  await press(d, d.find('[data-k="node:brand:acme"]'));
+  assert.match(main(d), /Giọng văn Acme/);
+  assert.equal(d.find('[data-k="brand:save:acme"]').disabled, true);
+  const voice = d.find('#brand-voice');
+  voice.value = 'gần gũi';
+  voice.dispatch('input');
+  await press(d, d.find('[data-k="node:campaigns:acme-video"]'));
+  await press(d, d.find('[data-k="node:brand:acme"]'));
+  assert.equal(d.find('#brand-voice').value, 'gần gũi');
+  await press(d, d.find('[data-k="brand:save:acme"]'));
+  const { request_id: _bid, ...sent } = JSON.parse(JSON.stringify(d.calls.filter(c => c.mode === 'action').at(-1).input));
+  assert.deepEqual(sent, { op: 'setup', product: { id: 'acme', voice: 'gần gũi' }, change: true });
+  assert.match(await readFile(`${w.root}/acme/brand.md`, 'utf8'), /## Giọng\n\ngần gũi\n/);
+  assert.equal(d.find('[data-k="brand:save:acme"]').disabled, true);
+
   await tab(d, 'content');
   await press(d, d.find('[data-k="stage:scheduled"]'));
   const video = d.all('.mk-row.click').find(r => /Ep 1/i.test(text(r)));

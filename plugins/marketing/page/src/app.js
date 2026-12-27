@@ -125,7 +125,8 @@ async function load({ quiet = false } = {}) {
     S.tabError = null;
     if (tab === 'library' && S.lib.node) await loadNode(S.lib.node, { quiet: true });
   }
-  renderMain();
+  // Someone is writing in the page itself (a brand sheet): what this read brought is drawn at the next one.
+  if (!(quiet && document.activeElement?.tagName === 'TEXTAREA' && mainHost.contains(document.activeElement))) renderMain();
   await refreshSheet();
 }
 /** Switch tab: draw at once from what was read, then read it again. */
@@ -714,15 +715,17 @@ function libBrand(d) {
   const name = ctx().products[d.product]?.name ?? d.product;
   const top = hd('pen', `Giọng văn ${name}`, 'Đội đọc trang này trước khi viết mỗi bài');
   if (d.why) return [top, h('div', { class: 'bd' }, notice('plain', 'info', 'Chưa đọc được trang giọng văn', 'Cần thư mục marketing (MARKETING_ROOT) để đọc và sửa trang này.'))];
-  const now = d.draft ?? (d.draft = { about: d.about ?? '', voice: d.voice ?? '', avoid: d.avoid ?? '' });
-  const moved = () => BRAND_FIELDS.map(([k]) => k).filter(k => now[k].trim() !== String(d[k] ?? '').trim());
+  // Unsaved words stay while another node is open and through every refresh; a part nobody touched follows the file.
+  const drafts = S.lib.brands ?? (S.lib.brands = {}), typed = drafts[d.product] ?? (drafts[d.product] = {});
+  const moved = () => Object.keys(typed).filter(k => typed[k].trim() !== String(d[k] ?? '').trim());
   const save = btn('Lưu', async () => {
     const ks = moved();
     // The first part has no empty form: a sheet always says what the product is.
-    if (ks.includes('about') && !now.about.trim()) { toast('Viết một câu cho biết sản phẩm làm gì.', 'err'); return; }
-    const out = await act('setup', { product: { id: d.product, ...Object.fromEntries(ks.map(k => [k, now[k].trim()])) }, change: true }, save);
+    if (ks.includes('about') && !typed.about.trim()) { toast('Viết một câu cho biết sản phẩm làm gì.', 'err'); return; }
+    const out = await act('setup', { product: { id: d.product, ...Object.fromEntries(ks.map(k => [k, typed[k].trim()])) }, change: true }, save);
     if (!out) return;
-    for (const k of ks) d[k] = now[k].trim();
+    for (const k of ks) d[k] = typed[k].trim();
+    delete drafts[d.product];
     toast(`Đã lưu giọng văn ${name}. Bài viết sau dùng bản này.`);
     renderMain();
   }, { cls: 'primary', k: `brand:save:${d.product}` });
@@ -730,8 +733,8 @@ function libBrand(d) {
   const fields = BRAND_FIELDS.map(([k, label, max, ph]) => {
     const id = `brand-${k}`;
     const el = h('textarea', { id, rows: k === 'about' ? '3' : '5', maxlength: String(max), placeholder: ph, 'data-k': `brand:${k}` });
-    /** @type {any} */ (el).value = now[k];
-    el.addEventListener('input', () => { now[k] = /** @type {any} */ (el).value; sync(); });
+    /** @type {any} */ (el).value = typed[k] ?? d[k] ?? '';
+    el.addEventListener('input', () => { typed[k] = /** @type {any} */ (el).value; sync(); });
     return h('div', { class: 'mk-field' }, h('label', { for: id }, label), el);
   });
   sync();

@@ -164,7 +164,7 @@ div.mk-tile { cursor: default; }
 .mk-pcards { display: none; }
 
 /* library: list pane beside detail */
-.mk-lib { display: grid; grid-template-columns: 248px minmax(0, 1fr); border: 1px solid var(--kit-line); border-radius: 12px; background: var(--kit-card); min-height: 520px; overflow: hidden; }
+.mk-lib { display: grid; grid-template-columns: 248px minmax(0, 1fr); border: 1px solid var(--kit-line); border-radius: 12px; background: var(--kit-card); min-height: 520px; overflow: clip; }
 .mk-tree { border-right: 1px solid var(--kit-line); padding: 6px; overflow: auto; background: var(--kit-bg); }
 .mk-tree .tl { font-size: 11px; font-weight: 600; color: var(--kit-muted); padding: 10px 8px 4px; display: flex; align-items: center; gap: 6px; }
 .mk-tree button { width: 100%; justify-content: flex-start; border: 0; background: transparent; min-height: 30px; padding: 3px 8px; border-radius: 8px; font-weight: 500; font-size: 12.5px; color: var(--kit-fg); gap: 7px; position: relative; }
@@ -175,7 +175,8 @@ div.mk-tile { cursor: default; }
 .mk-tree button .ct { font-size: 11px; color: var(--kit-muted); font-variant-numeric: tabular-nums; }
 .mk-tree button svg { color: var(--kit-muted); }
 .mk-tree .sub { padding-left: 24px; }
-.mk-libd { min-width: 0; overflow: auto; }
+/* The tree can be long: what is open stays in view beside the row that was pressed. */
+.mk-libd { min-width: 0; overflow: auto; align-self: start; position: sticky; top: 0; max-height: 100vh; }
 .mk-libd .hd { padding: 14px 16px 10px; display: flex; gap: 10px; align-items: flex-start; border-bottom: 1px solid var(--kit-line); }
 .mk-libd .hd .t { flex: 1; min-width: 0; }
 .mk-libd .hd h2 { margin: 0; font-size: 15px; font-weight: 650; }

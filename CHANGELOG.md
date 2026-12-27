@@ -3,6 +3,10 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## 0.35.2 — 2026-12-28
+
+- **marketing: "Giọng văn" opens.** 0.35.1 listed the page in Thư viện, but the app's input check refused it. Words you have not saved now stay while you look at another item, and the item you opened stays in view beside a long list.
+
 ## 0.35.1 — 2026-12-28
 
 - **marketing: the brand sheet is edited in the app.** Thư viện has "Giọng văn" for each product: what it is, how it sounds, what it never says. The team's assistant can change the same three parts. Before, the sheet was made empty and only a text editor on the machine could fill it.
