@@ -3,7 +3,7 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
-## Unreleased
+## 0.34.1 — 2026-12-27
 
 - **marketing: saving a post can no longer write over another one.** A save that names an item of another product, or another item's slug, is refused and changes nothing. Before, a draft for one product could replace the approved file of another.
 - **marketing: words the publishing hub refuses no longer replace the files** of the post it holds. When the hub cannot be reached, the files are still saved.
