@@ -443,6 +443,10 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
     if (!ITEM_REF.test(input.ref)) fail('invalid_request', 'ref is MK-XXXXXX.');
     existing = await itemRow(store, input.ref);
     if (!existing) fail('not_found', `No item ${input.ref}; leave ref out to start one.`);
+    // A ref carried over from other work in the same chat would write over that item, approved words included.
+    if (existing.product !== product) fail('wrong_item', `${input.ref} is "${existing.title}" of ${existing.product}, not of ${product}. Nothing was saved. Leave ref out to start an item of ${product}.`);
+    const own = existing.meta?.slug, asked = str(input.slug, 80, 'slug');
+    if (asked && own && asked !== own) fail('wrong_item', `${input.ref} is the item "${own}" ("${existing.title}"), not "${asked}". Nothing was saved. Leave slug out to change that item, or leave ref out to start "${asked}".`);
   }
   const slug = str(input.slug, 80, 'slug') ?? existing?.meta?.slug ?? null;
   if (!slug || !SLUG.test(slug)) fail('invalid_request', 'slug is lower-case words joined by "-" (a-z, 0-9).');
@@ -523,28 +527,40 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
     ...(revision ? { revision } : {}),
   };
   if (meta.state === 'stopped') fail('stopped', `${ref} was stopped on the desk; only the Editor reopens it (item_save with reopen: true after the founder asked).`);
-  // Files first: the library is the source, the hub mirrors it.
-  for (const l of L) await writeText(lr.root, `${dir}/${l.lang}.md`, `---\ntitle: ${JSON.stringify(l.title)}\nsummary: ${JSON.stringify(l.summary)}\nslug: ${l.slug}\n---\n\n${l.body.trim()}\n`);
-  for (const p of P) await writeText(lr.root, `${dir}/${p.channel}.${p.lang}.txt`, p.text + (p.link ? `\n\n${p.link}\n` : '\n'));
-  if (C) await writeText(lr.root, `${dir}/community.md`, `---\ntitle: ${JSON.stringify(C.title)}\ntarget: ${JSON.stringify(targetLabel(C.target))}\n---\n\n${C.body.trim()}\n`);
-  if (N?.body) await writeText(lr.root, `${dir}/newsletter.md`, `---\nsubject: ${JSON.stringify(N.subject)}\npreheader: ${JSON.stringify(N.preheader ?? '')}\n---\n\n${N.body.trim()}\n`);
   const hub = hubBinding(env).ok;
   // A product whose blog is a site folder (or none) keeps its blog off the hub: approved posts are written to the folder.
   const hubBlog = hub && !['folder', 'none'].includes(prod.blog);
   const site = prod.hub_site;
+  // The hub is asked first: words it refuses (a post that is scheduled or live) never replace the files that go with
+  // what it holds. A hub that cannot be reached refuses nothing: the files are saved, and the save says what is missing.
+  const kept = new Map();
+  let lost = null;
+  for (const l of hubBlog ? L : []) {
+    const old = meta.langs.find(x => x.lang === l.lang) ?? {};
+    // Words saved only as files are new to the hub, though they did not change (the product moved its blog there).
+    if (!old.local && old.hash === l.hash) continue;
+    const res = await hubCall(env, 'cms_save', { site, slug: l.slug, request_id: uuidFor(`cms_save:${site}:${l.slug}:${l.hash}`), expected_revision: old.local ? 0 : old.revision ?? 0, title: l.title, summary: l.summary, body_markdown: l.body.trim(), language: l.lang, status: 'draft' }, { fetchImpl, timeoutMs: WRITE_TIMEOUT_MS, soot });
+    if (res.ok) { kept.set(l.lang, res.data); continue; }
+    if (res.error === 'refused') fail('hub_refused', `The hub did not save ${site}/${l.slug}: ${res.message ?? res.error}. The files were not changed.`);
+    lost = () => fail(`hub_${res.error}`, `The hub did not save ${site}/${l.slug}: ${res.message ?? res.error}. The files are saved; save again after fixing it.`);
+    break;
+  }
+  for (const l of L) await writeText(lr.root, `${dir}/${l.lang}.md`, `---\ntitle: ${JSON.stringify(l.title)}\nsummary: ${JSON.stringify(l.summary)}\nslug: ${l.slug}\n---\n\n${l.body.trim()}\n`);
+  for (const p of P) await writeText(lr.root, `${dir}/${p.channel}.${p.lang}.txt`, p.text + (p.link ? `\n\n${p.link}\n` : '\n'));
+  if (C) await writeText(lr.root, `${dir}/community.md`, `---\ntitle: ${JSON.stringify(C.title)}\ntarget: ${JSON.stringify(targetLabel(C.target))}\n---\n\n${C.body.trim()}\n`);
+  if (N?.body) await writeText(lr.root, `${dir}/newsletter.md`, `---\nsubject: ${JSON.stringify(N.subject)}\npreheader: ${JSON.stringify(N.preheader ?? '')}\n---\n\n${N.body.trim()}\n`);
+  if (lost) lost();
   const hubNotes = [];
   // A part saved only as files has a local revision: the item's, from the save that last changed it.
   const local = (old, hash) => ({ revision: old.hash === hash && Number.isInteger(old.revision) ? old.revision : revision, local: true });
   for (const l of L) {
     const old = meta.langs.find(x => x.lang === l.lang) ?? {};
     const entry = { ...old, lang: l.lang, title: l.title, slug: l.slug, site, file: `${l.lang}.md`, hash: l.hash };
-    // Words saved only as files are new to the hub, though they did not change (the product moved its blog there).
-    if (hubBlog && (old.local || old.hash !== l.hash)) {
-      const res = await hubCall(env, 'cms_save', { site, slug: l.slug, request_id: uuidFor(`cms_save:${site}:${l.slug}:${l.hash}`), expected_revision: old.local ? 0 : old.revision ?? 0, title: l.title, summary: l.summary, body_markdown: l.body.trim(), language: l.lang, status: 'draft' }, { fetchImpl, timeoutMs: WRITE_TIMEOUT_MS, soot });
-      if (!res.ok) fail(res.error === 'refused' ? 'hub_refused' : `hub_${res.error}`, `The hub did not save ${site}/${l.slug}: ${res.message ?? res.error}. The files are saved; save again after fixing it.`);
-      entry.revision = res.data.revision;
-      entry.preview_url = res.data.preview_url ?? null;
-      entry.status = res.data.status;
+    const saved = kept.get(l.lang);
+    if (saved) {
+      entry.revision = saved.revision;
+      entry.preview_url = saved.preview_url ?? null;
+      entry.status = saved.status;
       delete entry.local;
     } else if (!hubBlog) { Object.assign(entry, local(old, l.hash)); hubNotes.push(`${l.lang}: ${hub ? `the ${prod.blog} blog stays off the hub` : 'no hub'}, saved as files only`); }
     meta.langs = [...meta.langs.filter(x => x.lang !== l.lang), entry];

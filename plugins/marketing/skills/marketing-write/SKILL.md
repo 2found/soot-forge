@@ -26,7 +26,11 @@ a part with no channel for that platform stays a file, and the answer says
 so). Check the draft then; the Editor schedules it:
 
 - `ref`: the `MK-…` the task gave you (the founder's "Tạo nội dung"); leave it
-  out for work you start yourself and the tool makes one.
+  out for work you start yourself and the tool makes one. A ref names one
+  item of one product: never carry one over from earlier work in this chat
+  (`wrong_item` means you did, and nothing was saved).
+- Write only about this item's product. Nothing said earlier in the chat about
+  another product belongs in the text, not even that the two are unrelated.
 - `product`, `slug`, `format` (`blog`, `social`, `video`, `community`,
   `newsletter` or `launch`), `title`. A save that names no format keeps the
   item's own.

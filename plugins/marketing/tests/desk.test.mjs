@@ -80,6 +80,38 @@ test('item_save writes the files, the blog draft at the hub and each social part
   assert.equal(w.publishes(), 0);
 });
 
+test('item_save non-happy: a ref of another product or another item is refused and touches nothing', async () => {
+  const w = await world();
+  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG] });
+  const file = join(w.root, s.dir, 'vi.md'), before = await readFile(file, 'utf8');
+  const other = { ...BLOG, title: 'Thiệp Tết', body: 'Bài về thiệp Tết.' };
+  w.hub.calls.length = 0;
+  for (const wrong of [{ product: 'beta' }, { product: 'beta', slug: 'thiep-tet' }, { product: 'acme', slug: 'thiep-tet' }]) {
+    const r = await w.call('item_save', { ref: s.ref, langs: [other], ...wrong });
+    assert.equal(r.error?.code, 'wrong_item', JSON.stringify(wrong));
+    assert.match(r.error.message, /Nothing was saved/);
+  }
+  assert.equal(await readFile(file, 'utf8'), before);
+  assert.equal(w.hub.calls.length, 0);
+  assert.equal((await w.call('item_save', { ref: s.ref, product: 'acme', slug: 'tien-hiep', langs: [other] })).ok, true, 'its own slug is fine');
+});
+
+test('item_save non-happy: words the hub refuses never replace the files; a hub that is down leaves them saved', async () => {
+  const w = await world();
+  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG] });
+  const file = join(w.root, s.dir, 'vi.md'), before = await readFile(file, 'utf8');
+  const edit = { product: 'acme', slug: 'tien-hiep', langs: [{ ...BLOG, body: 'Bài viết lại.' }] };
+  w.hub.cms.get('acme/tien-hiep').revision = 9; // changed on the hub since
+  const refused = await w.call('item_save', edit);
+  assert.equal(refused.error?.code, 'hub_refused');
+  assert.match(refused.error.message, /files were not changed/);
+  assert.equal(await readFile(file, 'utf8'), before);
+  const down = await w.call('item_save', edit, {}, { fetch: async () => { throw new Error('offline'); } });
+  assert.match(down.error?.code ?? '', /^hub_/);
+  assert.match(down.error.message, /files are saved/);
+  assert.match(await readFile(file, 'utf8'), /Bài viết lại/);
+});
+
 test('item_save with no channel for the platform keeps the part as a file and says why; TikTok and Reddit stay files too', async () => {
   const w = await world();
   const s = await w.call('item_save', { product: 'acme', slug: 'khong-kenh', format: 'social', posts: [XPOST, { channel: 'tiktok', lang: 'vi', text: 'Lời dẫn.' }, { channel: 'reddit', lang: 'en', text: 'Hi.' }] });
