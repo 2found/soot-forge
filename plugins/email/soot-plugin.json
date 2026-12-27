@@ -21,6 +21,7 @@
       "send"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "send",

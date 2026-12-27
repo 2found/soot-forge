@@ -23,6 +23,7 @@
       "spreadsheet"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "docs_list",

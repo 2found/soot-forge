@@ -23,6 +23,7 @@
       "pricing"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "catalog_health",

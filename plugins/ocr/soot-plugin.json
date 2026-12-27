@@ -21,6 +21,7 @@
       "text"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "assess",

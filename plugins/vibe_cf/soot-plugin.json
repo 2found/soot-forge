@@ -21,6 +21,7 @@
       "r2"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "r2_share",

@@ -21,6 +21,7 @@
       "tts"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "inspect",

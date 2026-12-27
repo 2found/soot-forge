@@ -19,6 +19,7 @@
       "chromium"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "control",

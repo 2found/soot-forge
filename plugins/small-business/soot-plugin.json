@@ -1204,6 +1204,7 @@
       }
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "goal_list",

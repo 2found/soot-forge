@@ -23,6 +23,7 @@
       "messaging"
     ]
   },
+  "sandbox": "host",
   "channel": {
     "platforms": [
       {

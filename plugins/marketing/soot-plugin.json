@@ -23,6 +23,7 @@
       "social"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "radar_feeds",

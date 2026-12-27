@@ -10,6 +10,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 - **browser-use: `engine: "chromium"` gives the plain browser**, now about 40 MB lighter. agent-browser is 0.45.1, with its security fixes.
 - **browser-use: `errors --clear` and `console --clear`** start the list again, and a console line no longer carries its arguments twice.
 - These need browser adapter 0.2.12, which comes with the next Soot.
+- **A plugin's tools run in the sandbox unless the plugin says it needs the machine.** From the next Soot, CRM and VOC run there: they reach their own tables and nothing else on the computer. The plugins that use your files, a program signed in on the computer or the open network say `"sandbox": "host"`, and their permissions page in the app shows it. These versions need that Soot; an older one refuses them.
 
 ## 0.33.4 — 2026-12-27
 

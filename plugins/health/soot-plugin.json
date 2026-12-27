@@ -21,6 +21,7 @@
       "probe"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "probe",

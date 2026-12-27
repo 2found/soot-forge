@@ -19,6 +19,7 @@
       "lohi"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "publish",

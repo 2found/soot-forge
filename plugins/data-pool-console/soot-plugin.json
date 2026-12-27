@@ -21,6 +21,7 @@
       "knowledge"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "view",

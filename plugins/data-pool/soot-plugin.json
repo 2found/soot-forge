@@ -21,6 +21,7 @@
       "search"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "pools",

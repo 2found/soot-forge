@@ -23,6 +23,7 @@
       "office"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "inspect",

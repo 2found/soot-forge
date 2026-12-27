@@ -158,6 +158,7 @@
       }
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "builds_pull",

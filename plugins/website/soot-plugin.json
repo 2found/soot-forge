@@ -21,6 +21,7 @@
       "pages"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "publish",

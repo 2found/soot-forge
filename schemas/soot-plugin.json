@@ -1292,9 +1292,10 @@
       ]
     },
     "sandbox": {
-      "description": "os runs every run.program tool of the plugin in the host's OS sandbox: it reads the plugin folder and the system toolchain, writes a private tmp and the folders the tool's needs bind to it, and reaches only needs.hosts through the egress proxy. A host with no sandbox backend refuses the call; it never runs unsandboxed. Not with channel or programs. Omitted: the host runs the tools.",
+      "description": "os, the default, runs every run.program tool of the plugin in the host's OS sandbox: it reads the plugin folder and the system toolchain, writes a private tmp and the folders the tool's needs bind to it, and reaches only needs.hosts through the egress proxy. A host with no sandbox backend refuses the call; it never runs unsandboxed. Not with channel or programs, which make a plugin that says nothing a host one. host runs the tools as plain processes of the machine, with all its account may do: for a plugin that needs the person's files, their signed-in programs or the open network; its permissions page in the app says so.",
       "enum": [
-        "os"
+        "os",
+        "host"
       ],
       "type": [
         "string",

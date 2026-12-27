@@ -21,6 +21,7 @@
       "png"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "inspect",
