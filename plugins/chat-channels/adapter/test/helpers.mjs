@@ -1,4 +1,4 @@
-// Test doubles: a fake Soot runtime replaying the channel-adapter.v1 fixtures, a
+// Test doubles: a fake Soot runtime replaying the contract fixtures, a
 // fake Telegram Bot API and a fake Discord (REST + a minimal Gateway WebSocket).
 import {createHash} from 'node:crypto';
 import {readFileSync, mkdtempSync} from 'node:fs';
@@ -64,8 +64,8 @@ export class FakeRuntime {
     this.routes = {
       'GET /v1/channel/session': () => response('session', 'session: handshake'),
       'POST /v1/channel/status': () => ({status: 200, body: {ok: true}}),
-      'POST /v1/channel/admission': () => response('admission', 'admission: paired owner in DM'),
-      'POST /v1/channel/conversations/resolve': () => response('resolve', 'resolve: first message'),
+      'POST /v1/channel/admission': () => response('admission', 'admission: the linked owner in DM'),
+      'POST /v1/channel/conversations/resolve': () => response('places', 'places: a linked person\'s DM, first message'),
       'POST /v1/channel/messages': () => response('messages', 'messages: paired owner asks'),
       'POST /v1/channel/outbox/ack': body => ({status: 200, body: {acked_through: 0, results: body.acks.map(ack => ({receipt_id: ack.receipt_id, ok: true}))}}),
       'POST /v1/channel/answers': () => response('answers', 'answers: owner presses'),
@@ -117,7 +117,7 @@ export class FakeTelegram {
     this.nextMessageID = 8811;
     this.memberCounts = {};   // chat id → getChatMemberCount result
     this.fail = {};           // method → {error_code, description, parameters?} (once per entry)
-    this.files = {};          // file_path → Buffer (getFile + the file URL, §13.3)
+    this.files = {};          // file_path → Buffer (getFile + the file URL)
     this.server = createServer(async (req, res) => {
       const file = req.url.match(/^\/file\/bot([^/]+)\/(.+)$/);
       if (file) {

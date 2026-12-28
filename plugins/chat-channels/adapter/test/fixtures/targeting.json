@@ -1,0 +1,469 @@
+[
+  {
+    "name": "targeting: an approval from a run in a shared group goes to the approver's DM and the owner chat, never the group",
+    "schema": {
+      "response": "OutboxPage"
+    },
+    "note": "Telegram binding. Khoa (unlinked, 7788990011) asked in Shop team (-1001234567890, shared) and Soot CSKH (support) called a tool its config holds for approval. Owner places holding someone Authorize(approve) allows: Nest, Lan's DM (5566778899, approver for [support]) and the owner chat Đội vận hành (-1009876543210), which stands in for the owner's DM (123456789): the owner's DM gets owner work only while the binding has no owner chat. The group gets one contentless pointer, threaded under Khoa's message 5301. A plain member and an approver scoped to another Soot get nothing.",
+    "request": {
+      "method": "GET",
+      "path": "/v1/channel/outbox?after=301&limit=100"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "acked_through": 301,
+        "next_after": 304,
+        "items": [
+          {
+            "receipt_id": "ob_TgApr00302",
+            "seq": 302,
+            "attempt": 1,
+            "kind": "attention",
+            "chat": {
+              "id": "5566778899",
+              "kind": "dm"
+            },
+            "created_at": "2026-10-30T03:00:00Z",
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "attention": {
+              "item": "att_apr_7c8d9e0f1a",
+              "kind": "approval",
+              "urgent": true,
+              "title": "Khôi phục nạp tiền cho bạn đọc",
+              "choices": [
+                {
+                  "action": "approve",
+                  "recommended": true,
+                  "style": "primary",
+                  "token": "tg2ApTk7Lm2Nx4"
+                },
+                {
+                  "action": "reject",
+                  "style": "danger",
+                  "token": "tg2RjTk3Rb8Vd6"
+                }
+              ],
+              "place": "dm",
+              "subject": "Khôi phục nạp tiền cho bạn đọc",
+              "actor": "Soot CSKH"
+            }
+          },
+          {
+            "receipt_id": "ob_TgApr00303",
+            "seq": 303,
+            "attempt": 1,
+            "kind": "attention",
+            "chat": {
+              "id": "-1009876543210",
+              "kind": "group",
+              "title": "Đội vận hành"
+            },
+            "created_at": "2026-10-30T03:00:00Z",
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "attention": {
+              "item": "att_apr_7c8d9e0f1a",
+              "kind": "approval",
+              "urgent": true,
+              "title": "Khôi phục nạp tiền cho bạn đọc",
+              "choices": [
+                {
+                  "action": "approve",
+                  "recommended": true,
+                  "style": "primary",
+                  "token": "tg3ApTk7Lm2Nx4"
+                },
+                {
+                  "action": "reject",
+                  "style": "danger",
+                  "token": "tg3RjTk3Rb8Vd6"
+                }
+              ],
+              "place": "owner_chat",
+              "subject": "Khôi phục nạp tiền cho bạn đọc",
+              "actor": "Soot CSKH"
+            }
+          },
+          {
+            "receipt_id": "ob_TgPtr00304",
+            "seq": 304,
+            "attempt": 1,
+            "kind": "notice",
+            "chat": {
+              "id": "-1001234567890",
+              "kind": "group",
+              "title": "Shop team"
+            },
+            "created_at": "2026-10-30T03:00:00Z",
+            "conversation": "chc_pl1shop0001",
+            "in_reply_to": {
+              "platform_message_id": "5301"
+            },
+            "text": "Việc này cần chủ sở hữu duyệt. Mình đã báo riêng cho chủ sở hữu.",
+            "links": [],
+            "open_url": null,
+            "notice": {
+              "reason": "dm_pointer",
+              "item": "att_apr_7c8d9e0f1a"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "targeting: the approver answers in her DM → applied",
+    "schema": {
+      "request": "AnswerRequest",
+      "response": "AnswerResult"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/answers",
+      "body": {
+        "request_id": "tg:7012345678:cb:5500000000000301",
+        "sender": {
+          "id": "5566778899"
+        },
+        "chat": {
+          "id": "5566778899",
+          "kind": "dm"
+        },
+        "token": "tg2ApTk7Lm2Nx4"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "result": "applied",
+        "duplicate": false,
+        "action": "approve",
+        "actor": "Soot CSKH"
+      }
+    }
+  },
+  {
+    "name": "targeting: one answer settles it everywhere, with one edit per chat that showed it",
+    "schema": {
+      "response": "OutboxPage"
+    },
+    "note": "The pointer in Shop team is never edited or resolved.",
+    "request": {
+      "method": "GET",
+      "path": "/v1/channel/outbox?after=305&limit=100"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "acked_through": 305,
+        "next_after": 307,
+        "items": [
+          {
+            "receipt_id": "ob_TgRes00306",
+            "seq": 306,
+            "attempt": 1,
+            "kind": "attention_resolved",
+            "chat": {
+              "id": "5566778899",
+              "kind": "dm"
+            },
+            "created_at": "2026-10-30T03:02:01Z",
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "resolved": {
+              "item": "att_apr_7c8d9e0f1a",
+              "action": "approve",
+              "by": "channel",
+              "at": "2026-10-30T03:02:00Z",
+              "edit": [
+                {
+                  "receipt_id": "ob_TgApr00302",
+                  "platform_message_ids": [
+                    "9102"
+                  ]
+                }
+              ],
+              "kind": "approval",
+              "title": "Khôi phục nạp tiền cho bạn đọc",
+              "name": "Lan"
+            }
+          },
+          {
+            "receipt_id": "ob_TgRes00307",
+            "seq": 307,
+            "attempt": 1,
+            "kind": "attention_resolved",
+            "chat": {
+              "id": "-1009876543210",
+              "kind": "group",
+              "title": "Đội vận hành"
+            },
+            "created_at": "2026-10-30T03:02:01Z",
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "resolved": {
+              "item": "att_apr_7c8d9e0f1a",
+              "action": "approve",
+              "by": "channel",
+              "at": "2026-10-30T03:02:00Z",
+              "edit": [
+                {
+                  "receipt_id": "ob_TgApr00303",
+                  "platform_message_ids": [
+                    "9103"
+                  ]
+                }
+              ],
+              "kind": "approval",
+              "title": "Khôi phục nạp tiền cho bạn đọc",
+              "name": "Lan"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "targeting: a second press in the owner chat after it was settled → already_resolved",
+    "schema": {
+      "request": "AnswerRequest",
+      "response": "Error"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/answers",
+      "body": {
+        "request_id": "tg:7012345678:cb:5500000000000302",
+        "sender": {
+          "id": "123456789"
+        },
+        "chat": {
+          "id": "-1009876543210",
+          "kind": "group"
+        },
+        "token": "tg3ApTk7Lm2Nx4"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "code": "already_resolved",
+        "error": "the item was already settled",
+        "resolution": {
+          "item": "att_apr_7c8d9e0f1a",
+          "action": "approve",
+          "by": "channel",
+          "at": "2026-10-30T03:02:00Z"
+        }
+      }
+    }
+  },
+  {
+    "name": "targeting: a live-chat team decision goes to the owner places of people who may handle it",
+    "schema": {
+      "response": "OutboxPage"
+    },
+    "note": "Soot CSKH reported a blocker with a decision in a live_chat conversation (a Lohi reader's thread). Authorize(handle) allows the owner (reached in the owner chat) and Lan (approver for support); the item carries the block-report title and choices, never the transcript. A choice is the private instruction \"Chọn: <label>\".",
+    "request": {
+      "method": "GET",
+      "path": "/v1/channel/outbox?after=308&limit=100"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "acked_through": 308,
+        "next_after": 310,
+        "items": [
+          {
+            "receipt_id": "ob_TgTm000309",
+            "seq": 309,
+            "attempt": 1,
+            "kind": "attention",
+            "chat": {
+              "id": "5566778899",
+              "kind": "dm"
+            },
+            "created_at": "2026-10-30T03:10:00Z",
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "attention": {
+              "item": "att_blk_2b3c4d5e6f",
+              "kind": "decision",
+              "urgent": false,
+              "title": "Bạn đọc xin hoàn 20 LT vì chương lỗi",
+              "choices": [
+                {
+                  "action": "choose",
+                  "value": "Hoàn 20 LT",
+                  "recommended": true,
+                  "token": "tm2HoTk7Lm2Nx4"
+                },
+                {
+                  "action": "choose",
+                  "value": "Không hoàn",
+                  "token": "tm2KhTk3Rb8Vd6"
+                }
+              ],
+              "place": "dm",
+              "subject": "Bạn đọc xin hoàn 20 LT vì chương lỗi",
+              "actor": "Soot CSKH"
+            }
+          },
+          {
+            "receipt_id": "ob_TgTm000310",
+            "seq": 310,
+            "attempt": 1,
+            "kind": "attention",
+            "chat": {
+              "id": "-1009876543210",
+              "kind": "group",
+              "title": "Đội vận hành"
+            },
+            "created_at": "2026-10-30T03:10:00Z",
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "attention": {
+              "item": "att_blk_2b3c4d5e6f",
+              "kind": "decision",
+              "urgent": false,
+              "title": "Bạn đọc xin hoàn 20 LT vì chương lỗi",
+              "choices": [
+                {
+                  "action": "choose",
+                  "value": "Hoàn 20 LT",
+                  "recommended": true,
+                  "token": "tm3HoTk7Lm2Nx4"
+                },
+                {
+                  "action": "choose",
+                  "value": "Không hoàn",
+                  "token": "tm3KhTk3Rb8Vd6"
+                }
+              ],
+              "place": "owner_chat",
+              "subject": "Bạn đọc xin hoàn 20 LT vì chương lỗi",
+              "actor": "Soot CSKH"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "targeting: INVALID — an approval aimed at a shared group",
+    "schema": {
+      "response": "OutboxPage"
+    },
+    "valid": false,
+    "note": "A host never produces this; schema.json rejects it and the adapter acks it skipped. place shared admits only an asker-bound question or decision.",
+    "request": {
+      "method": "GET",
+      "path": "/v1/channel/outbox?after=310&limit=100"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "acked_through": 310,
+        "next_after": 311,
+        "items": [
+          {
+            "receipt_id": "ob_BadShr0311",
+            "seq": 311,
+            "attempt": 1,
+            "kind": "attention",
+            "chat": {
+              "id": "-1001234567890",
+              "kind": "group",
+              "title": "Shop team"
+            },
+            "created_at": "2026-10-30T03:20:00Z",
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "attention": {
+              "item": "att_apr_0000000001",
+              "kind": "approval",
+              "urgent": true,
+              "title": "…",
+              "choices": [
+                {
+                  "action": "approve",
+                  "token": "zzBadTk0000001"
+                }
+              ],
+              "place": "shared",
+              "subject": "…",
+              "actor": "Soot Marketing"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "targeting: INVALID — an approval aimed at a guild channel",
+    "schema": {
+      "response": "OutboxPage"
+    },
+    "valid": false,
+    "note": "A host never produces this; schema.json rejects it and the adapter acks it skipped without posting.",
+    "request": {
+      "method": "GET",
+      "path": "/v1/channel/outbox?after=69&limit=100"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "acked_through": 69,
+        "next_after": 70,
+        "items": [
+          {
+            "receipt_id": "ob_Bad0Apr070",
+            "seq": 70,
+            "attempt": 1,
+            "kind": "attention",
+            "chat": {
+              "id": "1288888888888888888",
+              "kind": "guild_channel",
+              "guild_id": "1277777777777777777"
+            },
+            "created_at": "2026-10-29T03:30:00Z",
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "attention": {
+              "item": "att_apr_0000000000",
+              "kind": "approval",
+              "urgent": true,
+              "title": "…",
+              "choices": [
+                {
+                  "action": "approve",
+                  "token": "zzBadTk0000000"
+                }
+              ],
+              "asker": {
+                "speaker": "chs_b49913b4e616af3d72919183",
+                "pairing": "chp_member0001",
+                "sender": {
+                  "id": "223344556677889900"
+                }
+              },
+              "place": "shared",
+              "subject": "…",
+              "actor": "Soot Marketing"
+            }
+          }
+        ]
+      }
+    }
+  }
+]

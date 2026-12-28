@@ -1,78 +1,478 @@
 [
   {
-    "name": "admission: paired owner in DM",
-    "schema": { "request": "AdmissionRequest", "response": "AdmissionResult" },
+    "name": "admission: an unlinked user mentions the bot in a guild channel → admitted as anyone in a shared place",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "note": "Discord binding, pool not used up. Hùng has never linked an account.",
     "request": {
       "method": "POST",
       "path": "/v1/channel/admission",
-      "body": { "sender": { "id": "123456789" }, "chat": { "id": "123456789", "kind": "dm" }, "addressed": true }
+      "body": {
+        "sender": {
+          "id": "556677889900112233",
+          "name": "Hùng"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777",
+          "title": "#help",
+          "member_count": 240
+        },
+        "addressed": true
+      }
     },
-    "response": { "status": 200, "body": { "admitted": true } }
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": true,
+        "principal": {
+          "kind": "anyone",
+          "linked": false
+        },
+        "place": {
+          "class": "shared"
+        }
+      }
+    }
   },
   {
-    "name": "admission: stranger in DM, first time today → one fixed notice, no model run (T1)",
-    "schema": { "request": "AdmissionRequest", "response": "AdmissionResult" },
+    "name": "admission: an unlinked user writes to the bot in DM → admitted as anyone in a DM",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
     "request": {
       "method": "POST",
       "path": "/v1/channel/admission",
-      "body": { "sender": { "id": "987654321", "name": "Người lạ" }, "chat": { "id": "987654321", "kind": "dm" }, "addressed": true }
+      "body": {
+        "sender": {
+          "id": "556677889900112233",
+          "name": "Hùng"
+        },
+        "chat": {
+          "id": "556677889900112233",
+          "kind": "dm"
+        },
+        "addressed": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": true,
+        "principal": {
+          "kind": "anyone",
+          "linked": false
+        },
+        "place": {
+          "class": "dm"
+        }
+      }
+    }
+  },
+  {
+    "name": "admission: a linked member in the same guild channel → admitted as member",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "note": "minh is linked (chp_member0001) to a member key without an approver grant.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "223344556677889900",
+          "name": "minh"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": true,
+        "principal": {
+          "kind": "member",
+          "linked": true
+        },
+        "place": {
+          "class": "shared"
+        }
+      }
+    }
+  },
+  {
+    "name": "admission: the linked owner in DM → admitted as owner",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "123456789"
+        },
+        "chat": {
+          "id": "123456789",
+          "kind": "dm"
+        },
+        "addressed": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": true,
+        "principal": {
+          "kind": "owner",
+          "linked": true
+        },
+        "place": {
+          "class": "dm"
+        }
+      }
+    }
+  },
+  {
+    "name": "admission: an unlinked user over the per-person limit → rate_limited with the notice, the first time this hour",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "note": "Hùng already sent 30 messages to this binding in the current hour (limit 30 msg/h, 100 000 tokens/UTC day). The adapter posts notice threaded under the triggering message.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "556677889900112233",
+          "name": "Hùng"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": true
+      }
     },
     "response": {
       "status": 200,
       "body": {
         "admitted": false,
-        "reason": "unpaired",
-        "notice": "Bot này chưa được kết nối với bạn. Nếu bạn là chủ sở hữu, tạo mã ghép cặp trong ứng dụng rồi gửi mã đó vào đây."
+        "reason": "rate_limited",
+        "notice": "Bạn gửi hơi nhanh, đợi một lát rồi hỏi lại nhé."
       }
     }
   },
   {
-    "name": "admission: same stranger again within 24 h → silent",
-    "schema": { "request": "AdmissionRequest", "response": "AdmissionResult" },
-    "request": {
-      "method": "POST",
-      "path": "/v1/channel/admission",
-      "body": { "sender": { "id": "987654321" }, "chat": { "id": "987654321", "kind": "dm" }, "addressed": true }
+    "name": "admission: the same person again within the hour → rate_limited, silent",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
     },
-    "response": { "status": 200, "body": { "admitted": false, "reason": "unpaired" } }
-  },
-  {
-    "name": "admission: paired user in a guild channel without mention (D1)",
-    "schema": { "request": "AdmissionRequest", "response": "AdmissionResult" },
-    "note": "Backstop only: the adapter must not call the host for unaddressed group messages at all.",
     "request": {
       "method": "POST",
       "path": "/v1/channel/admission",
       "body": {
-        "sender": { "id": "223344556677889900" },
-        "chat": { "id": "1288888888888888888", "kind": "guild_channel", "guild_id": "1277777777777777777" },
-        "addressed": false
-      }
-    },
-    "response": { "status": 200, "body": { "admitted": false, "reason": "not_addressed" } }
-  },
-  {
-    "name": "admission: paired user mentions the bot in a guild channel (D1)",
-    "schema": { "request": "AdmissionRequest", "response": "AdmissionResult" },
-    "request": {
-      "method": "POST",
-      "path": "/v1/channel/admission",
-      "body": {
-        "sender": { "id": "223344556677889900" },
-        "chat": { "id": "1288888888888888888", "kind": "guild_channel", "guild_id": "1277777777777777777" },
+        "sender": {
+          "id": "556677889900112233"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
         "addressed": true
       }
     },
-    "response": { "status": 200, "body": { "admitted": true } }
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": false,
+        "reason": "rate_limited"
+      }
+    }
   },
   {
-    "name": "admission: revoked in Nest a second ago (T4)",
-    "schema": { "request": "AdmissionRequest", "response": "AdmissionResult" },
+    "name": "admission: the binding pool is used up → guest_budget with the notice, the first time in this place today",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "note": "Unlinked runs on this binding used 300 000 weighted tokens in the current UTC day (guests.daily_tokens absent = 300 000).",
     "request": {
       "method": "POST",
       "path": "/v1/channel/admission",
-      "body": { "sender": { "id": "123456789" }, "chat": { "id": "123456789", "kind": "dm" }, "addressed": true }
+      "body": {
+        "sender": {
+          "id": "667788990011223344",
+          "name": "Thu"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": true
+      }
     },
-    "response": { "status": 200, "body": { "admitted": false, "reason": "revoked" } }
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": false,
+        "reason": "guest_budget",
+        "notice": "Soot đã hết lượt trả lời khách hôm nay."
+      }
+    }
+  },
+  {
+    "name": "admission: another unlinked person in the same place the same UTC day → guest_budget, silent",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "778899001122334455",
+          "name": "Vy"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": false,
+        "reason": "guest_budget"
+      }
+    }
+  },
+  {
+    "name": "admission: a linked member while the pool is used up → admitted (linked people are exempt)",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "223344556677889900"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": true,
+        "principal": {
+          "kind": "member",
+          "linked": true
+        },
+        "place": {
+          "class": "shared"
+        }
+      }
+    }
+  },
+  {
+    "name": "admission: pool 0 → an unlinked person is refused silently, only linked people may talk",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "note": "channels.telegram.guests.daily_tokens = 0. No notice: the pool is closed, not used up for today.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "987654321",
+          "name": "Người lạ"
+        },
+        "chat": {
+          "id": "987654321",
+          "kind": "dm"
+        },
+        "addressed": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": false,
+        "reason": "guest_budget"
+      }
+    }
+  },
+  {
+    "name": "admission: pool 0 → the linked owner still talks",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "123456789"
+        },
+        "chat": {
+          "id": "123456789",
+          "kind": "dm"
+        },
+        "addressed": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": true,
+        "principal": {
+          "kind": "owner",
+          "linked": true
+        },
+        "place": {
+          "class": "dm"
+        }
+      }
+    }
+  },
+  {
+    "name": "admission: a blocked person → blocked, never any text",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "note": "Hùng's speaker (chs_5f1c0a9e3b7d2846a1c0e9f3) is on the binding's block list since a second ago.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "556677889900112233"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": false,
+        "reason": "blocked"
+      }
+    }
+  },
+  {
+    "name": "admission: a blocked person presses a button → blocked, no text",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "556677889900112233"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": true,
+        "button": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": false,
+        "reason": "blocked"
+      }
+    }
+  },
+  {
+    "name": "admission: an unaddressed group message → not_addressed",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "667788990011223344"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": false
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": false,
+        "reason": "not_addressed"
+      }
+    }
+  },
+  {
+    "name": "admission: INVALID — a blocked refusal that carries text",
+    "schema": {
+      "response": "AdmissionResult"
+    },
+    "valid": false,
+    "note": "A host never produces this; schema.json rejects it.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": false,
+        "reason": "blocked",
+        "notice": "Bạn đã bị chặn."
+      }
+    }
   }
 ]

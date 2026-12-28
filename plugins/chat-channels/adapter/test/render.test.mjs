@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {LIMITS, renderItem} from '../core/render.mjs';
+import {wordItem} from '../core/words.mjs';
 import {outboxItems, response} from './helpers.mjs';
 
 const copy = response('session', 'session: handshake').body.copy;
@@ -31,12 +32,13 @@ test('everything outside the subset is escaped', () => {
 });
 
 test('attention: token → callback button, url → link button, neither → plain line; diff in a code block', () => {
-  const approval = renderItem(items.ob_9Vb3Tt20Qc, {platform: 'telegram', copy});
+  const approval = renderItem(wordItem(items.ob_9Vb3Tt20Qc, {}), {platform: 'telegram', copy});
   assert.deepEqual(approval.buttons.map(button => [button.label, button.token]), [['Duyệt và chạy', 'k7Hq2Lm9Ap0Zx4'], ['Từ chối', 'r3Dw8Ns1Bv6Yt2']]);
-  const unknown = renderItem(items.ob_5Kc0Wm33Jd, {platform: 'telegram', copy});
+  const unknown = renderItem(wordItem(items.ob_5Kc0Wm33Jd, {}), {platform: 'telegram', copy});
   assert.deepEqual(unknown.buttons, []);
   assert.match(unknown.text, /\n\n→ Mở ứng dụng → Cần bạn để kiểm tra$/);
-  const improve = renderItem(items.ob_2Hn8Pq71Ue, {platform: 'discord', copy});
+  const improve = renderItem(wordItem(items.ob_2Hn8Pq71Ue, {}), {platform: 'discord', copy});
+  assert.deepEqual(improve.buttons.map(button => button.label), ['Áp dụng', 'Bỏ']);
   assert.match(improve.text, /```\n--- skills\/cskh\.md[\s\S]*\n```$/);
   const link = renderItem({kind: 'attention', text: 'x', attention: {choices: [{label: 'Mở', url: 'https://nest.example/a'}]}}, {platform: 'telegram', copy});
   assert.deepEqual(link.buttons, [{label: 'Mở', style: undefined, url: 'https://nest.example/a'}]);

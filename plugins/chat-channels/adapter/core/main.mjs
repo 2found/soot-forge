@@ -1,4 +1,4 @@
-// `soot-channel <telegram|discord>` process lifecycle (channel-adapter.v1 §2, §4.1–4.2).
+// `soot-channel <telegram|discord>` process lifecycle.
 import {ChannelLink} from './link.js';
 import {HostClient, exitOf} from './client.mjs';
 import {EXIT_CONFIG, EXIT_OK, ExitError, PlatformError, backoff, deadline, makeLogger, sleep} from './errors.mjs';
@@ -9,9 +9,7 @@ import {Telegram} from '../platform/telegram.mjs';
 import {Discord} from '../platform/discord.mjs';
 
 export const CONTRACT = 'channel-adapter.v1';
-export const VERSION = '0.3.0';
-// channel-adapter v1.2 (§10.1): declared on every StatusReport.
-export const CONTRACT_REVISION = 2;
+export const VERSION = '0.4.0';
 const PLATFORMS = {telegram: Telegram, discord: Discord};
 const REQUIRED = ['SOOT_CHANNEL_API', 'SOOT_CHANNEL_TOKEN', 'SOOT_CHANNEL_BINDING', 'SOOT_CHANNEL_PLATFORM', 'SOOT_CHANNEL_PLATFORM_TOKEN', 'SOOT_CHANNEL_STATE_DIR'];
 const STOP_BUDGET_MS = 9000;
@@ -63,11 +61,7 @@ export async function runAdapter({argv, env, stop, log = makeLogger(), fetch = g
     const account = await startPlatform(platform, status, signal, timing.backoffMinMs);
     if (!account) return EXIT_OK;
     status.account = account;
-    // The host serves revision-2 fields (`places`) only once a status has
-    // declared that revision; the session read before it lacks them.
     await Promise.race([status.report('connected', null, true), deadline(3000)]);
-    try { session = await fetchSession(client); }
-    catch (error) { if (error instanceof ExitError) throw error; log('session_refresh_failed', {name: error?.name}); }
 
     const health = (state, detail, reason) => status.report(state, detail, false, reason);
     const inbound = new Inbound({client, journal, platform: platform.name, getSession: () => session, ops: platform.ops(), log});
@@ -145,7 +139,7 @@ class StatusReporter {
     this.state = state;
     this.detail = detail;
     this.reason = reason;
-    const body = {state, adapter_version: VERSION, contract_revision: CONTRACT_REVISION};
+    const body = {state, adapter_version: VERSION};
     if (reason) body.reason = reason;
     if (detail) body.detail = detail;
     if (this.account) body.platform_account = this.account;

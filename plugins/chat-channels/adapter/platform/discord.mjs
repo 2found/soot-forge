@@ -6,9 +6,9 @@ import {PICTURE_MIME, download} from '../core/pictures.mjs';
 // GUILDS | GUILD_MESSAGES | DIRECT_MESSAGES | MESSAGE_CONTENT
 export const INTENTS = (1 << 0) | (1 << 9) | (1 << 12) | (1 << 15);
 const THREAD_TYPES = new Set([10, 11, 12]);
-// Category, directory, forum and media channels hold no messages: never a chat (§10.8).
+// Category, directory, forum and media channels hold no messages: never a chat.
 const NOT_CHAT_TYPES = new Set([4, 14, 15, 16]);
-// Close codes that no reconnect can fix → StatusReport reason (§9.4), then exit 78.
+// Close codes that no reconnect can fix → StatusReport reason, then exit 78.
 const FATAL_CLOSE = new Map([
   [4004, 'platform_token_rejected'],
   [4014, 'discord_intents_disallowed'],
@@ -35,8 +35,8 @@ export class Discord {
     this.seq = null;
     this.channelTypes = new Map();
     this.channelNames = new Map();
-    this.guildChats = new Map();     // guild id → Set of known channel/thread ids (§10.8)
-    this.guildMembers = new Map();   // guild id → member count from GUILD_CREATE (§10.11)
+    this.guildChats = new Map();     // guild id → Set of known channel/thread ids
+    this.guildMembers = new Map();   // guild id → member count from GUILD_CREATE
     this.dmChannels = new Map();
   }
 
@@ -86,7 +86,7 @@ export class Discord {
       sender: sender(message.author), chat,
       addressed: chat.kind === 'dm' || mentioned || Boolean(replied),
       messageID: String(message.id), text,
-      // §13.3: an image attachment is a picture; any other file or a sticker is refused.
+      // An image attachment is a picture; any other file or a sticker is refused.
       pictures: (message.attachments ?? []).filter(isPicture).map(a => ({ref: a.url, mime: mimeOf(a), name: a.filename || `image-${a.id}`, size: a.size})),
       attachment: Boolean((message.attachments ?? []).some(a => !isPicture(a)) || message.sticker_items?.length),
       command, payload,
@@ -94,7 +94,7 @@ export class Discord {
     };
   }
 
-  // §13.3: Discord attachment URLs are signed CDN links; no bot token is sent.
+  // Discord attachment URLs are signed CDN links; no bot token is sent.
   async picture(picture) {
     return download(picture, ref => this.fetch(ref));
   }
@@ -134,7 +134,7 @@ export class Discord {
     if (guild && !NOT_CHAT_TYPES.has(data.type)) this.remember(String(guild), id);
   }
 
-  // A bot can only lose a guild chat (§10.8); one event per chat, in Gateway order.
+  // A bot can only lose a guild chat; one event per chat, in Gateway order.
   left(guild, id, inbound, type = this.channelTypes.get(id)) {
     this.channelTypes.delete(id);
     this.channelNames.delete(id);
@@ -277,7 +277,7 @@ export class Discord {
     return String(messageID);
   }
 
-  // A bot cannot delete the other person's message in a DM (§6.6: warn only).
+  // A bot cannot delete the other person's message in a DM: warn only.
   async deleteMessage(chat, messageID) {
     if (chat.kind === 'dm' || !messageID) return false;
     try { await this.rest('DELETE', `/channels/${chat.id}/messages/${messageID}`); return true; }

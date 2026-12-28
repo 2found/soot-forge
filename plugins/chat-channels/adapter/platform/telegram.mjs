@@ -36,7 +36,7 @@ export class Telegram {
     const description = String(body?.description ?? '').toLowerCase();
     if (status === 401 || (status === 404 && method === 'getMe')) throw new PlatformError(`telegram_${method.toLowerCase()}_${status}`, {tokenInvalid: true, reason: 'platform_token_rejected'});
     if (status === 429) throw new PlatformError('telegram_429', {retryable: true, retryAfter: Number(body?.parameters?.retry_after) || 1, reason: 'platform_rate_limited'});
-    // 409 on getUpdates: a webhook is set, or another program polls this bot (§9.4).
+    // 409 on getUpdates: a webhook is set, or another program polls this bot.
     if (status === 409) throw new PlatformError('telegram_409', {retryable: true, reason: description.includes('webhook') ? 'telegram_webhook_active' : 'telegram_poll_conflict'});
     if (status >= 500) throw new PlatformError(`telegram_${status}`, {retryable: true, reason: 'platform_unreachable'});
     if (description.includes('message is not modified')) throw new PlatformError('telegram_not_modified');
@@ -51,10 +51,10 @@ export class Telegram {
     return {id: String(me.id), username: me.username, display_name: me.first_name};
   }
 
-  // Telegram update → inbound event (channel-adapter.v1 §3.1, §4.4), or null.
+  // Telegram update → inbound event, or null.
   eventFromUpdate(update) {
     const me = this.me;
-    // v1.2 §10.8: the bot left or was removed from a group.
+    // The bot left or was removed from a group.
     if (update.my_chat_member) {
       const change = update.my_chat_member;
       const chat = chatOf(change.chat);
@@ -89,7 +89,7 @@ export class Telegram {
         if (target && target.toLowerCase() !== username) foreign = true;
         else {
           if (target) addressed = true;
-          // `/owner@<bot> CODE` is matched as `/owner CODE` (§10.7).
+          // `/owner@<bot> CODE` is matched as `/owner CODE`.
           if (target && name.toLowerCase() === 'owner') strip.push({offset: entity.offset + 1 + name.length, length: target.length + 1});
           if (name === 'start' || name === 'new') {
             command = name;
@@ -107,7 +107,7 @@ export class Telegram {
       messageID: String(message.message_id),
       text: text.trim(),
       // A photo, or a document sent as a file that is a picture, is a picture
-      // (§13.3); anything else is an attachment the adapter refuses.
+      //; anything else is an attachment the adapter refuses.
       pictures: picturesOf(message),
       attachment: ATTACHMENTS.some(kind => message[kind] !== undefined && !(kind === 'photo' || (kind === 'document' && PICTURE_MIME.has(message.document.mime_type)))),
       command, payload,
@@ -115,7 +115,7 @@ export class Telegram {
     };
   }
 
-  // §13.3: getFile, then the file URL. The token is in the URL, so the
+  // GetFile, then the file URL. The token is in the URL, so the
   // download error never carries it.
   async picture(picture) {
     return download(picture, async ref => {
@@ -126,7 +126,7 @@ export class Telegram {
   }
 
   // Long polling. The offset moves past an update only after the inbound pipeline
-  // journaled it (§6.1), so a crash re-reads it and re-sends the same request_id.
+  // journaled it, so a crash re-reads it and re-sends the same request_id.
   async listen(inbound, journal, signal, onHealth = () => {}) {
     let attempt = 0;
     while (!signal.aborted) {
@@ -182,7 +182,7 @@ export class Telegram {
     return String(messageID);
   }
 
-  // §10.11, cached per chat; a failed lookup is cached too and the count omitted.
+  // Cached per chat; a failed lookup is cached too and the count omitted.
   async memberCount(chat) {
     const cached = this.memberCounts.get(chat.id);
     if (cached && Date.now() - cached.at < MEMBER_COUNT_TTL_MS) return cached.count;

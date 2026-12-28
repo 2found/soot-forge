@@ -22,7 +22,7 @@ export class HostClient {
   }
 }
 
-// What a dead link means for this process (§2): a refused credential, a stream another
+// What a dead link means for this process: a refused credential, a stream another
 // process took over and a call given up because we are stopping all end it with exit 0.
 export function exitOf(error) {
   if (!(error instanceof ChannelError)) return error;

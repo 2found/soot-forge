@@ -1,4 +1,4 @@
-// channel-adapter v1.5 §13.3: pictures in a DM go to the host as images[] when the
+// Pictures in a DM go to the host as images[] when the
 // session says binding.images; otherwise, in a group, or as another kind of file,
 // they are refused as before.
 import assert from 'node:assert/strict';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {CONTRACT_REVISION, VERSION} from '../core/main.mjs';
+import {VERSION} from '../core/main.mjs';
 import {Discord, INTENTS} from '../platform/discord.mjs';
 import {FakeDiscord, FakeRuntime, exchange, outboxItems, response, sseConnections, startAdapter, until} from './helpers.mjs';
 
@@ -56,7 +56,7 @@ async function ready(discord, runtime) {
 test('D1/D2 happy path: guild mention → message; button → deferred toast; reply threaded with no pings', async t => {
   const {runtime, discord} = await setup(t);
   runtime.routes['POST /v1/channel/messages'] = () => response('messages', 'messages: guild mention');
-  runtime.routes['POST /v1/channel/answers'] = () => response('answers', 'answers: the owner already answered in Nest');
+  runtime.routes['POST /v1/channel/answers'] = () => response('answers', 'answers: the owner already answered in the app');
   const adapter = startAdapter({platform: 'discord', runtime, discord});
   await ready(discord, runtime);
   const identify = discord.received.find(payload => payload.op === 2).d;
@@ -91,7 +91,7 @@ test('D1: a pairing code in a guild is never claimed and is answered in DM; in D
   const {runtime, discord} = await setup(t);
   runtime.routes['POST /v1/channel/pairings/claim'] = () => response('pairing', 'pairing: sender already paired');
   // Not admitted yet, so the code-shaped DM is a claim (an admitted sender's would be a message).
-  runtime.routes['POST /v1/channel/admission'] = () => response('admission', 'admission: same stranger');
+  runtime.routes['POST /v1/channel/admission'] = () => response('admission', 'admission: pool 0 → an unlinked person');
   const adapter = startAdapter({platform: 'discord', runtime, discord});
   await ready(discord, runtime);
   discord.dispatch('MESSAGE_CREATE', message('7', `<@${BOT}> HJKL-MNPQ`, {mentions: [{id: BOT}]}));
@@ -125,9 +125,9 @@ test('D3: a dropped Gateway resumes the same session; a redelivered message is n
   assert.equal(await adapter.stop(), 0);
 });
 
-test('D4: revoked → nothing sent; a secret in a DM is warned about (Discord cannot delete it); file refused', async t => {
+test('D4: blocked → nothing sent; a secret in a DM is warned about (Discord cannot delete it); file refused', async t => {
   const {runtime, discord} = await setup(t);
-  const admissions = [response('admission', 'admission: revoked'), response('admission', 'admission: paired owner'), response('admission', 'admission: paired owner')];
+  const admissions = [response('admission', 'admission: a blocked person → blocked'), response('admission', 'admission: the linked owner'), response('admission', 'admission: the linked owner')];
   runtime.routes['POST /v1/channel/admission'] = () => admissions.shift();
   const adapter = startAdapter({platform: 'discord', runtime, discord});
   await ready(discord, runtime);
@@ -158,15 +158,15 @@ test('D2: resolved edits drop the buttons; a long reply is cut to 2000 with the 
   assert.equal(await adapter.stop(), 0);
 });
 
-test('Gateway close 4004/4014/4011/4012 → the §9.4 reason + exit 78', async t => {
+test('Gateway close 4004/4014/4011/4012 → the status reason + exit 78', async t => {
   for (const [code, name] of [[4004, 'Discord close 4004'], [4014, 'Discord close 4014'], [4011, 'Discord close 4011'], [4012, 'Discord close 4012']]) {
     const {runtime, discord} = await setup(t);
     const adapter = startAdapter({platform: 'discord', runtime, discord});
     await until(() => discord.received.some(payload => payload.op === 2));
     discord.last.close(code);
     assert.equal(await adapter.done, 78);
-    assert.deepEqual(runtime.callsTo('/v1/channel/status').at(-1).body, {...exchange('v1.1-status', `status v1.1: ${name}`).request.body,
-      adapter_version: VERSION, contract_revision: CONTRACT_REVISION, platform_account: {id: BOT, username: 'dau-moi', display_name: 'Đầu mối'}}, `close ${code}`);
+    assert.deepEqual(runtime.callsTo('/v1/channel/status').at(-1).body, {...exchange('status', `status: ${name}`).request.body,
+      adapter_version: VERSION, platform_account: {id: BOT, username: 'dau-moi', display_name: 'Đầu mối'}}, `close ${code}`);
   }
   const {runtime, discord} = await setup(t);
   assert.equal(await startAdapter({platform: 'discord', runtime, discord: {...discord, token: 'wrong'}}).done, 78);

@@ -1,4 +1,4 @@
-// Delivery journal in SOOT_CHANNEL_STATE_DIR (channel-adapter.v1 §6.1–6.2). It holds
+// Delivery journal in SOOT_CHANNEL_STATE_DIR. It holds
 // ids only — finished inbound request ids, receipt_id → platform message ids, the
 // outbox cursor and the platform offset — never message text or tokens.
 import {mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
@@ -46,7 +46,7 @@ export class Journal {
     this.save();
   }
 
-  // Which outbox item a platform message belongs to (for reply_to.receipt_id, §4.6).
+  // Which outbox item a platform message belongs to (for reply_to.receipt_id).
   receiptFor(chatID, messageID) {
     for (const [receiptID, entry] of Object.entries(this.state.receipts))
       if (entry.chat === String(chatID) && entry.ids.includes(String(messageID))) return receiptID;

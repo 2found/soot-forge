@@ -1,10 +1,9 @@
-// channel-adapter v1.1 (§9): questions in place, asker-only refusals, the §9.6 outbox
-// lock and §9.4 status reasons, against the v1.1-*.json fixtures.
+// Questions in place, asker-only refusals, the adapter's outbox lock and the status
+// reasons, against the contract fixtures.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {CONTRACT_REVISION} from '../core/main.mjs';
 import {
-  FakeDiscord, FakeRuntime, FakeTelegram, exchange, fixture, outboxItems, startAdapter, tgUser, until,
+  FakeDiscord, FakeRuntime, FakeTelegram, exchange, fixture, startAdapter, tgUser, until,
 } from './helpers.mjs';
 
 const APP = '1100220033004400';
@@ -16,9 +15,8 @@ const LAN = {id: '334455667788990011', username: 'Lan'};
 const GUEST = {id: '445566778899001122', username: 'khách'};
 const REFUSAL = 'Chỉ người hỏi mới trả lời được câu này.';
 
-const v11 = Object.fromEntries(['v1.1-group', 'v1.1-not-ready']
+const items = Object.fromEntries(['questions', 'not-ready', 'targeting', 'outbox']
   .flatMap(file => fixture(file)).flatMap(entry => entry.response?.body?.items ?? []).map(item => [item.receipt_id, item]));
-const v10 = Object.fromEntries(outboxItems().map(item => [item.receipt_id, item]));
 const route = (file, name) => () => exchange(file, name).response;
 const acks = runtime => runtime.callsTo('/v1/channel/outbox/ack').flatMap(call => call.body.acks);
 const withoutName = body => ({...body, sender: {id: body.sender.id}});
@@ -43,10 +41,10 @@ const posts = discord => discord.callsMatching('POST', /^\/channels\/\d+\/messag
 
 test('guild question: threaded under the asker, asker presses → applied, resolved edits the channel message', async t => {
   const {runtime, discord, adapter} = await discordSetup(t);
-  runtime.routes['POST /v1/channel/admission'] = route('v1.1-asker', 'asker: the asker presses a button');
-  runtime.routes['POST /v1/channel/answers'] = route('v1.1-asker', 'asker: the asker presses Zalo');
+  runtime.routes['POST /v1/channel/admission'] = route('questions', 'questions: the asker presses a button');
+  runtime.routes['POST /v1/channel/answers'] = route('questions', 'questions: the asker presses Zalo');
   discord.nextMessageID = 1300000000000000061n;
-  runtime.push(v11.ob_Gq1Ask0061);
+  runtime.push(items.ob_Gq1Ask0061);
   await until(() => acks(runtime).length === 1);
   const [question] = posts(discord);
   assert.equal(discord.callsMatching('POST', /^\/channels\//)[0].path, `/channels/${CHANNEL}/messages`);
@@ -57,11 +55,11 @@ test('guild question: threaded under the asker, asker presses → applied, resol
 
   discord.dispatch('INTERACTION_CREATE', press('1320000000000000002', MINH, 'q1ZlTk3Rb8Vd6W'));
   await until(() => toasts(discord).length === 1);
-  assert.deepEqual(withoutName(runtime.callsTo('/v1/channel/admission')[0].body), exchange('v1.1-asker', 'asker: the asker presses a button').request.body);
-  assert.deepEqual(runtime.callsTo('/v1/channel/answers').map(call => withoutName(call.body)), [exchange('v1.1-asker', 'asker: the asker presses Zalo').request.body]);
+  assert.deepEqual(withoutName(runtime.callsTo('/v1/channel/admission')[0].body), withoutName(exchange('questions', 'questions: the asker presses a button').request.body));
+  assert.deepEqual(runtime.callsTo('/v1/channel/answers').map(call => withoutName(call.body)), [withoutName(exchange('questions', 'questions: the asker presses Zalo').request.body)]);
   assert.deepEqual(toasts(discord), ['Đã trả lời: Zalo.']);
 
-  runtime.push(v11.ob_Rs1Gld0066);
+  runtime.push(items.ob_Rs1Gld0062);
   await until(() => acks(runtime).length === 2);
   const edit = discord.callsMatching('PATCH', /^\/channels\//)[0];
   assert.equal(edit.path, `/channels/${CHANNEL}/messages/1300000000000000061`);
@@ -69,14 +67,13 @@ test('guild question: threaded under the asker, asker presses → applied, resol
   assert.match(edit.body.content, /^Đã trả lời · Zalo/);
   assert.equal(posts(discord).length, 1, 'edited in place, not re-posted');
   assert.equal(await adapter.stop(), 0);
-  for (const call of runtime.callsTo('/v1/channel/status')) assert.equal(call.body.contract_revision, CONTRACT_REVISION, call.body.state);
 });
 
-test('guild presses: another paired user → ephemeral refusal; unpaired → admission toast, no #10 call', async t => {
+test('guild presses: anyone but the asker, linked or not, gets an ephemeral refusal and nothing in the channel', async t => {
   const {runtime, discord, adapter} = await discordSetup(t);
   runtime.routes['POST /v1/channel/admission'] = body => body.sender.id === GUEST.id
-    ? exchange('v1.1-asker', 'asker: an unpaired user presses').response : {status: 200, body: {admitted: true}};
-  runtime.routes['POST /v1/channel/answers'] = route('v1.1-asker', 'asker: another paired user');
+    ? exchange('questions', 'questions: somebody nobody linked presses').response : {status: 200, body: {admitted: true}};
+  runtime.routes['POST /v1/channel/answers'] = route('questions', 'questions: another linked person');
   discord.dispatch('INTERACTION_CREATE', press('1320000000000000001', LAN, 'q1ZlTk3Rb8Vd6W'));
   await until(() => toasts(discord).length === 1);
   discord.dispatch('INTERACTION_CREATE', press('1320000000000000003', GUEST, 'q1ZlTk3Rb8Vd6W'));
@@ -84,23 +81,22 @@ test('guild presses: another paired user → ephemeral refusal; unpaired → adm
   assert.deepEqual(toasts(discord), [REFUSAL, REFUSAL]);
   // Every press is deferred as ephemeral (flags 64), so the toast is the presser's only.
   assert.deepEqual(discord.callsMatching('POST', /^\/interactions\//).map(call => call.body), [{type: 5, data: {flags: 64}}, {type: 5, data: {flags: 64}}]);
-  assert.equal(runtime.callsTo('/v1/channel/answers').length, 1, 'the unpaired press never reaches #10');
   assert.deepEqual(runtime.callsTo('/v1/channel/answers')[0].body.request_id, `dc:${APP}:i:1320000000000000001`);
-  const unpaired = runtime.callsTo('/v1/channel/admission').at(-1).body;
-  assert.deepEqual({...unpaired, sender: {id: unpaired.sender.id, name: 'khách'}}, exchange('v1.1-asker', 'asker: an unpaired user presses').request.body);
+  const unlinked = runtime.callsTo('/v1/channel/admission').at(-1).body;
+  assert.deepEqual({...unlinked, sender: {id: unlinked.sender.id, name: 'khách'}}, exchange('questions', 'questions: somebody nobody linked presses').request.body);
   assert.equal(posts(discord).length, 0, 'nothing posted in the channel');
   assert.equal(await adapter.stop(), 0);
 });
 
-test('typed replies to a channel question: non-asker refused once, threaded; asker answers; unpaired silent', async t => {
+test('typed replies to a channel question: non-asker refused once, threaded; asker answers; a refused sender is silent', async t => {
   const {runtime, discord, adapter} = await discordSetup(t);
   runtime.routes['POST /v1/channel/admission'] = body => body.sender.id === GUEST.id
-    ? exchange('v1.1-asker', 'asker: an unpaired user replies').response : {status: 200, body: {admitted: true}};
-  const replies = [exchange('v1.1-asker', 'asker: a paired non-asker').response, exchange('v1.1-asker', 'asker: the same non-asker').response,
-    exchange('v1.1-asker', 'asker: the asker replies').response];
+    ? {status: 200, body: {admitted: false, reason: 'blocked'}} : {status: 200, body: {admitted: true}};
+  const replies = [exchange('questions', 'questions: a linked person who did not ask').response, exchange('questions', 'questions: the same person replies again').response,
+    exchange('questions', 'questions: the asker replies').response];
   runtime.routes['POST /v1/channel/messages'] = () => replies.shift();
   discord.nextMessageID = 1300000000000000071n;
-  runtime.push({...v11.ob_Gq1Ask0061, receipt_id: 'ob_Gq2Ask0071', seq: 71});
+  runtime.push({...items.ob_Gq1Ask0061, receipt_id: 'ob_Gq2Ask0071', seq: 71});
   await until(() => acks(runtime).length === 1);
 
   discord.dispatch('MESSAGE_CREATE', guildMessage('1300000000000000090', LAN, 'Chọn khách sỉ', '1300000000000000071'));
@@ -110,29 +106,29 @@ test('typed replies to a channel question: non-asker refused once, threaded; ask
   await until(() => runtime.callsTo('/v1/channel/admission').length === 4);
   await until(() => posts(discord).length === 2);
   const sent = runtime.callsTo('/v1/channel/messages').map(call => withoutName(call.body));
-  assert.deepEqual(sent, ['asker: a paired non-asker', 'asker: the same non-asker', 'asker: the asker replies']
-    .map(name => withoutName(exchange('v1.1-asker', name).request.body)));
+  assert.deepEqual(sent, ['questions: a linked person who did not ask', 'questions: the same person replies again', 'questions: the asker replies']
+    .map(name => withoutName(exchange('questions', name).request.body)));
   const refusal = posts(discord)[1];
   assert.equal(refusal.content, REFUSAL);
   assert.deepEqual(refusal.message_reference, {message_id: '1300000000000000090', fail_if_not_exists: false});
   assert.equal(await adapter.stop(), 0);
-  assert.equal(posts(discord).length, 2, 'no second refusal, nothing for the asker or the unpaired user');
+  assert.equal(posts(discord).length, 2, 'no second refusal, nothing for the asker or the blocked one');
 });
 
-test('§9.6 lock: invalid approval at a guild and a guild brief are skipped unposted; pointer and not-ready notices thread', async t => {
+test('outside a DM: invalid approval at a guild and a guild brief are skipped unposted; pointer and not-ready notices thread', async t => {
   const {runtime, discord, adapter} = await discordSetup(t);
-  runtime.push(v11.ob_Bad0Apr070);
-  runtime.push({...v10.ob_1Mb6Yd90Hg, receipt_id: 'ob_GuildBrief', seq: 90, chat: {id: CHANNEL, kind: 'guild_channel', guild_id: GUILD}});
-  runtime.push({...v11.ob_Gq1Ask0061, receipt_id: 'ob_NoAsker', seq: 91, attention: {...v11.ob_Gq1Ask0061.attention, asker: undefined}});
-  runtime.push(v11.ob_Pt1Own0064);
-  runtime.push(v11.ob_Nr2Gld0073);
+  runtime.push(items.ob_Bad0Apr070);
+  runtime.push({...items.ob_1Mb6Yd90Hg, receipt_id: 'ob_GuildBrief', seq: 90, chat: {id: CHANNEL, kind: 'guild_channel', guild_id: GUILD}});
+  runtime.push({...items.ob_Gq1Ask0061, receipt_id: 'ob_NoAsker', seq: 91, attention: {...items.ob_Gq1Ask0061.attention, asker: undefined}});
+  runtime.push({...items.ob_TgPtr00304, chat: {id: CHANNEL, kind: 'guild_channel', guild_id: GUILD}, in_reply_to: {platform_message_id: '1300000000000000077'}});
+  runtime.push(items.ob_Nr2Gld0073);
   await until(() => acks(runtime).length === 5);
   assert.deepEqual(acks(runtime).map(ack => [ack.receipt_id, ack.status]), [
     ['ob_Bad0Apr070', 'skipped'], ['ob_GuildBrief', 'skipped'], ['ob_NoAsker', 'skipped'],
-    ['ob_Pt1Own0064', 'delivered'], ['ob_Nr2Gld0073', 'delivered']]);
+    ['ob_TgPtr00304', 'delivered'], ['ob_Nr2Gld0073', 'delivered']]);
   const [pointer, notReady] = posts(discord);
   assert.equal(posts(discord).length, 2);
-  assert.equal(pointer.content, 'Mình đã nhắn riêng để xin bạn duyệt.');
+  assert.equal(pointer.content, items.ob_TgPtr00304.text);
   assert.deepEqual(pointer.message_reference, {message_id: '1300000000000000077', fail_if_not_exists: false});
   assert.equal(pointer.components, undefined);
   assert.deepEqual(notReady.message_reference, {message_id: '1300000000000000100', fail_if_not_exists: false});
@@ -148,10 +144,11 @@ async function telegramSetup(t) {
 
 test('Telegram group decision: threaded with reply_parameters; a refused press is answered by answerCallbackQuery', async t => {
   const {runtime, telegram} = await telegramSetup(t);
-  runtime.routes['POST /v1/channel/admission'] = () => ({status: 200, body: {admitted: false, reason: 'unpaired', toast: REFUSAL}});
+  runtime.routes['POST /v1/channel/admission'] = () => ({status: 200, body: {admitted: true, principal: {kind: 'anyone', linked: false}, place: {class: 'shared'}}});
+  runtime.routes['POST /v1/channel/answers'] = route('questions', 'questions: another linked person');
   const adapter = startAdapter({platform: 'telegram', runtime, telegram});
   await until(() => runtime.openStreams.size > 0);
-  runtime.push(v11.ob_Dc1Tgr0062);
+  runtime.push(items.ob_Dc1Tgr0062);
   await until(() => acks(runtime).length === 1);
   const decision = telegram.sent()[0].params;
   assert.equal(decision.chat_id, '-1001234567890');
@@ -163,7 +160,7 @@ test('Telegram group decision: threaded with reply_parameters; a refused press i
   await until(() => telegram.method('answerCallbackQuery').length === 1);
   assert.equal(telegram.method('answerCallbackQuery')[0].params.text, REFUSAL);
   assert.equal(runtime.callsTo('/v1/channel/admission')[0].body.button, true);
-  assert.equal(runtime.callsTo('/v1/channel/answers').length, 0);
+  assert.equal(runtime.callsTo('/v1/channel/answers').length, 1);
   assert.equal(telegram.sent().length, 1, 'nothing posted in the group');
   assert.equal(await adapter.stop(), 0);
 });
@@ -178,12 +175,10 @@ test('Telegram getUpdates 409: webhook and other poller → degraded with their 
   const adapter = startAdapter({platform: 'telegram', runtime, telegram});
   await until(() => runtime.callsTo('/v1/channel/messages').length === 1);
   const degraded = runtime.callsTo('/v1/channel/status').map(call => call.body).filter(body => body.state === 'degraded');
-  const pick = ({state, reason, detail, contract_revision}) => ({state, reason, detail, contract_revision});
-  // The v1.1 fixtures were recorded from a revision-1 adapter; this one declares its own.
+  const pick = ({state, reason, detail}) => ({state, reason, detail});
   assert.deepEqual(degraded.map(pick), [
-    exchange('v1.1-status', 'status v1.1: Telegram getUpdates 409, a webhook').request.body,
-    exchange('v1.1-status', 'status v1.1: Telegram getUpdates 409, another program').request.body]
-    .map(body => ({...body, contract_revision: CONTRACT_REVISION})));
+    exchange('status', 'status: Telegram getUpdates 409, a webhook').request.body,
+    exchange('status', 'status: Telegram getUpdates 409, another program').request.body].map(pick));
   assert.equal(runtime.callsTo('/v1/channel/status').at(-1).body.state, 'connected');
   assert.equal(await adapter.stop(), 0);
 });

@@ -1,13 +1,12 @@
-// channel-adapter v1.2 (§10, contract_revision 2): anyone admitted, the limit notices,
-// one place per chat, the owner chat (claim, items, presses, left) and member counts,
-// against the v1.2-*.json fixtures. A revision-1 host (no `places` in its session) gets
-// exactly the v1.1 behaviour.
+// Who may talk and where: anyone admitted, the limit notices, one place per chat, the
+// owner chat (claim, items, presses, left) and member counts, against the contract
+// fixtures.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import test from 'node:test';
-import {CONTRACT_REVISION, VERSION} from '../core/main.mjs';
+import {VERSION} from '../core/main.mjs';
 import {FakeDiscord, FakeRuntime, FakeTelegram, exchange, fixture, startAdapter, until} from './helpers.mjs';
 
 const TG_BOT = 7012345678;
@@ -27,16 +26,15 @@ const HUNG = {id: '556677889900112233', username: 'hung.dev', global_name: 'Hùn
 const MINH = {id: '223344556677889900', global_name: 'minh'};
 const NOT_AUTHORIZED = 'Bạn không có quyền xử lý việc này.';
 
-const ex = (file, name) => exchange(`v1.2-${file}`, name);
+const ex = exchange;
 const route = (file, name) => () => ex(file, name).response;
-const v12 = Object.fromEntries(['admission', 'places', 'owner-chat', 'targeting', 'compat']
-  .flatMap(file => fixture(`v1.2-${file}`)).flatMap(entry => entry.response?.body?.items ?? []).map(item => [item.receipt_id, item]));
+const items = Object.fromEntries(['owner-chat', 'targeting']
+  .flatMap(file => fixture(file)).flatMap(entry => entry.response?.body?.items ?? []).map(item => [item.receipt_id, item]));
 const acks = runtime => runtime.callsTo('/v1/channel/outbox/ack').flatMap(call => call.body.acks);
 const bodies = (runtime, path) => runtime.callsTo(path).map(call => call.body);
-const SESSION = 'GET /v1/channel/session';
 
 // Fixtures show the optional display fields only where they illustrate something; the
-// adapter may send them on any request (§3, §10.11). Everything else is the fixture.
+// adapter may send them on any request. Everything else is the fixture.
 const OPTIONAL = new Set(['name', 'username', 'title', 'member_count']);
 function fit(actual, expected) {
   if (!actual || typeof actual !== 'object' || Array.isArray(actual) || !expected || typeof expected !== 'object') return actual;
@@ -46,11 +44,10 @@ function fit(actual, expected) {
 }
 const assertFits = (actual, expected, message) => assert.deepEqual(fit(actual, expected), expected, message);
 
-async function telegramSetup(t, {places = true} = {}) {
+async function telegramSetup(t) {
   const runtime = await new FakeRuntime().start();
   const telegram = await new FakeTelegram().start();
   t.after(async () => { await runtime.stop(); await telegram.stop(); });
-  if (places) runtime.routes[SESSION] = route('owner-chat', 'owner chat: the session');
   const adapter = startAdapter({platform: 'telegram', runtime, telegram});
   await until(() => runtime.openStreams.size > 0);
   return {runtime, telegram, adapter};
@@ -71,11 +68,10 @@ const tgPress = (id, from, data, chat, messageID = 8811) => ({update_id: Number(
   id: String(id), from, data, message: {message_id: messageID, chat}}});
 const sent = telegram => telegram.sent().map(call => call.params);
 
-async function discordSetup(t, {places = true} = {}) {
+async function discordSetup(t) {
   const runtime = await new FakeRuntime().start();
   const discord = await new FakeDiscord({botID: DC_BOT, applicationID: APP}).start();
   t.after(async () => { await runtime.stop(); await discord.stop(); });
-  if (places) runtime.routes[SESSION] = route('owner-chat', 'owner chat: the session');
   const adapter = startAdapter({platform: 'discord', runtime, discord});
   await until(() => discord.received.some(payload => payload.op === 2));
   discord.dispatch('READY', {session_id: 'sess-1', resume_gateway_url: discord.gatewayUrl, user: {id: DC_BOT}, application: {id: APP}});
@@ -88,15 +84,11 @@ const dcPress = (id, user, custom_id) => ({id, type: 3, token: `itok-${id}`, app
   member: {user}, data: {custom_id}, message: {id: '1300000000000000061'}});
 const posts = discord => discord.callsMatching('POST', /^\/channels\/\d+\/messages$/).map(call => call.body);
 
-test('status: every report declares contract_revision 2 and adapter 0.3.0 (§10.1)', async t => {
+test('status: every report names the adapter version', async t => {
   const {runtime, adapter} = await telegramSetup(t);
-  const expected = ex('compat', 'compat v1.2: a revision-2 adapter').request.body;
-  assert.equal(CONTRACT_REVISION, expected.contract_revision);
-  assert.equal(VERSION, expected.adapter_version);
   await until(() => bodies(runtime, '/v1/channel/status').some(body => body.state === 'connected'));
-  const connected = bodies(runtime, '/v1/channel/status').find(body => body.state === 'connected');
-  assert.deepEqual(Object.keys(connected).sort(), Object.keys(expected).sort());
-  for (const body of bodies(runtime, '/v1/channel/status')) assert.equal(body.contract_revision, 2, body.state);
+  for (const body of bodies(runtime, '/v1/channel/status')) assert.equal(body.adapter_version, VERSION, body.state);
+  assert.equal(runtime.callsTo('/v1/channel/session').length, 1, 'the session is read once');
   assert.equal(await adapter.stop(), 0);
 });
 
@@ -104,25 +96,25 @@ test('SF-1: unlinked and linked speakers in one guild channel are admitted and b
   const {runtime, discord, adapter} = await discordSetup(t);
   discord.dispatch('GUILD_CREATE', {id: GUILD, member_count: 240, channels: [{id: CHANNEL, type: 0, name: 'help'}]});
   runtime.routes['POST /v1/channel/admission'] = body => body.sender.id === HUNG.id
-    ? ex('admission', 'v1.2 admission: an unlinked user mentions').response
-    : ex('admission', 'v1.2 admission: a linked member in the same guild').response;
-  const accepted = [ex('places', 'v1.2 places: Hùng\'s message').response, ex('places', 'v1.2 places: minh\'s message').response];
+    ? ex('admission', 'admission: an unlinked user mentions').response
+    : ex('admission', 'admission: a linked member in the same guild').response;
+  const accepted = [ex('places', 'places: Hùng\'s message').response, ex('places', 'places: minh\'s message').response];
   runtime.routes['POST /v1/channel/messages'] = () => accepted.shift();
-  runtime.routes['POST /v1/channel/conversations/resolve'] = route('places', 'v1.2 places: /new in a group');
+  runtime.routes['POST /v1/channel/conversations/resolve'] = route('places', 'places: /new in a group');
   discord.dispatch('MESSAGE_CREATE', dcMention('1310000000000000003', HUNG, 'Bot ơi, gói Pro có xuất hoá đơn không?'));
   discord.dispatch('MESSAGE_CREATE', dcMention('1310000000000000004', MINH, 'Mình cũng muốn biết hạn thanh toán.'));
   discord.dispatch('MESSAGE_CREATE', dcMention('1310000000000000005', MINH, '/new'));
   await until(() => posts(discord).length === 1);
 
   const [hung, minh] = bodies(runtime, '/v1/channel/admission');
-  assertFits(hung, ex('admission', 'v1.2 admission: an unlinked user mentions').request.body);
+  assertFits(hung, ex('admission', 'admission: an unlinked user mentions').request.body);
   assert.deepEqual(hung.chat, {id: CHANNEL, kind: 'guild_channel', guild_id: GUILD, title: '#help', member_count: 240});
-  assertFits(minh, ex('admission', 'v1.2 admission: a linked member in the same guild').request.body);
+  assertFits(minh, ex('admission', 'admission: a linked member in the same guild').request.body);
   const messages = bodies(runtime, '/v1/channel/messages');
-  assertFits(messages[0], ex('places', 'v1.2 places: Hùng\'s message').request.body);
-  assertFits(messages[1], ex('places', 'v1.2 places: minh\'s message').request.body);
+  assertFits(messages[0], ex('places', 'places: Hùng\'s message').request.body);
+  assertFits(messages[1], ex('places', 'places: minh\'s message').request.body);
   assert.equal(messages[0].chat.member_count, undefined, 'member_count only on admission and claim');
-  assertFits(bodies(runtime, '/v1/channel/conversations/resolve')[0], ex('places', 'v1.2 places: /new in a group').request.body);
+  assertFits(bodies(runtime, '/v1/channel/conversations/resolve')[0], ex('places', 'places: /new in a group').request.body);
 
   const [refusal] = posts(discord);
   assert.equal(refusal.content, 'Lệnh /new chỉ dùng được trong tin nhắn riêng với bot.');
@@ -135,7 +127,7 @@ test('SF-2/SF-3: rate_limited and guest_budget notices are posted once, threaded
   telegram.memberCounts[String(SHOP.id)] = 12;
   const answers = ['an unlinked user over the per-person limit', 'the same person again within the hour',
     'the binding pool is used up', 'another unlinked person in the same place', 'a linked member while the pool is used up']
-    .map(name => ex('admission', `v1.2 admission: ${name}`).response);
+    .map(name => ex('admission', `admission: ${name}`).response);
   runtime.routes['POST /v1/channel/admission'] = () => answers.shift();
   const spam = {id: 556677889, is_bot: false, first_name: 'spam4you'};
   const updates = [
@@ -157,17 +149,17 @@ test('SF-2/SF-3: rate_limited and guest_budget notices are posted once, threaded
   assert.equal(await adapter.stop(), 0);
 });
 
-test('pool 0: an unlinked DM is refused with no text; the linked owner still talks (§10.2)', async t => {
+test('pool 0: an unlinked DM is refused with no text; the linked owner still talks', async t => {
   const {runtime, telegram, adapter} = await telegramSetup(t);
   runtime.routes['POST /v1/channel/admission'] = body => body.sender.id === String(STRANGER.id)
-    ? ex('admission', 'v1.2 admission: pool 0 → an unlinked person').response
-    : ex('admission', 'v1.2 admission: pool 0 → the linked owner').response;
+    ? ex('admission', 'admission: pool 0 → an unlinked person').response
+    : ex('admission', 'admission: pool 0 → the linked owner').response;
   telegram.updates.push({update_id: 700010, message: {message_id: 10, from: STRANGER, chat: {id: STRANGER.id, type: 'private'}, date: 1, text: 'chào bot'}});
   telegram.updates.push({update_id: 700011, message: {message_id: 11, from: OWNER, chat: {id: OWNER.id, type: 'private'}, date: 1, text: 'chào'}});
   await until(() => runtime.callsTo('/v1/channel/messages').length === 1);
   const [stranger, owner] = bodies(runtime, '/v1/channel/admission');
-  assert.deepEqual(stranger, ex('admission', 'v1.2 admission: pool 0 → an unlinked person').request.body);
-  assertFits(owner, ex('admission', 'v1.2 admission: pool 0 → the linked owner').request.body);
+  assert.deepEqual(stranger, ex('admission', 'admission: pool 0 → an unlinked person').request.body);
+  assertFits(owner, ex('admission', 'admission: pool 0 → the linked owner').request.body);
   assert.equal(telegram.sent().length, 0);
   assert.equal(telegram.method('getChatMemberCount').length, 0, 'no count for a DM');
   assert.equal(await adapter.stop(), 0);
@@ -188,16 +180,16 @@ test('an unlinked person admitted in a DM who pastes a pairing code claims it; a
 
 test('blocked: a message and a press are silent (no notice, no toast text, no #10), even if a host wrongly sends text', async t => {
   const {runtime, discord, adapter} = await discordSetup(t);
-  const answers = [ex('admission', 'v1.2 admission: a blocked person → blocked').response,
-    ex('admission', 'v1.2 admission: INVALID').response, ex('admission', 'v1.2 admission: a blocked person presses').response];
+  const answers = [ex('admission', 'admission: a blocked person → blocked').response,
+    ex('admission', 'admission: INVALID').response, ex('admission', 'admission: a blocked person presses').response];
   runtime.routes['POST /v1/channel/admission'] = () => answers.shift();
   discord.dispatch('MESSAGE_CREATE', dcMention('1310000000000000010', HUNG, 'alo'));
   discord.dispatch('MESSAGE_CREATE', dcMention('1310000000000000011', HUNG, 'alo nữa'));
   discord.dispatch('INTERACTION_CREATE', dcPress('1320000000000000010', HUNG, 'q1ZlTk3Rb8Vd6W'));
   await until(() => discord.callsMatching('DELETE', /^\/webhooks\//).length === 1);
   const admissions = bodies(runtime, '/v1/channel/admission');
-  assertFits(admissions[0], ex('admission', 'v1.2 admission: a blocked person → blocked').request.body);
-  assertFits(admissions[2], ex('admission', 'v1.2 admission: a blocked person presses').request.body);
+  assertFits(admissions[0], ex('admission', 'admission: a blocked person → blocked').request.body);
+  assertFits(admissions[2], ex('admission', 'admission: a blocked person presses').request.body);
   assert.equal(posts(discord).length, 0);
   assert.equal(discord.callsMatching('PATCH', /^\/webhooks\//).length, 0, 'the deferred answer is deleted, not filled');
   assert.equal(runtime.callsTo('/v1/channel/messages').length + runtime.callsTo('/v1/channel/answers').length, 0);
@@ -206,7 +198,7 @@ test('blocked: a message and a press are silent (no notice, no toast text, no #1
 
 test('blocked in a DM: no notice either, even if a host wrongly sends text', async t => {
   const {runtime, telegram, adapter} = await telegramSetup(t);
-  runtime.routes['POST /v1/channel/admission'] = route('admission', 'v1.2 admission: INVALID');
+  runtime.routes['POST /v1/channel/admission'] = route('admission', 'admission: INVALID');
   telegram.updates.push({update_id: 700030, message: {message_id: 30, from: STRANGER, chat: {id: STRANGER.id, type: 'private'}, date: 1, text: 'chào bot'}});
   await until(() => runtime.callsTo('/v1/channel/admission').length === 1);
   await new Promise(resolve => setTimeout(resolve, 100));
@@ -251,7 +243,7 @@ test('SF-8 claim: /owner in a group is claimed (never sent as a message), replie
 
   assert.deepEqual(sent(telegram).map(params => [String(params.chat_id), params.text, params.reply_parameters?.message_id]), [
     [String(OPS.id), ex('owner-chat', 'owner chat: the linked owner sends').response.body.reply, updates[0].message.message_id],
-    [String(TEST_GROUP.id), 'Mã không đúng hoặc đã hết hạn. Tạo mã mới trong ứng dụng → Kênh chat.', updates[1].message.message_id],
+    [String(TEST_GROUP.id), ex('owner-chat', 'owner chat: an unknown, expired').response.body.reply, updates[1].message.message_id],
     [String(TEST_GROUP.id), 'Chỉ chủ sở hữu đã liên kết mới đặt được kênh này.', updates[2].message.message_id],
     [String(TEST_GROUP.id), 'Bot này đã có kênh chủ sở hữu. Gỡ kênh cũ trong ứng dụng trước.', updates[3].message.message_id]]);
   assert.equal(runtime.callsTo('/v1/channel/admission').length, 1, 'only the DM message asks admission');
@@ -259,34 +251,13 @@ test('SF-8 claim: /owner in a group is claimed (never sent as a message), replie
   assert.equal(await adapter.stop(), 0);
 });
 
-test('SF-8 claim: a host that serves places only after a revision-2 status is read again, so /owner is claimed after a restart', async t => {
-  const runtime = await new FakeRuntime().start();
-  const telegram = await new FakeTelegram().start();
-  t.after(async () => { await runtime.stop(); await telegram.stop(); });
-  // The real host: `places` only once this process declared contract_revision 2.
-  const v11 = runtime.routes[SESSION];
-  let declared = false;
-  runtime.routes['POST /v1/channel/status'] = body => { declared ||= body.contract_revision === 2; return {status: 200, body: {ok: true}}; };
-  runtime.routes[SESSION] = () => (declared ? ex('owner-chat', 'owner chat: the session').response : v11());
-  runtime.routes['POST /v1/channel/places/claim'] = route('owner-chat', 'owner chat: the linked owner sends');
-  const adapter = startAdapter({platform: 'telegram', runtime, telegram});
-  t.after(() => adapter.stop());
-  await until(() => runtime.openStreams.size > 0);
-  telegram.memberCounts[String(OPS.id)] = 7;
-  telegram.updates.push(tgGroup(600140, '/owner QRST-UVWX', {from: OWNER, chat: OPS, mention: true}));
-  await until(() => runtime.callsTo('/v1/channel/places/claim').length === 1);
-  assert.equal(runtime.callsTo('/v1/channel/messages').length, 0, '/owner is never sent as a message');
-  assert.equal(runtime.callsTo('/v1/channel/session').length, 2);
-  assert.equal(await adapter.stop(), 0);
-});
-
 test('SF-8 targeting: owner-chat items post with their buttons, the shared group gets only the pointer, invalid items are skipped, one answer edits every chat', async t => {
   const {runtime, telegram, adapter} = await telegramSetup(t);
   telegram.nextMessageID = 9101;
-  const order = ['ob_TgApr00301', 'ob_TgApr00302', 'ob_TgApr00303', 'ob_TgPtr00304', 'ob_OcApr00201', 'ob_OcGrt00203',
-    'ob_TgTm000310', 'ob_BadShr0311', 'ob_BadOcn0312', 'ob_TgRes00305', 'ob_TgRes00306', 'ob_TgRes00307'];
+  const order = ['ob_OcApr00202', 'ob_TgApr00302', 'ob_TgApr00303', 'ob_TgPtr00304', 'ob_OcApr00201', 'ob_OcGrt00203',
+    'ob_TgTm000310', 'ob_BadShr0311', 'ob_TgRes00306', 'ob_TgRes00307'];
   for (const [index, receipt] of order.entries()) {
-    runtime.push({...v12[receipt], seq: 400 + index});   // the host's seqs only rise
+    runtime.push({...items[receipt], seq: 400 + index});   // the host's seqs only rise
     await until(() => acks(runtime).length === index + 1);
   }
   assert.deepEqual(acks(runtime).map(ack => [ack.receipt_id, ack.status]), order.map(receipt =>
@@ -296,19 +267,39 @@ test('SF-8 targeting: owner-chat items post with their buttons, the shared group
   assert.equal(sent(telegram).length, 7);
   const tokens = params => params.reply_markup?.inline_keyboard.flat().map(button => button.callback_data);
   assert.equal(posted.ob_TgApr00303.chat_id, String(OPS.id));
-  assert.deepEqual(tokens(posted.ob_TgApr00303), v12.ob_TgApr00303.attention.choices.map(choice => choice.token));
+  assert.deepEqual(tokens(posted.ob_TgApr00303), items.ob_TgApr00303.attention.choices.map(choice => choice.token));
   assert.deepEqual(tokens(posted.ob_OcApr00201), ['oc1ApTk7Lm2Nx4', 'oc1RjTk3Rb8Vd6']);
   assert.deepEqual(tokens(posted.ob_OcGrt00203), ['oc3RjTk3Rb8Vd6']);
-  assert.match(posted.ob_OcGrt00203.text, /\n\nCấp quyền trong ứng dụng$/);
-  assert.deepEqual(tokens(posted.ob_TgTm000310), v12.ob_TgTm000310.attention.choices.map(choice => choice.token), 'a team decision without asker');
+  assert.match(posted.ob_OcGrt00203.text, /\n\n→ Cấp quyền trong ứng dụng$/);
+  assert.deepEqual(tokens(posted.ob_TgTm000310), items.ob_TgTm000310.attention.choices.map(choice => choice.token), 'a team decision without asker');
   assert.equal(posted.ob_TgPtr00304.chat_id, String(SHOP.id));
   assert.equal(posted.ob_TgPtr00304.text, 'Việc này cần chủ sở hữu duyệt. Mình đã báo riêng cho chủ sở hữu.');
   assert.deepEqual(posted.ob_TgPtr00304.reply_parameters, {message_id: 5301, allow_sending_without_reply: true});
   assert.equal(posted.ob_TgPtr00304.reply_markup, undefined);
 
   const edits = telegram.method('editMessageText').map(call => [String(call.params.chat_id), call.params.message_id, call.params.reply_markup]);
-  assert.deepEqual(edits, [['123456789', 9101, {inline_keyboard: []}], ['5566778899', 9102, {inline_keyboard: []}],
-    [String(OPS.id), 9103, {inline_keyboard: []}]]);
+  assert.deepEqual(edits, [['5566778899', 9102, {inline_keyboard: []}], [String(OPS.id), 9103, {inline_keyboard: []}]]);
+  assert.equal(await adapter.stop(), 0);
+});
+
+test('retract: what the item posted becomes the sentence that says so; an unknown item or a refused edit is skipped', async t => {
+  const {runtime, telegram, adapter} = await telegramSetup(t);
+  telegram.nextMessageID = 9301;
+  const chat = {id: String(OWNER.id), kind: 'dm'};
+  const send = item => runtime.push({kind: 'reply', chat, conversation: 'chc_a1', ...item});
+  send({receipt_id: 'ob_Sent000001', seq: 501, text: 'Giá là 200k.'});
+  await until(() => acks(runtime).length === 1);
+  const retract = (receipt_id, of, seq) => send({receipt_id, seq, kind: 'retract', text: 'Tin nhắn này đã được thu hồi.', retract: {receipt_id: of}});
+  retract('ob_Retr000001', 'ob_Sent000001', 502);
+  retract('ob_Retr000002', 'ob_NeverSent1', 503);
+  await until(() => acks(runtime).length === 3);
+  telegram.fail.editMessageText = [{error_code: 400, description: 'Bad Request: message can\'t be edited'}];
+  retract('ob_Retr000003', 'ob_Sent000001', 504);
+  await until(() => acks(runtime).length === 4);
+  assert.deepEqual(acks(runtime).map(ack => ack.status), ['delivered', 'delivered', 'skipped', 'skipped']);
+  assert.deepEqual(acks(runtime)[1].platform_message_ids, ['9301']);
+  assert.equal(telegram.method('editMessageText')[0].params.text, 'Tin nhắn này đã được thu hồi.');
+  assert.equal(telegram.sent().length, 1, 'a retract posts nothing new');
   assert.equal(await adapter.stop(), 0);
 });
 
@@ -328,7 +319,7 @@ test('SF-8 presses in the owner chat: approver in scope → applied; out of scop
   runtime.routes['POST /v1/channel/answers'] = body => ex('owner-chat', presses[body.token]).response;
   runtime.routes['POST /v1/channel/messages'] = route('owner-chat', 'owner chat: a typed reply');
   telegram.nextMessageID = 8000;
-  runtime.push(v12.ob_OcApr00202);
+  runtime.push(items.ob_OcApr00202);
   await until(() => acks(runtime).length === 1);
 
   telegram.updates.push(
@@ -406,42 +397,6 @@ test('Discord press in an owner chat by someone without the permission → ephem
   assert.equal(discord.callsMatching('PATCH', /^\/webhooks\//)[0].body.content, NOT_AUTHORIZED);
   assert.deepEqual(discord.callsMatching('POST', /^\/interactions\//)[0].body, {type: 5, data: {flags: 64}});
   assert.equal(posts(discord).length, 0);
-  assert.equal(await adapter.stop(), 0);
-});
-
-test('revision-1 host (no places): /owner is a message, no places/left, no member_count; v1.1 items and /new in a guild as before', async t => {
-  const {runtime, telegram, adapter} = await telegramSetup(t, {places: false});
-  telegram.memberCounts[String(OPS.id)] = 7;
-  runtime.routes['POST /v1/channel/admission'] = () => ({status: 200, body: {admitted: true}});
-  const bot = {id: TG_BOT, is_bot: true, username: BOT_NAME};
-  telegram.updates.push(tgGroup(600130, '/owner QRST-UVWX', {from: OWNER, chat: OPS, mention: true}),
-    {update_id: 600131, my_chat_member: {chat: OPS, from: OWNER, date: 1, old_chat_member: {user: bot, status: 'member'}, new_chat_member: {user: bot, status: 'kicked'}}},
-    tgGroup(600132, 'chào', {from: OWNER, chat: OPS, mention: true}));
-  await until(() => runtime.callsTo('/v1/channel/messages').length === 2);
-  assert.deepEqual(bodies(runtime, '/v1/channel/messages').map(body => body.text), ['/owner QRST-UVWX', 'chào']);
-  assert.equal(runtime.callsTo('/v1/channel/places/claim').length + runtime.callsTo('/v1/channel/places/left').length, 0);
-  for (const body of bodies(runtime, '/v1/channel/admission')) assert.deepEqual(body.chat, {id: String(OPS.id), kind: 'group', title: OPS.title});
-  assert.equal(telegram.method('getChatMemberCount').length, 0);
-
-  runtime.push(v12.ob_CpApr00402);
-  await until(() => acks(runtime).length === 1);
-  assert.deepEqual(acks(runtime)[0].status, 'delivered');
-  assert.equal(await adapter.stop(), 0);
-});
-
-test('revision-1 host on Discord: a v1.1 asker question is asked in place; /new in a guild maps a fresh conversation', async t => {
-  const {runtime, discord, adapter} = await discordSetup(t, {places: false});
-  runtime.routes['POST /v1/channel/admission'] = route('compat', 'compat v1.2: revision 1, a paired member');
-  runtime.routes['POST /v1/channel/conversations/resolve'] = route('compat', 'compat v1.2: revision 1, /new in a guild');
-  runtime.push(v12.ob_CpAsk00401);
-  await until(() => acks(runtime).length === 1);
-  assert.equal(acks(runtime)[0].status, 'delivered');
-  assert.deepEqual(posts(discord)[0].message_reference, {message_id: '1320000000000000102', fail_if_not_exists: false});
-  discord.dispatch('MESSAGE_CREATE', dcMention('1320000000000000101', MINH, '/new'));
-  await until(() => posts(discord).length === 2);
-  assertFits(bodies(runtime, '/v1/channel/admission')[0], ex('compat', 'compat v1.2: revision 1, a paired member').request.body);
-  assertFits(bodies(runtime, '/v1/channel/conversations/resolve')[0], ex('compat', 'compat v1.2: revision 1, /new in a guild').request.body);
-  assert.equal(posts(discord)[1].content, 'Đã mở cuộc trò chuyện mới với Đầu mối. Cuộc cũ vẫn còn trong ứng dụng.');
   assert.equal(await adapter.stop(), 0);
 });
 

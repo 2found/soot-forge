@@ -1,0 +1,372 @@
+[
+  {
+    "name": "questions: a question of the Soot is asked in that channel, threaded under the asker",
+    "schema": {
+      "response": "OutboxPage"
+    },
+    "note": "Discord binding. minh (paired member) wrote message 1300000000000000042 that started the run; the run paused on a clarifying question. It goes to this channel only: not to minh's DM, not to the owner's DM (the owner still sees it in the app → Cần bạn).",
+    "request": {
+      "method": "GET",
+      "path": "/v1/channel/outbox?after=60&limit=100"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "acked_through": 60,
+        "next_after": 61,
+        "items": [
+          {
+            "receipt_id": "ob_Gq1Ask0061",
+            "seq": 61,
+            "attempt": 1,
+            "kind": "attention",
+            "chat": {
+              "id": "1288888888888888888",
+              "kind": "guild_channel",
+              "guild_id": "1277777777777777777"
+            },
+            "created_at": "2026-10-29T03:12:00Z",
+            "conversation": "chc_77aa01bc90",
+            "in_reply_to": {
+              "platform_message_id": "1300000000000000042"
+            },
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "attention": {
+              "item": "att_blk_6d1e0a9c3b",
+              "kind": "question",
+              "urgent": false,
+              "title": "Đăng bài khuyến mãi lên kênh nào?",
+              "choices": [
+                {
+                  "action": "answer",
+                  "value": "Facebook",
+                  "token": "q1FbTk7Lm2Nx4P"
+                },
+                {
+                  "action": "answer",
+                  "value": "Zalo",
+                  "token": "q1ZlTk3Rb8Vd6W"
+                }
+              ],
+              "asker": {
+                "speaker": "chs_b49913b4e616af3d72919183",
+                "pairing": "chp_member0001",
+                "sender": {
+                  "id": "223344556677889900",
+                  "name": "minh"
+                }
+              },
+              "place": "shared",
+              "subject": "Đăng bài khuyến mãi lên kênh nào?"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "questions: the asker presses a button in the guild → admitted",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "note": "Item att_blk_6d1e0a9c3b (questions.json) is open in channel 1288888888888888888; its asker is minh (chp_member0001).",
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "223344556677889900"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": true,
+        "button": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": true,
+        "principal": {
+          "kind": "member",
+          "linked": true
+        },
+        "place": {
+          "class": "shared"
+        }
+      }
+    }
+  },
+  {
+    "name": "questions: another linked person, the owner included, presses the question's button → refused, nothing runs",
+    "schema": {
+      "request": "AnswerRequest",
+      "response": "Error"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/answers",
+      "body": {
+        "request_id": "dc:1100220033004400:i:1320000000000000001",
+        "sender": {
+          "id": "334455667788990011"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "token": "q1ZlTk3Rb8Vd6W"
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "code": "not_allowed",
+        "reason": "not_asker",
+        "error": "only the asker can answer this item in this chat"
+      }
+    }
+  },
+  {
+    "name": "questions: somebody nobody linked presses the button → admitted as anyone, the press itself is refused",
+    "schema": {
+      "request": "AdmissionRequest",
+      "response": "AdmissionResult"
+    },
+    "note": "A press is not a message: it never counts against the limits of an unlinked person. POST /v1/channel/answers refuses it with not_asker, as the next exchange shows for a linked person.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/admission",
+      "body": {
+        "sender": {
+          "id": "445566778899001122",
+          "name": "khách"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "addressed": true,
+        "button": true
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "admitted": true,
+        "principal": {
+          "kind": "anyone",
+          "linked": false
+        },
+        "place": {
+          "class": "shared"
+        }
+      }
+    }
+  },
+  {
+    "name": "questions: the asker presses Zalo → applied",
+    "schema": {
+      "request": "AnswerRequest",
+      "response": "AnswerResult"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/answers",
+      "body": {
+        "request_id": "dc:1100220033004400:i:1320000000000000002",
+        "sender": {
+          "id": "223344556677889900",
+          "name": "minh"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "token": "q1ZlTk3Rb8Vd6W"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "result": "applied",
+        "duplicate": false,
+        "action": "answer",
+        "value": "Zalo"
+      }
+    }
+  },
+  {
+    "name": "questions: the asker answered in the channel → that channel message is edited",
+    "schema": {
+      "response": "OutboxPage"
+    },
+    "request": {
+      "method": "GET",
+      "path": "/v1/channel/outbox?after=61&limit=100"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "acked_through": 61,
+        "next_after": 62,
+        "items": [
+          {
+            "receipt_id": "ob_Rs1Gld0062",
+            "seq": 62,
+            "attempt": 1,
+            "kind": "attention_resolved",
+            "chat": {
+              "id": "1288888888888888888",
+              "kind": "guild_channel",
+              "guild_id": "1277777777777777777"
+            },
+            "created_at": "2026-10-29T03:12:00Z",
+            "conversation": "chc_77aa01bc90",
+            "text": "",
+            "links": [],
+            "open_url": null,
+            "resolved": {
+              "item": "att_blk_6d1e0a9c3b",
+              "action": "answer",
+              "value": "Zalo",
+              "by": "channel",
+              "at": "2026-10-29T03:12:00Z",
+              "edit": [
+                {
+                  "receipt_id": "ob_Gq1Ask0061",
+                  "platform_message_ids": [
+                    "1300000000000000061"
+                  ]
+                }
+              ],
+              "kind": "question",
+              "title": "Đăng bài khuyến mãi lên kênh nào?",
+              "name": "minh"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "questions: a linked person who did not ask replies to a channel question in text → refused once with a reply",
+    "schema": {
+      "request": "MemberMessage",
+      "response": "Error"
+    },
+    "note": "Item att_blk_2c7f9e4a10 (receipt ob_Gq2Ask0071) is a second open question in the same channel, asker minh. The text goes nowhere: not into the sender's own conversation. The adapter posts reply threaded under the sender's message.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/messages",
+      "body": {
+        "request_id": "dc:1100220033004400:m:1300000000000000090",
+        "sender": {
+          "id": "334455667788990011",
+          "name": "Lan"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "platform_message_id": "1300000000000000090",
+        "text": "Chọn khách sỉ",
+        "reply_to": {
+          "receipt_id": "ob_Gq2Ask0071"
+        }
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "code": "not_allowed",
+        "reason": "not_asker",
+        "error": "only the asker can answer this item in this chat",
+        "reply": "Chỉ người hỏi mới trả lời được câu này."
+      }
+    }
+  },
+  {
+    "name": "questions: the same person replies again → refused, no second reply",
+    "schema": {
+      "request": "MemberMessage",
+      "response": "Error"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/messages",
+      "body": {
+        "request_id": "dc:1100220033004400:m:1300000000000000091",
+        "sender": {
+          "id": "334455667788990011",
+          "name": "Lan"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "platform_message_id": "1300000000000000091",
+        "text": "Khách sỉ nhé",
+        "reply_to": {
+          "receipt_id": "ob_Gq2Ask0071"
+        }
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "code": "not_allowed",
+        "reason": "not_asker",
+        "error": "only the asker can answer this item in this chat"
+      }
+    }
+  },
+  {
+    "name": "questions: the asker replies to the channel question in text → that item is answered, as in DM",
+    "schema": {
+      "request": "MemberMessage",
+      "response": "MessageAccepted"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/messages",
+      "body": {
+        "request_id": "dc:1100220033004400:m:1300000000000000092",
+        "sender": {
+          "id": "223344556677889900",
+          "name": "minh"
+        },
+        "chat": {
+          "id": "1288888888888888888",
+          "kind": "guild_channel",
+          "guild_id": "1277777777777777777"
+        },
+        "platform_message_id": "1300000000000000092",
+        "text": "Khách lẻ trước",
+        "reply_to": {
+          "receipt_id": "ob_Gq2Ask0071"
+        }
+      }
+    },
+    "response": {
+      "status": 202,
+      "body": {
+        "accepted": true,
+        "duplicate": false,
+        "conversation": "chc_77aa01bc90",
+        "answered": "att_blk_2c7f9e4a10"
+      }
+    }
+  }
+]

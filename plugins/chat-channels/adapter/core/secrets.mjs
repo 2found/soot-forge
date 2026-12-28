@@ -1,4 +1,4 @@
-// Shared secret detector (channel-adapter.v1 §6.6). Must stay identical to the
+// Shared secret detector. Must stay identical to the
 // contract's fixtures/secrets.json patterns; secrets.test.mjs enforces that.
 export const SECRET_PATTERNS = [
   {id: 'provider_sk', regex: '\\bsk-[A-Za-z0-9_-]{20,}', flags: ''},

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 import test from 'node:test';
-import {CONTRACT_REVISION, VERSION} from '../core/main.mjs';
+import {VERSION} from '../core/main.mjs';
 import {
   FakeRuntime, FakeTelegram, exchange, outboxItems, response, sseConnections, sseItem, startAdapter, tempDir,
   tgMessage, tgStranger, tgUser, until,
@@ -31,8 +31,8 @@ test('T1 happy path: pair by /start code, message, reply delivered and acked', a
   await streaming(runtime);
 
   const status = runtime.callsTo('/v1/channel/status').map(call => call.body);
-  assert.deepEqual(status[0], {state: 'connecting', adapter_version: VERSION, contract_revision: CONTRACT_REVISION});
-  assert.deepEqual(status[1], {state: 'connected', adapter_version: VERSION, contract_revision: CONTRACT_REVISION,
+  assert.deepEqual(status[0], {state: 'connecting', adapter_version: VERSION});
+  assert.deepEqual(status[1], {state: 'connected', adapter_version: VERSION,
     platform_account: {id: String(BOT), username: 'shop_dau_moi_bot', display_name: 'Đầu mối của Shop'}});
   const claim = runtime.callsTo('/v1/channel/pairings/claim')[0].body;
   assert.deepEqual(claim, {request_id: `tg:${BOT}:u:500100`, sender: {id: '123456789', name: 'Lan Nguyễn', username: 'lan_ng'},
@@ -60,10 +60,10 @@ test('T1 happy path: pair by /start code, message, reply delivered and acked', a
   assert.equal(journal(adapter.stateDir).offset, 500131);
 });
 
-test('T1 stranger: one fixed notice, then silence, and no host message call', async t => {
+test('T1: a person over the limit: one notice, then silence, and no host message call', async t => {
   const {runtime, telegram} = await setup(t);
-  const notices = [response('admission', 'admission: stranger in DM, first'), response('admission', 'admission: same stranger')];
-  runtime.routes['POST /v1/channel/admission'] = () => notices.shift() ?? response('admission', 'admission: same stranger');
+  const notices = [response('admission', 'admission: an unlinked user over'), response('admission', 'admission: the same person again')];
+  runtime.routes['POST /v1/channel/admission'] = () => notices.shift() ?? response('admission', 'admission: the same person again');
   runtime.routes['POST /v1/channel/pairings/claim'] = () => response('pairing', 'pairing: used code');
   telegram.updates.push(tgMessage(1, 'chào', {from: tgStranger}), tgMessage(2, 'có ai không', {from: tgStranger}), tgMessage(3, 'K7QM4XPA', {from: tgStranger}));
   const adapter = startAdapter({platform: 'telegram', runtime, telegram});
@@ -74,7 +74,7 @@ test('T1 stranger: one fixed notice, then silence, and no host message call', as
   // The code-looking third message is checked once (not admitted), then claimed.
   assert.equal(runtime.callsTo('/v1/channel/admission').length, 3);
   assert.deepEqual(telegram.sent().map(call => call.params.text), [
-    response('admission', 'admission: stranger in DM, first').body.notice,
+    response('admission', 'admission: an unlinked user over').body.notice,
     response('pairing', 'pairing: used code').body.reply,
   ]);
 });
@@ -125,7 +125,7 @@ test('T2: approve button → answers + toast; a second press gets already_resolv
   const sent = runtime.callsTo('/v1/channel/answers').map(({body}) => ({...body, sender: {id: body.sender.id}}));
   assert.deepEqual(sent, [exchange('answers', 'answers: owner presses').request.body, exchange('answers', 'answers: a second press').request.body]);
   assert.deepEqual(telegram.method('answerCallbackQuery').map(call => call.params.text),
-    ['Đã duyệt. Soot Marketing chạy tiếp.', 'Mục này đã được xử lý: Duyệt và chạy.']);
+    ['Đã duyệt.', 'Mục này đã được xử lý: Duyệt và chạy.']);
 
   // The approval itself, then its resolution: the edit fails (message gone), so it is re-posted.
   await streaming(runtime);
@@ -193,16 +193,16 @@ test('T3: a crash before the journal write re-sends the same request_id (host de
   assert.deepEqual(ids, [`tg:${BOT}:u:500130`, `tg:${BOT}:u:500130`]);
 });
 
-test('T4: revoked sender is refused at once; host 403 on messages is final; notice item delivered', async t => {
+test('T4: a blocked sender is refused at once; host 403 on messages is final; notice item delivered', async t => {
   const {runtime, telegram} = await setup(t);
-  const admissions = [response('admission', 'admission: paired owner'), response('admission', 'admission: revoked')];
+  const admissions = [response('admission', 'admission: the linked owner'), response('admission', 'admission: a blocked person → blocked')];
   runtime.routes['POST /v1/channel/admission'] = () => admissions.shift();
-  runtime.routes['POST /v1/channel/messages'] = () => response('messages', 'messages: pairing revoked between');
+  runtime.routes['POST /v1/channel/messages'] = () => response('messages', 'messages: the sender was blocked between');
   telegram.updates.push(tgMessage(500160, 'Còn đó không?'), tgMessage(500161, 'Alo?'));
   const adapter = startAdapter({platform: 'telegram', runtime, telegram});
   await until(() => journal(adapter.stateDir).offset === 500162);
   assert.equal(runtime.callsTo('/v1/channel/messages').length, 1);
-  assert.equal(telegram.sent().length, 0, 'no content, no notice after a revoke');
+  assert.equal(telegram.sent().length, 0, 'no content, no notice after a block');
   await streaming(runtime);
   runtime.push({...items.ob_6Pd2Ze14Ki, chat: {id: '123456789', kind: 'dm'}});
   await until(() => runtime.callsTo('/v1/channel/outbox/ack').length === 1);
@@ -213,7 +213,7 @@ test('T4: revoked sender is refused at once; host 403 on messages is final; noti
 test('secrets are deleted and warned about, files refused, /new resolved — none reach messages', async t => {
   const {runtime, telegram} = await setup(t);
   const copy = response('session', 'session: handshake').body.copy;
-  runtime.routes['POST /v1/channel/conversations/resolve'] = () => response('resolve', 'resolve: /new');
+  runtime.routes['POST /v1/channel/conversations/resolve'] = () => response('places', 'places: a linked person\'s DM, /new');
   telegram.updates.push(
     tgMessage(30, 'key nè sk-ant-api03-' + 'FIXTUREFIXTUREFIXTUREFIXTUREFIXTUREFIXTURE00'),
     tgMessage(31, undefined, {photo: [{file_id: 'x'}], caption: 'xem ảnh này'}),
@@ -226,7 +226,7 @@ test('secrets are deleted and warned about, files refused, /new resolved — non
   assert.equal(runtime.callsTo('/v1/channel/messages').length, 0);
   assert.equal(telegram.method('deleteMessage')[0].params.message_id, 4430);
   assert.deepEqual(telegram.sent().map(call => call.params.text),
-    [copy.secret_warning, copy.attachment_refused, response('resolve', 'resolve: /new').body.reply, copy.too_long]);
+    [copy.secret_warning, copy.attachment_refused, response('places', 'places: a linked person\'s DM, /new').body.reply, copy.too_long]);
   assert.equal(runtime.callsTo('/v1/channel/conversations/resolve')[0].body.new, true);
 });
 
@@ -280,7 +280,7 @@ test('exit codes: bad bot token → status + 78; contract v2 → 78; dead creden
   const {runtime, telegram} = await setup(t);
   let adapter = startAdapter({platform: 'telegram', runtime, telegram, env: {SOOT_CHANNEL_PLATFORM_TOKEN: 'wrong'}});
   assert.equal(await adapter.done, 78);
-  assert.deepEqual(runtime.callsTo('/v1/channel/status').at(-1).body, {...exchange('v1.1-status', 'status v1.1: Telegram getMe 401').request.body, adapter_version: VERSION, contract_revision: CONTRACT_REVISION});
+  assert.deepEqual(runtime.callsTo('/v1/channel/status').at(-1).body, {...exchange('status', 'status: Telegram getMe 401').request.body, adapter_version: VERSION});
 
   runtime.routes['GET /v1/channel/session'] = () => ({status: 200, body: {contract: 'channel-adapter.v2'}});
   assert.equal(await startAdapter({platform: 'telegram', runtime, telegram}).done, 78);

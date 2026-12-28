@@ -3,7 +3,7 @@ import test from 'node:test';
 import {SECRET_PATTERNS, detectSecret} from '../core/secrets.mjs';
 import {fixture} from './helpers.mjs';
 
-const shared = fixture('secrets');
+const shared = fixture('secret-samples');
 
 test('patterns are exactly the contract detector', () => {
   assert.deepEqual(SECRET_PATTERNS, shared.patterns);

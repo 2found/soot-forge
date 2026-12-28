@@ -1,4 +1,4 @@
-// Outbox text → platform message (channel-adapter.v1 §4.8). Input is the CommonMark
+// Outbox text → platform message. Input is the CommonMark
 // subset the Soot writes; everything else is escaped. Messages are never split: an
 // over-long one is cut at a paragraph or sentence and ends with copy.truncated.
 

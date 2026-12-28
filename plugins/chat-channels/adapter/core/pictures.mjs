@@ -1,4 +1,4 @@
-// Pictures a person sends a bot (channel-adapter v1.5 §13.3). A platform reports
+// Pictures a person sends a bot. A platform reports
 // each picture as {ref, mime, name, size?} without downloading it; the inbound
 // pipeline downloads them only when the session says binding.images and the chat
 // is a DM, and sends them as images[]. How many is not bounded here: the host and

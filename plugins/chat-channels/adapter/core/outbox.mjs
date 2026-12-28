@@ -1,4 +1,4 @@
-// Outbox consumer (channel-adapter.v1 §4.7–4.9, §6.2–6.4): per-chat ordered delivery
+// Outbox consumer: per-chat ordered delivery
 // and journal-first dedup by receipt_id. The stream, its resume and the batched acks
 // are the SDK's (link.js).
 import {ChannelError, isRunEvent} from './link.js';
@@ -7,12 +7,12 @@ import {PlatformError} from './errors.mjs';
 import {renderItem} from './render.mjs';
 import {wordItem} from './words.mjs';
 
-const KNOWN = new Set(['reply', 'attention', 'attention_resolved', 'brief', 'notice']);
+const KNOWN = new Set(['reply', 'attention', 'attention_resolved', 'brief', 'notice', 'retract']);
 const IN_PLACE = new Set(['question', 'decision']);
 
-// §9.6 adapter lock: outside a DM only a question/decision with an asker, its
-// resolution, notices and replies are posted. v1.2 §10.9 widens it only for an item
-// the host addressed to the owner chat (`place: "owner_chat"`). A refusal only: the
+// The adapter's own lock: outside a DM only a question/decision with an asker, its
+// resolution, notices, replies and retracts are posted, and any item the host
+// addressed to the owner chat (`place: "owner_chat"`). A refusal only: the
 // choices shown are still exactly the item's, never inferred from its kind.
 function refusedOutsideDM(item) {
   if (item.chat.kind === 'dm') return false;
@@ -71,7 +71,7 @@ export class Outbox {
     }
     let ids;
     try {
-      ids = item.kind === 'attention_resolved' ? await this.resolve(item, rendered) : [await this.platform.send(item.chat, rendered.text, {
+      ids = item.kind === 'attention_resolved' ? await this.resolve(item, rendered) : item.kind === 'retract' ? await this.retract(item, rendered) : [await this.platform.send(item.chat, rendered.text, {
         buttons: rendered.buttons, replyTo: item.in_reply_to?.platform_message_id ?? null,
       })];
     } catch (error) {
@@ -80,13 +80,14 @@ export class Outbox {
       this.log('outbox_platform_failed', {receipt_id: receipt, code: error.code, retryable: error.retryable});
       return {status: 'failed', reason: error.code, retryable: error.retryable};
     }
+    if (!ids) return {status: 'skipped'};
     this.journal.recordDelivery(receipt, item.chat.id, ids);
     this.onHealth('connected');
     return {status: 'delivered', platform_message_ids: ids.map(String)};
   }
 
   // Edit every message that showed the item; a message that cannot be edited any
-  // more gets the text as a new post instead (§4.8).
+  // more gets the text as a new post instead.
   async resolve(item, rendered) {
     const ids = [];
     const repost = () => this.platform.send(item.chat, rendered.text, {buttons: [], replyTo: item.in_reply_to?.platform_message_id ?? null});
@@ -101,6 +102,22 @@ export class Outbox {
     }
     if (!targets.length) ids.push(String(await repost()));
     return ids;
+  }
+
+  // Replaces what the withdrawn item posted with the sentence that says so. A
+  // message this process never posted, or cannot edit any more, stays: null,
+  // and the skipped ack tells the member it is still there.
+  async retract(item, rendered) {
+    const targets = this.journal.delivered(item.retract?.receipt_id) ?? [];
+    const ids = [];
+    for (const id of targets) {
+      try { ids.push(String(await this.platform.edit(item.chat, id, rendered.text))); }
+      catch (error) {
+        if (!(error instanceof PlatformError) || error.retryable || error.tokenInvalid) throw error;
+        return null;
+      }
+    }
+    return ids.length ? ids : null;
   }
 
   // An item the stream brought twice (a reconnect while it was being posted) is acked once.

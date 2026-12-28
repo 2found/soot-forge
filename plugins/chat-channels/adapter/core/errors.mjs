@@ -2,7 +2,7 @@ import {backoff as step} from './link.js';
 
 export {sleep} from './link.js';
 
-// Process outcomes the contract fixes (channel-adapter.v1 §2): 0 = credential dead or
+// Process outcomes the contract fixes: 0 = credential dead or
 // replaced (the supervisor decides), 78 = configuration the adapter cannot fix.
 export const EXIT_OK = 0;
 export const EXIT_CONFIG = 78;
@@ -15,9 +15,9 @@ export class ExitError extends Error {
   }
 }
 
-// A platform call that failed. `retryable` decides the outbox ack (§4.9);
+// A platform call that failed. `retryable` decides the outbox ack;
 // `tokenInvalid` means the platform refused the bot's setup (exit 78); `reason` is the
-// v1.1 StatusReport reason (§9.4), `code` stays the low-level detail.
+// StatusReport reason, `code` stays the low-level detail.
 export class PlatformError extends Error {
   constructor(code, {retryable = false, tokenInvalid = false, retryAfter = 0, editGone = false, reason = null} = {}) {
     super(code);
@@ -30,7 +30,7 @@ export class PlatformError extends Error {
   }
 }
 
-// Logs carry codes and ids only: never message text, tokens or platform payloads (§6.5).
+// Logs carry codes and ids only: never message text, tokens or platform payloads.
 export function makeLogger(stream = process.stderr) {
   return (event, fields = {}) => {
     try { stream.write(JSON.stringify({at: new Date().toISOString(), event, ...fields}) + '\n'); } catch {}

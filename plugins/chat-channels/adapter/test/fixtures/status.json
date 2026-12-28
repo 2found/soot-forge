@@ -1,26 +1,204 @@
 [
   {
     "name": "status: connected after getMe",
-    "schema": { "request": "StatusReport", "response": "Ok" },
+    "schema": {
+      "request": "StatusReport",
+      "response": "Ok"
+    },
     "request": {
       "method": "POST",
       "path": "/v1/channel/status",
       "body": {
         "state": "connected",
-        "platform_account": { "id": "7012345678", "username": "shop_dau_moi_bot", "display_name": "Đầu mối của Shop" },
+        "platform_account": {
+          "id": "7012345678",
+          "username": "shop_dau_moi_bot",
+          "display_name": "Đầu mối của Shop"
+        },
         "adapter_version": "0.1.0"
       }
     },
-    "response": { "status": 200, "body": { "ok": true } }
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
   },
   {
     "name": "status: platform rejected the bot token (then exit 78)",
-    "schema": { "request": "StatusReport", "response": "Ok" },
+    "schema": {
+      "request": "StatusReport",
+      "response": "Ok"
+    },
     "request": {
       "method": "POST",
       "path": "/v1/channel/status",
-      "body": { "state": "platform_token_invalid", "detail": "telegram_getme_401" }
+      "body": {
+        "state": "platform_token_invalid",
+        "detail": "telegram_getme_401"
+      }
     },
-    "response": { "status": 200, "body": { "ok": true } }
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "name": "status: Discord close 4014, Message Content intent is off (then exit 78)",
+    "schema": {
+      "request": "StatusReport",
+      "response": "Ok"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/status",
+      "body": {
+        "state": "platform_token_invalid",
+        "reason": "discord_intents_disallowed",
+        "detail": "discord_gateway_4014"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "name": "status: Discord close 4004, the bot token was rejected (then exit 78)",
+    "schema": {
+      "request": "StatusReport",
+      "response": "Ok"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/status",
+      "body": {
+        "state": "platform_token_invalid",
+        "reason": "platform_token_rejected",
+        "detail": "discord_gateway_4004"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "name": "status: Telegram getMe 401, the bot token was rejected (then exit 78)",
+    "schema": {
+      "request": "StatusReport",
+      "response": "Ok"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/status",
+      "body": {
+        "state": "platform_token_invalid",
+        "reason": "platform_token_rejected",
+        "detail": "telegram_getme_401"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "name": "status: Discord close 4011, the bot is in too many servers (then exit 78)",
+    "schema": {
+      "request": "StatusReport",
+      "response": "Ok"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/status",
+      "body": {
+        "state": "platform_token_invalid",
+        "reason": "discord_sharding_required",
+        "detail": "discord_gateway_4011"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "name": "status: Discord close 4012, the platform no longer speaks this adapter's protocol (then exit 78)",
+    "schema": {
+      "request": "StatusReport",
+      "response": "Ok"
+    },
+    "note": "4010, 4012 and 4013 all map to adapter_incompatible: the fix is a newer Nest/adapter, not a setting.",
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/status",
+      "body": {
+        "state": "platform_token_invalid",
+        "reason": "adapter_incompatible",
+        "detail": "discord_gateway_4012"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "name": "status: Telegram getUpdates 409, a webhook is set on this bot (keeps retrying)",
+    "schema": {
+      "request": "StatusReport",
+      "response": "Ok"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/status",
+      "body": {
+        "state": "degraded",
+        "reason": "telegram_webhook_active",
+        "detail": "telegram_409"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "name": "status: Telegram getUpdates 409, another program polls the same bot (keeps retrying)",
+    "schema": {
+      "request": "StatusReport",
+      "response": "Ok"
+    },
+    "request": {
+      "method": "POST",
+      "path": "/v1/channel/status",
+      "body": {
+        "state": "degraded",
+        "reason": "telegram_poll_conflict",
+        "detail": "telegram_409"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
   }
 ]

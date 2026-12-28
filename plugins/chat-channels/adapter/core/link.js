@@ -22,7 +22,7 @@ var ChannelError = class extends Error {
    * Fatal refusals are never retried by the SDK: the credential is gone or
    * refused (401), the call is not allowed (403), or the request is wrong
    * (400/404/405/409/413/422). Network errors, 429, 5xx and `409 stream_taken`
-   * (the host still holds an earlier stream; §11.2) are transient.
+   * (the host still holds an earlier stream) are transient.
    */
   get fatal() {
     if (this.status === 0)
@@ -104,24 +104,26 @@ async function* readSSE(body, o = {}) {
 
 // contrib/sdk/typescript/dist/channel/timing.js
 var timing = {
-  /** First backoff step and cap for network/5xx retries (§3: 1 s → 60 s, jitter). */
+  /** First backoff step and cap for network/5xx retries (1 s → 60 s, jitter). */
   backoffMinMs: 1e3,
   backoffMaxMs: 6e4,
   /** Attempts for one POST/GET before `unavailable` (same request_id each time). */
   maxAttempts: 6,
   /** One call without its whole answer. Longer than any the host takes, pictures included. */
   callMs: 12e4,
-  /** No bytes for this long on an open stream → reconnect (§4.7: 45 s). */
+  /** No bytes for this long on an open stream → reconnect (45 s). */
   idleMs: 45e3,
+  /** A stream that ends sooner with no event is no stream: reconnect with backoff. */
+  streamMinMs: 5e3,
   /** Consecutive SSE failures before falling back to long-poll. */
   sseFailuresBeforePoll: 3,
   /** How long a fallback stays on long-poll before trying SSE again. */
   pollWindowMs: 6e4,
   /** Wait between empty outbox pages while long-polling. */
   pollIntervalMs: 2e3,
-  /** Acks issued within this window go out as one AckRequest (§4.9, ≤ 100). */
+  /** Acks issued within this window go out as one AckRequest (≤ 100). */
   ackLingerMs: 25,
-  /** Status report while open, also without a stream (§4.2: at most once a minute). */
+  /** Status report while open, also without a stream (at most once a minute). */
   statusIntervalMs: 6e4
 };
 function backoff(attempt, minMs = timing.backoffMinMs, maxMs = timing.backoffMaxMs) {
@@ -166,7 +168,7 @@ var ChannelLink = class {
   /** Ack requests on the wire: `close()` waits for them. */
   #flushing = /* @__PURE__ */ new Set();
   #closing;
-  // §4.2 status: the last report given, one post in flight at a time, so the
+  // The last report given, one post in flight at a time, so the
   // host's last write is the latest state.
   #status;
   #posting;
@@ -189,7 +191,7 @@ var ChannelLink = class {
    * a reconnect resumes after the last acked `seq`, so an item that was not
    * acked is delivered again, and an acked one is not; nor is one whose ack was
    * already issued. `409 stream_taken` is retried with backoff 1 s → 60 s, never
-   * by long-polling around it (§11.2), unless the link is `replaceable`. Ends on
+   * by long-polling around it, unless the link is `replaceable`. Ends on
    * `close()` or `signal`; throws `ChannelError` on a fatal refusal.
    */
   async *stream(o = {}) {
@@ -206,6 +208,7 @@ var ChannelLink = class {
       stop.abort();
     let failures = 0;
     let taken = 0;
+    let empty = 0;
     let pollUntil = 0;
     let lost = false;
     let dead;
@@ -319,8 +322,11 @@ var ChannelLink = class {
           failures = 0;
           taken = 0;
           this.#o.onState?.("connected");
+          const opened = Date.now();
+          let used = false;
           try {
             for await (const ev of readSSE(res.body, { onBytes: touch })) {
+              used = true;
               const data = parse(ev.data);
               if (ev.event === "error") {
                 const body = data;
@@ -346,6 +352,9 @@ var ChannelLink = class {
             await sleep(this.#backoff(++failures), stop.signal);
             continue;
           }
+          empty = used || Date.now() - opened >= this.#time("streamMinMs") ? 0 : empty + 1;
+          if (empty > 0)
+            await sleep(this.#backoff(empty), stop.signal);
         } finally {
           clearTimeout(idle);
           stop.signal.removeEventListener("abort", abortConn);
@@ -369,7 +378,7 @@ var ChannelLink = class {
     }
   }
   /**
-   * Receipt for the item with this `seq` (§4.9, §11.9). Acks issued together go
+   * Receipt for the item with this `seq`. Acks issued together go
    * out as one batch. Until an item is acked (or its ack issued), a reconnect
    * delivers it again. If the ack itself fails, the promise rejects and the item
    * stays outstanding.
@@ -407,7 +416,7 @@ var ChannelLink = class {
     });
   }
   /**
-   * Posts this state (§4.2), and again once a minute until `close()`. Posts
+   * Posts this state, and again once a minute until `close()`. Posts
    * never overlap: a change during a post is sent right after it, so a late
    * `degraded` cannot land after a newer `connected`. Resolves when the latest
    * state is posted; rejects when that post failed. A refused credential stops

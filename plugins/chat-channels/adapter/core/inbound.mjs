@@ -1,5 +1,5 @@
-// Platform-neutral inbound pipeline (channel-adapter.v1 §4.3–4.6, §4.10, §6.1, §6.6,
-// v1.2 §10.2, §10.6–10.8, §10.11).
+// Platform-neutral inbound pipeline (Soot's docs/contracts/channel-adapter.md
+// and channel-places.md).
 //
 // An event is {requestID, sender, chat, addressed, messageID, text, attachment, pictures,
 // command: null|'new'|'start', payload, button, replyToMessageID}, or
@@ -14,7 +14,7 @@ import {say} from './copy.mjs';
 import {wordToast} from './words.mjs';
 import {PictureError} from './pictures.mjs';
 
-// v1.2 refusals whose one notice is posted in a group too, threaded (§10.2).
+// Refusals whose one notice is posted in a group too, threaded.
 const GROUP_NOTICES = new Set(['rate_limited', 'guest_budget']);
 
 // A host-served pattern, case-insensitive; a missing or broken one matches nothing.
@@ -65,16 +65,16 @@ export class Inbound {
   }
 
   async route(event) {
-    // Unaddressed group/guild messages never leave the adapter (§4.4, §6.5); an
-    // owner chat claim is a command, so it counts as addressed (§10.7).
+    // Unaddressed group/guild messages never leave the adapter; an
+    // owner chat claim is a command, so it counts as addressed.
     const claim = this.claimCode(event);
     if (!event.addressed && event.chat.kind !== 'dm' && claim === null) return 'dropped';
     if (event.button) return this.answer(event);
     if (claim !== null) return this.claim(event, claim);
 
     // The code pattern also matches ordinary 8-letter words ("Schedule"), so a
-    // pattern-only match from a sender who is already linked is a message. A
-    // revision-2 host admits unlinked senders too (§10.2): theirs is still a claim.
+    // pattern-only match from a sender who is already linked is a message.
+    // Unlinked senders are admitted too: theirs is still a claim.
     let code = this.pairingCode(event);
     let admitted = null;
     if (code && event.command !== 'start' && event.chat.kind === 'dm') {
@@ -99,7 +99,7 @@ export class Inbound {
       await this.reply(event, this.copy.attachment_refused);
       return 'attachment_refused';
     }
-    // v1.5 §13.3: pictures go on only from a DM on a binding with images on.
+    // Pictures go on only from a DM on a binding with images on.
     const pictures = event.command ? [] : (event.pictures ?? []);
     if (pictures.length && (this.getSession()?.binding?.images !== true || event.chat.kind !== 'dm')) {
       await this.reply(event, this.copy.attachment_refused);
@@ -135,7 +135,7 @@ export class Inbound {
     };
     if (images.length) {
       body.images = images;
-      // The body bound the session states (§13.1); JSON and text add a little.
+      // The body bound the session states; JSON and text add a little.
       const bound = this.getSession()?.limits?.message_bytes;
       if (bound && images.reduce((n, im) => n + im.data.length, 0) + Buffer.byteLength(text) + 4096 > bound) {
         await this.reply(event, say(this.getSession(), 'images_too_many'));
@@ -158,25 +158,22 @@ export class Inbound {
     const request = {sender: event.sender, chat: await this.placeChat(event.chat), addressed: event.addressed || event.chat.kind === 'dm'};
     if (event.button) request.button = true;
     const {status, body} = await this.client.post('/v1/channel/admission', request);
-    if (event.button) event.admissionToast = body?.toast ?? null;
     if (status !== 200) {
       await this.reply(event, body.notice ?? body.reply);
       return body.code || `admission_${status}`;
     }
     if (body.admitted === true) return true;
     // The host decides when a refusal gets its one fixed sentence; send it only then.
-    // `blocked` is always silent, and a press is answered by its toast instead.
+    // `blocked` is always silent, and a press never gets a message.
     const posted = event.chat.kind === 'dm' || (GROUP_NOTICES.has(body.reason) && !event.button);
     if (body.notice && body.reason !== 'blocked' && posted) await this.reply(event, body.notice);
     return `not_admitted_${body.reason || 'unknown'}`;
   }
 
   async answer(event) {
-    const press = {...event, addressed: true};
-    const admitted = await this.admit(press);
+    const admitted = await this.admit({...event, addressed: true});
     if (admitted !== true) {
-      // A v1.1 host refuses an unpaired press with a toast (§9.2): shown to the presser only.
-      await this.ops.toast(event, press.admissionToast).catch(error => this.log('toast_failed', {code: error?.code}));
+      await this.ops.toast(event, null).catch(error => this.log('toast_failed', {code: error?.code}));
       return admitted;
     }
     const {status, body} = await this.client.post('/v1/channel/answers', {
@@ -186,7 +183,7 @@ export class Inbound {
     return status === 200 ? (body.duplicate ? 'answer_duplicate' : 'answered') : body.code || `answer_${status}`;
   }
 
-  // §10.6: the host checks the code and that the sender is the linked owner. A 429
+  // The host checks the code and that the sender is the linked owner. A 429
   // carries no sentence and is not retried: a claim must not hold the chat for minutes.
   async claim(event, code) {
     const {status, body} = await this.client.post('/v1/channel/places/claim', {
@@ -197,18 +194,17 @@ export class Inbound {
     return body.code || `claim_${status}`;
   }
 
-  // §10.8, toward a revision-2 host only. Not journaled: the host applies it on every
-  // call, and a Discord request id names the chat, not one event.
+  // Not journaled: the host applies it on every call, and a Discord request id
+  // names the chat, not one event.
   async left(event) {
-    if (!this.getSession()?.places) return 'left_ignored';
     const {status, body} = await this.client.post('/v1/channel/places/left', {request_id: event.requestID, chat: event.chat});
     return status === 200 ? 'left' : body.code || `left_${status}`;
   }
 
-  // §10.11: the chat as sent on admission and claim, with the platform's member count
-  // when a revision-2 host asks for places and the platform reports one.
+  // The chat as sent on admission and claim, with the member count when the
+  // platform reports one.
   async placeChat(chat) {
-    if (chat.kind === 'dm' || !this.getSession()?.places || !this.ops.memberCount) return chat;
+    if (chat.kind === 'dm' || !this.ops.memberCount) return chat;
     const count = await this.ops.memberCount(chat).catch(error => {
       if (error?.exitCode !== undefined || error?.tokenInvalid) throw error;
       return null;
@@ -230,7 +226,7 @@ export class Inbound {
     return matches(pattern, text) ? text : null;
   }
 
-  // §10.7: only outside a DM, matched on the text with the bot mention removed. The
+  // Only outside a DM, matched on the text with the bot mention removed. The
   // code is what follows the command word.
   claimCode(event) {
     const pattern = this.getSession()?.places?.claim_pattern;

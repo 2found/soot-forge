@@ -1,6 +1,6 @@
-// Words for Cần bạn items from the host's codes (channel-adapter v1.6 §14):
-// the item's text, its buttons, the toast after a press, the settled edit and
-// the DM pointer. An item without codes (an older host) keeps the host's text.
+// The adapter's words for the host's codes: an item's text, its buttons, what a
+// presser is told and the edit once it is settled. The host sends codes and the
+// source's own words, never a sentence of its own for these.
 import {languageOf} from './copy.mjs';
 
 const cut = (text, max) => { const s = String(text ?? ''); return [...s].length > max ? [...s].slice(0, max).join('') : s; };
@@ -9,7 +9,7 @@ const WORDS = {
   vi: {
     waiting: 'Một việc đang chờ bạn',
     head: {
-      approval: (s, a) => `**Cần bạn duyệt:** ${s}\n${a} đang chờ.`,
+      approval: (s, a) => `**Cần bạn duyệt:** ${s}${a && `\n${a} đang chờ.`}`,
       unknown_outcome: s => `**Chưa rõ kết quả:** ${s}. Cần kiểm tra trước khi thử lại.`,
       question: s => `**Câu hỏi:** ${s}`,
       grant: s => `**Cần bạn cấp quyền:** ${s}`,
@@ -19,14 +19,14 @@ const WORDS = {
       take_back: (s, a) => a ? `**Cần tiếp nhận (${a}):** ${s}` : `**Cần bạn tiếp nhận:** ${s}`,
     },
     label: {
-      approve: 'Duyệt và chạy', reject: 'Từ chối', deny_grant: 'Từ chối', done: 'Đã xử lý',
+      approve: 'Duyệt và chạy', reject: 'Từ chối', deny_grant: 'Từ chối', done: 'Đã xử lý', apply: 'Áp dụng', discard: 'Bỏ',
       open_nest_check: '→ Mở ứng dụng → Cần bạn để kiểm tra', open_nest_choose: '→ Mở ứng dụng → Cần bạn để chọn',
       open_nest_grant: '→ Cấp quyền trong ứng dụng', open_nest_take_back: '→ Mở ứng dụng để nhận lại việc',
       open_nest_handle: '→ Mở ứng dụng để xử lý', open_nest_error: '→ Mở ứng dụng để xem lỗi',
       open_nest_option: v => `→ ${v} trong ứng dụng`, expired: 'Hết hạn',
     },
     toast: {
-      approve: (v, a) => `Đã duyệt. ${a} chạy tiếp.`, reject: (v, a) => `Đã từ chối. ${a} sẽ không chạy việc này.`,
+      approve: (v, a) => a ? `Đã duyệt. ${a} chạy tiếp.` : 'Đã duyệt.', reject: (v, a) => a ? `Đã từ chối. ${a} sẽ không chạy việc này.` : 'Đã từ chối.',
       answer: v => `Đã trả lời: ${cut(v, 100)}.`, choose: v => `Đã chọn: ${cut(v, 100)}.`,
       deny_grant: () => 'Đã từ chối cấp quyền.', done: () => 'Đã đánh dấu là đã xử lý.',
       apply: () => 'Đã áp dụng đề xuất.', discard: () => 'Đã bỏ đề xuất.',
@@ -44,16 +44,11 @@ const WORDS = {
       nestOnly: 'Đã xử lý trong ứng dụng', plain: 'Đã xử lý',
       already: l => `Mục này đã được xử lý: ${l}.`, alreadyNest: l => l ? `Đã được xử lý trong ứng dụng: ${l}.` : 'Đã được xử lý trong ứng dụng.',
     },
-    pointer: {
-      owner: 'Việc này cần chủ sở hữu duyệt. Mình đã báo riêng cho chủ sở hữu.',
-      approval: 'Mình đã nhắn riêng để xin bạn duyệt.', grant: 'Mình đã nhắn riêng để xin bạn cấp quyền.',
-      other: 'Mình đã nhắn riêng cho bạn về việc này.',
-    },
   },
   en: {
     waiting: 'A task is waiting for you',
     head: {
-      approval: (s, a) => `**Needs your approval:** ${s}\n${a} is waiting.`,
+      approval: (s, a) => `**Needs your approval:** ${s}${a && `\n${a} is waiting.`}`,
       unknown_outcome: s => `**Outcome unknown:** ${s}. Check it before trying again.`,
       question: s => `**Question:** ${s}`,
       grant: s => `**Needs your permission:** ${s}`,
@@ -63,14 +58,14 @@ const WORDS = {
       take_back: (s, a) => a ? `**Needs a person (${a}):** ${s}` : `**Needs you to take over:** ${s}`,
     },
     label: {
-      approve: 'Approve and run', reject: 'Decline', deny_grant: 'Decline', done: 'Handled',
+      approve: 'Approve and run', reject: 'Decline', deny_grant: 'Decline', done: 'Handled', apply: 'Apply', discard: 'Discard',
       open_nest_check: '→ Check it in the app', open_nest_choose: '→ Choose in the app',
       open_nest_grant: '→ Grant it in the app', open_nest_take_back: '→ Take it over in the app',
       open_nest_handle: '→ Handle it in the app', open_nest_error: '→ See the error in the app',
       open_nest_option: v => `→ ${v} in the app`, expired: 'Expired',
     },
     toast: {
-      approve: (v, a) => `Approved. ${a} goes on.`, reject: (v, a) => `Declined. ${a} will not run this.`,
+      approve: (v, a) => a ? `Approved. ${a} goes on.` : 'Approved.', reject: (v, a) => a ? `Declined. ${a} will not run this.` : 'Declined.',
       answer: v => `Answered: ${cut(v, 100)}.`, choose: v => `Chose: ${cut(v, 100)}.`,
       deny_grant: () => 'Permission declined.', done: () => 'Marked as handled.',
       apply: () => 'Proposal applied.', discard: () => 'Proposal discarded.',
@@ -88,11 +83,6 @@ const WORDS = {
       nestOnly: 'Handled in the app', plain: 'Handled',
       already: l => `Already handled: ${l}.`, alreadyNest: l => l ? `Handled in the app: ${l}.` : 'Handled in the app.',
     },
-    pointer: {
-      owner: 'This needs the owner\'s approval. I have told the owner privately.',
-      approval: 'I have messaged you privately for your approval.', grant: 'I have messaged you privately for your permission.',
-      other: 'I have messaged you privately about this.',
-    },
   },
 };
 
@@ -107,57 +97,44 @@ function label(w, action, value) {
 function head(w, a) {
   const subject = a.subject || w.waiting;
   switch (a.kind) {
-    case 'approval': return w.head.approval(a.subject, a.actor ?? '') + (a.preview ? `\n\n${a.preview}` : '');
-    case 'unknown_outcome': return w.head.unknown_outcome(a.subject);
+    case 'approval': return w.head.approval(subject, a.actor ?? '') + (a.preview ? `\n\n${a.preview}` : '');
+    case 'unknown_outcome': return w.head.unknown_outcome(subject);
     case 'question': case 'grant': case 'failure': return w.head[a.kind](subject);
     case 'decision': return w.head.decision(subject, a.actor);
     case 'handoff': return (a.stage === 'waiting_human' ? w.head.take_back : w.head.handle)(subject, a.actor);
   }
-  return `**${a.subject}**\n${a.why ?? ''}`;
+  return `**${subject}**\n${a.why ?? ''}`;
 }
 
-// The item with its text and button labels worded from the codes, or the
-// item as the host sent it when it carries none.
+// What a choice said, from its action code and the source's own words for it.
+const said = (w, {action, value}) => (action && label(w, action, value)) || '';
+
+// The item with the sentences and button labels its codes stand for. Items that
+// carry the host's text (reply, brief, notice, retract) are posted as they are.
 export function wordItem(item, session) {
   const w = words(session);
-  if (item.kind === 'attention' && item.attention?.subject) {
-    const choices = (item.attention.choices ?? []).map(c => {
-      const l = c.action ? label(w, c.action, c.value) : null;
-      return l ? {...c, label: l} : c;
-    });
+  if (item.kind === 'attention') {
+    const choices = item.attention.choices.map(c => ({...c, label: label(w, c.action, c.value)}));
     return {...item, text: head(w, item.attention), attention: {...item.attention, choices}};
   }
-  const r = item.resolved;
-  if (item.kind === 'attention_resolved' && r?.kind) {
-    const chosen = (r.action && typeof w.label[r.action] === 'string' ? w.label[r.action] : null) ?? r.label ?? '';
+  if (item.kind === 'attention_resolved') {
+    const r = item.resolved, chosen = said(w, r);
     let text = (r.kind === 'question' || r.kind === 'decision' ? w.settled.answered : w.settled.handled)(chosen);
-    if (r.by === 'nest' && !chosen) text = w.settled.nestOnly;
-    else if (r.by === 'nest') text += w.settled.inNest;
+    if (r.by === 'nest') text = chosen ? text + w.settled.inNest : w.settled.nestOnly;
     else if (!chosen) text = w.settled.plain;
     if (r.name && r.by === 'channel') text += ` (${cut(r.name, 64)})`;
-    return {...item, text: `${text}\n${r.title ?? ''}`};
-  }
-  const n = item.notice;
-  if (item.kind === 'notice' && n?.reason === 'dm_pointer' && n.to) {
-    const text = n.to === 'asker' ? (w.pointer[n.item_kind] ?? w.pointer.other) : w.pointer.owner;
-    return {...item, text};
+    return {...item, text: `${text}\n${r.title}`};
   }
   return item;
 }
 
-// The toast after a press: worded from the answer's codes, else the host's.
+// What the presser is told: from the applied choice's action, or the refusal's code.
 export function wordToast(status, body, session) {
   const w = words(session);
-  if (!body) return null;
-  if (status === 200 && body.action && w.toast[body.action]) return w.toast[body.action](body.value ?? '', body.actor ?? '');
-  if (body.code === 'already_resolved' && body.resolution) {
-    const r = body.resolution;
-    const l = (r.action && typeof w.label[r.action] === 'string' ? w.label[r.action] : null) ?? r.label ?? '';
-    return r.by === 'nest' ? w.settled.alreadyNest(l) : w.settled.already(l);
+  if (status === 200) return w.toast[body?.action]?.(body.value ?? '', body.actor ?? '') ?? null;
+  if (body?.code === 'already_resolved') {
+    const l = said(w, body.resolution);
+    return body.resolution.by === 'nest' ? w.settled.alreadyNest(l) : w.settled.already(l);
   }
-  // A refusal code is worded only when the host sent codes elsewhere (it
-  // carries action on applied presses): an older host's toast stays.
-  const refused = body.reason === 'not_asker' ? w.refused.not_asker : w.refused[body.code];
-  if (refused && body.toast) return refused;
-  return body.toast ?? null;
+  return w.refused[body?.reason] ?? w.refused[body?.code] ?? null;
 }
