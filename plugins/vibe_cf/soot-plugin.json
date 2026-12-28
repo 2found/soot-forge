@@ -25,6 +25,7 @@
   "tools": [
     {
       "name": "r2_share",
+      "effects": ["outside"],
       "description": "Copy an artifact (or existing key) into R2 and return a presigned public GET URL with TTL<=24h.",
       "parameters": {
         "type": "object",
@@ -59,6 +60,7 @@
     },
     {
       "name": "r2_upload",
+      "effects": ["outside"],
       "description": "Upload an artifact ref to R2 under a stable object key.",
       "parameters": {
         "type": "object",
@@ -94,6 +96,7 @@
     },
     {
       "name": "r2_unshare",
+      "effects": ["outside"],
       "description": "Delete an R2 object — every presigned URL to it dies.",
       "parameters": {
         "type": "object",
@@ -158,6 +161,7 @@
     },
     {
       "name": "worker_deploy",
+      "effects": ["outside"],
       "description": "Deploy a single-file Worker script (ES module) and enable its workers.dev route.",
       "parameters": {
         "type": "object",
@@ -192,6 +196,7 @@
     },
     {
       "name": "worker_delete",
+      "effects": ["outside"],
       "description": "Delete a deployed Worker by name.",
       "parameters": {
         "type": "object",
@@ -240,6 +245,7 @@
     },
     {
       "name": "d1_create",
+      "effects": ["outside"],
       "description": "Create a D1 database; returns its uuid.",
       "parameters": {
         "type": "object",
@@ -269,6 +275,7 @@
     },
     {
       "name": "d1_exec",
+      "effects": ["outside"],
       "description": "Run one SQL statement (<=8KiB) against a D1 database (uuid or name); returns JSON rows.",
       "parameters": {
         "type": "object",
@@ -339,6 +346,7 @@
     },
     {
       "name": "dns_create",
+      "effects": ["outside"],
       "description": "Create an A/AAAA/CNAME/TXT record in the bound zone.",
       "parameters": {
         "type": "object",
@@ -389,6 +397,7 @@
     },
     {
       "name": "dns_delete",
+      "effects": ["outside"],
       "description": "Delete a DNS record by id in the bound zone.",
       "parameters": {
         "type": "object",
@@ -451,6 +460,7 @@
     },
     {
       "name": "shortlink_setup",
+      "effects": ["outside"],
       "description": "Provision a shortlink service: D1 '<worker>-links' db + links table + redirect worker on workers.dev. Idempotent.",
       "parameters": {
         "type": "object",
@@ -480,6 +490,7 @@
     },
     {
       "name": "shortlink_mint",
+      "effects": ["outside"],
       "description": "Mint a short link {worker}.{sub}.workers.dev/<code> redirecting to an https url, or to an artifact ref shared via R2 first.",
       "parameters": {
         "type": "object",
@@ -523,6 +534,7 @@
     },
     {
       "name": "shortlink_revoke",
+      "effects": ["outside"],
       "description": "Delete a short link by code.",
       "parameters": {
         "type": "object",

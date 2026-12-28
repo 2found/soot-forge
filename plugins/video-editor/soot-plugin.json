@@ -93,6 +93,7 @@
     },
     {
       "name": "render",
+      "effects": ["inside"],
       "description": "Render a JSON timeline to H.264 MP4; image zooms, trims, fades, explicit audio mix and Vietnamese-safe captions. Source clip audio requires explicit audio track.",
       "parameters": {
         "type": "object",
@@ -134,6 +135,7 @@
     },
     {
       "name": "contact_sheet",
+      "effects": ["inside"],
       "description": "Decode 1..12 selected frames of a final video into a PNG contact sheet. Zero decoded samples is a failure.",
       "parameters": {
         "type": "object",
@@ -186,6 +188,7 @@
     },
     {
       "name": "hyperframes",
+      "effects": ["inside"],
       "description": "Run fixed actions of a separately installed pinned HyperFrames CLI on an authored project. No arbitrary argv, package installs, publish or cloud actions.",
       "parameters": {
         "type": "object",

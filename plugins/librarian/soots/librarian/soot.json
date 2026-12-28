@@ -7,7 +7,6 @@
     "data-pool"
   ],
   "execution": {
-    "continue_on_limit": true,
     "max_turns": 24,
     "max_tool_calls": 30
   }

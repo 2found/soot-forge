@@ -4,8 +4,8 @@ The human interface for the [data-pool](../data-pool/README.md) plugin: the
 **Kho tài liệu** mini app (en: *Library*), a tab under Nest's Data area. The
 manifest declares it in `interface.miniapps` (id `library`, slot `data.tab`,
 access `operator`, bundle `page/`, `provides: ["knowledge"]`). Two tools,
-`view` (read, the mini app's `data.view_tool`) and `action` (write, its
-`data.action_tool`), forward to the data-pool service through the
+`view` (read, the mini app's query `view`) and `action` (write, its action
+`act`), forward to the data-pool service through the
 `soot tool-forward` form; no binary is built or shipped here.
 
 **Requires a Soot with plugin mini apps (soot-pages v2).** An older Soot refuses
@@ -27,7 +27,7 @@ and opens no database.
 (deterministic; the tests fail when `app.js` is stale). Nest
 frames it with `sandbox="allow-scripts"` under `connect-src 'none'`, so the page
 never fetches: every read and write goes through the app's kit
-(`_kit/miniapp.js`: `soot.view`, `soot.action`), and its body is the data-pool `{kind, input}` body in [the contract](docs/nest-interface.md).
+(`_kit/miniapp.js`: `soot.view`, `soot.run`), and its body is the data-pool `{kind, input}` body in [the contract](docs/nest-interface.md).
 
 - Collections: list, open, create, delete (inline confirm).
 - Documents: paged list, fuzzy search, add text, import a public URL, read in

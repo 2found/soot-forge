@@ -406,7 +406,7 @@ const badge = (/** @type {string} */ text, /** @type {string} */ state) => h('sp
 
 async function load() {
   S.loadError = '';
-  try { S.data = M.output(await soot.view(M.viewBody(S.filter, S.id, S.campaign))); } catch (e) { S.loadError = M.errorText(S.t, e); }
+  try { S.data = M.output(await soot.view('view', { args: M.viewBody(S.filter, S.id, S.campaign) })); } catch (e) { S.loadError = M.errorText(S.t, e); }
 }
 async function run(/** @type {() => Promise<void>} */ work) {
   if (S.busy) return;
@@ -419,7 +419,7 @@ async function act(/** @type {string} */ op, rest = {}) {
   S.pending = S.pending?.op === op && JSON.stringify(S.pending.rest) === JSON.stringify(rest) ? S.pending : { request_id: M.randomID('mk', 12), op, rest };
   const p = S.pending;
   await run(async () => {
-    const r = await M.outcome(soot.action(M.actionBody(p.request_id, p.op, p.rest), { request_id: p.request_id }));
+    const r = await M.outcome(soot.run('act', M.actionBody(p.request_id, p.op, p.rest), { request_id: p.request_id }));
     if (!r.ok && M.LOST.has(r.error.code)) { S.notice = { kind: 'info', text: S.t.unknown }; return; }
     S.pending = null;
     try { S.notice = M.doneNotice(S.t, op, M.output(M.done(r))); } catch (e) { S.notice = { kind: 'info', text: M.errorText(S.t, e), ...(e?.link ? { fix: { label: 'Mở Kho khóa', link: e.link } } : {}) }; }
@@ -854,7 +854,7 @@ async function saveCampaign() {
   S.pending = S.pending?.op === 'campaign_save' ? S.pending : { request_id: M.randomID('mk', 12), op: 'campaign_save', rest: { campaign: M.campaignBody(f) } };
   const p = S.pending;
   await run(async () => {
-    const r = await M.outcome(soot.action(M.actionBody(p.request_id, p.op, p.rest), { request_id: p.request_id }));
+    const r = await M.outcome(soot.run('act', M.actionBody(p.request_id, p.op, p.rest), { request_id: p.request_id }));
     if (!r.ok && M.LOST.has(r.error.code)) { S.sheetError = S.t.unknown; return; }
     S.pending = null;
     let out;

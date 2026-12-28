@@ -40,14 +40,14 @@ Tool thứ hai, `check`, chạy cùng script với `--json` và trả một obje
 cho các dòng chữ (tool `probe` giữ nguyên đầu ra cũ):
 
 ```json
-{"ok":false,"targets":[{"name":"api","status":503,"latency_ms":41,"healthy":false}],
+{"healthy":false,"targets":[{"name":"api","status":503,"latency_ms":41,"healthy":false}],
  "down":true,"notify":true,"wake":true,"summary":"down: api status=503"}
 ```
 
 - `status` là mã HTTP, `null` khi không gọi tới được (khi đó `latency_ms` cũng là `null`).
 - 2xx và 3xx là `healthy`. `notify`/`wake` (và `down`) chỉ `true` khi có địa chỉ
   không gọi tới được hoặc trả 5xx.
-- 4xx: không `healthy` và `ok` là `false`, nhưng không `notify`. Dịch vụ đã trả
+- 4xx: không `healthy`, ở cả địa chỉ lẫn kết quả chung, nhưng không `notify`. Dịch vụ đã trả
   lời nên vẫn đang chạy; 4xx từ một health URL là sai đường dẫn hoặc thiếu quyền
   trong cấu hình, người sửa cấu hình chứ đánh thức model mỗi lần kiểm cũng không
   sửa được. `summary` vẫn ghi nó (`up, not healthy: …`).

@@ -108,6 +108,7 @@
     },
     {
       "name": "contact_save",
+      "effects": ["inside"],
       "title": "Lưu khách",
       "description": "Create or update a contact. Joins an existing contact only on an exact identity or the conversation's signed-in person, never on a similar name (similar names come back as possible_duplicates). Storing a way to reach the person needs consent yes. A new contact needs request_id.",
       "parameters": {
@@ -223,6 +224,7 @@
     },
     {
       "name": "lead_record",
+      "effects": ["inside"],
       "title": "Ghi khách tiềm năng",
       "description": "Record a buying intent in one call: finds or creates the contact (same rules as contact_save), opens a deal at stage new for the product with a next step due now unless given, and logs the inbound touch. A contact with an open deal gets the touch only.",
       "parameters": {
@@ -355,6 +357,7 @@
     },
     {
       "name": "touch_record",
+      "effects": ["inside"],
       "title": "Ghi lần liên hệ",
       "description": "Append one touch to a contact's timeline: an inbound message, an outbound reply, or a note. Updates the deal's last touch for that product. Never sends anything.",
       "parameters": {
@@ -428,6 +431,7 @@
     },
     {
       "name": "deal_update",
+      "effects": ["inside"],
       "title": "Cập nhật cơ hội",
       "description": "Set a contact's deal for one product: stage (new, contacted, qualified, proposal, won, lost, churned), next step and when, value, source, owner. An open deal always keeps a next step; lost and churned need lost_reason; only won churns. A stage change is logged; moving to qualified or won returns record_outcome for the host outcome tool.",
       "parameters": {
@@ -593,6 +597,7 @@
     },
     {
       "name": "inbox_file",
+      "effects": ["inside"],
       "stands_alone": true,
       "title": "Nhận việc từ đội khác",
       "description": "File the rows other teams put in the CRM inbox (kind lead, touch or stage, a payload shaped like lead_record, touch_record or deal_update input). Each row is checked like a tool call; a row that cannot be filed (identity conflict, unknown contact, missing consent) is held with its reason. dismiss or retry held rows by request_id.",
@@ -640,6 +645,7 @@
     },
     {
       "name": "contact_merge",
+      "effects": ["inside"],
       "title": "Gộp hai khách",
       "description": "Join two contacts a person decided are the same: identities, touches and deals move to keep (when both have a deal for a product, keep's stays), drop is deleted and its ref recorded on keep. Two contacts linked to different signed-in people are never merged.",
       "parameters": {
@@ -681,6 +687,7 @@
     },
     {
       "name": "contact_forget",
+      "effects": ["inside"],
       "title": "Xoá khách",
       "description": "Erase one contact on the person's request: the contact, its identities, deals, touches and filed inbox rows. Conversations and memory are erased through Nest's person erasure, not here.",
       "parameters": {

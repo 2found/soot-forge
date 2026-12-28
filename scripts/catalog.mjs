@@ -236,6 +236,9 @@ const writeVerb = /(^|_)(create|save|send|publish|delete|remove|unshare|upload|w
 // The model a plugin must satisfy beyond the schema: skills and tools are unique and
 // exist, every executable tool declares its mode, every {{cred:NAME}} is declared in
 // needs.credentials and every declared one is used, and tools never set run.env.
+/** What a call of a tool does, as the runtime reads tools[].effects. */
+const EFFECTS = ['read', 'inside', 'outside', 'session', 'money'];
+
 export function checkPluginModel(manifest, expectedID) {
   const problems = [];
   const tools = new Set(), used = new Set();
@@ -246,6 +249,12 @@ export function checkPluginModel(manifest, expectedID) {
     if (!run) continue;
     if (!['read', 'write', 'repair'].includes(run.mode)) problems.push(`Tool ${tool.name} must declare run.mode read, write or repair`);
     else if (run.mode === 'read' && writeVerb.test(tool.name)) problems.push(`Tool ${tool.name} is named like a change but declares run.mode read`);
+    // A read by GET says what it does already; the runtime takes any other silent tool as one that sends something out.
+    const reads = run.mode === 'read' && ['GET', 'HEAD', undefined].includes(run.http?.method);
+    const effects = tool.effects ?? [];
+    if (!reads && !effects.length) problems.push(`Tool ${tool.name} must say what it does: effects read, inside, outside, session or money`);
+    if (effects.some(effect => !EFFECTS.includes(effect))) problems.push(`Tool ${tool.name} has an unknown effect: ${effects.join(', ')}`);
+    if (effects.includes('read') && run.mode !== 'read') problems.push(`Tool ${tool.name} says effects read and run.mode ${run.mode}`);
     if (!identifier.test(run.resource || `${expectedID}_${tool.name}`)) problems.push(`Tool ${tool.name} has an invalid resource`);
     if (run.env?.length) problems.push(`Tool ${tool.name} sets run.env; inherited names belong to needs.env`);
     for (const ref of Object.values(run.secret_env ?? {})) for (const match of ref.matchAll(credUse)) used.add(match[1]);
@@ -384,15 +393,7 @@ function checkPresentation(manifest, byName) {
       showsChats = true;
       continue;
     }
-    const view = byName.get(miniapp.data?.view_tool);
-    if (!view?.run) problems.push(`${at}: tool_missing view_tool ${miniapp.data?.view_tool}`);
-    else if (view.run.mode !== 'read') problems.push(`${at}: view_not_read ${miniapp.data.view_tool}`);
-    else if (view.run.stdin !== 'context') problems.push(`${at}: stdin_not_context ${miniapp.data.view_tool}`);
-    if (miniapp.data?.action_tool !== undefined) {
-      const action = byName.get(miniapp.data.action_tool);
-      if (!action?.run) problems.push(`${at}: tool_missing action_tool ${miniapp.data.action_tool}`);
-      else if (action.run.stdin !== 'context') problems.push(`${at}: stdin_not_context ${miniapp.data.action_tool}`);
-    }
+    problems.push(...miniappDataProblems(at, miniapp.data ?? {}, byName));
   }
   if (manifest.needs?.chats && !showsChats) problems.push('unused_chats_need: needs.chats without a mini app that has a query of source chat');
   // outcomes (host config.validateOutcomes): what a finished unit of work is.
@@ -417,6 +418,41 @@ function checkPresentation(manifest, byName) {
     if (byName.get(program.check_op)?.run?.mode !== 'read') problems.push(`${at}: check_op ${program.check_op} must be a read tool of the plugin`);
     const install = byName.get(program.install_op)?.run?.mode;
     if (install !== 'write' && install !== 'repair') problems.push(`${at}: install_op ${program.install_op} must be a write tool of the plugin`);
+  }
+  return problems;
+}
+
+const bindingName = /^[a-z][a-z0-9_]{0,31}$/;
+
+// What a mini app's page reads (data.queries) and what its buttons do (data.actions), mirroring the host's
+// validateMiniAppBindings.
+function miniappDataProblems(at, data, byName) {
+  if (data.view_tool !== undefined || data.action_tool !== undefined)
+    return [`${at}: data_outdated declare data.queries.view {source: "tool", tool} and data.actions.act {tool} in place of view_tool and action_tool`];
+  const problems = [];
+  const bound = (where, name, reads) => {
+    const run = byName.get(name)?.run;
+    if (!run) problems.push(`${at}: tool_missing ${where} ${name}`);
+    else if (reads && run.mode !== 'read') problems.push(`${at}: view_not_read ${where} ${name}`);
+    else if (reads && run.http && run.http.method !== 'GET') problems.push(`${at}: view_not_get ${where} ${name}`);
+    else if (!run.http && run.stdin !== 'context') problems.push(`${at}: stdin_not_context ${where} ${name}`);
+  };
+  const queries = Object.entries(data.queries ?? {}), actions = Object.entries(data.actions ?? {});
+  if (queries.length > 8) problems.push(`${at}: query_invalid at most 8 queries`);
+  if (actions.length > 8) problems.push(`${at}: action_invalid at most 8 actions`);
+  for (const [name, q] of queries) {
+    const where = `queries.${name}`;
+    if (!bindingName.test(name) || !['tool', 'approval', 'attention'].includes(q?.source)) problems.push(`${at}: query_invalid ${where}`);
+    else if (q.source === 'tool') {
+      if (q.ref_field !== undefined) problems.push(`${at}: query_invalid ${where} ref_field belongs to an approval query`);
+      bound(where, q.tool, true);
+    } else if (q.source === 'attention') {
+      if (q.tool !== undefined || q.ref_field !== undefined) problems.push(`${at}: query_invalid ${where} names no tool and no ref_field`);
+    } else if (byName.get(q.tool)?.run?.approval !== 'operator') problems.push(`${at}: query_invalid ${where} names a tool of this plugin with approval operator`);
+  }
+  for (const [name, a] of actions) {
+    if (!bindingName.test(name)) problems.push(`${at}: action_invalid actions.${name}`);
+    else bound(`actions.${name}`, a?.tool, false);
   }
   return problems;
 }

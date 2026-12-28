@@ -97,7 +97,7 @@ const REFUSED = {
 async function run(body, done) {
   if (S.busy) return;
   S.busy = true; say('Đang lưu…');
-  try { await soot.action({ ...(S.data?.project ? { project: S.data.project } : {}), ...body }); say(done, 'muted'); S.editing = null; }
+  try { await soot.run('act', { ...(S.data?.project ? { project: S.data.project } : {}), ...body }); say(done, 'muted'); S.editing = null; }
   catch (err) { say(REFUSED[err.code] ?? `Chưa lưu được: ${err.message}`, 'error'); }
   finally { S.busy = false; await load(); }
 }
@@ -106,12 +106,12 @@ const restore = (button, revision) => { button.disabled = true; return run({ op:
 
 async function load() {
   const project = soot.project?.id;
-  try { draw(await soot.view(project ? { project } : {})); if (!S.busy) say(''); }
+  try { draw(await soot.view('view', { args: project ? { project } : {} })); if (!S.busy) say(''); }
   catch (err) { say(`Chưa đọc được hồ sơ: ${err.message}`, 'error'); }
 }
 
 soot.ready(() => {
-  const kept = soot.cached(soot.project?.id ? { project: soot.project.id } : {});
+  const kept = soot.cached('view', { args: soot.project?.id ? { project: soot.project.id } : {} });
   if (kept) draw(kept);
   soot.on('context', load);
   soot.live(load);

@@ -63,7 +63,7 @@ test('a retired plugin merges into a listed one by an explicit tool map', () => 
 test('outcomes and miniapp capabilities are checked like the host checks them', () => {
   const tool = { name: 'view', run: { program: 'tools/run', mode: 'read', stdin: 'context' } };
   const base = () => ({ tools: [tool], outcomes: [{ id: 'conversation_resolved', label: { vi: 'Đã giải quyết' }, unit: 'conversation', void_window: '72h', void_on: 'binding_activity' }],
-    interface: { miniapps: [{ id: 'library', slot: 'data.tab', label: 'Kho', icon: 'library', access: 'operator', data: { view_tool: 'view' }, bundle: 'page/', provides: ['knowledge'] }] } });
+    interface: { miniapps: [{ id: 'library', slot: 'data.tab', label: 'Kho', icon: 'library', access: 'operator', data: { queries: { view: { source: 'tool', tool: 'view' } } }, bundle: 'page/', provides: ['knowledge'] }] } });
   checkPluginModel(base(), 'p');
   const bad = (change, pattern) => assert.throws(() => checkPluginModel(change(base()), 'p'), pattern);
   bad(p => { p.outcomes[0].void_on = 'always'; return p; }, /void_on/);
@@ -73,9 +73,21 @@ test('outcomes and miniapp capabilities are checked like the host checks them', 
   bad(p => { p.interface.miniapps[0].provides = ['Knowledge!']; return p; }, /provides/);
 });
 
+test('a tool that is not a read says what it does', () => {
+  const check = (tool) => checkPluginModel({ tools: [{ name: 'feed', ...tool }] }, 'p');
+  const write = { program: 'tools/run', mode: 'write' }, read = { program: 'tools/run', mode: 'read' };
+  check({ run: read });
+  check({ run: write, effects: ['outside'] });
+  check({ run: { mode: 'read', http: { method: 'POST' } }, effects: ['read'] });
+  assert.throws(() => check({ run: write }), /feed must say what it does/);
+  assert.throws(() => check({ run: { mode: 'read', http: { method: 'POST' } } }), /feed must say what it does/);
+  assert.throws(() => check({ run: write, effects: ['outsde'] }), /unknown effect: outsde/);
+  assert.throws(() => check({ run: write, effects: ['read'] }), /says effects read and run.mode write/);
+});
+
 test('the plugin model: write tools are marked, and needs match the credentials tools read', () => {
   const need = { title: 'Key', description: 'The key.' };
-  const tool = (name, mode, cred) => ({ name, run: { program: 'tools/run', mode, ...(cred ? { secret_env: { KEY: `{{cred:${cred}}}` } } : {}) } });
+  const tool = (name, mode, cred) => ({ name, ...(mode === 'read' ? {} : { effects: ['inside'] }), run: { program: 'tools/run', mode, ...(cred ? { secret_env: { KEY: `{{cred:${cred}}}` } } : {}) } });
   const plugin = { id: 'p', skills: [{ name: 's', file: 'skills/s.md' }], tools: [tool('list', 'read', 'KEY'), tool('save', 'write', 'KEY')], needs: { credentials: { KEY: need } } };
   checkPluginModel(plugin, 'p');
   const bad = (change, pattern) => assert.throws(() => checkPluginModel(change(structuredClone(plugin)), 'p'), pattern);
@@ -159,11 +171,11 @@ test('every external entry names the upstream release its pin belongs to', async
 });
 
 test('miniapps and programs name plugin tools with the right mode, or the plugin is refused', () => {
-  const tool = (name, mode, stdin = 'context') => ({ name, description: name, run: { program: 'soot', args: [], mode, ...(stdin ? { stdin } : {}) } });
+  const tool = (name, mode, stdin = 'context') => ({ name, description: name, ...(mode === 'read' ? {} : { effects: ['inside'] }), run: { program: 'soot', args: [], mode, ...(stdin ? { stdin } : {}) } });
   const base = () => ({
     name: { vi: 'Kho tài liệu', en: 'Library' },
     tools: [tool('view', 'read'), tool('action', 'write'), tool('chromium_check', 'read', ''), tool('chromium_install', 'write', '')],
-    interface: { miniapps: [{ id: 'library', slot: 'data.tab', label: 'Kho tài liệu', icon: 'library', access: 'operator', data: { view_tool: 'view', action_tool: 'action' }, bundle: 'page/' }] },
+    interface: { miniapps: [{ id: 'library', slot: 'data.tab', label: 'Kho tài liệu', icon: 'library', access: 'operator', data: { queries: { view: { source: 'tool', tool: 'view' } }, actions: { act: { tool: 'action' } } }, bundle: 'page/' }] },
     programs: [{ id: 'chromium', label: { vi: 'Trình duyệt Chromium' }, size_mb: 170, check_op: 'chromium_check', install_op: 'chromium_install' }],
   });
   checkPluginModel(base(), 'library');
@@ -171,11 +183,15 @@ test('miniapps and programs name plugin tools with the right mode, or the plugin
   svgBase.interface.miniapps[0].icon = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>';
   checkPluginModel(svgBase, 'library');
   const refusals = [
-    [m => m.interface.miniapps[0].data.view_tool = 'action', /view_not_read/],
-    [m => m.interface.miniapps[0].data.view_tool = 'missing', /tool_missing/],
+    [m => m.interface.miniapps[0].data.queries.view.tool = 'action', /view_not_read/],
+    [m => m.interface.miniapps[0].data.queries.view.tool = 'missing', /tool_missing/],
+    [m => m.interface.miniapps[0].data = { view_tool: 'view', action_tool: 'action' }, /data_outdated/],
+    [m => m.interface.miniapps[0].data.queries.held = { source: 'approval', tool: 'action' }, /query_invalid queries\.held/],
+    [m => m.interface.miniapps[0].data.queries.waits = { source: 'attention', tool: 'view' }, /query_invalid queries\.waits/],
+    [m => m.interface.miniapps[0].data.actions['Bad-Name'] = { tool: 'action' }, /action_invalid/],
     [m => delete m.tools[0].run.stdin, /stdin_not_context/],
-    [m => delete m.tools[1].run.stdin, /stdin_not_context action/],
-    [m => m.interface.miniapps[0].data.action_tool = 'nope', /tool_missing action_tool/],
+    [m => delete m.tools[1].run.stdin, /stdin_not_context actions\.act/],
+    [m => m.interface.miniapps[0].data.actions.act.tool = 'nope', /tool_missing actions\.act/],
     [m => m.interface.miniapps.push(structuredClone(m.interface.miniapps[0])), /duplicate_id/],
     [m => m.interface.miniapps[0].slot = 'toolbar', /unknown_slot/],
     [m => m.interface.miniapps[0].kit = 2, /kit_unsupported/],

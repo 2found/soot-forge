@@ -23,6 +23,7 @@
   "tools": [
     {
       "name": "publish",
+      "effects": ["outside"],
       "title": "Đăng bài blog",
       "description": "Publish one signed blog-lohi claim (a tool-chain step: input is marketing_claim's answer). Target git (default): own clean worktree at origin/main, look for an earlier commit of the same intent first, write posts/<series>/<slug>.vi.md, build with zero warnings, commit only that file, push fast-forward, deploy, poll the URL. Target cms (LOHI_BLOG_TARGET=cms): read the CMS post of the slug, save it as a draft unless the same content is already there, publish the revision to hub site lohi (language vi), verify the public read API returns it and answer https://lohi2.com/blog/<slug>; the same slug again updates, never duplicates. Answers {ok, status: published, url, platform_id, intent_id} (the marketing_record input) or {ok: false, status: failed, reason, retry, intent_id}.",
       "parameters": {
@@ -59,6 +60,7 @@
     },
     {
       "name": "unpublish",
+      "effects": ["outside"],
       "title": "Gỡ bài blog",
       "description": "Remove one published blog-lohi post from a signed unpublish claim. Target git: delete the file in a commit, push, deploy and check the URL is gone. Target cms: archive the CMS post and check the public read API no longer returns it. Answers {status: removed} or {status: failed, reason, retry}.",
       "parameters": {
@@ -175,6 +177,7 @@
     },
     {
       "name": "ready",
+      "effects": ["inside"],
       "title": "Kiểm tra điều kiện đăng blog",
       "description": "For a daily tool-only schedule: is every prerequisite of publishing in place? Target git: git, go, 2server, gcloud sign-in, the connection file, push access to the repository. Target cms: the MARKETING_HUB credential is set and well formed, the hub accepts it and the token may publish for site lohi. Answers ok, missing[] and ask, one ready Cần bạn item; wake/notify only when the missing list changed.",
       "parameters": {

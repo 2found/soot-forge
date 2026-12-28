@@ -22,7 +22,7 @@ post is never claimed or posted by a Soot.
 
 The tool-only dispatch schedule ran `marketing_due` and woke you. Act on its
 answer with few calls: never call `marketing_items` (the claim carries the
-text) or `update_plan`, never snapshot a page twice when once tells you,
+text) or `todo_write`, never snapshot a page twice when once tells you,
 and keep every text you write to one short line.
 
 1. For each id in `publish` (`action:"publish"`), `reply` (`action:"reply"`)

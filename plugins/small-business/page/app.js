@@ -190,7 +190,7 @@ function history() {
 async function toggleHistory() {
   if (S.history) { S.history = null; return draw(); }
   say('Đang đọc…');
-  try { S.history = (await soot.view({ ...input(), history: true })).history ?? []; say(''); } catch (e) { say(`Chưa đọc được: ${e.message}`, true); }
+  try { S.history = (await soot.view('view', { args: { ...input(), history: true } })).history ?? []; say(''); } catch (e) { say(`Chưa đọc được: ${e.message}`, true); }
   draw();
 }
 
@@ -227,7 +227,7 @@ function take(out) {
   draw();
 }
 async function load() {
-  try { const out = await soot.view(input()); take(out); if (!S.busy && $('state').textContent === 'Đang đọc…') say(''); }
+  try { const out = await soot.view('view', { args: input() }); take(out); if (!S.busy && $('state').textContent === 'Đang đọc…') say(''); }
   catch (e) {
     say(`Chưa đọc được trang: ${e.message} `, true);
     $('state').append(button('Thử lại', '', () => { say('Đang đọc…'); load(); }));
@@ -240,9 +240,9 @@ async function act(payload, done) {
   document.querySelectorAll('button').forEach(b => { b.disabled = true; });
   say('Đang lưu…');
   try {
-    await soot.action(payload);
+    await soot.run('act', payload);
     S.form = null;
-    if (S.history) S.history = (await soot.view({ ...input(), history: true })).history ?? [];
+    if (S.history) S.history = (await soot.view('view', { args: { ...input(), history: true } })).history ?? [];
     say(done);
   } catch (e) { say(W.REFUSED[e.code] ?? `Chưa lưu được: ${e.message}`, true); }
   S.busy = false;
@@ -251,7 +251,7 @@ async function act(payload, done) {
 }
 
 soot.ready(() => {
-  const kept = soot.cached(input());
+  const kept = soot.cached('view', { args: input() });
   if (kept) { take(kept); say(''); }
   soot.on('context', () => { S.product = null; load(); });
   soot.live(load);

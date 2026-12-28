@@ -15,7 +15,7 @@ const names = new Set(plugin.tools.map(t => t.name));
 
 test('a role with a page view also carries the action the page buttons run', () => {
   for (const { id, data } of plugin.interface.miniapps) for (const [name, { tools }] of Object.entries(plugin.roles))
-    assert.equal(tools.includes(data.action_tool), tools.includes(data.view_tool), `${name}: ${id}`);
+    assert.equal(tools.includes(data.actions.act.tool), tools.includes(data.queries.view.tool), `${name}: ${id}`);
 });
 
 test('roles grant declared tools and settings; read is built in', () => {

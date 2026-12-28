@@ -1317,6 +1317,7 @@
     },
     {
       "name": "goal_propose",
+      "effects": ["inside"],
       "title": "Đề xuất mục tiêu",
       "description": "Propose a goal as a draft; it runs only once approved (goal_approve). A team's run proposes team goals for its own team only. A cycle goal needs at least one guardrail; a team goal names its team and hangs under an active or draft cycle goal of the same project; a direction has no parent. With a start and no end, a cycle or team goal lasts one cycle. Never invent a baseline or a target: read the number, or leave it out and say so.",
       "parameters": {
@@ -1471,6 +1472,7 @@
     },
     {
       "name": "goal_update",
+      "effects": ["inside"],
       "title": "Sửa mục tiêu",
       "description": "Change a goal: title, why, area, dates, metric, guardrails, parent, score (0 to 1) or status done or dropped. Never activates a draft (goal_approve does) and never changes the level. A team's run changes only its own drafts, keeping them a draft or dropping them. A change of status, end date or target of an active goal is a material change: goals_watch tells the person and the loop team. Pass expect_revision from goal_get to refuse a stale write.",
       "parameters": {
@@ -1652,6 +1654,7 @@
     },
     {
       "name": "goal_checkin",
+      "effects": ["inside"],
       "title": "Báo tiến độ mục tiêu",
       "description": "Check in on an active goal: value (the number read for its metric, omitted when it cannot be read), confidence 0 to 10 (how sure the target is met by the end date) and one sentence (note). A team's run checks in on its own team goals only.",
       "parameters": {
@@ -1705,6 +1708,7 @@
     },
     {
       "name": "goal_approve",
+      "effects": ["inside"],
       "title": "Duyệt mục tiêu",
       "default": "ask",
       "description": "Make a draft goal active. Every call waits for a person in Cần bạn by default. The caps (MAX_PER_PROJECT active cycle goals per project, MAX_PER_TEAM active goals per team and project, in overlapping dates) and one active direction per project are checked here. When APPROVE_TEAM_GOALS is lead and the person let this tool run unasked for team goals (a standing rule on level team), the Lead approves team goals itself; nothing else is approved without a person.",
@@ -1752,6 +1756,7 @@
     },
     {
       "name": "goals_watch",
+      "effects": ["inside"],
       "stands_alone": true,
       "title": "Theo dõi mục tiêu",
       "description": "Tool-only daily step: raises one Cần bạn card per project while drafts wait for approval (settled when none waits), and one card per material change of an active goal made by a Soot (status, end date, target). The card ids are stable, so a repeat run raises nothing new. Answers notify true only when a change is newer than the last run (wake_when notify wakes the loop team to re-plan linked tasks); otherwise done.",
@@ -1779,6 +1784,7 @@
     },
     {
       "name": "goals_import",
+      "effects": ["inside"],
       "title": "Chuyển mục tiêu cũ sang",
       "default": "ask",
       "description": "One-time move of the workspace goals into this plugin: pass the JSON `soot goals list --json --limit 200` prints (one call per page) (or its goals list) and, optionally, checkins [{goal, at, value, confidence, note, by}]. Parents first, parent links rewritten to the new ids; answers the map old id → new id. A goal already imported is only mapped, so a repeat changes nothing. Statuses are kept; each goal's shape is checked and a refused goal is listed with its code. dry_run checks without writing. Waits for a person.",
@@ -1830,6 +1836,7 @@
     },
     {
       "name": "history_import",
+      "effects": ["inside"],
       "title": "Chuyển lịch sử cũ sang",
       "default": "ask",
       "description": "One-time move of the retired company-loop plugin's tables into this one. With export_file true it reads workspace.json of a soot export the operator put at ~/soot-import/ and moves the goals, their check-ins and every table in this one call. Otherwise pass tables: {opportunities: [...], decisions: [...], handoffs: [...], topics: [...], scoreboard: [...], metrics: [...], handoff_events: [...], builds: [...], state: [...]}, each the rows soot data query --json prints; send a large history in several calls (at most 5000 rows each). Run goals_import first: goal ids are mapped through it, and one it never saw is left empty and listed in goals_unmapped. Retired columns and the parts table are left out. A row already here is kept, so a repeat changes nothing. Answers counts per table and the refused rows. dry_run counts without writing. Waits for a person.",
@@ -1937,6 +1944,7 @@
     },
     {
       "name": "goals_checkin",
+      "effects": ["inside"],
       "stands_alone": true,
       "title": "Ghi bảng số vào mục tiêu",
       "description": "Weekly, tool-only, the step after scoreboard_sync {for_digest: true} in the same chain (or after metrics_record): reads the stored scoreboard and checks in every active goal whose metric ref is <product>:<key> or small-business:<key> (company-loop:<key>, the older spelling, is still read), once per period, confidence 5 and a plain note. Guardrail refs are read, never recorded: a breach raises one card per period and answers notify once; back inside the limit, the card settles. One product (input, else the run's own), else every product. No stored number, or a board older than 8 days: a skip with its reason. dry_run reads and reports.",
@@ -2011,6 +2019,7 @@
     },
     {
       "name": "scoreboard_sync",
+      "effects": ["inside"],
       "stands_alone": true,
       "title": "Đọc bảng số sản phẩm",
       "description": "Read a product's scoreboard (contract version 1) for the last 7 full days and keep one row per period. The address and its key are the product's own settings SCOREBOARD_URL and SCOREBOARD_KEY; without them the numbers metrics_record stored are the board and this answers a quiet skipped (a product that used to be read gets one card saying its address is missing). A refused key is one plain line and one card. When 5 or more people wait for a human answer it answers one card request (raise) per count bucket (5, 10, 20, 50), settled once fewer than 5 wait. Answers {done: true}; as the first step of a chain pass for_digest true: it answers {ok, synced, ...} so the next step (goals_checkin, signals) runs on the stored numbers. It reads one product (input, else the run's own).",
@@ -2048,6 +2057,7 @@
     },
     {
       "name": "metrics_record",
+      "effects": ["inside"],
       "title": "Ghi số liệu",
       "description": "Record a product's numbers for one period in this plugin's own metrics table, for a business with no scoreboard address: a Soot that reads the numbers elsewhere (a sheet, a payment dashboard, a data table) writes them here, and goals_checkin, signals and the Kinh doanh page read them with their own labels, units and targets. Always give a label a person understands. One row per product, period and metric; writing again replaces it. Aggregate numbers only, never a person. Answers {ok, saved, period}. product defaults to the run's own.",
       "parameters": {
@@ -2183,6 +2193,7 @@
     },
     {
       "name": "digest_save",
+      "effects": ["inside"],
       "title": "Lưu cơ hội của tuần",
       "description": "Save up to 5 ranked opportunities (all or none): title, product, kind content|product, evidence_refs, signal_count, est_effort, est_value, confidence, target_outcome, expected_delta, check_after_days, and goal when it moves a goal of this plugin (an open goal of the same product, checked). Content needs a search query and awareness (unaware|problem|choosing); product needs a summary and pain (10-200 chars: who suffers from what). An item without target_outcome is refused; the error names what is missing. Content goes straight to a marketing topic (logged by soot); product waits as proposed for the owner on the Kinh doanh page; opportunities_card keeps the card for it. A content item whose query a topic of the last 180 days already covers is skipped. more_evidence records new signals on opportunities that are already open instead of filing them again: one the owner put off comes back to them when its signals doubled. product is the product of the whole list (or the run's own): items may omit theirs; one of another product is refused.",
       "parameters": {
@@ -2387,6 +2398,7 @@
     },
     {
       "name": "decide",
+      "effects": ["outside"],
       "title": "Quyết định một cơ hội",
       "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go records an approved handoff that carries the requirement, the product and the target outcome; it starts nothing by itself. A machine that has the product's code and the plugin product-loop takes it from there; without one a person does the work and marks it done on the Kinh doanh page. With build person the go is a task for a person from the start. Needs the operator approval; the Kinh doanh page does the same on the owner's tap. With product (input, else the run's own) an opportunity of another product is refused.",
       "parameters": {
@@ -2442,6 +2454,7 @@
     },
     {
       "name": "topic_next",
+      "effects": ["inside"],
       "title": "Chủ đề marketing kế tiếp",
       "description": "The oldest queued marketing topic {query, reason, opportunity_ref}, marked handed (given to marketing, not yet written), or {}. With chain: true only {query}, at most one a day, to merge into marketing plan. Carries awareness (unaware|problem|choosing) when the topic has one, also in chain mode. With product it hands out only that product's topics.",
       "parameters": {
@@ -2473,6 +2486,7 @@
     },
     {
       "name": "topic_sync",
+      "effects": ["inside"],
       "title": "Đối chiếu chủ đề với bài đã viết",
       "description": "Chain step after marketing plan (input_from previous): a handed topic whose keyword now has a post becomes written with the post id; one whose 48 h hold ended with no post returns to the queue. Passes marketing's output through unchanged.",
       "parameters": {
@@ -2495,6 +2509,7 @@
     },
     {
       "name": "review",
+      "effects": ["inside"],
       "stands_alone": true,
       "title": "Chấm kết quả quyết định",
       "description": "For go decisions past check_after_days fill actual_delta from the scoreboard (the target_outcome key is the metric) and return the hit rate: a hit is actual at least half of expected. With product it reviews and scores only that product's decisions.",
@@ -2524,6 +2539,7 @@
     },
     {
       "name": "handoff_events_apply",
+      "effects": ["inside"],
       "stands_alone": true,
       "title": "Gộp tiến độ dựng vào bàn giao",
       "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. It also raises the owner's cards (a question, a build to release, a session that stopped) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (product-loop's topics_pull and topic_report, on another Nest) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
@@ -2607,6 +2623,7 @@
     },
     {
       "name": "overview_action",
+      "effects": ["outside"],
       "title": "Thao tác trang Kinh doanh",
       "description": "The owner acting on the Kinh doanh page: go, later, drop or reopen an opportunity; answer a build's question (action approve|redirect|drop, note); shipped, task_done, to_person or retry_build for a build; goal_approve, goal_done or goal_drop for a goal (revision guards a stale page). Only the page with an operator viewer may call it: a Soot is refused.",
       "parameters": {
@@ -2722,6 +2739,7 @@
     },
     {
       "name": "business_save",
+      "effects": ["inside"],
       "title": "Lưu hồ sơ doanh nghiệp",
       "description": "Create or change the business record: patch holds only the fields to set (sources merge by category, owners merge by job, lists are replaced, null clears a field). Call it only after the person said yes to the profile you showed. Refused with personal_data when a text carries an ID number, a bank account or a phone number: say what it is for in words instead. expect_revision refuses a stale write; restore: N puts revision N back as a new revision. Every save keeps the one before.",
       "parameters": {
@@ -2930,6 +2948,7 @@
     },
     {
       "name": "business_action",
+      "effects": ["inside"],
       "title": "Thao tác trang Hồ sơ",
       "description": "The person on the Hồ sơ page edits fields (op edit, patch) or restores an earlier revision (op restore, revision). Only the page with an operator viewer may call it.",
       "parameters": {
@@ -3110,8 +3129,17 @@
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>",
         "access": "operator",
         "data": {
-          "view_tool": "overview_view",
-          "action_tool": "overview_action"
+          "queries": {
+            "view": {
+              "source": "tool",
+              "tool": "overview_view"
+            }
+          },
+          "actions": {
+            "act": {
+              "tool": "overview_action"
+            }
+          }
         },
         "bundle": "page/"
       },
@@ -3133,8 +3161,17 @@
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>",
         "access": "operator",
         "data": {
-          "view_tool": "business_view",
-          "action_tool": "business_action"
+          "queries": {
+            "view": {
+              "source": "tool",
+              "tool": "business_view"
+            }
+          },
+          "actions": {
+            "act": {
+              "tool": "business_action"
+            }
+          }
         },
         "bundle": "business/"
       }

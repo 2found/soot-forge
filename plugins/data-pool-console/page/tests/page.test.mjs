@@ -58,13 +58,13 @@ test('the public switch sends one guarded pool_update and reads as plain words i
   assert.match(app, /showNews\(root\);\n\}/, 'a question or an outcome is scrolled into view: the button that raised it may be a long page below');
 });
 
-test('the declaration matches soot-pages v2: data.tab mini app, operator, read view tool and action tool on stdin context', () => {
+test('the declaration matches soot-pages v2: data.tab mini app, operator, a query that reads and an action, on stdin context', () => {
   const [p] = plugin.interface.miniapps;
   assert.deepEqual({ id: p.id, slot: p.slot, access: p.access, bundle: p.bundle }, { id: 'library', slot: 'data.tab', access: 'operator', bundle: 'page/' });
   assert.equal(plugin.interface.tool_area, undefined, 'the tool area is replaced by the mini app');
-  assert.equal(tool(p.data.view_tool).run.mode, 'read');
-  assert.equal(tool(p.data.view_tool).run.stdin, 'context');
-  assert.equal(tool(p.data.action_tool).run.stdin, 'context');
+  assert.equal(tool(p.data.queries.view.tool).run.mode, 'read');
+  assert.equal(tool(p.data.queries.view.tool).run.stdin, 'context');
+  assert.equal(tool(p.data.actions.act.tool).run.stdin, 'context');
   assert.deepEqual(plugin.name, { vi: 'Kho tài liệu', en: 'Library' });
 });
 
@@ -112,7 +112,7 @@ test('outcomes: a stale revision is a conflict that keeps the draft; 429 is busy
 });
 
 test('a lost response replayed by the same request id saves exactly once', async () => {
-  // The kit's action (soot.action) in front of a host that keeps receipts by request id (contract miniapps §3).
+  // The kit's soot.run in front of a host that keeps receipts by request id (contract miniapps §3).
   const receipts = new Map(), sent = []; let writes = 0, drop = true;
   const action = async (input, { request_id }) => {
     sent.push(request_id);

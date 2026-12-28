@@ -25,6 +25,7 @@
   "tools": [
     {
       "name": "publish",
+      "effects": ["outside"],
       "description": "Publish one locale of your bounded marketing region. IDs are globally unique; replay only identical content including language presence/omission.",
       "parameters": {
         "type": "object",
@@ -212,6 +213,7 @@
     },
     {
       "name": "cms_save",
+      "effects": ["outside"],
       "description": "Save a CMS draft, publish or archive with revision checking. Never automatically retry an uncertain write; retain requestId and identical payload.",
       "parameters": {
         "type": "object",

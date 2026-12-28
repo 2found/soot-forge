@@ -142,13 +142,6 @@
                 "additionalProperties": false,
                 "description": "data are the tools the mini app reads and acts with.",
                 "properties": {
-                  "action_tool": {
-                    "description": "action_tool is the tool the mini app's buttons run.",
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
                   "actions": {
                     "additionalProperties": {
                       "additionalProperties": false,
@@ -166,7 +159,7 @@
                         "null"
                       ]
                     },
-                    "description": "actions are named actions, each a tool of this plugin (any mode): {tool}.",
+                    "description": "actions are what its buttons do, each a tool of this plugin (any mode): {tool}.",
                     "type": [
                       "object",
                       "null"
@@ -210,16 +203,9 @@
                         "null"
                       ]
                     },
-                    "description": "queries are named views: a read tool of this plugin ({source: \"tool\", tool}), the approvals of one of this plugin's own gated tools ({source: \"approval\", tool, ref_field?}) or the open attention items of the serving Soot's teams ({source: \"attention\"}). Or, as all of a mini app's queries, the chats people outside had with the room's team ({source: \"chat\"}, with needs.chats).",
+                    "description": "queries are what the mini app reads: a read tool of this plugin ({source: \"tool\", tool}), the approvals of one of this plugin's own gated tools ({source: \"approval\", tool, ref_field?}) or the open attention items of the serving Soot's teams ({source: \"attention\"}). Or, as all of a mini app's queries, the chats people outside had with the room's team ({source: \"chat\"}, with needs.chats).",
                     "type": [
                       "object",
-                      "null"
-                    ]
-                  },
-                  "view_tool": {
-                    "description": "view_tool is the read tool that returns the mini app's data. Required, but left out by a mini app that shows chats (source chat).",
-                    "type": [
-                      "string",
                       "null"
                     ]
                   }
@@ -1490,7 +1476,7 @@
             ]
           },
           "effects": {
-            "description": "effects says where a call lands: money (moves money, and counts as outside), outside (reaches someone or something outside this runtime), session (acts outside by steps the call does not show) or inside (changes only this runtime).",
+            "description": "effects says what a call does: read (changes nothing), inside (changes only this runtime), outside (reaches someone or something outside it), session (acts outside by steps the call does not show) or money (moves money, and counts as outside). A tool that is not a read must say one: without it, it counts as outside and soot check names it.",
             "items": {
               "type": [
                 "string",
@@ -1499,6 +1485,13 @@
             },
             "type": [
               "array",
+              "null"
+            ]
+          },
+          "guests": {
+            "description": "guests says the tool is safe in the hands of somebody outside: a visitor of a website, a user of a product's backend or a stranger on a public bot. They choose the words that call it, and read what it answers. Without it the tool is closed to them until the owner names it in chat.guest_tools.",
+            "type": [
+              "boolean",
               "null"
             ]
           },

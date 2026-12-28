@@ -210,6 +210,7 @@
     },
     {
       "name": "write",
+      "effects": ["outside"],
       "description": "Write one document. Every call names pool. append adds an independent entry: send pool, title, content (duplicate content allowed, omit id). upsert creates or replaces a stable document: send pool, id, title and the whole content (or url to import a page). remove: pool and id. A request_id identifies one intent; retry with the same ID. PostgreSQL enforces grants, revisions and per-document serialization.",
       "parameters": {
         "type": "object",
@@ -311,6 +312,7 @@
     },
     {
       "name": "manage",
+      "effects": ["outside"],
       "description": "Manage collections: create, rename/move, set inheritance, make a collection public or private, grant/revoke a bound Soot, team or the whole workspace (team \"@workspace\"). Removing a collection with children is rejected.",
       "parameters": {
         "type": "object",

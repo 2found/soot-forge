@@ -15,7 +15,7 @@ operator sets it.
   report, not proof of its cause.
 - `health_check` probes the same endpoints and answers one JSON object instead:
   `targets` (`name`, `status`, `null` when unreachable, `latency_ms`, `healthy`),
-  `ok`, `notify` (true only when a target is unreachable or answers 5xx) and a
+  `healthy` for all of them, `notify` (true only when a target is unreachable or answers 5xx) and a
   one-line `summary`. A schedule that ran it and woke you already holds that
   result: use it and do not probe again.
 - One call per event is journaled; calling again in the same event replays

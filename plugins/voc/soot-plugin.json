@@ -25,6 +25,7 @@
     {
       "description": "File ONE row of customer feedback in the voice-of-customer table: the product it is about, its kind and a one-line summary of the THEME in your own words. The row is shared with the company, so it must carry no customer identity: no name, email, phone, handle, user or conversation id, and no quoted message. Call it once per note.",
       "name": "voc_record",
+      "effects": ["inside"],
       "parameters": {
         "additionalProperties": false,
         "properties": {
@@ -66,6 +67,7 @@
     },
     {
       "name": "ledger_file",
+      "effects": ["inside"],
       "description": "File ONE feedback note (FB-…) in the desk's private ledger and close or route it by fixed rules: a re-sent note updates its row, never a second one. The tool writes the note's identity-free voc row itself (from theme) the first time. Routing is code: only a money, account or policy decision (or a lead who left a contact) becomes a founder need; a technical bug goes to the engineering backlog (its voc bug row) and never becomes a founder need; a note the customer already got the full answer to closes at once. same_as names the original row of the same issue: the repeat closes onto it. Answers status, route and whether this ref belongs in the run's one report_blocker (founder_need).",
       "parameters": {
         "type": "object",
@@ -178,6 +180,7 @@
     },
     {
       "name": "ledger_update",
+      "effects": ["inside"],
       "description": "Change ONE ledger row by ref: status done when what we owed is settled (or open to reopen it), add a dated note line, tags, the severity, what the customer heard (answered) or the founder decision (none clears it). A changed decision or answer re-routes the row by the same rules, and a row the rules close closes.",
       "parameters": {
         "type": "object",
@@ -247,6 +250,7 @@
     },
     {
       "name": "ledger_merge",
+      "effects": ["inside"],
       "description": "Close ledger rows that are ALREADY filed onto the oldest row of the same issue, in one call: each repeat closes as a duplicate, and the original counts them and keeps one line for each. Use it when several open rows are one problem; a new note uses same_as in ledger_file instead. All refs are checked first: a refused call changes nothing. A row that waits for the founder merges only onto a row that also does.",
       "parameters": {
         "type": "object",
@@ -379,6 +383,7 @@
     },
     {
       "name": "ledger_sweep",
+      "effects": ["inside"],
       "stands_alone": true,
       "description": "Tool-only, no model: routes and closes the ledger's open rows by the same rules as ledger_file (a technical bug goes to engineering; a row the customer already got the full answer to, with nothing owed by the founder, closes). Idempotent; meant for a repeat schedule of the desk.",
       "parameters": {
@@ -400,6 +405,7 @@
     },
     {
       "name": "ledger_import",
+      "effects": ["inside"],
       "description": "One-time, tool-only: copies the rows of an old soot-level support table (the table a desk kept with the data tool before this ledger) into the ledger, from inline rows (what operator/ledger-export --stdout prints), or from the file voc/ledger-import.json in the Files where the runtime gives this plugin the files.write scope; skips refs already there, then routes and closes them by the rules. Safe to run again.",
       "parameters": {
         "type": "object",

@@ -83,6 +83,7 @@
     },
     {
       "name": "synthesize",
+      "effects": ["inside"],
       "description": "Synthesize exact text with OmniVoice, validate WAV, publish a new file and return duration/transcript/hash. No voice fallback.",
       "parameters": {
         "type": "object",

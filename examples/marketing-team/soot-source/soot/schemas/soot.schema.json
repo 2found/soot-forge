@@ -174,13 +174,6 @@
             "null"
           ]
         },
-        "continue_on_limit": {
-          "description": "continue_on_limit renews only explicit turn/tool slices, never a goal budget or timeout.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
         "daily_tokens": {
           "description": "daily_tokens caps a Soot's weighted tokens per budget day (UTC unless traces.budget_timezone is set). It is checked at admission: a run is refused (token_budget_exhausted) when less is left today than a quarter of it, at most 10,000, since one model call costs more than a sliver. A run admitted under it finishes past it, told once, and wraps up only at twice the budget (conversation.BudgetOverrun); concurrent runs each count their own spend.",
           "type": [

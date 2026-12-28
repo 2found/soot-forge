@@ -5,7 +5,11 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **chat-channels: the Telegram and Discord bot takes back a message a member withdraws**, in the place where it was posted. The bot now words every button and answer itself, and speaks one form of the host contract: update Soot and the bot together (the app carries both).
 - **The runtime's plugins have new names**: General, the business and finance teams and small-business name `machine-lead` (was `nest-lead`) and `desktop-app` (was `soot-nest`). Update Soot and Forge together: an older Soot does not know the new names, and small-business tells the Lead by its tool `machine-lead_manage`.
+- **Mini apps name what they read and what their buttons do** (`data.queries`, `data.actions`), the one form the app now knows. Update Soot and these plugins together: marketing, small-business, data-pool-console. An older copy keeps its tools, and its page says it must be updated.
+- **health: a check that finds a service down did its work.** `check` answers `healthy` in place of `ok`: Soot now reads `ok: false` as a tool that failed, in a schedule of one tool as in a chain. A schedule that wakes on `path: "ok"` has to say `healthy`; one that wakes on `notify` stays as it is.
+- **Every tool that is not a read says what it does** (`effects`: stays inside, reaches outside, opens a session). Work marked "ask first" now runs the ones that stay inside, such as filing a contact, and still waits before a post, a mail or a deploy. The check of this catalog refuses a plugin whose tool does not say it.
 
 ## 0.35.4 — 2026-12-28
 

@@ -86,6 +86,7 @@
     },
     {
       "name": "compose",
+      "effects": ["inside"],
       "description": "Create a new docx/xlsx/pptx/pdf from a workspace JSON spec. See skill for spec contract. Large content belongs in spec files.",
       "parameters": {
         "type": "object",
@@ -136,6 +137,7 @@
     },
     {
       "name": "edit",
+      "effects": ["inside"],
       "description": "Edit a copy: DOCX/PPTX style-preserving replacements, or XLSX cell updates. Source remains unchanged.",
       "parameters": {
         "type": "object",
@@ -183,6 +185,7 @@
     },
     {
       "name": "pdf_modify",
+      "effects": ["inside"],
       "description": "Merge/select/rotate PDF pages or fill existing form fields. Page indexes are zero-based; output is not flattened.",
       "parameters": {
         "type": "object",
@@ -255,6 +258,7 @@
     },
     {
       "name": "render",
+      "effects": ["inside"],
       "description": "Render one zero-based PDF page to PNG through PDFium. Check glyphs/layout before delivery.",
       "parameters": {
         "type": "object",
@@ -305,6 +309,7 @@
     },
     {
       "name": "convert",
+      "effects": ["inside"],
       "description": "Convert legacy/modern Office input through separately installed, host-bound LibreOffice. Conversion is optional and may change layout.",
       "parameters": {
         "type": "object",

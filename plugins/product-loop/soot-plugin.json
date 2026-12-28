@@ -162,6 +162,7 @@
   "tools": [
     {
       "name": "builds_pull",
+      "effects": ["session"],
       "stands_alone": true,
       "title": "Nhận yêu cầu đã duyệt để dựng",
       "description": "Tool-only, no model, no approval of its own (the owner's yes on the Kinh doanh page is the approval). On the runtime that has a project for the product (PRODUCT_REPOS, else PRODUCT_REPO) and bbs: reads the approved and queued handoffs of the business team (soot data query --team BUSINESS_TEAM --item handoffs, filter state, and product when given), skips those already in the local builds table (one the owner sent back with Thử lại is started again on its ticket), writes the requirement beside the tickets, opens the ticket and starts its bbs:autopilot session (one build at a time per checkout: the rest are queued), records a builds row and inserts a started or queued event into the business team's handoff_events queue. A repo that cannot be written is the only loud answer. Quiet skipped without PRODUCT_REPO, a runtime token (needs.runtime data.read, data.insert) or the soot CLI. Chain team_watch after it.",
@@ -191,6 +192,7 @@
     },
     {
       "name": "team_watch",
+      "effects": ["outside"],
       "stands_alone": true,
       "title": "Theo dõi phiên dựng",
       "description": "Read each open build's ticket with no model (bbs ticket get status, bbs ticket get approval) and report it to the business team as handoff_events; that team raises the owner's cards and records what shipped. A pending approval record is the session's question (its words for the owner start with Hỏi chủ:, the technical part after Chi tiết:): asking. Ticket in_review is delivered (built, reviewed, QA'd, left uncommitted), blocked or cancelled a session that stopped, done shipped. What the owner decided on their page is read back from the handoffs row (soot data query): an answer is written to the ticket here (bbs ticket approval resolve), Đã phát hành closes the build, a build given to a person is no longer read. A build that never started is one reminder card after 2 hours. Nothing changed answers {done: true}. With product it watches only that product's builds.",
@@ -220,6 +222,7 @@
     },
     {
       "name": "topics_pull",
+      "effects": ["outside"],
       "title": "Nhận chủ đề để viết",
       "description": "For a Marketing team on another Nest than the business team. The content topic to write now, read from the business team's shared topics (soot data query --team BUSINESS_TEAM --item topics): {topic: {ref, kind, query, reason, awareness, product}, waiting, more: [{ref, kind, query}]}. The topic is marked handed there for 48 hours; asking again hands out the same one. more is what else waits: report one the site already covers with topic_report state covered instead of writing it twice. topic null means nothing waits. On the business team's own Nest use small-business_topic_next.",
       "parameters": {
@@ -248,6 +251,7 @@
     },
     {
       "name": "topic_report",
+      "effects": ["outside"],
       "title": "Báo kết quả chủ đề",
       "description": "Tell the business team what came of a topic from topics_pull: written (a draft exists: post = its id or slug), published (url = the live address, and published_at when it was not just now; call it again later with clicks or signups once they are measured), covered (the site already had a post on it: url = that post), or dropped (nothing in it for a reader, such as an internal fix). The last two close the topic; it is never measured. Without a report the topic goes back to the queue after 48 hours.",
       "parameters": {
@@ -345,6 +349,7 @@
     },
     {
       "name": "history_import",
+      "effects": ["inside"],
       "title": "Chuyển bản dựng cũ sang",
       "default": "ask",
       "description": "One-time move of the builds small-business started before this plugin existed. Reads workspace.json of a soot export the operator put at ~/soot-import/ and takes its builds, the handoffs built on this same machine and the topics reported lately. A build already here is kept, so a repeat changes nothing. dry_run counts without writing. Waits for a person.",

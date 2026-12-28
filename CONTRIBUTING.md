@@ -24,8 +24,8 @@ A plugin is the folder `plugins/<id>/` (the folder name is the id). `soot-plugin
 vendored dependencies, compiled binaries or runtime state. Tools are installed
 as source; explain how to prepare their executable on the user's platform.
 Plugins own skills/tools, not the Soot's soul, mission, schedules or host grants.
-Every executable tool states `run.mode` (`read`, `write` or `repair`); a tool named like a change is not `read`. No `run.env`: inherited names go in `needs.env`.
-Every `{{cred:NAME}}` is declared in `needs.credentials` (`title`, `description`, `from`: `operator`, `workspace`, `data_pool` or `env:VAR`) and every declared credential is used. An interface `view_tool` is a read tool.
+Every executable tool states `run.mode` (`read`, `write` or `repair`); a tool named like a change is not `read`. A tool that is not a read also states `effects` (`inside`, `outside`, `session` or `money`). No `run.env`: inherited names go in `needs.env`.
+Every `{{cred:NAME}}` is declared in `needs.credentials` (`title`, `description`, `from`: `operator`, `workspace`, `data_pool` or `env:VAR`) and every declared credential is used. A mini app names what it reads in `data.queries` (each a read tool) and what its buttons do in `data.actions`.
 
 ## 2. Link an external GitHub repository
 

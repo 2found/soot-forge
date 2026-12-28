@@ -68,6 +68,7 @@
     },
     {
       "name": "recognize",
+      "effects": ["inside"],
       "description": "Write page-attributed Markdown. Native PDF text is reused unless force=true; scans use host OCR_BINDING OpenAI-compatible DeepSeek OCR endpoint.",
       "parameters": {
         "type": "object",

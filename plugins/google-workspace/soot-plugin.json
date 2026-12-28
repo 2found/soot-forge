@@ -114,6 +114,7 @@
     },
     {
       "name": "docs_create",
+      "effects": ["outside"],
       "description": "Create one private Google Doc with stable action_id. Duplicate successful actions return the stored receipt; pending actions require reconciliation.",
       "parameters": {
         "type": "object",
@@ -155,6 +156,7 @@
     },
     {
       "name": "docs_batch_update",
+      "effects": ["outside"],
       "description": "Apply 1..100 Docs text/style/table requests from a JSON spec, with requiredRevisionId and explicit tab targeting. Never retries unknown outcomes.",
       "parameters": {
         "type": "object",
@@ -210,6 +212,7 @@
     },
     {
       "name": "docs_export",
+      "effects": ["inside"],
       "description": "Download one Drive export up to 10 MiB to a new local file.",
       "parameters": {
         "type": "object",
@@ -343,6 +346,7 @@
     },
     {
       "name": "sheets_create",
+      "effects": ["outside"],
       "description": "Create spreadsheet with 1..20 named tabs. Stable action receipt prevents local duplicate creation.",
       "parameters": {
         "type": "object",
@@ -396,6 +400,7 @@
     },
     {
       "name": "sheets_update",
+      "effects": ["outside"],
       "description": "Update an exact A1 rectangle from values JSON after checking the FORMULA snapshot. Preflight is non-atomic; no server revision lock is claimed.",
       "parameters": {
         "type": "object",
@@ -456,6 +461,7 @@
     },
     {
       "name": "sheets_append",
+      "effects": ["outside"],
       "description": "Append bounded rows to the logical table detected in the A1 range using INSERT_ROWS. RAW by default; unknown append outcomes never replay.",
       "parameters": {
         "type": "object",
@@ -598,6 +604,7 @@
     },
     {
       "name": "drive_download",
+      "effects": ["inside"],
       "description": "Download binary file up to 64 MiB; verify actual length and advertised checksum. Google-native files need export.",
       "parameters": {
         "type": "object",
@@ -639,6 +646,7 @@
     },
     {
       "name": "drive_export",
+      "effects": ["inside"],
       "description": "Export Docs/Sheets/Slides to supported PDF/Office/text formats up to 10 MiB. CSV contains first sheet only.",
       "parameters": {
         "type": "object",
@@ -692,6 +700,7 @@
     },
     {
       "name": "drive_folder",
+      "effects": ["outside"],
       "description": "Create folder with optional parent. No sharing changes requested; parent permissions may be inherited.",
       "parameters": {
         "type": "object",
@@ -739,6 +748,7 @@
     },
     {
       "name": "drive_upload",
+      "effects": ["outside"],
       "description": "Upload new local Office/PDF/text/image/audio/video file up to 5 MiB using multipart upload. No conversion or overwrite.",
       "parameters": {
         "type": "object",
@@ -792,6 +802,7 @@
     },
     {
       "name": "drive_update",
+      "effects": ["outside"],
       "description": "Rename or move an existing file after checking its read version. Check is non-atomic; moving may inherit parent permissions.",
       "parameters": {
         "type": "object",

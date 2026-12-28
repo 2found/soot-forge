@@ -333,11 +333,11 @@ const soot = /** @type {any} */ (window).soot;
 // Draft recovery rides the kit when there is a host (B20); sessionStorage only without one.
 // The page starts by asking for the draft, so it does not wait the kit's full time for it.
 const draftIO = window.parent === window ? undefined : /** @type {M.DraftIO} */ (async (kind, value) => ({
-  ok: true, output: await Promise.race([soot.view({ kind, ...(value ? { value } : {}) }), new Promise((_, late) => setTimeout(() => late(new Error('late')), 5000))]),
+  ok: true, output: await Promise.race([soot.view('view', { args: { kind, ...(value ? { value } : {}) } }), new Promise((_, late) => setTimeout(() => late(new Error('late')), 5000))]),
 }));
 
 // ---- calls ----
-const view = async (/** @type {object} */ body) => M.viewOutput(await soot.view(body));
+const view = async (/** @type {object} */ body) => M.viewOutput(await soot.view('view', { args: body }));
 const organized = () => !!S.overview?.organization_version;
 const fail = (/** @type {any} */ e) => e?.code === 'busy' ? { kind: /** @type {const} */ ('wait'), text: S.t.busy } : { kind: /** @type {const} */ ('info'), text: e?.message || S.t.loadFailed };
 
@@ -391,7 +391,7 @@ async function mutate(body) {
 async function send() {
   const p = S.pending; if (!p?.body) return;
   S.busy = true; p.state = 'sending'; render();
-  const result = await M.outcome(soot.action(p.body, { request_id: p.request_id }));
+  const result = await M.outcome(soot.run('act', p.body, { request_id: p.request_id }));
   S.busy = false;
   await settle(M.classify(result));
 }

@@ -9,7 +9,6 @@
   ],
   "chat": {},
   "execution": {
-    "continue_on_limit": true,
     "max_turns": 22,
     "max_tool_calls": 26
   }

@@ -104,7 +104,7 @@ test('--json: all healthy is quiet (notify and wake false)', async () => {
   const out = await run(['--json', 'http://127.0.0.1:9/ignored'], { HEALTH_TARGETS: `web=${base}/ok moved=${base}/moved` });
   assert.equal(out.code, 0, out.stderr);
   const r = JSON.parse(out.stdout);
-  assert.deepEqual({ ok: r.ok, down: r.down, notify: r.notify, wake: r.wake, summary: r.summary }, { ok: true, down: false, notify: false, wake: false, summary: 'all ok' });
+  assert.deepEqual({ healthy: r.healthy, down: r.down, notify: r.notify, wake: r.wake, summary: r.summary }, { healthy: true, down: false, notify: false, wake: false, summary: 'all ok' });
   assert.deepEqual(r.targets.map(t => [t.name, t.status, t.healthy]), [['web', 200, true], ['moved', 302, true]]);
   assert.ok(r.targets.every(t => Number.isInteger(t.latency_ms)));
   assert.doesNotMatch(out.stdout, /secret-body|elsewhere/);
@@ -114,7 +114,7 @@ test('--json: unreachable or 5xx notifies and wakes; the summary names them', as
   const out = await run(['--json'], { HEALTH_TARGETS: `up=${base}/ok down=${base}/down gone=http://127.0.0.1:1/` });
   assert.equal(out.code, 0, out.stderr);
   const r = JSON.parse(out.stdout);
-  assert.equal(r.ok, false);
+  assert.equal(r.healthy, false);
   assert.equal(r.notify, true);
   assert.equal(r.wake, true);
   assert.deepEqual(r.targets.find(t => t.name === 'gone'), { name: 'gone', status: null, latency_ms: null, healthy: false });
@@ -125,7 +125,7 @@ test('--json: unreachable or 5xx notifies and wakes; the summary names them', as
 test('--json: a 4xx is not healthy but does not wake (the service is up; the config is wrong)', async () => {
   const out = await run(['--json'], { HEALTH_TARGETS: `up=${base}/ok auth=${base}/forbidden` });
   const r = JSON.parse(out.stdout);
-  assert.deepEqual([r.ok, r.notify, r.wake], [false, false, false]);
+  assert.deepEqual([r.healthy, r.notify, r.wake], [false, false, false]);
   assert.equal(r.targets.find(t => t.name === 'auth').healthy, false);
   assert.match(r.summary, /^up, not healthy: auth status=403$/);
 });
@@ -145,12 +145,12 @@ test('--json: a target that fails once and then answers is healthy and wakes nob
   blips = 0;
   const out = await run(['--json'], { HEALTH_TARGETS: `blip=${base}/blip` });
   const r = JSON.parse(out.stdout);
-  assert.deepEqual([r.ok, r.notify, r.targets[0].status, blips], [true, false, 200, 2]);
+  assert.deepEqual([r.healthy, r.notify, r.targets[0].status, blips], [true, false, 200, 2]);
 });
 
 test('--json: a target that is only slow answers the longer second try and wakes nobody', async () => {
   slows = 0;
   const r = JSON.parse((await run(['--json'], { HEALTH_TARGETS: `slow=${base}/slow` })).stdout);
-  assert.deepEqual([r.ok, r.notify, r.targets[0].status, slows], [true, false, 200, 2]);
+  assert.deepEqual([r.healthy, r.notify, r.targets[0].status, slows], [true, false, 200, 2]);
   assert.ok(r.targets[0].latency_ms >= 3900);
 });

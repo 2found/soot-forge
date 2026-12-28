@@ -27,6 +27,7 @@
   "tools": [
     {
       "name": "catalog_health",
+      "effects": ["inside"],
       "title": "Sức khoẻ kho truyện",
       "description": "Run the api catalog-health checks (stale ongoing novels, chapter-number gaps, empty or very short recent chapters, recent chapters still mostly Chinese), keep a findings table, and raise one Cần bạn card only for what a person must act on (wake/notify when that set changes; resolves_need when it clears). Each run scans a bounded window of novels per check (pages x limit), never the whole catalog.",
       "parameters": {
@@ -95,6 +96,7 @@
     },
     {
       "name": "crawl_watch",
+      "effects": ["inside"],
       "title": "Theo dõi thu thập truyện",
       "description": "Read the cli crawler catalog (CLI_CATALOG_DB, SQLite, opened read-only): sources with work left, crawls stuck in \"crawling\", failed crawls grouped by error, sources that stopped moving, radar finds not yet onboarded. One Cần bạn card only for stuck, repeated failures or a stalled source. Without CLI_CATALOG_DB it answers a quiet skipped.",
       "parameters": {
@@ -133,6 +135,7 @@
     },
     {
       "name": "comments_pull",
+      "effects": ["inside"],
       "title": "Lấy bình luận cần xem",
       "description": "Pull comments to screen from the api: those readers reported (flagged) and the newest visible ones (recent), minus the ones already decided. Short thanks, praise and emoji among the newest are kept by the tool itself (auto_kept) and never reach the model; notify is true only when something needs a judgment. Answers {items:[{id, source, body, report_reason}]} and the rules to judge them by. Comment text only: no author, no reader.",
       "parameters": {
@@ -176,6 +179,7 @@
     },
     {
       "name": "comments_decide",
+      "effects": ["outside"],
       "title": "Quyết định bình luận",
       "description": "Apply the model verdicts [{id, verdict: spam|abuse|scam|ok|unsure, confidence, why}]. Only spam/abuse/scam at confidence >= 0.9 is hidden through the api (at most 15 per call); a confident ok on a reader-flagged comment is kept; everything else is escalated to one Cần bạn card. dry_run records without calling the api.",
       "parameters": {
@@ -244,6 +248,7 @@
     },
     {
       "name": "comments_resolve",
+      "effects": ["outside"],
       "title": "Xử lý bình luận chờ người",
       "description": "Apply a person's decision on a comment that was escalated: hide it (with a reason) or keep it (restores it if hidden). Only an escalated comment can be resolved here.",
       "parameters": {
@@ -291,6 +296,7 @@
     },
     {
       "name": "appstore_sync",
+      "effects": ["inside"],
       "title": "Đọc đánh giá App Store",
       "description": "Read the Lohi app public reviews from Apple's customer-reviews feed (APPSTORE_APP_ID, APPSTORE_COUNTRY; no sign-in), store the new ones (no reviewer name) and list the 1-3 star reviews that still need a reply. notify: true when there are new reviews.",
       "parameters": {
@@ -319,6 +325,7 @@
     },
     {
       "name": "appstore_draft",
+      "effects": ["inside"],
       "title": "Soạn phản hồi đánh giá",
       "description": "Store a Vietnamese reply draft (at most 1000 characters, no email or phone) for one review id from appstore_sync. Posts nothing.",
       "parameters": {
@@ -353,6 +360,7 @@
     },
     {
       "name": "appstore_drafts",
+      "effects": ["inside"],
       "title": "Phản hồi chờ duyệt",
       "description": "Gather every drafted, not yet posted App Store reply into one Cần bạn card (no model): a new batch replaces the open card, none left settles it. Its \"Đăng\" option wakes the Soot to post them with appstore_post, which still waits for an operator's approval. Never posts.",
       "parameters": {
@@ -374,6 +382,7 @@
     },
     {
       "name": "appstore_post",
+      "effects": ["outside"],
       "title": "Đăng phản hồi lên App Store",
       "description": "Post one drafted reply through the App Store Connect API (ASC_API_KEY, the founder's key). Without the key it answers needs_credential naming ASC_API_KEY and posts nothing; it never invents a key. Operator approval of the exact reply is expected before calling.",
       "parameters": {

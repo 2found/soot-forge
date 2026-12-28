@@ -70,6 +70,7 @@
     },
     {
       "name": "action",
+      "effects": ["outside"],
       "description": "Kho tài liệu page action (operator only): body {kind: write|manage, input} with request_id, revision and generation guards. Requires the host interface marker; unavailable to model calls.",
       "parameters": {
         "type": "object",
@@ -133,8 +134,17 @@
         "access": "operator",
         "bundle": "page/",
         "data": {
-          "view_tool": "view",
-          "action_tool": "action"
+          "queries": {
+            "view": {
+              "source": "tool",
+              "tool": "view"
+            }
+          },
+          "actions": {
+            "act": {
+              "tool": "action"
+            }
+          }
         },
         "provides": [
           "knowledge"

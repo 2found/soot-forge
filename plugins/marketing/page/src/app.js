@@ -97,7 +97,7 @@ async function readApprovals() {
 async function readCards() {
   try { return M.cardCount(await soot.view('team_waits')); } catch { return null; }
 }
-const read = (view, opts = {}) => soot.view(M.viewBody(view, { product: S.product ?? undefined, cards: S.product ? undefined : S.cards ?? undefined, ...opts }, S.approvals)).then(M.output);
+const read = (view, opts = {}) => soot.view('view', { args: M.viewBody(view, { product: S.product ?? undefined, cards: S.product ? undefined : S.cards ?? undefined, ...opts }, S.approvals) }).then(M.output);
 /** The desk's small parts, for the modules that build the jobs, root and preview parts (they never reach into this file). */
 const U = { soot, h, ic, btn, row, sq, pm, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet() };
 function tabOpts(tab) {
@@ -177,7 +177,7 @@ async function act(op, fields, button, o = {}) {
   S.busy[key] = true;
   if (button) { button.setAttribute('aria-busy', 'true'); button.disabled = true; }
   try {
-    const r = await soot.action(M.actionBody(op, fields, rid), { request_id: rid });
+    const r = await soot.run('act', M.actionBody(op, fields, rid), { request_id: rid });
     const out = M.output(r?.output);
     delete S.rids[key];
     return out;

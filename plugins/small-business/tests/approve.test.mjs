@@ -22,7 +22,7 @@ test('the approval grant: goal_approve and the two imports ask by default, every
   assert.equal(tool('history_import').default, 'ask');
   for (const t of plugin.tools.filter(t => !['goal_approve', 'goals_import', 'history_import'].includes(t.name))) assert.equal(t.default, undefined, t.name);
   // A mini app tool may not need approval, and no role hands out the approval tool.
-  for (const p of plugin.interface.miniapps) for (const name of Object.values(p.data)) assert.equal(tool(name).default, undefined, name);
+  for (const p of plugin.interface.miniapps) for (const { tool: name } of [...Object.values(p.data.queries), ...Object.values(p.data.actions)]) assert.equal(tool(name).default, undefined, name);
   for (const [name, role] of Object.entries(plugin.roles)) for (const t of ['goal_approve', 'goals_import', 'history_import', 'decide']) assert.ok(!role.tools.includes(t), `${name}: ${t}`);
 });
 

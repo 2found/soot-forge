@@ -10,7 +10,6 @@
   ],
   "chat": {},
   "execution": {
-    "continue_on_limit": true,
     "max_turns": 24,
     "max_tool_calls": 28,
     "run_timeout": "30m"

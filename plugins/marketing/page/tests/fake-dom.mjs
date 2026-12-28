@@ -124,8 +124,9 @@ export function mount(script, handler, { fullscreen = true } = {}) {
       append(node, kids);
       return node;
     },
-    view: (input) => { calls.push({ mode: 'view', input }); return track(Promise.resolve().then(() => handler({ mode: 'view', input }))); },
-    action: (input, opts) => { calls.push({ mode: 'action', input, opts }); return track(Promise.resolve().then(() => handler({ mode: 'action', input, opts }))); },
+    // The page's own read is the query 'view' over page_view; a test sees its args. Another query is seen by its name.
+    view: (name, value) => { const input = name === 'view' ? value.args : name; calls.push({ mode: 'view', input }); return track(Promise.resolve().then(() => handler({ mode: 'view', input }))); },
+    run: (name, input, opts) => { if (name !== 'act') throw new Error(`no action ${name}`); calls.push({ mode: 'action', input, opts }); return track(Promise.resolve().then(() => handler({ mode: 'action', input, opts }))); },
     ask: (input, opts) => {
       calls.push({ mode: 'ask', input, opts });
       return track(Promise.resolve().then(() => handler({ mode: 'ask', input, opts }))).then((r) => { opts?.onState?.({ state: 'done', reply: r }); return r; });

@@ -23,6 +23,7 @@
   "tools": [
     {
       "name": "control",
+      "effects": ["session"],
       "description": "Control a browser with agent-browser. Read browser-use skill first. The host supplies the session: one per conversation, or one kept for the Soot when the host lists it in SOOT_BROWSER_PERSISTENT_SOOTS; never choose a session or a path. profile works in a named sign-in a person granted this Soot (the Soot app › Cài đặt › Trình duyệt); the conversation then stays in it until close. A task bound to a profile always works in that one (profile is then optional and must match), close included, and a profile with a proxy only ever opens through it. command runs one agent-browser command (args), or several in one call (steps); after a snapshot, the last action answers with what changed on the page. upload sends one workspace file to a page's file input. screenshot saves a PNG of the current tab (at 2x CSS pixels) to a workspace path and shows it to you in its result, scaled to fit (url opens a page first). close ends the browser (sign-ins stay); do it when you are done unless the person is using it.",
       "parameters": {
         "type": "object",
@@ -215,6 +216,7 @@
     },
     {
       "name": "chromium_install",
+      "effects": ["inside"],
       "description": "Download the checksum-pinned soot-browser and Chromium (about 170 MB) into the Soot home, then report the same JSON as chromium_check. Operator action from Nest Programs; never retried automatically.",
       "run": {
         "program": "soot",

@@ -57,6 +57,7 @@
     },
     {
       "name": "generate",
+      "effects": ["inside"],
       "description": "Generate or edit one PNG with pinned Qwen Image 2.1 Turbo Q4_K_M. Pass the attached image path as reference for edits.",
       "parameters": {
         "type": "object",

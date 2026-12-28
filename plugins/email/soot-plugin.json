@@ -25,6 +25,7 @@
   "tools": [
     {
       "name": "send",
+      "effects": ["outside"],
       "description": "Send one email via the bound SMTP account. Returns a receipt; 'unknown' means the server may have accepted it — do not resend without reconciling.",
       "parameters": {
         "type": "object",
