@@ -18,7 +18,7 @@ const SOOT = 'soots/general/soot.json';
 const DEFINITION = [['soot.json', SOOT], ['SOUL.md', 'soots/general/SOUL.md'], ['MISSION.md', 'soots/general/MISSION.md']];
 // A plugin selection: a plugin id, or `<id>:read` for its skills and read-mode tools only.
 const selector = /^[a-z0-9][a-z0-9_-]{0,63}(:read)?$/;
-const LEAD = 'nest-lead';
+const LEAD = 'machine-lead';
 
 // The release's integer version. It must grow with the Forge version, so a client that
 // compares integers never sees a newer Forge as older (the legacy baseline is 1).
@@ -56,7 +56,7 @@ export function validatePreset(preset, catalog) {
   const nest = preset.nest;
   if (!nest || typeof nest !== 'object') throw new Error('Invalid General preset nest');
   const nestPlugins = list(nest.plugins, 'nest.plugins');
-  // `common` and the runtime-provided plugins (`toolbox`, `soot`, `soot-nest`, `nest-lead`) are not installed; everything else names an installed plugin.
+  // `common` and the runtime-provided plugins (`toolbox`, `soot`, `desktop-app`, `machine-lead`) are not installed; everything else names an installed plugin.
   for (const [label, team] of [['plugins', plugins], ['nest.plugins', nestPlugins]]) {
     for (const item of team) {
       if (!selector.test(item)) throw new Error(`Invalid General preset ${label} selection: ${item}`);

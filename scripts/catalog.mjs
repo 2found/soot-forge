@@ -8,9 +8,9 @@ import { readFileSync } from 'node:fs';
 export const run = promisify(execFile);
 export const identifier = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 // Plugins the Soot runtime provides itself: `toolbox` is embedded in its binary and, since runtime 0.22.0, the core
-// plugins `soot`, `soot-nest` and `nest-lead` (the runtime refuses to install them and ignores a copy on disk). A
+// plugins `soot`, `desktop-app` and `machine-lead` (the runtime refuses to install them and ignores a copy on disk). A
 // Soot, a team member or a General preset selects them like any plugin, but Forge neither carries nor installs them.
-export const RUNTIME_PLUGINS = ['toolbox', 'soot', 'soot-nest', 'nest-lead'];
+export const RUNTIME_PLUGINS = ['toolbox', 'soot', 'desktop-app', 'machine-lead'];
 const repoName = /^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const commit = /^[0-9a-f]{40}$/;
 export const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -141,7 +141,7 @@ export function validateCatalog(catalog) {
 // `stability: "deprecated"` with `runtime_provides`, the first runtime version that
 // carries it (a runtime from then on ignores the installed copy). Once Forge drops
 // that support the entry and its folder go and the id joins RUNTIME_PLUGINS, as
-// `soot`, `soot-nest` and `nest-lead` did. A plugin that keeps
+// `soot`, `desktop-app` and `machine-lead` did. A plugin that keeps
 // its other skills names the moved ones in `runtime_skills` (skill → that version).
 function validateRuntimeHandoff(plugin) {
   if (plugin.stability !== undefined && plugin.stability !== 'deprecated') throw new Error(`Plugin ${plugin.id}: stability is only "deprecated"`);

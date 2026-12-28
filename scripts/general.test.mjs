@@ -52,7 +52,7 @@ test('General is the 2agent template, every plugin fetched from Forge and no 2bu
   // 2build's engineering workflows (autopilot, qa, browse via its own CLI) are
   // not General's: 25 skills in every prompt's index, read for the wrong job.
   assert.ok(!preset.install.includes('2build') && !preset.plugins.includes('2build') && !preset.sources['2build']);
-  assert.ok(preset.nest.plugins.includes('nest-lead') && !preset.plugins.includes('nest-lead'));
+  assert.ok(preset.nest.plugins.includes('machine-lead') && !preset.plugins.includes('machine-lead'));
   // Image generation needs a local diffusion model many hosts (a server
   // above all) cannot run: installed for an owner to turn on, never selected.
   assert.ok(preset.install.includes('image-gen') && !preset.plugins.includes('image-gen'));
@@ -75,7 +75,7 @@ test('the creation preset must resolve from this repository alone', async () => 
     p => { p.install.push('not-in-the-catalog'); },
     p => { p.plugins.push('not-installed'); },
     p => { p.plugins.push('Bad Selector'); },
-    p => { p.plugins.push('nest-lead'); },
+    p => { p.plugins.push('machine-lead'); },
     p => { p.nest.plugins.push('toolbox:write'); },
     p => { p.nest.plugins.push('not-installed'); },
     p => { p.version = 2; },
@@ -89,10 +89,10 @@ test('the creation preset must resolve from this repository alone', async () => 
   }
 });
 
-test('toolbox, soot, soot-nest and nest-lead are provided by the Soot runtime: General selects them and Forge neither carries nor installs them', async () => {
+test('toolbox, soot, desktop-app and machine-lead are provided by the Soot runtime: General selects them and Forge neither carries nor installs them', async () => {
   const { preset } = await readGeneral(root, catalog);
   assert.ok(preset.plugins.includes('toolbox') && preset.plugins.includes('soot'));
-  assert.deepEqual(preset.nest.plugins, ['soot-nest', 'nest-lead', 'data-pool']);
+  assert.deepEqual(preset.nest.plugins, ['desktop-app', 'machine-lead', 'data-pool']);
   for (const id of RUNTIME_PLUGINS) {
     assert.ok(!preset.install.includes(id) && !(id in (preset.sources ?? {})), id);
     assert.ok(!catalog.plugins.some(plugin => plugin.id === id), id);

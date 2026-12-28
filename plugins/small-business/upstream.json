@@ -42,7 +42,7 @@
       "id": "build-connector",
       "verdict": "covered",
       "wave": null,
-      "target": "core connections and the Lead nest-manage",
+      "target": "core connections and the Lead machine-manage",
       "reason": "Credentials are person-only; the plugin does not pick vendors.",
       "sha256": "e503e7186905fe7338e71d4600be0546794f5f9871942ed88af7bb725fc1613f"
     },

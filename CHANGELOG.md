@@ -3,6 +3,10 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## Unreleased
+
+- **The runtime's plugins have new names**: General, the business and finance teams and small-business name `machine-lead` (was `nest-lead`) and `desktop-app` (was `soot-nest`). Update Soot and Forge together: an older Soot does not know the new names, and small-business tells the Lead by its tool `machine-lead_manage`.
+
 ## 0.35.4 — 2026-12-28
 
 - **small-business: a weekly result from every team.** The new template `team-result-weekly` (Friday 16:30) has a team tell the one that keeps the goals what it finished, what is stuck and what comes next, in one mail. The Monday report is written from those mails.

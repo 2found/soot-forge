@@ -334,10 +334,10 @@ test('a plugin moving into the Soot runtime is marked deprecated with the runtim
   } finally { await rm(directory, { recursive: true, force: true }); }
   const real = await readCatalog(join(import.meta.dirname, '..'));
   const marked = Object.fromEntries(real.plugins.filter(p => p.stability || p.runtime_skills).map(p => [p.id, p.runtime_provides ?? p.runtime_skills]));
-  // soot, soot-nest and nest-lead were deprecated copies for runtimes before 0.22.0; Forge dropped them with that support.
+  // soot, soot-nest (now desktop-app) and nest-lead (now machine-lead) were deprecated copies for runtimes before 0.22.0; Forge dropped them with that support.
   // team-rhythm went the same way: coordinator-mail is the runtime's and the weekly rhythm is small-business's.
   assert.deepEqual(marked, {});
-  assert.deepEqual(RUNTIME_PLUGINS, ['toolbox', 'soot', 'soot-nest', 'nest-lead']);
+  assert.deepEqual(RUNTIME_PLUGINS, ['toolbox', 'soot', 'desktop-app', 'machine-lead']);
 });
 
 // Kho khóa shows a key by its title and description: words, not a variable name. A key a plugin replaced keeps

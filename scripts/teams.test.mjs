@@ -28,12 +28,12 @@ test('the catalog lists the standard teams first, then the deprecated ids; every
   }
 });
 
-test('the Đầu mối of every current template can make a Nest screen: it selects soot-nest, which the runtime provides', async () => {
-  assert.ok(RUNTIME_PLUGINS.includes('soot-nest'), 'soot-nest ships with the Soot runtime (>= 0.22.0)');
+test('the Đầu mối of every current template can make a Nest screen: it selects desktop-app, which the runtime provides', async () => {
+  assert.ok(RUNTIME_PLUGINS.includes('desktop-app'), 'desktop-app ships with the Soot runtime (>= 0.22.0)');
   for (const id of STANDARD) {
     const t = source(id);
     // support's Đầu mối is the desk, which reads what customers wrote: it holds the ledger and no screen tools.
-    assert.equal(t.members[0].plugins.includes('soot-nest'), id !== 'support', `${id}/${t.members[0].id}`);
+    assert.equal(t.members[0].plugins.includes('desktop-app'), id !== 'support', `${id}/${t.members[0].id}`);
     assert.doesNotThrow(() => validateTeam(t), id);
   }
   // A template ships no archive of a plugin the runtime provides: the runtime refuses to install it.
@@ -75,7 +75,7 @@ test('company team teams: one team per team, roles by job, no private content ta
   assert.deepEqual(g.business.members.map(m => m.id), ['analyst'], 'business is the analyst alone');
   assert.deepEqual(g.support.members.map(m => m.id), ['desk', 'support', 'reception', 'librarian'], 'the desk is the general Soot; a Soot cannot be its own feedback desk, a public web chat gets its own member, and the librarian keeps the public facts');
   const analystPlugins = g.business.members[0].plugins;
-  assert.deepEqual(analystPlugins.map(refPlugin), ['small-business', 'marketing', 'soot-nest'], 'the analyst reads the market, it does not collect it');
+  assert.deepEqual(analystPlugins.map(refPlugin), ['small-business', 'marketing', 'desktop-app'], 'the analyst reads the market, it does not collect it');
   assert.deepEqual(refTools(analystPlugins[1]), ['campaign_report']);
   for (const t of ['decide', 'goal_approve', 'goals_import', 'history_import']) assert.ok(!refTools(analystPlugins[0]).includes(t), `${t} is a person's: the analyst does not hold it`);
   assert.deepEqual(g.business.schedules.find(s => s.id === 'scoreboard').then.map(x => x.tool), ['goals_checkin'], 'the morning chain reads the board, then checks the goals in');

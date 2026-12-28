@@ -4,7 +4,7 @@ description: "Office team job, never run by the Lead (route with sb-router). Mon
 ---
 # Cash forecast
 
-> Only the Lead (the Soot that has the `nest-lead_manage` tool) stops here: it loads `sb-router` and hands this job
+> Only the Lead (the Soot that has the `machine-lead_manage` tool) stops here: it loads `sb-router` and hands this job
 > to the office team. Any other Soot does the job itself, now, with no setup offer.
 
 "Tiền sắp tới có đủ không". Done by the office team's Soot, never by the Lead. Load
