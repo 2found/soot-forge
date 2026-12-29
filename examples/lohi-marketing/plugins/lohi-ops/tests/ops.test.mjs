@@ -117,7 +117,7 @@ async function memDb(setup) {
   setup(db);
   return db;
 }
-test('crawl_watch: stuck, grouped failures and a stalled source become one card', async () => {
+test('crawl_watch: stuck, grouped failures and a stalled source wake the team once, and ask the owner nothing', async () => {
   const openDb = () => memDb(db => {
     const ins = db.prepare('INSERT INTO source_catalog (source_slug, novel_slug, crawl_status, crawl_error, crawled_at) VALUES (?,?,?,?,?)');
     ins.run('s1', 'stuck-one', 'crawling', null, '2026-11-09T00:00:00Z');
@@ -132,7 +132,10 @@ test('crawl_watch: stuck, grouped failures and a stalled source become one card'
   assert.equal(out.failed[0].count, 4, 'four codes and urls collapse to one kind');
   assert.deepEqual(out.stale_sources.map(s => s.source), ['s2']);
   assert.equal(out.actionable, 3);
-  assert.ok(out.ask);
+  assert.equal(out.ask, undefined);
+  assert.equal(out.notify, true);
+  assert.equal(out.problems.length, 3);
+  assert.equal((await go('crawl_watch', {}, { env: { CLI_CATALOG_DB: '/x.db' }, store, openDb })).notify, false, 'the same trouble again');
 });
 test('crawl_watch: no path is a quiet skip, an unreadable file is a named error, a healthy catalog raises nothing', async () => {
   assert.equal((await go('crawl_watch', {}, { env: {} })).skipped, true);

@@ -17,7 +17,7 @@ opportunities are another task (`weekly-opportunities`); do not repeat them.
    goals, and `rules`.
 2. For each active cycle and team goal: the last check-in (value, confidence,
    note, date) and, with `goal_get`, the check-in before it for the trend.
-3. Guardrails: a guardrail check-in note or a card from this week that says a
+3. Guardrails: a guardrail check-in note or a mail from this week that says a
    limit was crossed.
 
 ## Write

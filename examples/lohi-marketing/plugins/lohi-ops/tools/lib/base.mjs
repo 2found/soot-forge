@@ -97,6 +97,17 @@ export async function lohiApi(deps, method, path, { query, body } = {}) {
 }
 
 /**
+ * What the team itself looks into: it wakes the Soot (`notify`) when the kinds of trouble change, never the owner, who has
+ * nothing to press. Run it on a schedule with `wake_when: {notify: true}`. A card an older version left closes.
+ */
+export async function teamWork(store, key, kinds) {
+  const last = (await getState(store, `need:${key}`))?.sig ?? '', next = [...new Set(kinds)].sort().join(',');
+  if (next === last) return { wake: false, notify: false };
+  await setState(store, `need:${key}`, { sig: next });
+  return { wake: !!next, notify: !!next, resolves_need: true };
+}
+
+/**
  * The Cần bạn card shape shared by the tools: `ask` is filed by the runtime itself as a card (the same ask is one
  * card, a changed one replaces it), so nothing wakes a model to relay it. `resolves_need` closes it once, when the
  * items are gone.

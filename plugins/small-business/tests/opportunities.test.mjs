@@ -60,7 +60,7 @@ test('content opportunities go by themselves (decision by soot) and queue a topi
   assert.equal(out.waiting, 1);
   assert.equal(out.ask, undefined, 'no Cần bạn ask from the digest: the host raises the card');
   const card = await w.call('opportunities_card');
-  assert.equal(card.raise.title, '1 cơ hội chờ bạn chọn');
+  assert.equal(card.raise.title, 'Chọn làm hay bỏ 1 cơ hội sản phẩm');
   assert.match(card.raise.id, /^sb:proposals:/);
   assert.equal(card.raise.link, 'nest://miniapp/overview', 'a structured link, not text');
   assert.ok(card.raise.options.length >= 1);
@@ -346,7 +346,7 @@ test('opportunities_card: closes itself when none is proposed, the count follows
   assert.deepEqual((await w.call('opportunities_card')).settle, ['sb:proposals']);
   await w.call('digest_save', { opportunities: [ITEM.product] });
   const one = (await w.call('opportunities_card')).raise;
-  assert.equal(one.title, '1 cơ hội chờ bạn chọn');
+  assert.equal(one.title, 'Chọn làm hay bỏ 1 cơ hội sản phẩm');
   assert.equal(one.group, 'sb:proposals');
   const ref = refOf(w, 'product');
   await w.call('decide', { id: ref, decision: 'go' });

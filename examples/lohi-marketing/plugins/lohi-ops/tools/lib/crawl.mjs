@@ -1,6 +1,6 @@
 // crawl_watch: the cli's local SQLite catalog (cli/data/catalog.db), opened read-only.
 // Stuck and failed crawls, sources that stopped moving, radar finds not yet onboarded.
-import { setupNeed, clearSetup, needCard, iso, short } from './base.mjs';
+import { setupNeed, clearSetup, teamWork, iso, short } from './base.mjs';
 
 const HOUR = 3_600_000, DAY = 86_400_000;
 const ms = s => { const t = Date.parse(s ?? ''); return Number.isFinite(t) ? t : null; };
@@ -65,13 +65,11 @@ export async function crawl_watch(input, deps) {
       ...failed.filter(f => f.count >= 3).map(f => ({ key: `failed:${f.source}:${f.error}`, line: `${f.source}: ${f.count} truyện lỗi "${f.error}"` })),
       ...staleSources.map(s => ({ key: `stale:${s.source}`, line: `${s.source} còn ${s.waiting} truyện chờ nhưng ${s.last_crawled_at ? `lần thu thập cuối ${s.last_crawled_at.slice(0, 10)}` : 'chưa thu thập lần nào'}` })),
     ];
-    const card = await needCard(store, 'crawl', {
-      items: actionable.map(a => a.key), summary: `Thu thập truyện có ${actionable.length} điều cần xem`,
-      lines: actionable.slice(0, 12).map(a => `• ${short(a.line, 140)}`),
-    });
+    // One more novel stuck at the same source is the same trouble.
+    const work = await teamWork(store, 'crawl', actionable.map(a => a.key.split(':').slice(0, a.key.startsWith('failed:') ? 3 : 2).join(':')));
     return {
       ok: true, generated_at: iso(now), sources: [...sources.values()].sort((a, b) => b.total - a.total).slice(0, limit),
-      stuck: stuck.slice(0, limit), failed, stale_sources: staleSources, backlog: backlogRows.slice(0, limit), actionable: actionable.length, ...card, ...((await clearSetup(deps, 'CLI_CATALOG_DB')).resolves_need ? { resolves_need: true } : {}),
+      stuck: stuck.slice(0, limit), failed, stale_sources: staleSources, backlog: backlogRows.slice(0, limit), actionable: actionable.length, problems: actionable.slice(0, 12).map(a => short(a.line, 140)), ...work, ...((await clearSetup(deps, 'CLI_CATALOG_DB')).resolves_need ? { resolves_need: true } : {}),
     };
   } finally { try { db.close(); } catch { /* read-only handle */ } }
 }

@@ -9,6 +9,6 @@ export const unstartedId = h => `sb:unstarted:${h.handoff}`;
 export const NUDGE_AFTER_MS = 2 * 3_600_000;
 export function unstartedCard(h, now) {
   if (now - Date.parse(h.updated_at ?? h.created_at ?? 0) < NUDGE_AFTER_MS) return null;
-  return { ...PAGE, id: unstartedId(h), title: short(`Việc "${h.title ?? h.handoff}" chưa bắt đầu dựng`, 200),
+  return { ...PAGE, id: unstartedId(h), title: short(`Bấm Thử lại để dựng "${h.title ?? h.handoff}"`, 200),
     why: `Bạn đã chọn làm nhưng phiên dựng chưa mở được (máy dựng chưa có bbs, hoặc Orca chưa chạy). Mở trang Kinh doanh và bấm "Thử lại".${h.command ? `\nChi tiết kỹ thuật: lệnh: ${h.command}` : ''}` };
 }

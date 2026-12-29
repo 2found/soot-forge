@@ -1,5 +1,5 @@
 // goals_checkin: the product's scoreboard (contract version 1) into its active goals, once per period; a
-// breached guardrail raises a card per period and notifies once.
+// breached guardrail wakes the team once per period and is no card.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { world, PERSON, page } from './fake-store.mjs';
@@ -43,16 +43,16 @@ test('checks in a scoreboard number once per period, with the key only in the he
   assert.equal((await w.tool('goal_get', { id: g.id })).checkins.length, 1);
 });
 
-test('a breached guardrail raises one card per period and notifies once', async () => {
+test('a breached guardrail wakes the team once per period, and asks the owner nothing', async () => {
   const { g, run } = await setup({ paid: { value: 14 }, refunds: { value: 9 } });
   const first = await run();
   assert.equal(first.notify, true);
   assert.equal(first.done, undefined);
-  assert.equal(first.raise[0].id, `sb:guardrail:${g.id}:small-business:refunds:2026-12-14..2026-12-20`);
-  assert.match(first.raise[0].title, /vượt trần: 9 \(giới hạn 5\)/);
+  assert.deepEqual(first.guardrails, [{ goal: g.id, ref: 'small-business:refunds', value: 9, limit: 5, breached: true }]);
+  assert.equal(first.raise, undefined);
+  assert.deepEqual(first.settle, [`sb:guardrail:${g.id}:small-business:refunds`], 'a card of an older version closes');
   const again = await run();
   assert.equal(again.notify, false, 'woken once per period');
-  assert.equal(again.raise[0].id, first.raise[0].id);
 });
 
 test('quiet skips: no goal, no numbers, a number the board lacks, a board that is too old', async () => {
@@ -76,7 +76,7 @@ test('the older ref spelling company-loop:<key> reads the goal\'s own product, l
   const live = await w.store.insert('goals', { level: 'cycle', status: 'active', project: 'shop', title: 'Từ trước', metric_ref: 'company-loop:visits', good: 'up', baseline: 50, target: 100, guardrails: [{ ref: 'company-loop:refunds', good: 'down', limit: 1 }], starts: '2026-12-01', ends: '2027-01-11', revision: 1 });
   const out = await step(w);
   assert.deepEqual(out.checked.find(c => c.goal === live), { goal: live, ref: 'company-loop:visits', value: 90, period: '2026-12-14..2026-12-20' });
-  assert.ok(out.raise.some(c => c.id.startsWith(`sb:guardrail:${live}:company-loop:refunds`)));
+  assert.ok(out.guardrails.some(r => r.goal === live && r.ref === 'company-loop:refunds' && r.breached));
   const view = await w.tool('overview_view', { project: 'shop' }, page);
   assert.deepEqual(view.products[0].goals.find(x => x.id === live).key, 'visits');
 });

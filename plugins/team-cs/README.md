@@ -8,14 +8,15 @@ role Soots that also use the [live-chat](../live-chat/README.md) base:
 | `cs-triage` (CSKH tiếp nhận) | Faces customers first: answers from the public pools of the data pool, checks account and product facts with the product tool, asks one question, hands off, or declines. |
 | `cs-escalation` (CSKH xử lý chuyên sâu) | Takes cases members send it and people who write to it directly: gathers facts, drafts the resolution, asks a member only for the decision. |
 
-Both run with `interaction: {mode: "interactive", handoff: "members"}`, so
-`report_blocker` (granted to every conversation run by the runtime) puts the case
-in the members' queue instead of ending it blocked.
+What a member has to do is a task the Soot opens with `desk`, a tool the runtime gives it in
+a chat with a customer; the chat goes on meanwhile. Where that tool is not there (an eval),
+`report_blocker` puts the case in the members' queue: both run with
+`interaction: {mode: "interactive", handoff: "members"}`.
 
 | Skill | What it decides |
 | --- | --- |
 | `cs-triage` | The one path a message takes. Price, plan, quota, limit and account facts come from the product tool, never from the public pools; when the team was given no product tool, published prices and terms are answered from the page that states them. |
-| `handoff-policy` | When to call `report_blocker`, what the report holds, what the customer hears, how to resume. |
+| `handoff-policy` | When to open a task for a member, what it holds, what the customer hears, how it ends. |
 | `tone` | Short, warm, plain, in the customer's language; no promise a result does not show. |
 | `person-memory` | What to keep about a returning person, what never to keep, recall and forget. |
 

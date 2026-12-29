@@ -24,7 +24,7 @@ function draftsCard(project, drafts) {
   const names = drafts.slice(0, 5).map(d => `- ${short(d.title, 90)} (${LABEL.level[d.level] ?? d.level}${d.team ? ` ${d.team}` : ''})`);
   return {
     id: `${draftsGroup(project)}:${digest(ids)}`, group: draftsGroup(project),
-    title: short(`${drafts.length} mục tiêu nháp chờ bạn duyệt${project ? ` (${project})` : ''}`, 200),
+    title: short(`Duyệt ${drafts.length} mục tiêu nháp${project ? ` (${project})` : ''}`, 200),
     why: cut(`Các mục tiêu này chưa chạy cho tới khi bạn duyệt:\n${names.join('\n')}${drafts.length > 5 ? `\n… và ${drafts.length - 5} mục tiêu khác` : ''}\nMở trang Kinh doanh để duyệt hoặc bỏ từng cái.`, 1500),
     link: PAGE_LINK, link_label: 'Mở Kinh doanh',
     options: [{ id: 'seen', label: 'Đã xem', recommended: true }],

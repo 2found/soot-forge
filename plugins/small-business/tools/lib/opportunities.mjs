@@ -81,7 +81,7 @@ export const PROPOSALS_GROUP = 'sb:proposals';
  * The one Cần bạn card for the product opportunities still `proposed`, derived from the table on every tick, with no model and
  * nothing remembered: the id is the set of waiting refs (a new set is a new card that replaces the old one), the count in it is
  * current, and when none is proposed any more (the owner chose on the Kinh doanh page) the card is settled. `Đã xem` only
- * acknowledges; it never wakes a model. The link is a structured field, not text in the body.
+ * acknowledges; it never wakes a model, and the app leads with the page, where each one is chosen. The link is a structured field, not text in the body.
  */
 export async function opportunities_card(input, deps) {
   // One product (input, else the run's own) keeps its own card (its own group), so products never settle each other's.
@@ -93,7 +93,7 @@ export async function opportunities_card(input, deps) {
   const key = createHash('sha1').update(waiting.map(w => w.ref).sort().join(',')).digest('hex').slice(0, 10);
   const names = waiting.slice(0, 5).map(w => `• ${short(w.title, 100)}`).join('\n');
   return { done: true, waiting: waiting.length, raise: {
-    id: `${group}:${key}`, group, title: `${waiting.length} cơ hội chờ bạn chọn`,
+    id: `${group}:${key}`, group, title: `Chọn làm hay bỏ ${waiting.length} cơ hội sản phẩm`,
     why: `${names}${waiting.length > 5 ? `\n… và ${waiting.length - 5} cơ hội nữa` : ''}\nMở trang Kinh doanh: mỗi cơ hội có nút Làm, Để sau, Bỏ. Việc chỉ bắt đầu sau khi bạn bấm Làm.`,
     ...PAGE, reraise_after_hours: 168,
   } };

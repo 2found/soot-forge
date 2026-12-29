@@ -32,11 +32,11 @@ export const handoverId = h => `sb:handover:${h.key}`;
 export const blockedId = h => `sb:blocked:${h.key}`;
 
 export const CARD = {
-  asking: (h, title) => ({ ...PAGE, id: `${askGroup(h)}:${h.asked ?? ''}`, group: askGroup(h), title: short(`Đội dựng hỏi bạn về "${title}"`, 200),
+  asking: (h, title) => ({ ...PAGE, id: `${askGroup(h)}:${h.asked ?? ''}`, group: askGroup(h), title: short(`Trả lời đội dựng về "${title}"`, 200),
     why: `${ownerQuestion(h.detail) ?? 'Đội dựng có một câu hỏi. Nguyên văn nằm ở trang Kinh doanh.'}\nTrả lời ở trang Kinh doanh: Đồng ý, Góp ý hoặc Dừng việc này. Đội dựng chờ câu trả lời của bạn, không tự quyết.`, reraise_after_hours: 24 }),
-  delivered: (h, title) => ({ ...PAGE, id: handoverId(h), title: short(`"${title}" đã dựng xong, chờ bạn phát hành`, 200),
+  delivered: (h, title) => ({ ...PAGE, id: handoverId(h), title: short(`Xem lại và phát hành "${title}"`, 200),
     why: `Đội dựng đã làm và tự kiểm xong, chưa phát hành. Bạn xem lại rồi phát hành như mọi lần; xong bấm "Đã phát hành" ở trang Kinh doanh để đo kết quả từ ngày đó.${technical({ repo: h.repo, ticket: h.ticket })}`, reraise_after_hours: 72 }),
-  blocked: (h, title) => ({ ...PAGE, id: blockedId(h), title: short(`Việc "${title}" đã dừng giữa chừng`, 200),
+  blocked: (h, title) => ({ ...PAGE, id: blockedId(h), title: short(`Thử lại hay tự làm: "${title}" đã dừng`, 200),
     why: `Đội dựng dừng và chưa xong. Bấm "Thử lại" ở trang Kinh doanh để làm tiếp từ chỗ đã lưu, hoặc "Tôi tự làm" để nhận việc này.${technical({ repo: h.repo, ticket: h.ticket })}` }),
 };
 /** The card a state leaves behind when it moves on; `answered` is set after the card was raised. */
