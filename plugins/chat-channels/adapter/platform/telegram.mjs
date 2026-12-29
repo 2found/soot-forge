@@ -1,5 +1,5 @@
 // Telegram Bot API side: getUpdates long polling, HTML messages, inline keyboards.
-import {PlatformError, backoff, sleep} from '../core/errors.mjs';
+import {PlatformError, notSent, backoff, sleep} from '../core/errors.mjs';
 import {PICTURE_BYTES, PICTURE_MIME, download} from '../core/pictures.mjs';
 
 const CONFLICT_BACKOFF_MAX = 5 * 60_000;
@@ -29,9 +29,11 @@ export class Telegram {
       body = await response.json().catch(() => null);
     } catch (error) {
       if (signal?.aborted) throw error;
-      throw new PlatformError('telegram_network', {retryable: true, reason: 'platform_unreachable'});
+      // A message whose answer was lost may be in the chat already.
+      throw new PlatformError('telegram_network', {retryable: true, unknown: method.startsWith('send') && !notSent(error), reason: 'platform_unreachable'});
     }
     if (body?.ok) return body.result;
+    if (body === null && response.ok && method.startsWith('send')) throw new PlatformError('telegram_no_answer', {retryable: true, unknown: true, reason: 'platform_unreachable'});
     const status = body?.error_code ?? response.status;
     const description = String(body?.description ?? '').toLowerCase();
     if (status === 401 || (status === 404 && method === 'getMe')) throw new PlatformError(`telegram_${method.toLowerCase()}_${status}`, {tokenInvalid: true, reason: 'platform_token_rejected'});

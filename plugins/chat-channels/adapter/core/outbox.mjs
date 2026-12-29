@@ -81,6 +81,8 @@ export class Outbox {
       if (!(error instanceof PlatformError) || error.tokenInvalid) throw error;
       this.onHealth('degraded', error.code, error.reason);
       this.log('outbox_platform_failed', {receipt_id: receipt, code: error.code, retryable: error.retryable});
+      // The contract's own state for it: the host does not send it again on a timer.
+      if (error.unknown) return {status: 'unknown'};
       return {status: 'failed', reason: error.code, retryable: error.retryable};
     }
     if (!ids) return {status: 'skipped'};

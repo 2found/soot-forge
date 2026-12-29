@@ -19,7 +19,7 @@ export class ExitError extends Error {
 // `tokenInvalid` means the platform refused the bot's setup (exit 78); `reason` is the
 // StatusReport reason, `code` stays the low-level detail.
 export class PlatformError extends Error {
-  constructor(code, {retryable = false, tokenInvalid = false, retryAfter = 0, editGone = false, reason = null} = {}) {
+  constructor(code, {retryable = false, tokenInvalid = false, retryAfter = 0, editGone = false, unknown = false, reason = null} = {}) {
     super(code);
     this.code = code;
     this.reason = reason;
@@ -27,8 +27,14 @@ export class PlatformError extends Error {
     this.tokenInvalid = tokenInvalid;
     this.retryAfter = retryAfter;
     this.editGone = editGone;
+    this.unknown = unknown;
   }
 }
+
+// A request that failed before it could reach the platform: sending it again
+// cannot say anything twice.
+const NOT_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
+export const notSent = error => NOT_SENT.has(error?.cause?.code ?? error?.code);
 
 // Logs carry codes and ids only: never message text, tokens or platform payloads.
 export function makeLogger(stream = process.stderr) {

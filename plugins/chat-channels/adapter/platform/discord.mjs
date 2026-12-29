@@ -1,6 +1,6 @@
 // Discord side: Gateway (identify, resume, heartbeat, reconnect) for inbound, REST for
 // messages and interaction responses.
-import {PlatformError, backoff, sleep} from '../core/errors.mjs';
+import {PlatformError, backoff, notSent, sleep} from '../core/errors.mjs';
 import {PICTURE_MIME, download} from '../core/pictures.mjs';
 
 // GUILDS | GUILD_MESSAGES | DIRECT_MESSAGES | MESSAGE_CONTENT
@@ -48,10 +48,13 @@ export class Discord {
         headers: {authorization: `Bot ${this.token}`, 'content-type': 'application/json'},
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-    } catch {
-      throw new PlatformError('discord_network', {retryable: true, reason: 'platform_unreachable'});
+    } catch (error) {
+      // A message whose answer was lost may be in the chat already.
+      const unknown = method === 'POST' && path.endsWith('/messages') && !notSent(error);
+      throw new PlatformError('discord_network', {retryable: true, unknown, reason: 'platform_unreachable'});
     }
     const parsed = response.status === 204 ? null : await response.json().catch(() => null);
+    if (response.ok && parsed === null && method === 'POST' && path.endsWith('/messages')) throw new PlatformError('discord_no_answer', {retryable: true, unknown: true, reason: 'platform_unreachable'});
     if (response.ok) return parsed;
     const status = response.status;
     if (status === 401) throw new PlatformError('discord_401', {tokenInvalid: true, reason: 'platform_token_rejected'});
