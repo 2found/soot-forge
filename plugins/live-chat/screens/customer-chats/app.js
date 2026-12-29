@@ -204,7 +204,7 @@ function drawInfo() {
   const box = $("info");
   if (!guest) return put(box, openId && !chatFailed ? [bones(1, "row"), bones(1, "talk")].flat() : null);
   const open = mineFirst(), ended = guest.matters.filter(m => !isOpen(m)).slice(-5).reverse(), flag = guest.flag, main = open.find(finishes), ways = guest.ways.filter(w => w.name);
-  put(box, button({ id: "shutInfo", "data-k": "shut", onclick: () => showInfo(false) }, icon("back"), W.back),
+  put(box, button({ id: "shutInfo", "data-k": "shut", onclick: () => showInfo(false) }, icon("back"), W.back), el("b", { id: "whose", class: "cut" }, nameOf(guest)),
     flag && el("div", { class: "flag warn" }, icon("flag"), el("span", {}, flag.by === "host" && flag.reason === "late" ? W.lateFlag : flag.reason || W.flagged), about.acts && button({ class: "quiet", "data-k": "unflag", "aria-label": W.unflag, title: W.unflag, onclick: () => setFlag("") }, icon("x"))),
     el("section", { "aria-label": W.works }, el("h3", {}, W.works, about.acts && button({ class: "quiet", "data-k": "assign", onclick: () => soot.desk.open("work", guest.id) }, W.assign)),
       open.length ? open.map(m => matterNode(m, m === main)) : el("p", { class: "muted" }, W.noWork),
@@ -243,7 +243,7 @@ function setFlag(reason) {
 function close(at) {
   const open = mineFirst(), mine = open.find(finishes);
   if (!open.length) return each("close", guest.threads.filter(t => !t.done_by).map(t => [t, {}]), W.didClose, reopen);
-  menu(at, [el("p", {}, W.stillOpen(open.length)), mine && item(W.finish, () => { shut(); finish(mine); }), item(W.drop, () => { shut(); soot.desk.open("drop", guest.id); })]);
+  menu(at, [el("p", {}, W.stillOpen(open.length)), mine && item(open.length > 1 ? W.finishOf(mine.title) : W.finish, () => { shut(); finish(mine); }), item(W.drop(open.length), () => { shut(); soot.desk.open("drop", guest.id); })]);
 }
 const reopen = () => each("reopen", guest.threads.filter(t => t.id === guest.chat).map(t => [t, {}]), W.didOpen);
 function overMenu(at) {

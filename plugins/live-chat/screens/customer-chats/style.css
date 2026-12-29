@@ -46,7 +46,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 #head h2 { margin: 0; }
 #head .grow { display: flex; align-items: baseline; gap: 8px; }
 #head .grow .muted { flex: none; max-width: 50%; font-size: 12px; }
-#back, #toInfo, #next, #shutInfo { display: none; }
+#back, #toInfo, #next, #shutInfo, #whose { display: none; }
 #next { flex: none; align-items: center; gap: 10px; padding: 6px 14px; border-bottom: 1px solid var(--kit-line); }
 #next:empty { display: none !important; }
 #next b { flex: 1; font-weight: 550; }
@@ -114,6 +114,7 @@ dt { color: var(--kit-muted); }
   #app.info #info { display: flex; }
   #toInfo { display: inline-flex; }
   #shutInfo { display: inline-flex; align-self: flex-start; }
+  #whose { display: block; margin-top: -8px; font-size: 14px; flex: none; }
   #next { display: flex; }
 }
 @media (max-width: 620px) {
