@@ -3,7 +3,9 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
-## Unreleased
+## 0.36.0 — 2026-12-29
+
+**Update Soot to 0.35.0 first.** An older Soot does not know the new plugin names and shows no page of these mini apps.
 
 - **chat-channels: the Telegram and Discord bot takes back a message a member withdraws**, in the place where it was posted. The bot now words every button and answer itself, and speaks one form of the host contract: update Soot and the bot together (the app carries both).
 - **The runtime's plugins have new names**: General, the business and finance teams and small-business name `machine-lead` (was `nest-lead`) and `desktop-app` (was `soot-nest`). Update Soot and Forge together: an older Soot does not know the new names, and small-business tells the Lead by its tool `machine-lead_manage`.
