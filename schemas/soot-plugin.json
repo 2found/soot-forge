@@ -146,6 +146,13 @@
                     "additionalProperties": {
                       "additionalProperties": false,
                       "properties": {
+                        "desk": {
+                          "description": "desk is what it does at the desk of the room's team instead, in a mini app with a desk query: label, flag, close, reopen, take or nudge.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "tool": {
                           "description": "tool is the plugin tool the action runs.",
                           "type": [
@@ -184,7 +191,7 @@
                           ]
                         },
                         "source": {
-                          "description": "source is tool, approval, attention or chat.",
+                          "description": "source is tool, approval, attention, chat or desk.",
                           "type": [
                             "string",
                             "null"
@@ -203,7 +210,7 @@
                         "null"
                       ]
                     },
-                    "description": "queries are what the mini app reads: a read tool of this plugin ({source: \"tool\", tool}), the approvals of one of this plugin's own gated tools ({source: \"approval\", tool, ref_field?}) or the open attention items of the serving Soot's teams ({source: \"attention\"}). Or, as all of a mini app's queries, the chats people outside had with the room's team ({source: \"chat\"}, with needs.chats).",
+                    "description": "queries are what the mini app reads: a read tool of this plugin ({source: \"tool\", tool}), the approvals of one of this plugin's own gated tools ({source: \"approval\", tool, ref_field?}) or the open attention items of the serving Soot's teams ({source: \"attention\"}). Or, as all of a mini app's queries, the chats people outside had with the room's team ({source: \"chat\"}) or that team's desk ({source: \"desk\"}), both with needs.chats.",
                     "type": [
                       "object",
                       "null"
@@ -1462,7 +1469,7 @@
         "additionalProperties": false,
         "properties": {
           "default": {
-            "description": "default is what the tool does the first time: allow (the default, runs unasked) or ask.",
+            "description": "default is what the tool does the first time: allow (runs unasked) or ask. Left out, a tool that says what it does in effects runs unasked; one that does not, and may reach outside, asks.",
             "type": [
               "string",
               "null"
@@ -1489,7 +1496,7 @@
             ]
           },
           "guests": {
-            "description": "guests says the tool is safe in the hands of somebody outside: a visitor of a website, a user of a product's backend or a stranger on a public bot. They choose the words that call it, and read what it answers. Without it the tool is closed to them until the owner names it in chat.guest_tools.",
+            "description": "guests says the tool is safe in the hands of somebody outside: a visitor of a website, a user of a product's backend or a stranger on a public bot. They choose the words that call it, and read what it answers. It opens nothing: the tool is offered to the owner of a team that answers such people, and is closed to them until guest_tools names it.",
             "type": [
               "boolean",
               "null"
@@ -1662,7 +1669,7 @@
                 ]
               },
               "mode": {
-                "description": "mode is read (no effect, safe to repeat), write, or repair (a preauthorized fix checked through verify_target).",
+                "description": "mode is read (no effect, safe to repeat), write, or repair (a preauthorized fix checked through verify_target). A plugin's tool that says what it does in effects may leave it out: write for an effect that acts, else read.",
                 "type": [
                   "string",
                   "null"

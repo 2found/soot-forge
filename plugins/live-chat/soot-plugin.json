@@ -42,12 +42,32 @@
         },
         "icon": "messages-square",
         "order": 100,
-        "access": "operator",
+        "access": "member",
         "bundle": "screens/customer-chats/",
         "data": {
           "queries": {
-            "chats": {
-              "source": "chat"
+            "desk": {
+              "source": "desk"
+            }
+          },
+          "actions": {
+            "label": {
+              "desk": "label"
+            },
+            "flag": {
+              "desk": "flag"
+            },
+            "close": {
+              "desk": "close"
+            },
+            "reopen": {
+              "desk": "reopen"
+            },
+            "take": {
+              "desk": "take"
+            },
+            "nudge": {
+              "desk": "nudge"
             }
           }
         }

@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { readFileSync } from 'node:fs';
+import { guestMiniAppProblems } from './miniapp-guests.mjs';
 
 export const run = promisify(execFile);
 export const identifier = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -384,18 +385,15 @@ function checkPresentation(manifest, byName) {
     if (typeof miniapp.bundle !== 'string' || !bundleDir.test(miniapp.bundle)) problems.push(`${at}: bundle must be a plugin folder ending in /`);
     if (miniapp.provides !== undefined && !(Array.isArray(miniapp.provides) && miniapp.provides.length <= 8 && miniapp.provides.every(c => typeof c === 'string' && miniappID.test(c)))) problems.push(`${at}: provides is at most 8 capability names`);
     if (Array.isArray(miniapp.provides) && miniapp.provides.some(c => typeof c === 'string' && c.startsWith('flow-'))) problems.push(`${at}: provides flow-<id> is refused: use slot project.tab with tab {id, label}`);
-    // A mini app that shows customers' chats (a query of source chat) has no tool at all: the host answers the owner.
-    if (Object.values(miniapp.data?.queries ?? {}).some(q => q?.source === 'chat')) {
-      const { queries, ...rest } = miniapp.data;
-      if (manifest.needs?.chats !== true) problems.push(`${at}: query_invalid a chat query needs needs.chats true`);
-      if (miniapp.slot !== 'team.tab' || miniapp.access !== 'operator') problems.push(`${at}: query_invalid a chat query is for a team.tab with access operator`);
-      if (Object.keys(rest).length || Object.values(queries).some(q => q?.source !== 'chat' || Object.keys(q).length > 1)) problems.push(`${at}: query_invalid a mini app with a chat query has only chat queries and no tool, action or ask`);
+    const guests = guestMiniAppProblems(at, miniapp, manifest.needs?.chats === true);
+    if (guests) {
+      problems.push(...guests);
       showsChats = true;
       continue;
     }
     problems.push(...miniappDataProblems(at, miniapp.data ?? {}, byName));
   }
-  if (manifest.needs?.chats && !showsChats) problems.push('unused_chats_need: needs.chats without a mini app that has a query of source chat');
+  if (manifest.needs?.chats && !showsChats) problems.push('unused_chats_need: needs.chats without a mini app that has a query of source desk or chat');
   // outcomes (host config.validateOutcomes): what a finished unit of work is.
   const outcomes = new Set();
   if ((manifest.outcomes ?? []).length > 32) problems.push('at most 32 outcomes');

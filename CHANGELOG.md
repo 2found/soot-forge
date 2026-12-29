@@ -5,6 +5,9 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+**Update Soot first.** The customer chats screen needs the Soot version that serves a team's desk (mini app level 6); an older one shows no tab.
+
+- **live-chat: "Chat của khách" is now where customers are looked after, not only read.** Unfinished customers come first, one row each on whatever channels they write. Label a chat, mark a problem, close it, take work or ask after it; answer, hand work to a person or a team and report the result without leaving the page. Colleagues who work in the team have it too.
 - **chat-channels: the bot waits as long as Telegram or Discord asks.** When many cards were settled at once, the bot was refused, reported itself in trouble and tried again minutes later. It now waits the few seconds named and goes on, in that chat alone.
 
 ## 0.36.0 — 2026-12-29

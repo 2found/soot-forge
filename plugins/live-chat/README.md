@@ -13,15 +13,22 @@ handoff, blocked reports, private projection and publication fences. Use the
 [Nest supervision](../../CONTRIBUTING.md) for members.
 Installing this plugin alone does not enable any of those.
 
-## A screen to read the chats
+## The desk: a screen to look after customers
 
-The plugin adds the tab "Chat của khách" to the room of every team that uses it: a screen for a team that answers people outside: who waits for the owner first, then
-every chat by day, a search, and the whole conversation beside the list. It only reads, sends nothing, and only the owner
-opens it. "Open chat" goes to the chat in the app, where one box writes to the person or to the assistant alone.
+The plugin adds the tab "Chat của khách" to the room of every team that uses it. Each row is one customer, on whatever
+channels they write, and those nobody has finished with come first: who waits for you, whose answer failed, who waits for
+a colleague, the assistant or another team, and last who has to answer themselves. The chat stands beside the list, with
+the customer's work, labels and marks.
+
+The owner and colleagues who work in the team use it; whoever only views the team only reads. The screen puts marks on a
+chat (label, problem, close, reopen), takes work and asks after it. It cannot send words to anybody: the box that answers
+a customer, and the dialogs that hand work out or report how it ended, are drawn by the Soot app over the screen.
+
+The labels and the kinds of work are the owner's, under `desk` of the team in Soot's settings.
 
 The app asks the owner once, when the plugin is added or updated to this version (`needs.chats`), and shows no tab until
-the answer is yes. The answer covers every team that uses the plugin; each room shows its own team's chats. The plugin's
-tools and assistants get nothing by it. To take it back, press "Thu hồi" on the plugin's own page, under Quyền.
+the answer is yes. The answer covers every team that uses the plugin; each room shows its own team's customers. The
+plugin's tools and assistants get nothing by it. To take it back, press "Thu hồi" on the plugin's own page, under Quyền.
 
 A team that copied the screen into its own files (`ui/customer-chats/`) now has two tabs: take its copy down.
 
