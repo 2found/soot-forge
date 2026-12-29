@@ -245,7 +245,7 @@ test('reply to an outbox message carries reply_to.receipt_id from the journal', 
 
 test('unknown kind and Cần bạn outside a DM are skipped; platform failures ack as failed', async t => {
   const {runtime, telegram} = await setup(t);
-  telegram.fail.sendMessage = [{error_code: 403, description: 'Forbidden: bot was blocked by the user'}, {error_code: 429, description: 'Too Many Requests', parameters: {retry_after: 3}}];
+  telegram.fail.sendMessage = [{error_code: 403, description: 'Forbidden: bot was blocked by the user'}, {error_code: 429, description: 'Too Many Requests', parameters: {retry_after: 600}}];
   const adapter = startAdapter({platform: 'telegram', runtime, telegram});
   await streaming(runtime);
   runtime.push({...items.ob_7Q2mKx81Ra, receipt_id: 'ob_future', seq: 50, kind: 'poll'});
@@ -261,6 +261,20 @@ test('unknown kind and Cần bạn outside a DM are skipped; platform failures a
     {receipt_id: 'ob_limited', status: 'failed', error: {code: 'telegram_429', retryable: true}},
   ]);
   assert.ok(runtime.callsTo('/v1/channel/status').some(call => call.body.state === 'degraded'));
+  assert.equal(await adapter.stop(), 0);
+});
+
+test('a short wait the platform names is kept, and the message goes out after it', async t => {
+  const {runtime, telegram} = await setup(t);
+  const limited = {error_code: 429, description: 'Too Many Requests', parameters: {retry_after: 0.05}};
+  telegram.fail.sendMessage = [limited, limited];
+  const adapter = startAdapter({platform: 'telegram', runtime, telegram});
+  await streaming(runtime);
+  runtime.push({...items.ob_7Q2mKx81Ra, receipt_id: 'ob_waits', seq: 60});
+  await until(() => runtime.callsTo('/v1/channel/outbox/ack').flatMap(call => call.body.acks).length === 1);
+  const [ack] = runtime.callsTo('/v1/channel/outbox/ack').flatMap(call => call.body.acks);
+  assert.equal(ack.status, 'delivered');
+  assert.ok(!runtime.callsTo('/v1/channel/status').some(call => call.body.state === 'degraded'));
   assert.equal(await adapter.stop(), 0);
 });
 

@@ -3,6 +3,10 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## Unreleased
+
+- **chat-channels: the bot waits as long as Telegram or Discord asks.** When many cards were settled at once, the bot was refused, reported itself in trouble and tried again minutes later. It now waits the few seconds named and goes on, in that chat alone.
+
 ## 0.36.0 — 2026-12-29
 
 **Update Soot to 0.35.0 first.** An older Soot does not know the new plugin names and shows no page of these mini apps.

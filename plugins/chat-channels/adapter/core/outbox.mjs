@@ -3,12 +3,15 @@
 // are the SDK's (link.js).
 import {ChannelError, isRunEvent} from './link.js';
 import {exitOf} from './client.mjs';
-import {PlatformError} from './errors.mjs';
+import {PlatformError, sleep} from './errors.mjs';
 import {renderItem} from './render.mjs';
 import {wordItem} from './words.mjs';
 
 const KNOWN = new Set(['reply', 'attention', 'attention_resolved', 'brief', 'notice', 'retract']);
 const IN_PLACE = new Set(['question', 'decision']);
+// A platform that says how long to wait is waited for here, this long at most and this
+// often: many cards settled at once are edited one after the other in one chat.
+const WAIT_MOST = 30, WAIT_TIMES = 5;
 
 // The adapter's own lock: outside a DM only a question/decision with an asker, its
 // resolution, notices, replies and retracts are posted, and any item the host
@@ -24,8 +27,8 @@ function refusedOutsideDM(item) {
 
 export class Outbox {
   // platform: {name, send(chat, text, {buttons, replyTo}) → id, edit(chat, id, text) → id}
-  constructor({link, journal, platform, getSession, log = () => {}, onHealth = () => {}}) {
-    Object.assign(this, {link, journal, platform, getSession, log, onHealth});
+  constructor({link, journal, platform, getSession, log = () => {}, onHealth = () => {}, wait = seconds => sleep(seconds * 1000)}) {
+    Object.assign(this, {link, journal, platform, getSession, log, onHealth, wait});
     this.queues = new Map();
     this.acks = new Set();
     this.stopping = false;
@@ -71,9 +74,9 @@ export class Outbox {
     }
     let ids;
     try {
-      ids = item.kind === 'attention_resolved' ? await this.resolve(item, rendered) : item.kind === 'retract' ? await this.retract(item, rendered) : [await this.platform.send(item.chat, rendered.text, {
+      ids = item.kind === 'attention_resolved' ? await this.resolve(item, rendered) : item.kind === 'retract' ? await this.retract(item, rendered) : [await this.patiently(() => this.platform.send(item.chat, rendered.text, {
         buttons: rendered.buttons, replyTo: item.in_reply_to?.platform_message_id ?? null,
-      })];
+      }))];
     } catch (error) {
       if (!(error instanceof PlatformError) || error.tokenInvalid) throw error;
       this.onHealth('degraded', error.code, error.reason);
@@ -86,15 +89,28 @@ export class Outbox {
     return {status: 'delivered', platform_message_ids: ids.map(String)};
   }
 
+  // One platform call, made again after the wait a 429 names. Only this chat waits.
+  async patiently(call) {
+    for (let waits = 0; ; waits++) {
+      try { return await call(); }
+      catch (error) {
+        const seconds = error instanceof PlatformError ? error.retryAfter : 0;
+        if (!seconds || seconds > WAIT_MOST || waits === WAIT_TIMES || this.stopping) throw error;
+        await this.wait(seconds);
+        if (this.stopping) throw error;
+      }
+    }
+  }
+
   // Edit every message that showed the item; a message that cannot be edited any
   // more gets the text as a new post instead.
   async resolve(item, rendered) {
     const ids = [];
-    const repost = () => this.platform.send(item.chat, rendered.text, {buttons: [], replyTo: item.in_reply_to?.platform_message_id ?? null});
+    const repost = () => this.patiently(() => this.platform.send(item.chat, rendered.text, {buttons: [], replyTo: item.in_reply_to?.platform_message_id ?? null}));
     const targets = (item.resolved?.edit ?? []).flatMap(edit => edit.platform_message_ids ?? []);
     for (const id of targets) {
       try {
-        ids.push(String(await this.platform.edit(item.chat, id, rendered.text)));
+        ids.push(String(await this.patiently(() => this.platform.edit(item.chat, id, rendered.text))));
       } catch (error) {
         if (!(error instanceof PlatformError) || error.retryable || error.tokenInvalid) throw error;
         ids.push(String(await repost()));
@@ -111,7 +127,7 @@ export class Outbox {
     const targets = this.journal.delivered(item.retract?.receipt_id) ?? [];
     const ids = [];
     for (const id of targets) {
-      try { ids.push(String(await this.platform.edit(item.chat, id, rendered.text))); }
+      try { ids.push(String(await this.patiently(() => this.platform.edit(item.chat, id, rendered.text)))); }
       catch (error) {
         if (!(error instanceof PlatformError) || error.retryable || error.tokenInvalid) throw error;
         return null;

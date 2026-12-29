@@ -47,7 +47,7 @@ lines with codes and ids, never message text.
 ## Status
 
 Retryable trouble is `degraded` with a `reason`: `platform_unreachable` (network,
-5xx), `platform_rate_limited` (429), `telegram_webhook_active` /
+5xx), `platform_rate_limited` (429, after waiting up to five times when the platform asks for 30 seconds or less), `telegram_webhook_active` /
 `telegram_poll_conflict` (`getUpdates` 409, retried with backoff up to 5 min).
 
 ## Groups and guilds
