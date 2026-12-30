@@ -133,9 +133,8 @@ for it.
 - `cms_autopublish`: the same input as `cms_publish`, for a blog on a site the
   founder lets go live with no approval. The tool asks a person unless the
   founder's standing rule covers the call (rule on `marketing_cms_autopublish`
-  with `when: {product, site}`, matched against the run's product and the
-  `site` you pass). Call it only for the site the rule names, from a run that
-  has that product; after your review it needs no bundle and no card. Any
+  with `when: {team, site}`, matched against your team and the
+  `site` you pass). Call it only for the site the rule names; after your review it needs no bundle and no card. Any
   other site goes through `publish_bundle`. While the old setting
   `MARKETING_AUTOPUBLISH_SITES` is still set, a site it does not list is
   refused (`site_not_autopublish`, nothing published).

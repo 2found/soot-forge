@@ -126,7 +126,7 @@ test('a signal is about the product its source belongs to now: a source moved, o
   await w.store.insert('sources', { key: 'old-feed', kind: 'feed', url: 'https://o.example/feed' });
   await w.store.insert('signals', { ref: 'RS-000000OLD', source: 'old-feed', title: 'old', url: 'https://o.example/1', state: 'kept', note: 'angle', found_at: new Date(T0).toISOString() });
   await w.call({ per_call: 5 });
-  const list = (product, state) => run('signals_list', { input: { state }, project: product }, { store: w.store, env: {} }).then(r => r.signals.map(s => s.title));
+  const list = (product, state) => run('signals_list', { input: { state } }, { store: w.store, env: { SOOT_TEAM: product } }).then(r => r.signals.map(s => s.title));
   assert.deepEqual([await list('alpha', 'kept'), await list('beta', 'kept')], [[], ['old']]);
   assert.deepEqual([await list('alpha', 'new'), await list('beta', 'new')], [['x'], []]);
   // The founder moves the source to another product: what it already found moves too, and a grade writes it down.
@@ -142,7 +142,7 @@ test('a signal is about the product its source belongs to now: a source moved, o
 test('signals_list counts the product\'s own signals: one of no product is shown, and is no reason to wake the weekly grade', async () => {
   const w = world({ MARKETING_ROOT: library(['alpha'], { alpha: { sources: [A] } }) });
   await w.store.insert('signals', { ref: 'RS-00000NONE', source: 'lost-feed', title: 'none', url: 'https://n.example/1', state: 'kept', note: 'angle', found_at: new Date(T0).toISOString() });
-  const ask = project => run('signals_list', { input: { state: 'kept' }, project }, { store: w.store, env: {} });
+  const ask = project => run('signals_list', { input: { state: 'kept' } }, { store: w.store, env: { SOOT_TEAM: project } });
   assert.deepEqual([(await ask('alpha')).signals.length, (await ask('alpha')).own, (await ask(null)).own], [1, 0, undefined]);
   await w.store.insert('signals', { ref: 'RS-00000ALPH', source: 'a-feed', product: 'alpha', title: 'mine', url: 'https://n.example/2', state: 'kept', note: 'angle', found_at: new Date(T0).toISOString() });
   assert.deepEqual([(await ask('alpha')).signals.length, (await ask('alpha')).own], [2, 1]);

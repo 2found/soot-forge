@@ -18,9 +18,10 @@ export function world({ env = {}, home, args = [], boards = {}, fetchImpl = fetc
   const w = { now: T0, args, boards, env: { ...env } };
   w.store = fakeStore({ clock: () => w.now });
   w.call = (name, input = {}, extra = {}) => {
-    const product = BOARD_TOOLS.includes(name) ? input.product ?? w.env.SOOT_PROJECT ?? Object.keys(w.boards)[0] : undefined, board = w.boards[product];
-    return run(name, { input, ...(product ? { project: product } : {}), ...extra }, {
-      args: board ? [...w.args, `SCOREBOARD_URL=${board.url}`] : w.args, env: board ? { ...w.env, SCOREBOARD_KEY: board.key } : w.env,
+    const product = BOARD_TOOLS.includes(name) ? input.product ?? w.env.SOOT_TEAM ?? Object.keys(w.boards)[0] : undefined, board = w.boards[product];
+    return run(name, { input, ...extra }, {
+      args: board ? [...w.args, `SCOREBOARD_URL=${board.url}`] : w.args,
+      env: { ...w.env, ...(product ? { SOOT_TEAM: product } : {}), ...(board ? { SCOREBOARD_KEY: board.key } : {}) },
       store: w.store, now: w.now, home, fetchImpl, apiTimeoutMs: 500,
     });
   };

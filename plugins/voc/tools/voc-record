@@ -4,7 +4,7 @@
 # voc table. The row never holds who said it: the conversation id
 # (.event.subject) is not read, and the summary is scrubbed of emails,
 # phone-like digit runs, long ids and links before it is stored.
-# product: .input.product, else the run's project (.project / SOOT_PROJECT),
+# product: .input.product, else the team (SOOT_TEAM),
 # else "chung". Deps: POSIX sh, curl, jq.
 set -eu
 err() { printf '%s\n' "$1" >&2; exit "${2:-1}"; }
@@ -14,7 +14,7 @@ call=$(cat)
 [ -n "$call" ] || err '{"error":"empty_stdin"}'
 printf '%s\n' "$call" | jq -e '.api_version == "soot/v1" and .hook == "tool.call"' >/dev/null 2>&1 \
   || err '{"error":"bad_toolcall","detail":"api_version/hook"}'
-row=$(printf '%s\n' "$call" | jq -c --arg envp "${SOOT_PROJECT:-}" '
+row=$(printf '%s\n' "$call" | jq -c --arg team "${SOOT_TEAM:-}" '
   def scrub:
       gsub("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+"; "")
     | gsub("https?://[^ ]+"; "")
@@ -24,7 +24,7 @@ row=$(printf '%s\n' "$call" | jq -c --arg envp "${SOOT_PROJECT:-}" '
     | gsub("\\s+"; " ")
     | sub("^ "; "") | sub(" $"; "");
   (.input.kind // "") as $k
-  | ((.input.product // .project // (if $envp == "" then null else $envp end) // "chung") | tostring | ascii_downcase) as $p
+  | ((.input.product // (if $team == "" then null else $team end) // "chung") | tostring | ascii_downcase) as $p
   | ((.input.summary // "") | tostring | scrub | .[0:300]) as $s
   | if ($k | IN("feedback","bug","feature_request","question","lead","complaint"))
        and ($s | length) >= 3 and ($p | test("^[a-z0-9][a-z0-9-]{0,31}$"))

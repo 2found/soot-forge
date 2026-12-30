@@ -17,7 +17,7 @@ const HOUR = 3600e3;
 function harness() {
   let now = T0;
   const store = fakeStore({ clock: () => now });
-  const call = (name, input, ctx = {}) => run(name, { api_version: 'soot/v1', hook: 'tool.call', soot: 'sales', input, ...ctx }, { store, now, env: {} });
+  const call = (name, input, { env = {}, ...ctx } = {}) => run(name, { api_version: 'soot/v1', hook: 'tool.call', soot: 'sales', input, ...ctx }, { store, now, env });
   return { store, call, advance: ms => { now += ms; }, get now() { return now; } };
 }
 const person = { principal: { tenant: 'lohi', binding: 'lohi', sub: 'u_42', level: 'asserted' } };
@@ -118,12 +118,12 @@ test('deal rules: open keeps a next step, lost needs a reason, only won churns, 
   assert.deepEqual(moves, ['new', 'qualified', 'won']);
 });
 
-test('the product comes from the host (run project) when the run has one, and a deal needs one', async () => {
+test('the product is the team of the run when the host names it, and a deal needs one', async () => {
   const h = harness();
   await assert.rejects(h.call('lead_record', { request_id: 'x', summary: 'y', name: 'N' }), { code: 'product_required' });
-  const out = await h.call('lead_record', { request_id: 'x', summary: 'y', name: 'N' }, { project: '2novel' });
+  const out = await h.call('lead_record', { request_id: 'x', summary: 'y', name: 'N' }, { env: { SOOT_TEAM: '2novel' } });
   assert.equal(out.deal.product, '2novel');
-  await assert.rejects(h.call('lead_record', { request_id: 'z', summary: 'ai đó muốn mua' }, { project: '2novel' }), { code: 'invalid_request' }, 'nobody to follow up is feedback, not a lead');
+  await assert.rejects(h.call('lead_record', { request_id: 'z', summary: 'ai đó muốn mua' }, { env: { SOOT_TEAM: '2novel' } }), { code: 'invalid_request' }, 'nobody to follow up is feedback, not a lead');
 });
 
 test('followups_due notifies only when a step is due or an inbox row is held', async () => {
@@ -241,13 +241,13 @@ test('the executable talks to plugin storage over the per-call token and answers
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const exec = (name, input) => new Promise((resolve, reject) => {
     const p = spawn(process.execPath, [fileURLToPath(new URL('../tools/crm.mjs', import.meta.url)), name], {
-      env: { PATH: process.env.PATH, SOOT_STORAGE_URL: `http://127.0.0.1:${server.address().port}/v1/plugin-storage`, SOOT_STORAGE_TOKEN: 'sps_test' },
+      env: { PATH: process.env.PATH, SOOT_STORAGE_URL: `http://127.0.0.1:${server.address().port}/v1/plugin-storage`, SOOT_STORAGE_TOKEN: 'sps_test', SOOT_TEAM: '2found' },
     });
     let out = '';
     p.stdout.on('data', d => { out += d; });
     p.on('error', reject);
     p.on('close', code => resolve({ code, out: JSON.parse(out) }));
-    p.stdin.end(JSON.stringify({ api_version: 'soot/v1', hook: 'tool.call', soot: 'desk', operation: `crm_${name}`, project: '2found', input }));
+    p.stdin.end(JSON.stringify({ api_version: 'soot/v1', hook: 'tool.call', soot: 'desk', operation: `crm_${name}`, input }));
   });
   try {
     const a = await exec('lead_record', { request_id: 'FB-9', summary: 'cần tư vấn', identities: [{ kind: 'email', value: 'q@x.vn' }], consent: 'yes' });

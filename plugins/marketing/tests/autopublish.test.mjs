@@ -8,10 +8,10 @@ import { run } from '../tools/marketing.mjs';
 import { fakeHub, hubEnv, HUB_TOKEN } from './fake-hub.mjs';
 import { fakeStore } from './fake-store.mjs';
 
-const world = (sites, envelope = { project: 'acme' }) => {
+const world = (sites, team = 'acme') => {
   const hub = fakeHub({ sites: ['acme', 'beta'] });
-  const env = { ...hubEnv(), ...(sites === undefined ? {} : { MARKETING_AUTOPUBLISH_SITES: sites }) };
-  const call = (tool, input, extra = envelope) => run(tool, { input, soot: 'editor', ...extra }, { env, store: fakeStore(), fetchImpl: hub.fetch });
+  const env = { ...hubEnv(), ...(team ? { SOOT_TEAM: team } : {}), ...(sites === undefined ? {} : { MARKETING_AUTOPUBLISH_SITES: sites }) };
+  const call = (tool, input, extra = {}) => run(tool, { input, soot: 'editor', ...extra }, { env, store: fakeStore(), fetchImpl: hub.fetch });
   return { hub, env, call };
 };
 // cms_save is forwarded by `soot tool-forward`, not a node tool: the Writer's draft is saved at the hub directly.
@@ -39,19 +39,19 @@ test('the old setup (env list set): an unasked call on a site not listed is refu
     e => e.code === 'site_not_autopublish' && /"beta" does not go live without approval \(MARKETING_AUTOPUBLISH_SITES: acme\)/.test(e.message) && /publish_bundle/.test(e.message));
   assert.equal(w.hub.count('cms_publish'), 0);
   // A person approved this very call: the env list does not stop it.
-  const ok = await w.call('cms_autopublish', { site: 'beta', slug: 'trend-post', revision, title: 'Xu hướng tuần này' }, { project: 'acme', approval: { id: 'apr-1' } });
+  const ok = await w.call('cms_autopublish', { site: 'beta', slug: 'trend-post', revision, title: 'Xu hướng tuần này' }, { approval: { id: 'apr-1' } });
   assert.equal(ok.status, 'published');
 });
 
-test('the new setup (no env list): the runtime let the call through by the standing rule, so it publishes; with no product it does not', async () => {
+test('the new setup (no env list): the runtime let the call through by the standing rule, so it publishes; with no team it does not', async () => {
   for (const sites of ['', ' , ', undefined]) {
     const v = world(sites);
     const revision = await draft(v, 'beta');
     const out = await v.call('cms_autopublish', { site: 'beta', slug: 'trend-post', revision, title: 'Xu hướng tuần này' });
     assert.equal(out.status, 'published', JSON.stringify(sites));
-    // A run with no product cannot have been freed by a rule that names one.
-    await assert.rejects(v.call('cms_autopublish', { site: 'beta', slug: 'trend-post', revision: out.revision, title: 'x', status: 'archived' }, {}),
-      e => e.code === 'site_not_autopublish' && /no product/.test(e.message), JSON.stringify(sites));
+    // A run with no team cannot have been freed by a rule that names one.
+    await assert.rejects(run('cms_autopublish', { input: { site: 'beta', slug: 'trend-post', revision: out.revision, title: 'x', status: 'archived' }, soot: 'editor' }, { env: { ...v.env, SOOT_TEAM: undefined }, store: fakeStore(), fetchImpl: v.hub.fetch }),
+      e => e.code === 'site_not_autopublish' && /no team/.test(e.message), JSON.stringify(sites));
     assert.equal(v.hub.count('cms_publish'), 1);
   }
 });
@@ -71,7 +71,7 @@ test('the manifest: cms_autopublish is a write on the hub resource at level ask,
   const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url), 'utf8'));
   const t = plugin.tools.find(x => x.name === 'cms_autopublish');
   assert.deepEqual([t.run.mode, t.run.resource, t.run.approval, t.run.secret_env], ['write', 'marketing_hub', 'operator', { MARKETING_HUB: '{{cred:MARKETING_HUB}}' }]);
-  assert.match(t.description, /grants\.rules \{op: marketing_cms_autopublish, when: \{product, site\}\}/);
+  assert.match(t.description, /grants\.rules \{op: marketing_cms_autopublish, when: \{team, site\}\}/);
   assert.match(t.description, /MARKETING_AUTOPUBLISH_SITES/);
   assert.match(t.description, /site_not_autopublish/);
   assert.deepEqual(Object.keys(t.parameters.properties), Object.keys(plugin.tools.find(x => x.name === 'cms_publish').parameters.properties), 'the same input as cms_publish');
@@ -82,10 +82,10 @@ test('the manifest: cms_autopublish is a write on the hub resource at level ask,
 
 test('an autopublished post goes on record as a posted release (and a take-down as pulled), so video briefs and the desk see it', async () => {
   const hub = fakeHub({ sites: ['acme'] });
-  const env = hubEnv();
+  const env = { ...hubEnv(), SOOT_TEAM: 'acme' };
   const store = fakeStore();
   await store.insert('library', { path: 'content/acme/2026-12-01-trend/meta.json', kind: 'item', ref: 'MK-TREND1', product: 'acme', title: 't', meta: { ref: 'MK-TREND1', product: 'acme', langs: [{ lang: 'vi', site: 'acme', slug: 'trend-post' }] } });
-  const call = (input) => run('cms_autopublish', { input, soot: 'editor', project: 'acme' }, { env, store, fetchImpl: hub.fetch });
+  const call = (input) => run('cms_autopublish', { input, soot: 'editor' }, { env, store, fetchImpl: hub.fetch });
   const w = { hub };
   const revision = await draft(w, 'acme');
   const out = await call({ site: 'acme', slug: 'trend-post', revision, title: 'Xu hướng tuần này' });
@@ -99,8 +99,8 @@ test('an autopublished post goes on record as a posted release (and a take-down 
 
 test('a post that goes live is counted once, by the release schedule: not a second revision, not a take-down, never inside a model run', async () => {
   const hub = fakeHub({ sites: ['acme'] });
-  const env = hubEnv(), store = fakeStore(), w = { hub };
-  const call = (tool, input = {}, extra = {}) => run(tool, { input, soot: 'editor', project: 'acme', ...extra }, { env, store, fetchImpl: hub.fetch });
+  const env = { ...hubEnv(), SOOT_TEAM: 'acme' }, store = fakeStore(), w = { hub };
+  const call = (tool, input = {}, extra = {}) => run(tool, { input, soot: 'editor', ...extra }, { env, store, fetchImpl: hub.fetch });
   const schedule = () => call('release_due', {}, { event: { source: 'schedule' } });
   const publish = async (slug, revision, status) => call('cms_autopublish', { site: 'acme', slug, revision, title: 'Xu hướng tuần này', ...(status && { status }) });
   const one = await publish('trend-one', await draft(w, 'acme', 'trend-one'));

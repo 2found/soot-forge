@@ -120,7 +120,7 @@ test('events are folded once, in order; an unknown topic, a bad state or another
 });
 
 test('one product pulls only its own topics; the team id follows BUSINESS_TEAM', async () => {
-  const p = await pair({ items: [ITEM.content, OTHER], env: { BUSINESS_TEAM: 'hq', SOOT_PROJECT: 'studio' } });
+  const p = await pair({ items: [ITEM.content, OTHER], env: { BUSINESS_TEAM: 'hq', SOOT_TEAM: 'studio' } });
   const out = await p.pull();
   assert.deepEqual([out.topic.query, out.waiting], [OTHER.query, 0]);
   assert.equal(p.cli.calls()[0].argv[3], 'hq');

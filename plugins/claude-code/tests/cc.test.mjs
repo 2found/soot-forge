@@ -57,7 +57,7 @@ function sandbox(extra = {}) {
     PATH: process.env.PATH, HOME: process.env.HOME, SOOT_PLUGIN_STATE: state, CLAUDE_BIN: claude, CLAUDE_CODE_DIRS: allowed,
     // everything a session must never see
     ANTHROPIC_API_KEY: 'sk-ant-secret', ANTHROPIC_AUTH_TOKEN: 'tok-secret', SOOT_RUNTIME_TOKEN: 'rt-secret', PRODUCT_ADMIN_KEY: 'pk-secret',
-    GITHUB_TOKEN: 'gh-secret', SOOT_PROJECT: 'x', ...extra,
+    GITHUB_TOKEN: 'gh-secret', SOOT_TEAM: 'x', ...extra,
   };
   return { root, allowed, work, state, bin, claude, env, dump: () => JSON.parse(readFileSync(join(bin, 'dump.json'), 'utf8')) };
 }

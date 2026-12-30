@@ -56,7 +56,7 @@ test('the plugin asks for nothing: no env, no runtime scope, no credential, and 
   const code = readdirSync(`${root}tools/lib`).map(f => readFileSync(`${root}tools/lib/${f}`, 'utf8')).join('\n');
   assert.doesNotMatch(code, /process\.env|child_process/);
   const read = new Set([...code.matchAll(/\benv\??\.([A-Z_]+)\b/g)].map(m => m[1]));
-  assert.deepEqual([...read].sort(), ['NORTH_STAR', 'SCOREBOARD_KEY', 'SOOT_PROJECT', 'SOOT_STORAGE_TOKEN', 'SOOT_STORAGE_URL']);
+  assert.deepEqual([...read].sort(), ['NORTH_STAR', 'SCOREBOARD_KEY', 'SOOT_STORAGE_TOKEN', 'SOOT_STORAGE_URL', 'SOOT_TEAM']);
   // What an older installation already keeps must stay declared, or the update is refused.
   assert.deepEqual([plugin.storage.version, plugin.storage.tables.some(t => t.name === 'builds')], [6, true]);
 });

@@ -130,7 +130,7 @@ export async function overview_view(input, deps) {
   const { store, env, now, ctx } = deps;
   const host = await hostProduct(store, null), names = named(input.projects);
   // The page says which product it shows; a Soot of one product reads its own.
-  const caller = callerOf(ctx), want = productId(input.project) ?? (ctx?.miniapp || ctx?.page ? null : productId(env.SOOT_PROJECT));
+  const caller = callerOf(ctx), want = productId(input.project) ?? (ctx?.miniapp || ctx?.page ? null : productId(env.SOOT_TEAM));
   const boards = boardCache(store, env, host);
   const d = await load(store, host, want);
   const handoffOf = new Map(d.handoffs.map(h => [h.opportunity, h]));

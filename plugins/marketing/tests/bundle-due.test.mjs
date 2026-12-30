@@ -9,7 +9,7 @@ const setup = async () => {
   const w = await world({ hub: false }), at = d => new Date(w.now - d * DAY).toISOString();
   const item = (ref, meta = {}, product = 'acme') => w.store.insert('library', { path: `content/${ref}`, kind: 'item', product, title: ref, ref, mtime: at(1), meta: { state: 'drafting', revision: 1, channels: ['blog'], revised_at: at(1), ...meta } });
   const release = (ref, row = {}) => w.store.insert('releases', { key: `k-${ref}-${row.revision ?? 1}`, bundle: 'b', ref, product: 'acme', channel: 'blog', revision: 1, state: 'posted', slot_at: at(1), ...row });
-  return { w, at, item, release, due: () => w.call('bundle_due', {}, { project: 'acme' }) };
+  return { w, at, item, release, due: () => w.call('bundle_due', {}, {}, { env: { ...w.env, SOOT_TEAM: 'acme' } }) };
 };
 
 test('a draft nobody published wakes the run; a scheduled, live, stopped, old or social one does not, nor another product\'s', async () => {

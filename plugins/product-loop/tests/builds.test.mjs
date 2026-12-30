@@ -148,7 +148,7 @@ test('a malformed row, another product and a row nobody approved are never sent'
   m.cli.rows([{ ...row, opportunity: '../../etc' }, { ...row, requirement: 'rm -rf /' }, { ...row, opportunity: 'OP-0000AAAA', state: 'spawned' }]);
   assert.deepEqual((await m.w.call('builds_pull')).skipped.map(x => x.why), ['bad_key', 'bad_requirement', 'not_approved']);
   assert.deepEqual([m.f.calls.length, m.w.rows('builds').length], [0, 0]);
-  const one = mac({ SOOT_PROJECT: 'studio', BUSINESS_TEAM: 'shop-business' });
+  const one = mac({ SOOT_TEAM: 'studio', BUSINESS_TEAM: 'shop-business' });
   one.cli.rows([row]);
   assert.deepEqual((await one.w.call('builds_pull')).skipped, [{ handoff: s.ref, why: 'other_product' }]);
   const q = one.cli.calls()[0];

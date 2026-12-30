@@ -276,7 +276,7 @@ const clockNow = (ctx) => { const t = Date.parse(ctx?.now ?? ''); return Number.
 export async function run(name, ctx, { env = process.env, store, now = clockNow(ctx), fetchImpl = fetch } = {}) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : null;
   if (!tool) fail('invalid_request', `Unknown tool ${name}.`);
-  const project = ctx?.project || env.SOOT_PROJECT || null;
+  const project = env.SOOT_TEAM || null;
   return tool(ctx?.input ?? {}, { store: store ?? storage(env, fetchImpl), now, env, project, zone: zoneOf(env), fetch: fetchImpl });
 }
 

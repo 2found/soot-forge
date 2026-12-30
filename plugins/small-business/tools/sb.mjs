@@ -34,12 +34,12 @@ export async function run(name, ctx, { args = [], env = process.env, store, now 
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : null;
   if (!tool) fail('invalid_request', `Unknown tool ${name}.`);
   const input = ctx?.input && typeof ctx.input === 'object' ? ctx.input : {};
-  const said = String(ctx?.project ?? env.SOOT_PROJECT ?? ''), project = PROJECT.test(said) ? said : null;
+  const said = String(env.SOOT_TEAM ?? ''), project = PROJECT.test(said) ? said : null;
   const settings = settingsOf(args);
   return tool(input, {
     // `env` is what a tool may know of its run, and nothing of the machine: the plugin asks for no environment variable.
-    // The run's product is one value for every module, whichever way the host said it; the key is the product's own setting.
-    env: { SOOT_PROJECT: project ?? undefined, SCOREBOARD_KEY: env.SCOREBOARD_KEY, NORTH_STAR: settings.north_star },
+    // The team is the product it runs; the key is the team's own setting.
+    env: { SOOT_TEAM: project ?? undefined, SCOREBOARD_KEY: env.SCOREBOARD_KEY, NORTH_STAR: settings.north_star },
     store: store ?? storage(env, fetchImpl), now, fetch: fetchImpl, apiTimeoutMs, ctx: ctx ?? {}, soot: ctx?.soot ?? null, settings, project, home,
   });
 }

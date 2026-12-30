@@ -7,15 +7,12 @@ import { team_watch } from './lib/builds-watch.mjs';
 import { topics_pull, topic_report } from './lib/topics.mjs';
 import { ai_use } from './lib/runtime.mjs';
 import { history_import } from './lib/import.mjs';
-import { productId } from './lib/products.mjs';
 
 export const TOOLS = { builds_pull, team_watch, topics_pull, topic_report, ai_use, history_import };
 
 export async function run(name, ctx, { env = process.env, store, now = Date.now(), fetchImpl = fetch } = {}) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : fail('invalid_request', `Unknown tool ${name}.`);
-  // The run's product is one value for every module, whichever way the host said it.
-  const project = productId(String(ctx?.project ?? env.SOOT_PROJECT ?? ''));
-  return tool(ctx?.input && typeof ctx.input === 'object' ? ctx.input : {}, { store: store ?? storage(env, fetchImpl), now, fetchImpl, env: { ...env, SOOT_PROJECT: project ?? undefined } });
+  return tool(ctx?.input && typeof ctx.input === 'object' ? ctx.input : {}, { store: store ?? storage(env, fetchImpl), now, fetchImpl, env });
 }
 
 async function readStdin() {

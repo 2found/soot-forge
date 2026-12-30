@@ -46,7 +46,7 @@ function fakeStore() {
   return store;
 }
 
-const call = (store, name, input, extra = {}) => run(name, { input, ...extra }, { store, now: NOW, env: {} });
+const call = (store, name, input, env = {}) => run(name, { input }, { store, now: NOW, env });
 const note = over => ({ ref: 'FB-A1', kind: 'question', product: 'acme', summary: 'How to top up credits', theme: 'How to top up credits', answered: 'yes', severity: 'thuong', decision: 'none', ...over });
 
 test('a note the customer already got the full answer to closes at once; its voc row is identity-free', async () => {
@@ -290,7 +290,7 @@ test('the ledger day follows VOC_TIMEZONE (UTC when unset); an unknown zone is r
 test('product: any lowercase id, chung by default; the refusal names no product', async () => {
   const s = fakeStore();
   await call(s, 'ledger_file', note({ ref: 'FB-P1', product: undefined }));
-  await call(s, 'ledger_file', note({ ref: 'FB-P2', product: undefined }), { project: 'shop-app' });
+  await call(s, 'ledger_file', note({ ref: 'FB-P2', product: undefined }), { SOOT_TEAM: 'shop-app' });
   assert.deepEqual(s.rows('ledger').map(r => r.product), ['chung', 'shop-app']);
   const err = await call(s, 'ledger_file', note({ ref: 'FB-P3', product: 'My App!' })).catch(e => e);
   assert.equal(err.code, 'invalid_input');

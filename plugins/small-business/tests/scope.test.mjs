@@ -1,4 +1,4 @@
-// Every tool that used to assume one product takes an optional `product` that defaults to the run's SOOT_PROJECT, and works
+// Every tool that used to assume one product takes an optional `product` that defaults to the run's SOOT_TEAM, and works
 // per product. With neither, a single-product deployment behaves as before (the other test files).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ test('scoreboard_sync: a product (input or the run\'s) reads only its own addres
   assert.deepEqual(w.rows('scoreboard').map(r => r.product), ['studio']);
   assert.ok(novel.calls.every(c => c.key === OTHER_KEY));
   novel.calls.length = 0;
-  await world({ boards, env: { SOOT_PROJECT: 'shop' } }).call('scoreboard_sync');
+  await world({ boards, env: { SOOT_TEAM: 'shop' } }).call('scoreboard_sync');
   assert.ok(home.calls.length && !novel.calls.length, 'the shop board only');
 });
 
@@ -40,7 +40,7 @@ test('scoreboard_sync: a product with no source is a quiet skip naming it; a mal
 });
 
 test('digest_save: the digest\'s product fills items that omit theirs; an item of another product is refused (all or none)', async () => {
-  const w = world({ boards, env: { SOOT_PROJECT: 'studio' } });
+  const w = world({ boards, env: { SOOT_TEAM: 'studio' } });
   const { product, ...bare } = ITEM.content;
   const ok = await w.call('digest_save', { opportunities: [bare] });
   assert.equal(ok.saved.length, 1);
@@ -89,8 +89,8 @@ test('review: a product scores only its own decisions', async () => {
   assert.equal(out.waiting, 1, 'only the studio decision was looked at');
 });
 
-test('metrics_record defaults its product to SOOT_PROJECT; with neither it refuses', async () => {
-  const w = world({ env: { SOOT_PROJECT: 'acme' } });
+test('metrics_record defaults its product to SOOT_TEAM; with neither it refuses', async () => {
+  const w = world({ env: { SOOT_TEAM: 'acme' } });
   const rec = await w.call('metrics_record', { period: { from: '2026-11-02', to: '2026-11-08' }, metrics: [{ key: 'mrr_usd', value: 10 }] });
   assert.equal(rec.product, 'acme');
   const bare = world();
@@ -102,7 +102,7 @@ test('signals and overview_view default to the run\'s product; the page narrows 
   for (const product of ['shop', 'studio']) await w.call('scoreboard_sync', { product });
   await w.call('digest_save', { opportunities: [ITEM.product, { ...ITEM.product, product: 'studio', title: 'Dịch lại chương lỗi tự động' }] });
   const run = w;
-  run.env.SOOT_PROJECT = 'studio';
+  run.env.SOOT_TEAM = 'studio';
   const sig = await run.call('signals');
   assert.equal(sig.packet.product, 'studio');
   assert.deepEqual(sig.packet.waiting.map(x => x.title), ['Dịch lại chương lỗi tự động']);
@@ -118,7 +118,7 @@ test('goals_checkin accepts a product and has nothing to do without an active go
 test('a run of another product cannot file or decide this product\'s work', async () => {
   const w = world();
   await w.call('digest_save', { opportunities: [ITEM.product] });
-  w.env.SOOT_PROJECT = 'studio';
+  w.env.SOOT_TEAM = 'studio';
   await assert.rejects(w.call('digest_save', { opportunities: [{ ...ITEM.product, title: 'Một cơ hội khác của shop' }] }), /không phải studio/);
   await assert.rejects(w.call('decide', { id: w.rows('opportunities')[0].ref, decision: 'go' }), /thuộc sản phẩm shop, không phải studio/);
 });

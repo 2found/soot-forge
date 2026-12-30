@@ -15,7 +15,7 @@ const setup = async () => {
 test('an open channel wakes the run; a signed-out one is named, not written for', async () => {
   const w = await setup();
   await w.store.update('channels', KEY('facebook-acme'), { paused: '2026-11-20T00:00:00Z', paused_reason: 'signed_out' });
-  const out = await w.call('text_due', {}, { project: 'acme' });
+  const out = await w.call('text_due', {}, {}, { env: { ...w.env, SOOT_TEAM: 'acme' } });
   assert.equal(out.notify, true);
   assert.deepEqual(out.channels, [{ channel: 'x-acme', waiting: 0 }]);
   assert.deepEqual(out.skipped, [{ channel: 'facebook-acme', why: 'signed_out' }]);

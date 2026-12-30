@@ -69,7 +69,7 @@ test('signals_list in a run about one product: that product and the signals of n
   w.add('RS-0000000A', 'acme');
   w.add('RS-0000000B', 'beta');
   w.add('RS-0000000C', undefined);
-  const inRun = (input, project) => run('signals_list', { input, project }, { store: w.store, env: {} });
+  const inRun = (input, project) => run('signals_list', { input }, { store: w.store, env: { SOOT_TEAM: project } });
   const acme = await inRun({ state: 'kept' }, 'acme');
   assert.equal(acme.product, 'acme');
   assert.deepEqual(acme.signals.map(s => s.ref).sort(), ['RS-0000000A', 'RS-0000000C']);
