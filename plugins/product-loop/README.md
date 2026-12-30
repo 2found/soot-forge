@@ -74,8 +74,8 @@ post) or `dropped` (nothing in it for a reader). The last two close the topic; i
 
 ## Setting it up
 
-A team that keeps its own goals and has this plugin needs nothing more than `FACTORY_TEAM` and the grants below: each
-team gives the factory its own approved work, so the runtime records which team asks.
+A team that keeps its own goals and has this plugin needs nothing more than `FACTORY_TEAM` and the grants below (small-business
+offers those tables to the other plugins of its team, `in_team`): each team gives the factory its own approved work, so the runtime records which team asks.
 
 A team of its own for the goals shares four of its tables with this plugin's team, on one computer as on two
 (`teams.<team>.shares`): `handoffs` and `topics` to read, `handoff_events` and `topic_events` to insert

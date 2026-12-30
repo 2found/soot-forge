@@ -181,7 +181,7 @@
     }
   ],
   "storage": {
-    "version": 7,
+    "version": 8,
     "tables": [
       {
         "name": "goals",
@@ -730,6 +730,7 @@
       {
         "name": "handoffs",
         "description": "Bàn giao sang phiên dựng (bbs:autopilot): yêu cầu, ticket, trạng thái, câu hỏi đang chờ (asked) và câu trả lời của chủ cho máy dựng (answer, answer_note, answer_for). Trạng thái approved: đã chọn làm trên máy không có kho mã, kèm yêu cầu cho máy dựng nhận.",
+        "in_team": {"read": ["opportunity", "requirement", "target_outcome", "expected_delta", "state", "team_id", "ticket", "url", "released_at", "asked", "answer", "answer_note", "answer_for"]},
         "columns": [
           {
             "name": "opportunity",
@@ -815,6 +816,7 @@
       {
         "name": "topics",
         "description": "Hàng chờ chủ đề cho Marketing: từ khoá tìm kiếm và lý do. state: queued, handed, written, covered (đã có bài từ trước), dropped (không có gì để viết cho người đọc).",
+        "in_team": {"read": ["opportunity_ref", "kind", "state", "query", "reason", "awareness"]},
         "columns": [
           {
             "name": "query",
@@ -869,6 +871,7 @@
       {
         "name": "topic_events",
         "description": "Hàng đợi chỉ thêm: đội Marketing ở máy khác báo một chủ đề đã nhận (handed), đã viết (written), đã đăng (published) đã có bài từ trước (covered) hoặc không có gì để viết (dropped). handoff_events_apply gộp vào topics.",
+        "in_team": {"insert": ["opportunity_ref", "kind", "state", "post", "url", "published_at", "clicks", "signups", "at"]},
         "columns": [
           {
             "name": "opportunity_ref",
@@ -981,6 +984,7 @@
       {
         "name": "handoff_events",
         "description": "Hàng đợi chỉ thêm: máy dựng báo tiến độ của một bàn giao (handoff = mã cơ hội): started, queued, progress, asking, stopped, handover, shipped, dropped. handoff_events_apply gộp vào handoffs.",
+        "in_team": {"insert": ["handoff", "state", "team_id", "url", "note", "at", "ticket", "asked"]},
         "columns": [
           {
             "name": "handoff",

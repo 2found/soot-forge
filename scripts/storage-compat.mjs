@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const columnKeys = ['name', 'type', 'description', 'required', 'index', 'search', 'principal', 'unique'];
 const shape = tables => JSON.stringify((tables ?? []).map(t => ({
-  name: t.name, ...(t.description ? {description: t.description} : {}),
+  name: t.name, ...(t.description ? {description: t.description} : {}), ...(t.in_team ? {in_team: t.in_team} : {}),
   columns: (t.columns ?? []).map(c => Object.fromEntries(columnKeys.filter(k => c[k] !== undefined && c[k] !== false && c[k] !== '').map(k => [k, c[k]]))),
 })));
 
