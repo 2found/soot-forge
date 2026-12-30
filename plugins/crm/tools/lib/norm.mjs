@@ -10,14 +10,6 @@ export const REACH_KINDS = ['email', 'phone', 'telegram', 'discord', 'zalo', 'fa
 export const REF_KINDS = ['account', 'website'];
 export const IDENTITY_KINDS = [...REACH_KINDS, ...REF_KINDS];
 
-export const PRODUCT = /^[a-z0-9][a-z0-9-]{0,31}$/;
-
-export function product(value, fallback) {
-  const p = value ?? fallback ?? null;
-  if (p === null || p === '') return null;
-  if (typeof p !== 'string' || !PRODUCT.test(p)) fail('invalid_request', `product must be a product id like "lohi" (got ${JSON.stringify(p)}).`);
-  return p;
-}
 
 const handle = v => {
   let s = v.trim();
@@ -26,7 +18,7 @@ const handle = v => {
 };
 
 /** {kind, value, display, key} for one identity; throws invalid_request. */
-export function identity({ kind, value }, productId) {
+export function identity({ kind, value }, team) {
   if (!IDENTITY_KINDS.includes(kind)) fail('invalid_request', `identity kind must be one of ${IDENTITY_KINDS.join(', ')}.`);
   if (typeof value !== 'string' || !value.trim()) fail('invalid_request', `identity ${kind} needs a value.`);
   const raw = value.trim().slice(0, 200);
@@ -48,8 +40,8 @@ export function identity({ kind, value }, productId) {
       if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(norm)) fail('invalid_request', `"${raw}" is not a website domain.`);
       break;
     case 'account':
-      if (!productId) fail('product_required', 'An account identity belongs to one product: give product.');
-      norm = `${productId}:${raw}`;
+      if (!team) fail('team_required', 'An account identity belongs to a team: run this in a team.');
+      norm = `${team}:${raw}`;
       break;
     default:
       norm = handle(raw);

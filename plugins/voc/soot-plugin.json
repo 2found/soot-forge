@@ -4,8 +4,8 @@
     "vi": "Tiếng nói khách hàng"
   },
   "description": {
-    "en": "Aggregate, non-personal notes of what customers ask, report or want, one row per note, for every product (the voc table a support team shares with the company), and the feedback desk's private ledger of every note with its routing and closing rules (never shared).",
-    "vi": "Ghi nhận không danh tính điều khách hỏi, báo hoặc muốn của mọi sản phẩm, mỗi dòng một ý (bảng voc đội hỗ trợ chia sẻ cho công ty), và sổ riêng của bàn ghi nhận với luật chuyển và đóng từng ghi chú (không chia sẻ)."
+    "en": "Aggregate, non-personal notes of what customers ask, report or want, one row per note (the voc table), and the private ledger of every note with its routing and closing rules (never shared).",
+    "vi": "Ghi nhận không danh tính điều khách hỏi, báo hoặc muốn, mỗi dòng một ý (bảng voc), và sổ riêng từng ghi chú với luật chuyển và đóng từng ghi chú (không chia sẻ)."
   },
   "keywords": {
     "en": [
@@ -23,7 +23,7 @@
   },
   "tools": [
     {
-      "description": "File ONE row of customer feedback in the voice-of-customer table: the product it is about, its kind and a one-line summary of the THEME in your own words. The row is shared with the company, so it must carry no customer identity: no name, email, phone, handle, user or conversation id, and no quoted message. Call it once per note.",
+      "description": "File ONE row of customer feedback in the voice-of-customer table: its kind and a one-line summary of the THEME in your own words. Other teams may be given this table, so the row must carry no customer identity: no name, email, phone, handle, user or conversation id, and no quoted message. Call it once per note.",
       "name": "voc_record",
       "effects": ["inside"],
       "parameters": {
@@ -38,11 +38,6 @@
               "lead",
               "complaint"
             ],
-            "type": "string"
-          },
-          "product": {
-            "description": "Product id (lowercase letters, digits and dashes) or chung when it is about no single product. Defaults to the run's project.",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
             "type": "string"
           },
           "summary": {
@@ -95,11 +90,6 @@
               "complaint"
             ],
             "description": "The note's kind; correct it when Support picked the wrong one."
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "The product id from the details' first line (Product: <id>), or chung when the note is about no single product. Defaults to the run's project."
           },
           "summary": {
             "type": "string",
@@ -296,7 +286,7 @@
     },
     {
       "name": "ledger_query",
-      "description": "Read the desk's ledger: rows newest first (brief; full: true adds contact and detail) and counts by kind, product, route and status of every matching row (up to 500). Filters: ref, status, route (founder, engineering, digest), kind, severity, product, day (YYYY-MM-DD or today, in VOC_TIMEZONE), day_from/day_to, since_days.",
+      "description": "Read the desk's ledger: rows newest first (brief; full: true adds contact and detail) and counts by kind, route and status of every matching row (up to 500). Filters: ref, status, route (founder, engineering, digest), kind, severity, day (YYYY-MM-DD or today, in VOC_TIMEZONE), day_from/day_to, since_days.",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -337,10 +327,6 @@
               "cao",
               "thuong"
             ]
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
           },
           "day": {
             "type": "string",

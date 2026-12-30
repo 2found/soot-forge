@@ -12,14 +12,13 @@ that comes due.
 ## When to record
 
 - **A buying intent** (asks for a demo, a quote, a custom plan, an invoice,
-  wants to use the product for a team or a shop, asks to be contacted, wants a
-  product that is not out yet): `crm_lead_record` once per conversation and
-  product. It finds or creates the contact, opens a deal at `new` with a next
+  wants to use the product for a team or a shop, asks to be contacted, wants
+  something that is not out yet): `crm_lead_record` once per conversation. It finds or creates the contact, opens a deal at `new` with a next
   step due now, and logs what they asked.
 - **Something new about a known contact** (a reply, a call, a decision):
   `crm_touch_record` on that contact.
 - **A question, a bug, a wish with no buying intent**: not a lead. It goes to
-  the desk or the team's feedback path, not the CRM.
+  the team's feedback path, not the CRM.
 - Greetings, thanks, a question you answered: nothing.
 
 ## Consent decides what you may store
@@ -32,7 +31,7 @@ that comes due.
   gave it). The tool refuses an email, phone or handle without
   `consent: "yes"`; do not retry around it. With no name, no organization, no
   identity and no signed-in person there is nobody to follow up: that intent
-  is feedback for the desk (a contact-free `lead` note), not a CRM record.
+  is feedback (a contact-free `lead` note), not a CRM record.
 - `consent: "no"` on an existing contact removes the ways to reach them on
   file. Use it when someone asks not to be contacted again.
 - In a conversation with a signed-in person, `link_conversation_person: true`
@@ -50,25 +49,25 @@ that comes due.
   widget's `site`, a `utm` id), so the pipeline can say what works.
 - `link`: where it happened (the note id `FB-…`, the conversation link).
 - `request_id`: stable for this one intent (the note id, or the conversation
-  id plus product). Repeating it never writes twice.
+  id). Repeating it never writes twice.
 
 ## Duplicates
 
 The CRM joins records only on an exact email, phone, handle, product account
 or signed-in person. A similar name comes back as `possible_duplicates`; say
-so in your report and let the follow-up Soot or a person decide. An
+so in your report and let a person decide. An
 `identity_conflict` means the identity already belongs to someone else: save
 nothing more, report the refs. Only a person decides a merge
 (`crm_contact_merge`).
 
-## From a desk note or another team
+## From a feedback note or another team
 
-A desk that files notes from public chats records the lead itself with
-`crm_lead_record` (the note's id as `request_id` and `link`). A team on
-another runtime cannot call these tools: it requests the `crm_inbox` queue of
-the team that owns the CRM with `{kind: "lead", product, payload: {summary,
-name?, org?, identities?, consent, source?, channel, link?}, request_id,
-from_team}`; `crm_inbox_file` files it with the same checks.
+A lead that comes as a feedback note is recorded with `crm_lead_record` (the
+note's id as `request_id` and `link`). Another team cannot call these tools: it
+inserts a row into the `inbox` table it was given, `{kind: "lead", payload:
+{summary, name?, org?, identities?, consent, source?, channel, link?},
+request_id, from_team, state: "new"}`, and `crm_inbox_file` files it with the
+same checks.
 
 ## Say what you did
 

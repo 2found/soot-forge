@@ -69,7 +69,7 @@
     {
       "id": "crm",
       "name": "CRM",
-      "description": "A micro-CRM for Soot teams: consented contacts, one deal per product with a next step, a timeline, follow-ups that come due and a pipeline other runtimes read through a team contract.",
+      "description": "A micro-CRM for a team that sells: consented contacts, one deal each with a next step, a timeline, follow-ups that come due and the pipeline in numbers.",
       "tags": [
         "records",
         "sales"
@@ -95,7 +95,7 @@
     {
       "id": "data-pool-console",
       "name": "Data pool console",
-      "description": "The Kho tài liệu page in Nest's Data area: browse, edit and manage collections through the operator binding, with conflict-safe edits and replay-safe saves.",
+      "description": "The Kho tài liệu page in the app's Data area: browse, edit and manage collections through the operator binding, with conflict-safe edits and replay-safe saves.",
       "tags": [
         "data"
       ],
@@ -132,26 +132,14 @@
     {
       "id": "live-chat",
       "name": "Live chat",
-      "description": "Communication guidance for Soots serving visitors through a separately configured gateway.",
-      "tags": [
-        "communication"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/live-chat"
-      }
-    },
-    {
-      "id": "team-cs",
-      "name": "Team CS",
-      "description": "A customer care team starter on live-chat: triage and escalation Soots that hand off to members, with generic triage, handoff, tone and person-memory skills.",
+      "description": "How a Soot answers customers: sorts each message, answers from the team's documents, hands work to a person, keeps one tone and remembers people. Adds the Chat khách tab and the website chat widget.",
       "tags": [
         "communication",
         "support"
       ],
       "source": {
         "kind": "bundled",
-        "path": "plugins/team-cs"
+        "path": "plugins/live-chat"
       }
     },
     {
@@ -339,7 +327,7 @@
     {
       "id": "voc",
       "name": "Voice of the customer",
-      "description": "Identity-free notes of what customers ask, report or want, for every product (the voc table a support team shares), and the feedback desk's private ledger: only money, account and policy reach the founder, bugs go to the engineering backlog.",
+      "description": "Identity-free notes of what customers ask, report or want, and a private ledger of every note: only money, account and policy reach the founder, bugs go to the engineering backlog.",
       "tags": [
         "communication",
         "support"

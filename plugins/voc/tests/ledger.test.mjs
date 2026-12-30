@@ -47,7 +47,7 @@ function fakeStore() {
 }
 
 const call = (store, name, input, env = {}) => run(name, { input }, { store, now: NOW, env });
-const note = over => ({ ref: 'FB-A1', kind: 'question', product: 'acme', summary: 'How to top up credits', theme: 'How to top up credits', answered: 'yes', severity: 'thuong', decision: 'none', ...over });
+const note = over => ({ ref: 'FB-A1', kind: 'question', summary: 'How to top up credits', theme: 'How to top up credits', answered: 'yes', severity: 'thuong', decision: 'none', ...over });
 
 test('a note the customer already got the full answer to closes at once; its voc row is identity-free', async () => {
   const s = fakeStore();
@@ -56,7 +56,6 @@ test('a note the customer already got the full answer to closes at once; its voc
   assert.equal(out.close_reason, 'answered');
   assert.equal(out.voc, 'recorded');
   const [voc] = s.rows('voc');
-  assert.equal(voc.product, 'acme');
   assert.doesNotMatch(voc.summary, /@|0912/);
   assert.equal(s.rows('ledger')[0].contact, 'a@b.com', 'the private ledger keeps the contact');
   assert.equal(s.rows('ledger')[0].day, '2026-12-12');
@@ -105,9 +104,9 @@ test('only money, account or policy reaches the founder, once, and stays open un
 
 test('a lead who left a contact is a sale: founder (money); without a contact it goes to the digest', async () => {
   const s = fakeStore();
-  const withContact = await call(s, 'ledger_file', note({ ref: 'FB-D1', kind: 'lead', product: 'widget', contact: 'shop@x.example', theme: 'A shop wants the chat widget' }));
+  const withContact = await call(s, 'ledger_file', note({ ref: 'FB-D1', kind: 'lead', contact: 'shop@x.example', theme: 'A shop wants the chat widget' }));
   assert.deepEqual([withContact.route, withContact.decision, withContact.status], ['founder', 'money', 'open']);
-  const none = await call(s, 'ledger_file', note({ ref: 'FB-D2', kind: 'lead', product: 'widget', theme: 'Team pricing question' }));
+  const none = await call(s, 'ledger_file', note({ ref: 'FB-D2', kind: 'lead', theme: 'Team pricing question' }));
   assert.deepEqual([none.route, none.status], ['digest', 'done']);
 });
 
@@ -287,14 +286,13 @@ test('the ledger day follows VOC_TIMEZONE (UTC when unset); an unknown zone is r
   await assert.rejects(at({ VOC_TIMEZONE: 'Mars/Olympus' }, 'FB-T4'), { code: 'invalid_config' });
 });
 
-test('product: any lowercase id, chung by default; the refusal names no product', async () => {
+test('a note belongs to the team of the run, chung outside a team', async () => {
   const s = fakeStore();
-  await call(s, 'ledger_file', note({ ref: 'FB-P1', product: undefined }));
-  await call(s, 'ledger_file', note({ ref: 'FB-P2', product: undefined }), { SOOT_TEAM: 'shop-app' });
-  assert.deepEqual(s.rows('ledger').map(r => r.product), ['chung', 'shop-app']);
-  const err = await call(s, 'ledger_file', note({ ref: 'FB-P3', product: 'My App!' })).catch(e => e);
-  assert.equal(err.code, 'invalid_input');
-  assert.doesNotMatch(err.message, /lohi|2novel|2found|trysoot/i);
+  await call(s, 'ledger_file', note({ ref: 'FB-P1' }));
+  await call(s, 'ledger_file', note({ ref: 'FB-P2' }), { SOOT_TEAM: 'shop-app' });
+  await call(s, 'ledger_import', { rows: LEGACY.slice(0, 1) }, { SOOT_TEAM: 'shop-app' });
+  assert.deepEqual(s.rows('ledger').map(r => r.product), ['chung', 'shop-app', 'shop-app']);
+  assert.deepEqual(s.rows('voc').map(r => r.product), ['chung', 'shop-app']);
 });
 
 test('the shipped plugin names no host product, and the ledger table keeps the exact shape hosts already store', () => {

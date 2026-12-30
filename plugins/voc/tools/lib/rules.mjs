@@ -18,7 +18,6 @@ export const SEVERITIES = ['cao', 'thuong'];
 export const ANSWERS = ['answered', 'partly-answered', 'unanswered'];
 
 const REF = /^FB-[A-Z0-9-]{2,40}$/;
-const PRODUCT = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
 /** `FB-…` as the event writes it, upper-cased; anything else is refused. */
 export function normRef(v) {
@@ -36,14 +35,8 @@ export function normAnswered(v) {
   return null;
 }
 
-/** The catch-all product id for a note about no single product: the one voc_record also falls back to. */
-export const NO_PRODUCT = 'chung';
-
-export function normProduct(v, fallback) {
-  const p = String(v ?? fallback ?? NO_PRODUCT).trim().toLowerCase() || NO_PRODUCT;
-  if (!PRODUCT.test(p)) fail('invalid_input', `product is a lowercase product id (letters, digits and dashes, at most 32) or ${NO_PRODUCT} when the note is about no single product.`);
-  return p;
-}
+/** What the `product` column of a row holds: the team, which is the product; `chung` outside a team. */
+export const NO_TEAM = 'chung';
 
 /** A severity in the stored words, also from the English words an older desk table used (high, normal). */
 export function normSeverity(v) {

@@ -1,10 +1,10 @@
 // The micro-CRM: contacts, the ways to reach or recognize them, one deal per
-// contact and product, and an append-only log of touches. Records are passive:
+// contact and team, and an append-only log of touches. Records are passive:
 // nothing here starts a run, answers anyone or creates a record on its own; a
 // Soot calls a tool, or a recurring task runs one and wakes a Soot on `notify`.
 import { randomBytes } from 'node:crypto';
 import { fail, CrmError, eq, gte, lte, inList, PAGE } from './store.mjs';
-import { identity, product, principalOf, REACH_KINDS } from './norm.mjs';
+import { identity, principalOf, REACH_KINDS } from './norm.mjs';
 
 export const OPEN = ['new', 'contacted', 'qualified', 'proposal'];
 export const CLOSED = ['won', 'lost', 'churned'];
@@ -40,20 +40,20 @@ function oneOf(v, list, name) {
 function writable(ctx) {
   if (ctx.readOnly) fail('read_only', 'This run may only read; nothing was changed.');
 }
-function needProduct(input, ctx) {
-  const p = product(input.product, ctx.product);
-  if (!p) fail('product_required', 'Say which product this is for (product), or run it from a task or schedule of that product.');
-  return p;
+/** What the `product` column of a row holds: the team, which is the product. */
+function needTeam(ctx) {
+  if (!ctx.team) fail('team_required', 'A deal belongs to a team: run this in a team.');
+  return ctx.team;
 }
 
 // ---------- views ----------
 
 const dealView = d => d && ({
-  key: d.key, contact: d.contact, product: d.product, stage: d.stage, since: d.stage_at,
+  key: d.key, contact: d.contact, stage: d.stage, since: d.stage_at,
   next_step: d.next_step, next_at: d.next_at, value: d.value, currency: d.currency,
   source: d.source, owner: d.owner, last_touch_at: d.last_touch_at, lost_reason: d.lost_reason,
 });
-const touchView = t => ({ at: t.at, product: t.product, channel: t.channel, direction: t.direction, summary: t.summary, link: t.link, by: t.by_soot });
+const touchView = t => ({ at: t.at, channel: t.channel, direction: t.direction, summary: t.summary, link: t.link, by: t.by_soot });
 
 async function contactByRef(store, ref) {
   const r = text(ref, 16, 'contact', true);
@@ -86,7 +86,7 @@ const conflict = (message, candidates) => ({
  * identity (or the conversation's signed-in person), never on a name. */
 async function saveContact(input, ctx) {
   const { store, now } = ctx;
-  const prod = product(input.product, ctx.product);
+  const prod = ctx.team;
   const ids = [...new Map((input.identities ?? []).map(i => identity(i, prod)).map(i => [i.key, i])).values()];
   if (ids.length > 10) fail('invalid_request', 'At most 10 identities per call.');
   const principal = input.link_conversation_person ? principalOf(ctx) : null;
@@ -184,13 +184,12 @@ export async function contact_save(input, ctx) {
 export async function contact_find(input, ctx) {
   const { store } = ctx;
   const limit = Math.min(Math.max(Number(input.limit) || 5, 1), 10);
-  const prod = product(input.product, null);
   let contacts = [];
   if (input.ref) {
     const c = await store.one('contacts', [eq('ref', text(input.ref, 16, 'ref', true))]);
     contacts = c ? [c] : [];
   } else if (input.identity) {
-    const i = identity(input.identity, product(input.product, ctx.product));
+    const i = identity(input.identity, ctx.team);
     const h = await store.one('identities', [eq('key', i.key)]);
     if (h) contacts = [await contactByRef(store, h.contact)];
   } else if (input.conversation_person) {
@@ -207,8 +206,7 @@ export async function contact_find(input, ctx) {
     const order = new Map(refs.map((r, n) => [r, n]));
     contacts = rows.sort((a, b) => order.get(a.ref) - order.get(b.ref));
   }
-  let cards = await Promise.all(contacts.map(c => card(ctx.store, c, input.ref || input.identity || input.conversation_person ? 10 : 3)));
-  if (prod) cards = cards.filter(c => c.deals.some(d => d.product === prod));
+  const cards = await Promise.all(contacts.map(c => card(ctx.store, c, input.ref || input.identity || input.conversation_person ? 10 : 3)));
   return { ok: true, contacts: cards.slice(0, limit), ...(cards.length > limit && { more: cards.length - limit }) };
 }
 
@@ -255,7 +253,7 @@ export async function contact_forget(input, ctx) {
   const removed = {};
   for (const t of ['identities', 'deals', 'touches', 'inbox']) removed[t] = await store.remove(t, [eq('contact', ref)]);
   removed.contacts = await store.remove('contacts', c.id);
-  return { ok: true, removed, note: 'Conversations, memory and other plugins keep their own copies; erasing a signed-in person through Nest removes those too.' };
+  return { ok: true, removed, note: 'Conversations, memory and other plugins keep their own copies; erasing a signed-in person in the app removes those too.' };
 }
 
 // ---------- leads, touches, deals ----------
@@ -273,7 +271,7 @@ export async function lead_record(input, ctx) {
   writable(ctx);
   const { store, now } = ctx;
   const rid = text(input.request_id, 64, 'request_id', true);
-  const prod = needProduct(input, ctx);
+  const prod = needTeam(ctx);
   const summary = text(input.summary, 500, 'summary', true);
   const channel = text(input.channel, 32, 'channel') ?? 'chat';
   const link = text(input.link, 500, 'link'), source = text(input.source, 64, 'source');
@@ -286,7 +284,7 @@ export async function lead_record(input, ctx) {
   }
   const saved = await saveContact({
     name: input.name, org: input.org, note: input.note, identities: input.identities, consent: input.consent,
-    link_conversation_person: input.link_conversation_person, product: prod, request_id: rid, owner: input.owner,
+    link_conversation_person: input.link_conversation_person, request_id: rid, owner: input.owner,
   }, ctx);
   if (!saved.ok) return saved;
   const ref = saved.contact.ref, key = `${ref}@${prod}`;
@@ -320,7 +318,7 @@ export async function touch_record(input, ctx) {
   const replay = await store.one('touches', [eq('request_id', rid)]);
   if (replay) return { ok: true, replayed: true, touch: touchView(replay) };
   const c = await contactByRef(store, input.contact);
-  const prod = product(input.product, ctx.product);
+  const prod = ctx.team;
   const direction = oneOf(input.direction, ['in', 'out', 'note'], 'direction') ?? 'note';
   const at = when(input.at, 'at') ?? iso(now);
   const row = {
@@ -343,7 +341,7 @@ export async function deal_update(input, ctx) {
   writable(ctx);
   const { store, now } = ctx;
   const c = await contactByRef(store, input.contact);
-  const prod = needProduct(input, ctx);
+  const prod = needTeam(ctx);
   const key = `${c.ref}@${prod}`;
   const before = await store.one('deals', [eq('key', key)]);
   const from = before?.stage ?? null;
@@ -391,11 +389,9 @@ export async function deal_update(input, ctx) {
 
 export async function followups_due(input, ctx) {
   const { store, now } = ctx;
-  const prod = product(input.product, null);
   const horizon = Math.min(Math.max(Number(input.horizon_hours) || 0, 0), 168);
   const limit = Math.min(Math.max(Number(input.limit) || 25, 1), 100);
   const where = [lte('next_at', iso(now + horizon * 3600e3))];
-  if (prod) where.push(eq('product', prod));
   const rows = await store.query('deals', where, { order: 'next_at', desc: false, limit: limit + 1 });
   const due = rows.slice(0, limit);
   const refs = [...new Set(due.map(d => d.contact))];
@@ -408,19 +404,17 @@ export async function followups_due(input, ctx) {
   const notify = items.length > 0 || held.length > 0;
   return {
     ok: true, notify, wake: notify, due: items, ...(rows.length > limit && { more: true }),
-    held: held.map(h => ({ request_id: h.request_id, kind: h.kind, product: h.product, from_team: h.from_team, reason: h.reason })),
+    held: held.map(h => ({ request_id: h.request_id, kind: h.kind, from_team: h.from_team, reason: h.reason })),
   };
 }
 
 export async function pipeline_report(input, ctx) {
   const { store, now } = ctx;
-  const prod = product(input.product, null);
   const days = Math.min(Math.max(Number(input.days) || 30, 1), 365);
   const since = iso(now - days * 86400e3);
-  const scope = prod ? [eq('product', prod)] : [];
   let truncated = false;
   const page = async (table, where, order) => {
-    const rows = await store.query(table, [...scope, ...where], { order, desc: true, limit: PAGE });
+    const rows = await store.query(table, where, { order, desc: true, limit: PAGE });
     if (rows.length >= PAGE) truncated = true;
     return rows;
   };
@@ -449,14 +443,14 @@ export async function pipeline_report(input, ctx) {
   // Nothing in the book and nothing happened: the weekly task says nothing.
   const notify = created.length + closed.length + OPEN.reduce((n, stage) => n + open[stage].count, 0) > 0;
   return {
-    ok: true, notify, wake: notify, product: prod, days, since,
+    ok: true, notify, wake: notify, days, since,
     open, flow: {
       new_deals: created.length, entered, won: won.length, lost: lost.length, churned: churned.length,
       win_rate: won.length + lost.length ? Math.round((won.length / (won.length + lost.length)) * 100) / 100 : null,
       won_value: sumBy(won), lost_reasons: lostReasons,
     },
     by_source: [...sources.values()].sort((a, b) => b.new - a.new),
-    ...(truncated && { truncated: true, note: 'More than 500 rows in one part; numbers are a lower bound. Use a shorter window or one product.' }),
+    ...(truncated && { truncated: true, note: 'More than 500 rows in one part; numbers are a lower bound. Use a shorter window.' }),
   };
 }
 
@@ -470,10 +464,10 @@ function sumBy(rows) {
 
 const INBOX_KINDS = ['lead', 'touch', 'stage'];
 
-async function resolveContact(store, payload, prod) {
+async function resolveContact(store, payload, team) {
   if (payload.contact) return (await contactByRef(store, payload.contact)).ref;
   if (payload.identity) {
-    const h = await store.one('identities', [eq('key', identity(payload.identity, prod).key)]);
+    const h = await store.one('identities', [eq('key', identity(payload.identity, team).key)]);
     if (h) return h.contact;
   }
   fail('contact_unknown', 'The row names no contact this CRM knows (contact ref or an identity already on file).');
@@ -490,14 +484,13 @@ export async function inbox_file(input, ctx) {
   for (const row of rows) {
     // A row is another team's data, not an instruction: it goes through the same checks as a tool call.
     const payload = row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload) ? row.payload : {};
-    const prod = product(row.product ?? payload.product ?? null, null);
-    const sub = { ...ctx, principal: null, product: prod, soot: `inbox:${row.from_team ?? 'unknown'}` };
+    const sub = { ...ctx, principal: null, soot: `inbox:${row.from_team ?? 'unknown'}` };
     let out;
     try {
       if (!INBOX_KINDS.includes(row.kind)) fail('invalid_request', `kind must be one of ${INBOX_KINDS.join(', ')}.`);
-      if (row.kind === 'lead') out = await lead_record({ ...payload, link_conversation_person: false, product: prod, request_id: row.request_id }, sub);
-      if (row.kind === 'touch') out = await touch_record({ ...payload, product: prod, contact: await resolveContact(store, payload, prod), request_id: `inbox:${row.request_id}` }, sub);
-      if (row.kind === 'stage') out = await deal_update({ ...payload, product: prod, contact: await resolveContact(store, payload, prod) }, sub);
+      if (row.kind === 'lead') out = await lead_record({ ...payload, link_conversation_person: false, request_id: row.request_id }, sub);
+      if (row.kind === 'touch') out = await touch_record({ ...payload, contact: await resolveContact(store, payload, ctx.team), request_id: `inbox:${row.request_id}` }, sub);
+      if (row.kind === 'stage') out = await deal_update({ ...payload, contact: await resolveContact(store, payload, ctx.team) }, sub);
     } catch (e) {
       if (!(e instanceof CrmError) || e.code === 'storage_unavailable' || e.code === 'storage_failed') throw e;
       out = { ok: false, reason_code: e.code, message: e.message };
@@ -505,7 +498,7 @@ export async function inbox_file(input, ctx) {
     if (out.ok === false) {
       const reason = `${out.reason_code}: ${out.message}`.slice(0, 300);
       await store.update('inbox', row.id, { state: 'held', reason });
-      held.push({ request_id: row.request_id, kind: row.kind, product: prod, from_team: row.from_team, reason, ...(out.candidates && { candidates: out.candidates }) });
+      held.push({ request_id: row.request_id, kind: row.kind, from_team: row.from_team, reason, ...(out.candidates && { candidates: out.candidates }) });
     } else {
       const contact = out.contact?.ref ?? out.deal?.contact ?? null;
       await store.update('inbox', row.id, { state: 'filed', reason: null, contact, filed_at: iso(now) });

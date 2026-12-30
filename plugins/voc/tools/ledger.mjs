@@ -3,14 +3,14 @@
 // identity-free. Routing and closing are code (lib/rules.mjs), not a model's call per row.
 import { pathToFileURL } from 'node:url';
 import {
-  LedgerError, fail, KINDS, SEVERITIES, ROUTES, NO_PRODUCT, normRef, normAnswered, normProduct, normDecision, normSeverity, mergeTags,
+  LedgerError, fail, KINDS, SEVERITIES, ROUTES, NO_TEAM, normRef, normAnswered, normDecision, normSeverity, mergeTags,
   routeOf, decisionOf, closeOf, scrub, iso, localDay, zoneOf, addDays, isDay,
 } from './lib/rules.mjs';
 import { storage, eq, gte, lte, readPluginFile, writePluginFile } from './lib/store.mjs';
 
 const T = 'ledger';
 const text = (v, max) => String(v ?? '').trim().slice(0, max);
-const BRIEF = ['ref', 'day', 'kind', 'product', 'severity', 'status', 'route', 'decision', 'answered', 'summary', 'repeats', 'duplicate_of', 'tags'];
+const BRIEF = ['ref', 'day', 'kind', 'severity', 'status', 'route', 'decision', 'answered', 'summary', 'repeats', 'duplicate_of', 'tags'];
 const brief = (row, full = false) => Object.fromEntries((full ? [...BRIEF, 'contact', 'detail', 'close_reason', 'closed_at', 'raised_at'] : BRIEF)
   .filter(k => row[k] !== undefined && row[k] !== null && row[k] !== '').map(k => [k, row[k]]));
 
@@ -18,7 +18,7 @@ const brief = (row, full = false) => Object.fromEntries((full ? [...BRIEF, 'cont
 const closing = (reason, now) => (reason ? { status: 'done', close_reason: reason, closed_at: iso(now) } : {});
 
 /** File one note: insert it, or update the row of a re-sent note; route and close it by the rules; write its voc row once. */
-export async function ledger_file(input, { store, now, project, zone }) {
+export async function ledger_file(input, { store, now, team, zone }) {
   const ref = normRef(input.ref);
   if (!KINDS.includes(input.kind)) fail('invalid_input', `kind is one of ${KINDS.join(', ')}.`);
   const summary = text(input.summary, 300);
@@ -27,7 +27,7 @@ export async function ledger_file(input, { store, now, project, zone }) {
   const day = localDay(Number.isFinite(at) ? at : now, zone);
   const given = {
     kind: input.kind,
-    product: normProduct(input.product, project),
+    product: team,
     summary,
     ...(SEVERITIES.includes(input.severity) ? { severity: input.severity } : {}),
   };
@@ -171,7 +171,6 @@ export async function ledger_query(input, { store, now, zone }) {
   const where = [];
   if (input.ref) where.push(eq('ref', normRef(input.ref)));
   for (const k of ['status', 'route', 'kind', 'severity']) if (input[k]) where.push(eq(k, String(input[k])));
-  if (input.product) where.push(eq('product', normProduct(input.product)));
   const today = localDay(now, zone);
   const since = Number.isInteger(input.since_days) && input.since_days >= 0 ? addDays(today, -Math.min(input.since_days, 90)) : null;
   const from = input.day === 'today' ? today : isDay(input.day) ? input.day : isDay(input.day_from) ? input.day_from : since;
@@ -180,8 +179,8 @@ export async function ledger_query(input, { store, now, zone }) {
   if (to) where.push(lte('day', to));
   const limit = Math.min(Math.max(Number(input.limit) || 50, 1), 200);
   const rows = await store.query(T, where, { order: 'day', desc: true, limit: 500 });
-  const counts = { total: rows.length, by_kind: {}, by_product: {}, by_route: {}, by_status: {} };
-  for (const r of rows) for (const [k, col] of [['by_kind', 'kind'], ['by_product', 'product'], ['by_route', 'route'], ['by_status', 'status']]) {
+  const counts = { total: rows.length, by_kind: {}, by_route: {}, by_status: {} };
+  for (const r of rows) for (const [k, col] of [['by_kind', 'kind'], ['by_route', 'route'], ['by_status', 'status']]) {
     const v = r[col] ?? 'none';
     counts[k][v] = (counts[k][v] ?? 0) + 1;
   }
@@ -216,15 +215,13 @@ export async function ledger_sweep(_input, { store, now }) {
 }
 
 /** Map a row of the old soot-level `support` table (the desk's `data` table before this ledger) onto the ledger. */
-export function fromLegacy(r, now, zone = 'UTC') {
+export function fromLegacy(r, now, zone = 'UTC', team = NO_TEAM) {
   const kind = KINDS.includes(r.kind) ? r.kind : 'feedback';
-  let product;
-  try { product = normProduct(r.product); } catch { product = NO_PRODUCT; }
   const contact = text(r.contact, 200) || null;
   const row = {
     ref: normRef(r.ref),
     day: isDay(r.day) ? r.day : localDay(Date.parse(r.created_at ?? '') || now, zone),
-    kind, product,
+    kind, product: team,
     summary: text(r.summary, 300) || '(empty)',
     detail: text(r.detail, 8000) || null,
     contact,
@@ -241,7 +238,7 @@ export function fromLegacy(r, now, zone = 'UTC') {
 }
 
 /** One-time: copy the old `support` rows (inline `rows`, else the file operator/ledger-export wrote) and close what the rules close. */
-export async function ledger_import(input, { store, now, env, zone, fetch: fetchImpl }) {
+export async function ledger_import(input, { store, now, env, team, zone, fetch: fetchImpl }) {
   let rows = input.rows;
   const file = Array.isArray(rows) ? null : text(input.file, 200) || 'ledger-import.json';
   if (file) {
@@ -255,7 +252,7 @@ export async function ledger_import(input, { store, now, env, zone, fetch: fetch
   const fresh = [];
   for (const r of rows) {
     let row;
-    try { row = fromLegacy(r ?? {}, now, zone); } catch (e) { out.refused.push({ ref: String(r?.ref ?? '').slice(0, 48), reason: e.message }); continue; }
+    try { row = fromLegacy(r ?? {}, now, zone, team); } catch (e) { out.refused.push({ ref: String(r?.ref ?? '').slice(0, 48), reason: e.message }); continue; }
     if (await store.one(T, [eq('ref', row.ref)])) { out.skipped++; continue; }
     try { row.id = await store.insert(T, row); } catch (e) { if (e.code === 'conflict') { out.skipped++; continue; } throw e; }
     out.imported++;
@@ -276,8 +273,8 @@ const clockNow = (ctx) => { const t = Date.parse(ctx?.now ?? ''); return Number.
 export async function run(name, ctx, { env = process.env, store, now = clockNow(ctx), fetchImpl = fetch } = {}) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : null;
   if (!tool) fail('invalid_request', `Unknown tool ${name}.`);
-  const project = env.SOOT_TEAM || null;
-  return tool(ctx?.input ?? {}, { store: store ?? storage(env, fetchImpl), now, env, project, zone: zoneOf(env), fetch: fetchImpl });
+  const team = env.SOOT_TEAM || NO_TEAM;
+  return tool(ctx?.input ?? {}, { store: store ?? storage(env, fetchImpl), now, env, team, zone: zoneOf(env), fetch: fetchImpl });
 }
 
 async function readStdin() {

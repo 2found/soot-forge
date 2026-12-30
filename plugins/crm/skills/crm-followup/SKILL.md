@@ -29,7 +29,7 @@ exactly that.
 1. `crm_contact_find {ref}` for the card: who, what they asked, the last
    touches.
 2. Decide the one step. Answering or writing to them uses the team's own
-   channel tool (email, chat reply) and only within what the team contract
+   channel tool (email, chat reply) and only within what the team's brief
    lets you decide alone; an offer with a price, a discount, a contract or
    anything about money waits for a person (raise it in Cần bạn with the
    contact ref and what you propose). Prices and plans come from the product's

@@ -2,12 +2,11 @@
 name: desk-ledger
 description: "Feedback desk: file each FB-… note in the voc ledger with voc_ledger_file (routing and closing rules live in the tool), raise only money, account and policy decisions to the founder, send technical bugs to the engineering backlog, and write the daily digest with voc_ledger_query."
 ---
-# The feedback desk's ledger
+# The feedback ledger
 
 The ledger is the voc plugin's `ledger` table. Only the `voc_ledger_*` tools read and
 write it; do not keep the ledger with the `data` tool. It holds the contact a customer
-left and is never shared with another team. The company-wide `voc` table never holds
-an identity.
+left and is never shared with another team. The `voc` table never holds an identity.
 
 The routing and closing rules are code, so you never set `status` row by row:
 
@@ -23,26 +22,21 @@ The rules never reopen a row; only `voc_ledger_update` with `status: open` does.
 hourly tool-only `voc_ledger_sweep` closes what the rules close, so a row you could
 not finish does not stay open by mistake.
 
-The engineering backlog travels the path the company already has: whoever reads the
-`voc` table (an analyst's weekly review, for example) ranks repeated bugs into product
-work, and the person who owns the product decides what gets built. You send a bug
+The weekly review reads the engineering backlog and ranks repeated bugs into product
+work; the person who owns the product decides what gets built. You send a bug
 nowhere else.
 
 ## For each note
 
-Each note comes from `record_feedback` of a support or reception Soot (source event
+Each note comes from `record_feedback` of the assistant that answers customers (source event
 `feedback`, with an `FB-…` code, kind, summary, details, maybe a contact, and a line
-saying what the customer was already answered). The first line of `details` is
-`Product: <id>` or `Site: <origin>`. One run may carry several notes: handle them all,
+saying what the customer was already answered). One run may carry several notes: handle them all,
 then call `report_blocker` at most once, last.
 
 1. **Classify** (your judgment):
    - `kind`: correct it when the sender got it wrong. Someone who wants to use or buy
      the product for themselves, a team or a company is a `lead`, even when they ask
      it as a question.
-   - `product`: from the `Product:` line; for `Site:`, the product that site belongs
-     to when the team brief says so. Otherwise infer it from the content; when it is
-     about no single product, use `chung`, the catch-all id the `voc` table uses.
    - `severity`: `cao` (high) only when the customer is blocked, lost data or money,
      or complains harshly; otherwise `thuong` (normal). Severity never makes a founder
      need.
@@ -57,11 +51,11 @@ then call `report_blocker` at most once, last.
        broken content, slow loading, failed sign-in), however severe and however often
        it repeats.
 2. **A repeat?** For a `bug` or a `complaint`: call `voc_ledger_query` ONCE with
-   `{"status":"open","kind":"<kind>","product":"<id>","since_days":14}`. A row about
+   `{"status":"open","kind":"<kind>","since_days":14}`. A row about
    the same issue (the same topic even when customers word it differently) → `same_as`
    is that row's `ref`: the oldest one, never a row that has `duplicate_of`.
-3. **File**: `voc_ledger_file` ONCE per note: `ref`, `kind`, `product`, `summary` (the
-   event's summary), `detail` (the event's details plus one line with the action you
+3. **File**: `voc_ledger_file` ONCE per note: `ref`, `kind`, `summary` (the event's
+   summary), `detail` (the event's details plus one line with the action you
    propose), `contact` (only when the customer left one), `answered` (answered in full
    → `yes`, partly → `partly`, not answered → `no`, no such line → `""`), `severity`,
    `decision`, `at` (the event's time), `same_as` when there is one, and `theme`: the
@@ -70,7 +64,7 @@ then call `report_blocker` at most once, last.
    call `voc_voc_record` only when its answer says the `voc` write failed. A re-sent
    note (same `ref`) updates its own row.
 4. **A question nobody could answer** (`answered` is `no` or `partly`, or there is no
-   such line and the Soot's reply did not answer what the customer asked): look it up
+   such line and the reply did not answer what the customer asked): look it up
    with `knowledge_search`. Found → `voc_ledger_update {"ref":"FB-…","tags":"missed-answer"}`.
    Not found → `knowledge_gap` when you have that tool (the librarian researches it).
    This is never a founder need.
@@ -105,8 +99,8 @@ Do every step in order, even when one finds nothing:
    checked → `voc_ledger_update` with `status: done` and the version in `note`.
 3. Upsert one row for today in your table `digests` (`data`, `scope` `soot:<your id>`;
    create it when missing: `day` text `required` `unique` `index`, `total` integer,
-   `leads_waiting` integer, `body` text `search`). `body`: notes by kind and product,
-   repeated issues (`repeats`), answers the support Soots missed (`missed-answer`), bugs
+   `leads_waiting` integer, `body` text `search`). `body`: notes by kind,
+   repeated issues (`repeats`), answers the assistant missed (`missed-answer`), bugs
    in the engineering backlog, items waiting on the founder (`route` `founder`) and
    customers still waiting for an answer (open, `route` `digest`). `leads_waiting` is the
    number of open leads with a contact.

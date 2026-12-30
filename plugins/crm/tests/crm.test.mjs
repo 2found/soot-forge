@@ -17,7 +17,7 @@ const HOUR = 3600e3;
 function harness() {
   let now = T0;
   const store = fakeStore({ clock: () => now });
-  const call = (name, input, { env = {}, ...ctx } = {}) => run(name, { api_version: 'soot/v1', hook: 'tool.call', soot: 'sales', input, ...ctx }, { store, now, env });
+  const call = (name, input, { env = { SOOT_TEAM: 'shop' }, ...ctx } = {}) => run(name, { api_version: 'soot/v1', hook: 'tool.call', soot: 'sales', input, ...ctx }, { store, now, env });
   return { store, call, advance: ms => { now += ms; }, get now() { return now; } };
 }
 const person = { principal: { tenant: 'lohi', binding: 'lohi', sub: 'u_42', level: 'asserted' } };
@@ -42,7 +42,7 @@ test('the plugin is one flat set of node tools over its own storage', () => {
 
 test('a lead opens a contact, a deal due now and its first touch; a repeat writes nothing', async () => {
   const h = harness();
-  const input = { request_id: 'FB-1', product: '2found', summary: 'Muốn dùng bản team cho 5 người', channel: 'web-chat', source: 'utm:launch', name: 'Chị Lan', org: 'Tiệm Hoa', identities: [{ kind: 'email', value: 'Lan@Example.com ' }], consent: 'yes' };
+  const input = { request_id: 'FB-1', summary: 'Muốn dùng bản team cho 5 người', channel: 'web-chat', source: 'utm:launch', name: 'Chị Lan', org: 'Tiệm Hoa', identities: [{ kind: 'email', value: 'Lan@Example.com ' }], consent: 'yes' };
   const out = await h.call('lead_record', input);
   assert.equal(out.ok, true);
   assert.equal(out.deal_state, 'created');
@@ -61,8 +61,8 @@ test('a lead opens a contact, a deal due now and its first touch; a repeat write
 
 test('a way to reach someone is stored only with consent, and withdrawn consent removes it', async () => {
   const h = harness();
-  await assert.rejects(h.call('lead_record', { request_id: 'a', product: 'lohi', summary: 'x', identities: [{ kind: 'phone', value: '+84 912 345 678' }] }), { code: 'consent_required' });
-  const anon = await h.call('lead_record', { request_id: 'b', product: 'lohi', summary: 'Muốn mua gói năm cho trường', org: 'THPT A', identities: [{ kind: 'website', value: 'https://www.thpta.edu.vn/' }] });
+  await assert.rejects(h.call('lead_record', { request_id: 'a', summary: 'x', identities: [{ kind: 'phone', value: '+84 912 345 678' }] }), { code: 'consent_required' });
+  const anon = await h.call('lead_record', { request_id: 'b', summary: 'Muốn mua gói năm cho trường', org: 'THPT A', identities: [{ kind: 'website', value: 'https://www.thpta.edu.vn/' }] });
   assert.equal(anon.ok, true, 'a recognizing identity needs no consent');
   const c = await h.call('contact_save', { ref: anon.contact.ref, identities: [{ kind: 'phone', value: '0084912345678' }], consent: 'yes' });
   assert.deepEqual(c.contact.identities.map(i => i.kind).sort(), ['phone', 'website']);
@@ -73,12 +73,12 @@ test('a way to reach someone is stored only with consent, and withdrawn consent 
 
 test('an exact identity joins the same contact; a similar name only suggests', async () => {
   const h = harness();
-  const first = await h.call('lead_record', { request_id: '1', product: '2found', summary: 'demo', name: 'Nguyễn Văn An', identities: [{ kind: 'telegram', value: '@AnNguyen' }], consent: 'yes' });
-  const second = await h.call('lead_record', { request_id: '2', product: '2found', summary: 'hỏi lại giá', identities: [{ kind: 'telegram', value: 'https://t.me/annguyen' }], consent: 'yes' });
+  const first = await h.call('lead_record', { request_id: '1', summary: 'demo', name: 'Nguyễn Văn An', identities: [{ kind: 'telegram', value: '@AnNguyen' }], consent: 'yes' });
+  const second = await h.call('lead_record', { request_id: '2', summary: 'hỏi lại giá', identities: [{ kind: 'telegram', value: 'https://t.me/annguyen' }], consent: 'yes' });
   assert.equal(second.contact.ref, first.contact.ref);
   assert.equal(second.matched_by, 'telegram');
   assert.equal(second.deal_state, 'open');
-  const third = await h.call('lead_record', { request_id: '3', product: '2found', summary: 'x', name: 'Nguyen Van An' });
+  const third = await h.call('lead_record', { request_id: '3', summary: 'x', name: 'Nguyen Van An' });
   assert.notEqual(third.contact.ref, first.contact.ref);
   assert.deepEqual(third.possible_duplicates.map(p => p.ref), [first.contact.ref]);
   const found = await h.call('contact_find', { query: 'nguyen van an' });
@@ -100,59 +100,58 @@ test('identities of two different contacts are a conflict, never a silent merge'
 
 test('deal rules: open keeps a next step, lost needs a reason, only won churns, outcomes once', async () => {
   const h = harness();
-  const { contact } = await h.call('lead_record', { request_id: 'L', product: 'soot', summary: 'cần agent cho shop', org: 'Shop B' });
+  const { contact } = await h.call('lead_record', { request_id: 'L', summary: 'cần agent cho shop', org: 'Shop B' });
   const ref = contact.ref;
-  await assert.rejects(h.call('deal_update', { contact: ref, product: 'soot', next_step: null }), { code: 'next_step_required' });
-  const q = await h.call('deal_update', { contact: ref, product: 'soot', stage: 'qualified', next_step: 'Gửi báo giá', next_at: '2026-11-14T09:00:00+07:00', value: 5000000, currency: 'vnd' });
-  assert.deepEqual(q.record_outcome, { id: 'lead_qualified', ref: `crm:${ref}@soot` });
+  await assert.rejects(h.call('deal_update', { contact: ref, next_step: null }), { code: 'next_step_required' });
+  const q = await h.call('deal_update', { contact: ref, stage: 'qualified', next_step: 'Gửi báo giá', next_at: '2026-11-14T09:00:00+07:00', value: 5000000, currency: 'vnd' });
+  assert.deepEqual(q.record_outcome, { id: 'lead_qualified', ref: `crm:${ref}@shop` });
   assert.equal(q.deal.currency, 'VND');
-  const same = await h.call('deal_update', { contact: ref, product: 'soot', stage: 'qualified' });
+  const same = await h.call('deal_update', { contact: ref, stage: 'qualified' });
   assert.equal(same.changed, false);
   assert.equal(same.record_outcome, undefined, 'no second outcome for the same stage');
-  await assert.rejects(h.call('deal_update', { contact: ref, product: 'soot', stage: 'churned', lost_reason: 'x' }), { code: 'invalid_transition' });
-  await assert.rejects(h.call('deal_update', { contact: ref, product: 'soot', stage: 'lost' }), { code: 'reason_required' });
-  const won = await h.call('deal_update', { contact: ref, product: 'soot', stage: 'won' });
+  await assert.rejects(h.call('deal_update', { contact: ref, stage: 'churned', lost_reason: 'x' }), { code: 'invalid_transition' });
+  await assert.rejects(h.call('deal_update', { contact: ref, stage: 'lost' }), { code: 'reason_required' });
+  const won = await h.call('deal_update', { contact: ref, stage: 'won' });
   assert.equal(won.record_outcome.id, 'deal_won');
-  await assert.rejects(h.call('deal_update', { contact: ref, product: 'soot', stage: 'proposal', next_step: 'x', next_at: '2026-12-01T00:00:00Z' }), { code: 'invalid_transition' });
+  await assert.rejects(h.call('deal_update', { contact: ref, stage: 'proposal', next_step: 'x', next_at: '2026-12-01T00:00:00Z' }), { code: 'invalid_transition' });
   const moves = h.store.data.touches.filter(t => t.direction === 'stage').map(t => t.stage);
   assert.deepEqual(moves, ['new', 'qualified', 'won']);
 });
 
-test('the product is the team of the run when the host names it, and a deal needs one', async () => {
+test('a deal belongs to the team of the run, and a run outside a team has none', async () => {
   const h = harness();
-  await assert.rejects(h.call('lead_record', { request_id: 'x', summary: 'y', name: 'N' }), { code: 'product_required' });
+  await assert.rejects(h.call('lead_record', { request_id: 'x', summary: 'y', name: 'N' }, { env: {} }), { code: 'team_required' });
   const out = await h.call('lead_record', { request_id: 'x', summary: 'y', name: 'N' }, { env: { SOOT_TEAM: '2novel' } });
-  assert.equal(out.deal.product, '2novel');
+  assert.equal(h.store.data.deals[0].product, '2novel');
   await assert.rejects(h.call('lead_record', { request_id: 'z', summary: 'ai đó muốn mua' }, { env: { SOOT_TEAM: '2novel' } }), { code: 'invalid_request' }, 'nobody to follow up is feedback, not a lead');
 });
 
 test('followups_due notifies only when a step is due or an inbox row is held', async () => {
   const h = harness();
   assert.equal((await h.call('followups_due', {})).notify, false);
-  const { contact } = await h.call('lead_record', { request_id: 'L', product: 'lohi', summary: 'mua gói trường học', name: 'Thầy Minh', next_at: '2026-11-13T02:00:00Z' });
+  const { contact } = await h.call('lead_record', { request_id: 'L', summary: 'mua gói trường học', name: 'Thầy Minh', next_at: '2026-11-13T02:00:00Z' });
   assert.equal((await h.call('followups_due', {})).notify, false, 'not yet due');
   const soon = await h.call('followups_due', { horizon_hours: 48 });
   assert.equal(soon.notify, true);
   assert.equal(soon.due[0].name, 'Thầy Minh');
   h.advance(30 * HOUR);
-  const due = await h.call('followups_due', { product: 'lohi' });
+  const due = await h.call('followups_due', {});
   assert.equal(due.due[0].overdue_hours, 6);
   assert.equal(due.wake, true);
-  assert.equal((await h.call('followups_due', { product: 'other' })).due.length, 0);
-  await h.call('deal_update', { contact: contact.ref, product: 'lohi', stage: 'lost', lost_reason: 'no reply' });
+  await h.call('deal_update', { contact: contact.ref, stage: 'lost', lost_reason: 'no reply' });
   assert.equal((await h.call('followups_due', {})).notify, false, 'a closed deal is never due');
 });
 
 test('pipeline_report counts stages, flow and sources without contact details', async () => {
   const h = harness();
-  const mk = async (id, source) => (await h.call('lead_record', { request_id: id, product: '2found', summary: 's', name: `Khách ${id}`, identities: [{ kind: 'email', value: `${id}@x.vn` }], consent: 'yes', source })).contact.ref;
+  const mk = async (id, source) => (await h.call('lead_record', { request_id: id, summary: 's', name: `Khách ${id}`, identities: [{ kind: 'email', value: `${id}@x.vn` }], consent: 'yes', source })).contact.ref;
   const a = await mk('a', 'utm:x'), b = await mk('b', 'utm:x'), c = await mk('c', 'site:2found');
   await mk('d', 'utm:x');
-  await h.call('deal_update', { contact: a, product: '2found', stage: 'qualified', next_step: 'n', next_at: '2026-11-20T00:00:00Z', value: 100, currency: 'USD' });
-  await h.call('deal_update', { contact: a, product: '2found', stage: 'won' });
-  await h.call('deal_update', { contact: b, product: '2found', stage: 'lost', lost_reason: 'price' });
-  await h.call('deal_update', { contact: c, product: '2found', stage: 'contacted' });
-  const r = await h.call('pipeline_report', { product: '2found', days: 7 });
+  await h.call('deal_update', { contact: a, stage: 'qualified', next_step: 'n', next_at: '2026-11-20T00:00:00Z', value: 100, currency: 'USD' });
+  await h.call('deal_update', { contact: a, stage: 'won' });
+  await h.call('deal_update', { contact: b, stage: 'lost', lost_reason: 'price' });
+  await h.call('deal_update', { contact: c, stage: 'contacted' });
+  const r = await h.call('pipeline_report', { days: 7 });
   assert.equal(r.notify, true);
   assert.equal((await harness().call('pipeline_report', { days: 7 })).notify, false, 'an empty book wakes nobody on Monday');
   assert.equal(r.open.new.count, 1);
@@ -172,7 +171,7 @@ test('pipeline_report counts stages, flow and sources without contact details', 
 test('the inbox files rows from other teams with the same checks and holds the rest', async () => {
   const h = harness();
   const known = await h.call('contact_save', { request_id: 'k', name: 'K', identities: [{ kind: 'email', value: 'k@x.vn' }], consent: 'yes' });
-  const row = (request_id, kind, payload, product = '2found') => h.store.call('inbox', 'insert', { row: { request_id, kind, product, payload, from_team: 'workshop', state: 'new' } });
+  const row = (request_id, kind, payload) => h.store.call('inbox', 'insert', { row: { request_id, kind, payload, from_team: 'workshop', state: 'new' } });
   await row('r1', 'lead', { summary: 'muốn demo', channel: 'x', identities: [{ kind: 'x', value: '@shop' }], consent: 'yes' });
   await row('r2', 'lead', { summary: 'không đồng ý', identities: [{ kind: 'email', value: 'n@x.vn' }] });
   await row('r3', 'touch', { identity: { kind: 'email', value: 'K@x.vn' }, channel: 'x', direction: 'in', summary: 'trả lời DM' });
@@ -193,12 +192,12 @@ test('the inbox files rows from other teams with the same checks and holds the r
 
 test('merge moves everything to keep; forget erases every row of a contact', async () => {
   const h = harness();
-  const a = (await h.call('lead_record', { request_id: 'a', product: 'lohi', summary: 'a', name: 'Hà', identities: [{ kind: 'email', value: 'ha@x.vn' }], consent: 'yes' })).contact.ref;
-  const b = (await h.call('lead_record', { request_id: 'b', product: 'lohi', summary: 'b', identities: [{ kind: 'zalo', value: '0912000111' }], consent: 'yes' })).contact.ref;
-  await h.call('lead_record', { request_id: 'c', product: '2novel', summary: 'c', identities: [{ kind: 'zalo', value: '0912000111' }], consent: 'yes' });
+  const a = (await h.call('lead_record', { request_id: 'a', summary: 'a', name: 'Hà', identities: [{ kind: 'email', value: 'ha@x.vn' }], consent: 'yes' })).contact.ref;
+  const b = (await h.call('lead_record', { request_id: 'b', summary: 'b', identities: [{ kind: 'zalo', value: '0912000111' }], consent: 'yes' })).contact.ref;
+  await h.call('lead_record', { request_id: 'c', summary: 'c', identities: [{ kind: 'zalo', value: '0912000111' }], consent: 'yes' }, { env: { SOOT_TEAM: 'other' } });
   const m = await h.call('contact_merge', { keep: a, drop: b, reason: 'cùng người, khách xác nhận' });
   assert.equal(m.deals_dropped, 1, 'keep already had a lohi deal');
-  assert.deepEqual(m.contact.deals.map(d => d.product).sort(), ['2novel', 'lohi']);
+  assert.deepEqual(h.store.data.deals.map(d => d.product).sort(), ['other', 'shop']);
   assert.deepEqual(m.contact.identities.map(i => i.kind).sort(), ['email', 'zalo']);
   assert.equal((await h.call('contact_merge', { keep: a, drop: b })).replayed, true);
   const f = await h.call('contact_forget', { contact: a, reason: 'khách yêu cầu xoá' });
@@ -208,19 +207,19 @@ test('merge moves everything to keep; forget erases every row of a contact', asy
 
 test('the signed-in person comes from the host, joins erasure on every row, and is never merged with another', async () => {
   const h = harness();
-  await assert.rejects(h.call('lead_record', { request_id: 'x', product: 'lohi', summary: 's', link_conversation_person: true }), { code: 'no_person' });
-  const out = await h.call('lead_record', { request_id: 'x', product: 'lohi', summary: 'mua gói gia đình', link_conversation_person: true }, person);
+  await assert.rejects(h.call('lead_record', { request_id: 'x', summary: 's', link_conversation_person: true }), { code: 'no_person' });
+  const out = await h.call('lead_record', { request_id: 'x', summary: 'mua gói gia đình', link_conversation_person: true }, person);
   assert.equal(out.contact.linked_person, true);
   for (const t of ['contacts', 'deals', 'touches']) assert.ok(h.store.data[t].every(r => r.principal === 'lohi:u_42'), t);
   const found = await h.call('contact_find', { conversation_person: true }, person);
   assert.equal(found.contacts[0].ref, out.contact.ref);
-  const other = await h.call('lead_record', { request_id: 'y', product: 'lohi', summary: 's', link_conversation_person: true }, { principal: { tenant: 'lohi', binding: 'lohi', sub: 'u_7', level: 'paired' } });
+  const other = await h.call('lead_record', { request_id: 'y', summary: 's', link_conversation_person: true }, { principal: { tenant: 'lohi', binding: 'lohi', sub: 'u_7', level: 'paired' } });
   await assert.rejects(h.call('contact_merge', { keep: out.contact.ref, drop: other.contact.ref }), { code: 'identity_conflict' });
 });
 
 test('a read-only run changes nothing', async () => {
   const h = harness();
-  await assert.rejects(h.call('lead_record', { request_id: 'x', product: 'lohi', summary: 's' }, { read_only: true }), { code: 'read_only' });
+  await assert.rejects(h.call('lead_record', { request_id: 'x', summary: 's' }, { read_only: true }), { code: 'read_only' });
   assert.equal((await h.call('followups_due', {}, { read_only: true })).ok, true);
 });
 
@@ -252,7 +251,7 @@ test('the executable talks to plugin storage over the per-call token and answers
   try {
     const a = await exec('lead_record', { request_id: 'FB-9', summary: 'cần tư vấn', identities: [{ kind: 'email', value: 'q@x.vn' }], consent: 'yes' });
     assert.equal(a.code, 0);
-    assert.equal(a.out.deal.product, '2found');
+    assert.deepEqual(store.data.deals.map(d => d.product), ['2found']);
     const bad = await exec('lead_record', { request_id: 'FB-10', summary: 'x', identities: [{ kind: 'email', value: 'z@x.vn' }] });
     assert.equal(bad.code, 0, 'a decided refusal is not a crash');
     assert.equal(bad.out.error.code, 'consent_required');

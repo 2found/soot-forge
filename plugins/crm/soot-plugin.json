@@ -5,7 +5,7 @@
   },
   "description": {
     "vi": "CRM gọn cho đội Soot: khách, cách liên hệ có đồng ý, cơ hội theo sản phẩm, dòng thời gian và việc theo khách đến hạn.",
-    "en": "A micro-CRM for Soot teams: contacts, consented ways to reach them, one deal per product, a timeline and follow-ups that come due."
+    "en": "A micro-CRM for a team that sells: contacts, consented ways to reach them, one deal each, a timeline and follow-ups that come due."
   },
   "keywords": {
     "vi": [
@@ -29,7 +29,7 @@
     {
       "name": "contact_find",
       "title": "Tìm khách",
-      "description": "Find contacts by an exact identity (email, phone, handle, product account), by ref, by the signed-in person of this conversation, or by a fuzzy, accent-insensitive name/org/identity query. Returns each contact card: identities, one deal per product, recent touches.",
+      "description": "Find contacts by an exact identity (email, phone, handle, product account), by ref, by the signed-in person of this conversation, or by a fuzzy, accent-insensitive name/org/identity query. Returns each contact card: identities, the deal, recent touches.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -77,11 +77,6 @@
             "type": "string",
             "maxLength": 120,
             "minLength": 1
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "Product id (company.projects[].id). Omit inside a task or schedule of that product: the host fills it."
           },
           "limit": {
             "type": "integer",
@@ -185,12 +180,7 @@
           },
           "link_conversation_person": {
             "type": "boolean",
-            "description": "Link the signed-in person of this conversation (the host knows who; erasing them in Nest erases this contact)."
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "Product id (company.projects[].id). Omit inside a task or schedule of that product: the host fills it."
+            "description": "Link the signed-in person of this conversation (the host knows who; erasing them in the app erases this contact)."
           },
           "owner": {
             "type": "string",
@@ -226,7 +216,7 @@
       "name": "lead_record",
       "effects": ["inside"],
       "title": "Ghi khách tiềm năng",
-      "description": "Record a buying intent in one call: finds or creates the contact (same rules as contact_save), opens a deal at stage new for the product with a next step due now unless given, and logs the inbound touch. A contact with an open deal gets the touch only.",
+      "description": "Record a buying intent in one call: finds or creates the contact (same rules as contact_save), opens a deal at stage new with a next step due now unless given, and logs the inbound touch. A contact with an open deal gets the touch only.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -235,11 +225,6 @@
             "minLength": 1,
             "maxLength": 64,
             "description": "Any unique string for this write; repeating it returns the first result and writes nothing."
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "Product id (company.projects[].id). Omit inside a task or schedule of that product: the host fills it."
           },
           "summary": {
             "type": "string",
@@ -359,7 +344,7 @@
       "name": "touch_record",
       "effects": ["inside"],
       "title": "Ghi lần liên hệ",
-      "description": "Append one touch to a contact's timeline: an inbound message, an outbound reply, or a note. Updates the deal's last touch for that product. Never sends anything.",
+      "description": "Append one touch to a contact's timeline: an inbound message, an outbound reply, or a note. Updates the deal's last touch. Never sends anything.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -373,11 +358,6 @@
             "type": "string",
             "pattern": "^C-[0-9A-F]{10}$",
             "maxLength": 12
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "Product id (company.projects[].id). Omit inside a task or schedule of that product: the host fills it."
           },
           "channel": {
             "type": "string",
@@ -433,7 +413,7 @@
       "name": "deal_update",
       "effects": ["inside"],
       "title": "Cập nhật cơ hội",
-      "description": "Set a contact's deal for one product: stage (new, contacted, qualified, proposal, won, lost, churned), next step and when, value, source, owner. An open deal always keeps a next step; lost and churned need lost_reason; only won churns. A stage change is logged; moving to qualified or won returns record_outcome for the host outcome tool.",
+      "description": "Set a contact's deal: stage (new, contacted, qualified, proposal, won, lost, churned), next step and when, value, source, owner. An open deal always keeps a next step; lost and churned need lost_reason; only won churns. A stage change is logged; moving to qualified or won returns record_outcome for the host outcome tool.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -441,11 +421,6 @@
             "type": "string",
             "pattern": "^C-[0-9A-F]{10}$",
             "maxLength": 12
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "Product id (company.projects[].id). Omit inside a task or schedule of that product: the host fills it."
           },
           "stage": {
             "type": "string",
@@ -526,11 +501,6 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "Product id (company.projects[].id). Omit inside a task or schedule of that product: the host fills it."
-          },
           "horizon_hours": {
             "type": "integer",
             "minimum": 0,
@@ -563,15 +533,10 @@
     {
       "name": "pipeline_report",
       "title": "Báo cáo phễu",
-      "description": "The pipeline for one product or all: open deals and value per stage, and over the last N days new deals, stage entries, won, lost (with reasons), churned, win rate and won value, and new/qualified/won per source. Counts only; no contact details. notify is false when there is no deal to report.",
+      "description": "The pipeline: open deals and value per stage, and over the last N days new deals, stage entries, won, lost (with reasons), churned, win rate and won value, and new/qualified/won per source. Counts only; no contact details. notify is false when there is no deal to report.",
       "parameters": {
         "type": "object",
         "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "Product id (company.projects[].id). Omit inside a task or schedule of that product: the host fills it."
-          },
           "days": {
             "type": "integer",
             "minimum": 1,
@@ -647,7 +612,7 @@
       "name": "contact_merge",
       "effects": ["inside"],
       "title": "Gộp hai khách",
-      "description": "Join two contacts a person decided are the same: identities, touches and deals move to keep (when both have a deal for a product, keep's stays), drop is deleted and its ref recorded on keep. Two contacts linked to different signed-in people are never merged.",
+      "description": "Join two contacts a person decided are the same: identities, touches and deals move to keep (when both have a deal, keep's stays), drop is deleted and its ref recorded on keep. Two contacts linked to different signed-in people are never merged.",
       "parameters": {
         "type": "object",
         "properties": {

@@ -1,7 +1,7 @@
 // Micro-CRM tools: `node tools/crm.mjs <name>` reads the soot/v1 ToolContext
 // on stdin and writes one JSON output. Storage is this plugin's own (`plugin:crm`)
-// on the runtime that runs the call; other runtimes reach it only through a
-// team contract (the provided `pipeline` table and the `crm_inbox` queue).
+// of the team that runs the call; another team reaches only the tables it was
+// given (`deals` to read, `inbox` to insert into).
 import { pathToFileURL } from 'node:url';
 import { storage, CrmError } from './lib/store.mjs';
 import * as ops from './lib/ops.mjs';
@@ -20,7 +20,7 @@ export async function run(name, ctx, { env = process.env, store, now = Date.now(
   if (ctx?.hook && ctx.hook !== 'tool.call') throw new CrmError('invalid_request', `Unsupported hook ${ctx.hook}.`);
   return tool(ctx?.input ?? {}, {
     store: store ?? storage(env, fetchImpl), now,
-    product: env.SOOT_TEAM || null,
+    team: env.SOOT_TEAM || null,
     principal: ctx?.principal ?? null,
     soot: ctx?.soot ?? null,
     readOnly: ctx?.read_only === true,
