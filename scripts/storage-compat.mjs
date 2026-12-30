@@ -32,6 +32,10 @@ export function compareStorage(prev, next) {
   return null;
 }
 
+// Plugins that break their storage on purpose in the next release: one that has them is exported, removed and installed
+// again (CHANGELOG). Counted against the releases before that one alone: delete it once the next tag is out.
+export const BREAKS = { since: ['v0.35.4', 'v0.36.0'], plugins: ['plugins/small-business', 'plugins/marketing', 'plugins/product-loop'] };
+
 const git = (root, ...args) => execFileSync('git', args, {cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}).trim();
 
 // The newest release tag reachable from HEAD other than the source version's
@@ -41,14 +45,14 @@ export function baseTag(root, version) {
   catch { return null; }
 }
 
-export async function storageRefusals(root, base, paths) {
+export async function storageRefusals(root, base, paths, breaks = BREAKS) {
   const out = [];
   for (const path of paths) {
     const next = JSON.parse(await readFile(join(root, path, 'soot-plugin.json'), 'utf8')).storage;
     let prev;
     try { prev = JSON.parse(git(root, 'show', `${base}:${path}/soot-plugin.json`)).storage; } catch { continue; } // new plugin
     const why = compareStorage(prev, next);
-    if (why) out.push(`${path}: ${why} (against ${base}); raise storage.version and only add tables or columns`);
+    if (why && !(breaks.since.includes(base) && breaks.plugins.includes(path))) out.push(`${path}: ${why} (against ${base}); raise storage.version and only add tables or columns`);
   }
   return out;
 }

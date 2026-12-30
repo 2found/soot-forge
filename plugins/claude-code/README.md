@@ -61,7 +61,7 @@ or the complete `start` input `{key, title, dir, prompt}`):
 ```json
 {
   "every": "1d",
-  "tool": {"plugin": "marketing", "name": "video_brief", "input": {"product": "acme", "maker": "claude-code"}},
+  "tool": {"plugin": "marketing", "name": "video_brief", "input": {"maker": "claude-code"}},
   "then": [
     {"plugin": "claude-code", "tool": "start", "input_from": "previous"},
     {"plugin": "marketing", "tool": "video_job", "input_from": "previous"}

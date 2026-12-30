@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { compareStorage, baseTag, storageRefusals } from './storage-compat.mjs';
+import { compareStorage, baseTag, storageRefusals, BREAKS } from './storage-compat.mjs';
 
 const v1 = {version: 1, tables: [{name: 'bets', columns: [{name: 'title', type: 'text'}]}]};
 const withCol = (version, col = {name: 'goal', type: 'text'}) => ({version, tables: [{name: 'bets', columns: [...v1.tables[0].columns, col]}]});
@@ -33,4 +33,12 @@ test('every bundled plugin keeps storage compatible with the previous release', 
   const catalog = JSON.parse(await readFile(join(root, 'catalog.json'), 'utf8'));
   const paths = catalog.plugins.filter(p => p.source.kind === 'bundled').map(p => p.source.path);
   assert.deepEqual(await storageRefusals(root, base, paths), []);
+});
+
+test('a break is let through against its own release alone', async t => {
+  const root = resolve(import.meta.dirname, '..');
+  const version = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
+  const base = baseTag(root, version);
+  if (!BREAKS.since.includes(base)) return t.skip('the breaks went out: delete BREAKS');
+  assert.equal((await storageRefusals(root, base, BREAKS.plugins, { since: [], plugins: BREAKS.plugins })).length, BREAKS.plugins.length);
 });

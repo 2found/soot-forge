@@ -97,8 +97,7 @@ test('the schedule sends the whole brief itself; a rerun sends nothing more', as
   const out = await w.send();
   assert.deepEqual([out.ok, out.notify, out.sent.length, out.sent[0].task], [true, false, 1, 'task-1']);
   const [post] = w.rt.posts;
-  assert.deepEqual(Object.keys(post).sort(), ['detail', 'guest', 'project', 'request_id', 'title', 'to']);
-  assert.equal(post.project, 'growth', 'the asking team');
+  assert.deepEqual(Object.keys(post).sort(), ['detail', 'guest', 'request_id', 'title', 'to']);
   assert.ok(post.detail.includes('Demo story 1') && post.detail.includes(`{"request_id": "${post.request_id}"}`), 'the brief as it is');
   assert.deepEqual(w.jobs().map(j => [j.state, j.task, j.sent_by, j.out]), [['running', 'task-1', 'plugin', undefined]]);
   assert.deepEqual([(await w.send()).reason, w.rt.works.length], ['already_briefed', 1]);

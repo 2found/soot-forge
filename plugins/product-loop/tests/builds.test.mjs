@@ -24,7 +24,7 @@ test('a yes becomes one piece of work with the whole requirement; run again it s
   assert.deepEqual(out.started, [{ handoff: p.ref, state: 'spawned', task: 'task-1' }]);
   assert.deepEqual([out.notify, out.wake], [false, false]);
   const { sent: body } = p.f.tasks[0];
-  assert.deepEqual([body.to, body.project, body.request_id, body.title], ['team:xuong', 'business', p.ref, ITEM.product.title]);
+  assert.deepEqual([body.to, body.request_id, body.title], ['team:xuong', p.ref, ITEM.product.title]);
   assert.ok(body.detail.startsWith(p.h().requirement.trimEnd()), 'the requirement is whole and first');
   assert.match(body.detail, /## How this is delivered/);
   assert.ok(!('guest' in body), 'the plugin does not vouch for what customers wrote');
@@ -68,7 +68,6 @@ test('what is missing is said on the page, the request is kept, and it goes out 
     ['factory_empty', f => { f.refuse = { status: 409, code: 'team_empty', only: 'POST' }; }, f => { f.refuse = null; }, /chưa có Soot nào/],
     ['ambiguous_address', f => { f.refuse = { status: 409, code: 'ambiguous_address', only: 'POST' }; }, f => { f.refuse = null; }, /FACTORY_TEAM/],
     ['inbox_team', f => { f.refuse = { status: 403, code: 'inbox_team', only: 'POST' }; }, f => { f.refuse = null; }, /không nhận việc/],
-    ['unknown_team', f => { f.projects = []; }, f => { f.projects = ['business']; }, /chưa biết đội "business"/],
     ['odd_code', f => { f.refuse = { status: 422, code: 'odd_code', only: 'POST' }; }, f => { f.refuse = null; }, /odd_code/],
   ];
   for (const [why, broken, fixed, words] of cases) {
@@ -152,9 +151,8 @@ test('a malformed row and a row nobody approved are never sent', async () => {
 test('everything approved goes out together; BUSINESS_TEAM and FACTORY_TEAM name the teams, on another machine too', async () => {
   const p = await pair({ items: [ITEM.product, OTHER], macEnv: { FACTORY_TEAM: 'workshop@mac', BUSINESS_TEAM: 'shop@server' } });
   p.f.team = 'workshop@mac';
-  p.f.projects = ['shop'];
   assert.equal((await p.pull()).started.length, 2);
-  assert.deepEqual(p.f.tasks.map(t => [t.to, t.project]), [['team:workshop@mac', 'shop'], ['team:workshop@mac', 'shop']]);
+  assert.deepEqual(p.f.tasks.map(t => t.to), ['team:workshop@mac', 'team:workshop@mac']);
   const calls = p.m.cli.calls(), q = calls[0];
   assert.deepEqual([q.argv[3], q.argv[7], q.token, q.url], ['shop@server', '{"state":"approved"}', true, RUNTIME]);
   assert.ok(calls.every(c => c.argv[3] === 'shop@server'), 'read and told in the same team');

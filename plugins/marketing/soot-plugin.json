@@ -4167,12 +4167,6 @@
           {
             "name": "disabled_at",
             "type": "timestamp"
-          },
-          {
-            "name": "product",
-            "type": "text",
-            "description": "Không còn dùng.",
-            "index": false
           }
         ]
       },
@@ -4221,12 +4215,6 @@
           {
             "name": "found_at",
             "type": "text",
-            "index": true
-          },
-          {
-            "name": "product",
-            "type": "text",
-            "description": "Không còn dùng.",
             "index": true
           },
           {
@@ -4785,12 +4773,6 @@
             "index": true
           },
           {
-            "name": "product",
-            "type": "text",
-            "description": "Không còn dùng.",
-            "index": true
-          },
-          {
             "name": "channel",
             "type": "text",
             "index": true
@@ -4844,12 +4826,6 @@
             "index": true
           },
           {
-            "name": "product",
-            "type": "text",
-            "description": "Không còn dùng.",
-            "index": true
-          },
-          {
             "name": "posts",
             "type": "json"
           },
@@ -4892,12 +4868,6 @@
             "name": "ref",
             "type": "text",
             "required": true,
-            "index": true
-          },
-          {
-            "name": "product",
-            "type": "text",
-            "description": "Không còn dùng.",
             "index": true
           },
           {
@@ -4970,12 +4940,6 @@
         "name": "geo_checks",
         "description": "Kiểm tra GEO hằng tháng: câu hỏi của khách hỏi công cụ trả lời AI, sản phẩm có được nhắc và dẫn nguồn không.",
         "columns": [
-          {
-            "name": "product",
-            "type": "text",
-            "description": "Không còn dùng.",
-            "index": true
-          },
           {
             "name": "engine",
             "type": "text",

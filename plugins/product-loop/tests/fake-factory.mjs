@@ -2,13 +2,13 @@
 // in-memory store. One request_id is one task; the same id with other words is a conflict, as in the runtime.
 import { RUNTIME, TOKEN } from './stub-soot.mjs';
 
-const FIELDS = ['to', 'title', 'detail', 'project', 'request_id', 'due', 'budget_tokens', 'guest'];
+const FIELDS = ['to', 'title', 'detail', 'request_id', 'due', 'budget_tokens', 'guest'];
 const reply = (status, json) => ({ ok: status < 300, status, json: async () => { if (json === undefined) throw new Error('not JSON'); return json; } });
 
-export function fakeFactory({ team = 'xuong', projects = ['business'] } = {}) {
+export function fakeFactory({ team = 'xuong' } = {}) {
   const tasks = [], calls = [];
   const f = {
-    tasks, calls, team, projects,
+    tasks, calls, team,
     /** {status, code, error}: every call is refused so; `only` limits it to one method. */
     refuse: null,
     /** 'before': the send never arrived; 'after': it arrived and the answer was lost; 'all': nothing answers. */
@@ -29,10 +29,9 @@ export function fakeFactory({ team = 'xuong', projects = ['business'] } = {}) {
       const extra = Object.keys(json).find(k => !FIELDS.includes(k));
       if (extra) return reply(400, { code: 'invalid_request', error: `unknown field "${extra}"` });
       if (json.to !== `team:${f.team}`) return reply(404, { code: 'mail_unknown_target', error: `no team ${json.to}` });
-      if (json.project && !f.projects.includes(json.project)) return reply(400, { code: 'invalid_request', error: `unknown project "${json.project}"` });
       const had = tasks.find(t => t.request_id === json.request_id);
       if (had && (had.sent.title !== json.title || had.sent.detail !== json.detail || had.sent.to !== json.to)) return reply(409, { code: 'mail_conflict', error: 'other words' });
-      const t = had ?? { id: `task-${tasks.length + 1}`, request_id: json.request_id, sent: json, to: json.to, project: json.project, state: 'doing', reason: 'run_working' };
+      const t = had ?? { id: `task-${tasks.length + 1}`, request_id: json.request_id, sent: json, to: json.to, state: 'doing', reason: 'run_working' };
       if (!had) tasks.push(t);
       if (f.lose === 'after') throw new TypeError('socket hang up');
       return reply(had ? 200 : 201, { task: view(t), ...(had ? { duplicate: true } : {}) });
