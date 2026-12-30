@@ -222,6 +222,13 @@
                   "null"
                 ]
               },
+              "default": {
+                "description": "Default, on a team.tab, has a team's room open on it until the room is arranged (team.room.save) or the person picks another tab.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
               "group": {
                 "description": "group is the settings group (server or soot), only for slot settings.",
                 "type": [
@@ -315,49 +322,6 @@
                   "string",
                   "null"
                 ]
-              },
-              "tab": {
-                "additionalProperties": false,
-                "description": "tab is required on a tab slot (project.tab, team.tab) and refused elsewhere.",
-                "properties": {
-                  "id": {
-                    "description": "id is the tab's id.",
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "label": {
-                    "description": "label is the tab's title.",
-                    "oneOf": [
-                      {
-                        "minLength": 1,
-                        "type": "string"
-                      },
-                      {
-                        "additionalProperties": false,
-                        "properties": {
-                          "en": {
-                            "minLength": 1,
-                            "type": "string"
-                          },
-                          "vi": {
-                            "minLength": 1,
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "vi"
-                        ],
-                        "type": "object"
-                      }
-                    ]
-                  }
-                },
-                "type": [
-                  "object",
-                  "null"
-                ]
               }
             },
             "type": [
@@ -408,6 +372,56 @@
               "description": "view_tool is the read tool that returns the subject card.",
               "type": [
                 "string",
+                "null"
+              ]
+            }
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "tab": {
+          "additionalProperties": false,
+          "description": "tab names the plugin's one tab in the room of each team that has it. Its team.tab mini apps share that tab; one alone may leave it out and names the tab itself.",
+          "properties": {
+            "icon": {
+              "description": "icon is the tab's icon name.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "label": {
+              "description": "label is the tab's title.",
+              "oneOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "en": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "vi": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "vi"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "order": {
+              "description": "order places the tab among the team's plugin tabs (0 to 999, default DefaultMiniAppOrder); ties break by plugin id.",
+              "type": [
+                "integer",
                 "null"
               ]
             }
@@ -1844,6 +1858,13 @@
               "base64"
             ],
             "type": "string"
+          },
+          "from": {
+            "description": "from says whose words a delivery carries: \"outsiders\" (the default) for anything a stranger can write into, such as an issue or a form, which a Soot then works with the tools open to guests; \"owner\" only when every word of the body is written by the owner's own systems. A signature says who sent it, not who wrote it.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "header": {
             "description": "The request header that carries the signature. Authorization, Cookie and X-Api-Key are refused.",

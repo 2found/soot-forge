@@ -15,7 +15,7 @@ Installing this plugin alone does not enable any of those.
 
 ## The desk: a screen to look after customers
 
-The plugin adds the tab "Chat của khách" to the room of every team that uses it. Each row is one customer, on whatever
+The plugin adds the tab "Chat khách" to the room of every team that uses it. Each row is one customer, on whatever
 channels they write, and those nobody has finished with come first: who waits for you, whose answer failed, who waits for
 a colleague, the assistant or another team, and last who has to answer themselves. The chat stands beside the list, with
 the customer's work, labels and marks.

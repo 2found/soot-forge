@@ -199,15 +199,15 @@ test('miniapps and programs name plugin tools with the right mode, or the plugin
     [m => m.interface.miniapps[0].slot = 'message', /slot_not_allowed/],
     [m => m.interface.miniapps[0].slot = 'home', /slot_not_allowed/],
     [m => m.interface.miniapps[0].slot = 'tool-area', /unknown_slot/],
-    [m => m.interface.miniapps[0].slot = 'team.tab', /tab_required/],
-    [m => m.interface.miniapps[0].slot = 'project.tab', /tab_required/],
-    [m => m.interface.miniapps[0].tab = { id: 'marketing', label: 'Marketing' }, /tab_not_allowed/],
-    [m => { m.interface.miniapps[0].slot = 'project.tab'; m.interface.miniapps[0].tab = { id: 'Marketing', label: 'Marketing' }; }, /tab id/],
-    [m => { const [a] = m.interface.miniapps; a.slot = 'project.tab'; a.tab = { id: 'marketing', label: { vi: 'Marketing' } }; m.interface.miniapps.push({ ...structuredClone(a), id: 'queue', tab: { id: 'marketing', label: { vi: 'Tiếp thị' } } }); }, /tab_conflict/],
+    [m => m.interface.miniapps[0].slot = 'project.tab', /unknown_slot/],
+    [m => m.interface.miniapps[0].slot = 'rail', /slot_not_allowed/],
+    [m => m.interface.miniapps[0].tab = { id: 'marketing', label: 'Marketing' }, /tab goes on interface.tab/],
+    [m => m.interface.tab = { label: 'Marketing', icon: 'megaphone' }, /tab_not_allowed/],
+    [m => { m.interface.miniapps[0].slot = 'team.tab'; m.interface.tab = { label: 'Marketing' }; }, /label of at most 48 characters and an icon/],
+    [m => { const [a] = m.interface.miniapps; a.slot = 'team.tab'; m.interface.miniapps.push({ ...structuredClone(a), id: 'queue' }); }, /tab_required/],
     [m => m.interface.miniapps[0].group = 'server', /group_not_allowed/],
     [m => { m.interface.miniapps[0].slot = 'settings'; m.interface.miniapps[0].group = 'team'; }, /group_not_allowed/],
     [m => m.interface.miniapps[0].order = 1000, /order/],
-    [m => m.interface.miniapps[0].provides = ['flow-marketing'], /flow-/],
     [m => m.interface.miniapps = [], /1 to 8 mini apps/],
     [m => { m.interface.pages = m.interface.miniapps; delete m.interface.miniapps; }, /interface.pages is retired/],
     [m => m.interface.miniapps[0].access = 'public', /access/],
@@ -314,18 +314,15 @@ test('every plugin Nest lists carries its own localized label, description and k
   }
 });
 
-test('a plugin tab sorts after Nest\'s own tabs (goals 10, support 20) and before Kết quả (900), its miniapps in their declared order', async () => {
+test('a plugin with two or more mini apps in a team\'s room names its one tab', async () => {
   const { readdir } = await import('node:fs/promises');
-  const dir = join(import.meta.dirname, '..', 'plugins');
+  const dir = join(import.meta.dirname, '..', 'plugins'), tabs = {};
   for (const id of await readdir(dir)) {
     let plugin; try { plugin = JSON.parse(await readFile(join(dir, id, 'soot-plugin.json'), 'utf8')); } catch { continue; }
-    const tabs = (plugin.interface?.miniapps ?? []).filter(p => p.slot === 'project.tab');
-    for (const p of tabs) { const order = p.order ?? 500; assert.ok(order > 20 && order < 900, `${id}/${p.id}: order ${order} sorts its tab among Nest's own`); }
+    const face = plugin.interface, inRoom = (face?.miniapps ?? []).filter(m => m.slot === 'team.tab');
+    if (inRoom.length) tabs[id] = [face.tab?.label.vi ?? inRoom[0].label.vi, inRoom.map(m => m.label.vi)];
   }
-  // Marketing keeps one project tab (Chiến dịch); its desk is a rail mini app, not a tab.
-  const miniapps = JSON.parse(await readFile(join(dir, 'marketing', 'soot-plugin.json'), 'utf8')).interface.miniapps;
-  assert.deepEqual(miniapps.filter(p => p.slot === 'project.tab').map(p => p.id), ['campaigns']);
-  assert.deepEqual(miniapps.filter(p => p.slot === 'rail').map(p => [p.id, p.order]), [['desk', 400]]);
+  assert.deepEqual(tabs, { 'live-chat': ['Chat khách', ['Chat khách']], marketing: ['Marketing', ['Nội dung', 'Chiến dịch']], 'small-business': ['Kinh doanh', ['Tổng quan', 'Hồ sơ']] });
 });
 
 test('a plugin moving into the Soot runtime is marked deprecated with the runtime version that carries it; one the runtime provides is not listed', async () => {

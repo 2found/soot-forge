@@ -1,7 +1,7 @@
 // Every word of the screen, in both languages.
 const WORDS = {
   vi: {
-    title: "Chat của khách", search: "Tìm tên hoặc nội dung", filter: "Lọc", all: "Tất cả", week: "Nhãn · khách xong 7 ngày qua", from: "Khách từ", open: "Chưa xong", done: "Đã xong", list: "Về danh sách",
+    title: "Chat khách", search: "Tìm tên hoặc nội dung", filter: "Lọc", all: "Tất cả", week: "Nhãn · khách xong 7 ngày qua", from: "Khách từ", open: "Chưa xong", done: "Đã xong", list: "Về danh sách",
     mine: "Chờ bạn", fault: "Trả lời hỏng", other: "Chờ đồng nghiệp", reply: "Chờ trợ lý", work: "Chờ đội khác", visitor: "Chờ khách",
     you: "Bạn", owner: "Chủ", someone: "Người của đội", anyone: "ai trong đội cũng được", assistant: "Trợ lý", guest: "Khách", guestOf: s => `Khách ${s}`, team: n => `Đội ${n}`,
     minutes: n => `${n} phút`, hours: n => `${n} giờ`, days: n => `${n} ngày`, due: t => `hạn ${t}`, late: "quá hạn", lateBy: t => `quá hạn ${t}`, yesterday: "Hôm qua",

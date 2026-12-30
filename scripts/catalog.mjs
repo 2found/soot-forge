@@ -286,15 +286,14 @@ export function checkPluginModel(manifest, expectedID) {
 const miniappID = /^[a-z][a-z0-9-]{1,47}$/;
 // The runtime's slot registry (config.MiniAppSlots, 2agent
 // docs/contracts/miniapps/fixtures/slots.json): whether a plugin may declare the
-// slot, whether it takes tab (required there) and whether it takes group.
-// `rail` is the app's own now: a plugin mini app there still loads and the runtime
-// serves it as a `team.tab` of each team using the plugin, so a new mini app says
-// `team.tab`. `home` is the app's; `tool-area` is named `message`.
+// slot and whether it takes group. The side bar, the home page and a message are the
+// app's own. A plugin is one tab of a team's room however many `team.tab` mini apps it
+// has: `interface.tab` names it, and one mini app alone may leave that out.
 // The kit version the runtime serves (2agent config.MiniAppKit): a mini app that
 // names another is refused there as kit_unsupported.
 const MINIAPP_KIT = 1;
 const MINIAPP_SLOTS = {
-  rail: { plugin: true }, home: { plugin: false }, 'project.tab': { plugin: true, tab: true }, 'team.tab': { plugin: true, tab: true },
+  rail: { plugin: false }, home: { plugin: false }, 'team.tab': { plugin: true },
   'data.tab': { plugin: true }, settings: { plugin: true, group: true }, message: { plugin: false },
 };
 const programID = /^[a-z][a-z0-9-]{1,31}$/;
@@ -355,7 +354,7 @@ function checkPresentation(manifest, byName) {
   if (manifest.interface?.pages !== undefined) problems.push('interface.pages is retired: declare interface.miniapps (soot-pages v2)');
   const miniapps = manifest.interface?.miniapps;
   if (miniapps !== undefined && !(Array.isArray(miniapps) && miniapps.length >= 1 && miniapps.length <= 8)) problems.push('a plugin declares 1 to 8 mini apps');
-  const seen = new Set(), tabs = new Map();
+  const seen = new Set();
   let showsChats = false;
   for (const miniapp of Array.isArray(miniapps) ? miniapps : []) {
     const at = `Mini app ${miniapp.id}`;
@@ -365,17 +364,7 @@ function checkPresentation(manifest, byName) {
     const slot = MINIAPP_SLOTS[miniapp.slot];
     if (!slot) problems.push(`${at}: unknown_slot ${miniapp.slot}`);
     else if (!slot.plugin) problems.push(`${at}: slot_not_allowed ${miniapp.slot}`);
-    if (slot?.tab && miniapp.tab === undefined) problems.push(`${at}: tab_required`);
-    if (slot && !slot.tab && miniapp.tab !== undefined) problems.push(`${at}: tab_not_allowed`);
-    if (miniapp.tab !== undefined) {
-      if (!miniappID.test(miniapp.tab?.id ?? '')) problems.push(`${at}: tab id must match ${miniappID}`);
-      else if (!localizedText(miniapp.tab.label, 48)) problems.push(`${at}: a tab needs a label of at most 48 characters`);
-      else {
-        const label = JSON.stringify(typeof miniapp.tab.label === 'string' ? { vi: miniapp.tab.label } : { vi: miniapp.tab.label.vi, en: miniapp.tab.label.en });
-        if (tabs.has(miniapp.tab.id) && tabs.get(miniapp.tab.id) !== label) problems.push(`${at}: tab_conflict ${miniapp.tab.id}`);
-        tabs.set(miniapp.tab.id, label);
-      }
-    }
+    if (miniapp.tab !== undefined) problems.push(`${at}: tab goes on interface.tab, once for the plugin`);
     if (miniapp.group !== undefined && (!slot?.group || !['server', 'soot'].includes(miniapp.group))) problems.push(`${at}: group_not_allowed (group is server or soot, only on a settings mini app)`);
     if (miniapp.order !== undefined && !(Number.isInteger(miniapp.order) && miniapp.order >= 0 && miniapp.order <= 999)) problems.push(`${at}: order is 0 to 999`);
     if (miniapp.kit !== undefined && miniapp.kit !== MINIAPP_KIT) problems.push(`${at}: kit_unsupported ${miniapp.kit} (the runtime serves kit ${MINIAPP_KIT})`);
@@ -384,7 +373,6 @@ function checkPresentation(manifest, byName) {
     if (!validPluginIcon(miniapp.icon ?? '')) problems.push(`${at}: icon must be a lowercase icon name or inline SVG`);
     if (typeof miniapp.bundle !== 'string' || !bundleDir.test(miniapp.bundle)) problems.push(`${at}: bundle must be a plugin folder ending in /`);
     if (miniapp.provides !== undefined && !(Array.isArray(miniapp.provides) && miniapp.provides.length <= 8 && miniapp.provides.every(c => typeof c === 'string' && miniappID.test(c)))) problems.push(`${at}: provides is at most 8 capability names`);
-    if (Array.isArray(miniapp.provides) && miniapp.provides.some(c => typeof c === 'string' && c.startsWith('flow-'))) problems.push(`${at}: provides flow-<id> is refused: use slot project.tab with tab {id, label}`);
     const guests = guestMiniAppProblems(at, miniapp, manifest.needs?.chats === true);
     if (guests) {
       problems.push(...guests);
@@ -392,6 +380,13 @@ function checkPresentation(manifest, byName) {
       continue;
     }
     problems.push(...miniappDataProblems(at, miniapp.data ?? {}, byName));
+  }
+  const tab = manifest.interface?.tab, inRoom = (Array.isArray(miniapps) ? miniapps : []).filter(m => m.slot === 'team.tab').length;
+  if (tab === undefined && inRoom > 1) problems.push('interface.tab: tab_required with two or more team.tab mini apps');
+  if (tab !== undefined && !inRoom) problems.push('interface.tab: tab_not_allowed without a team.tab mini app');
+  if (tab !== undefined) {
+    if (!localizedText(tab?.label, 48) || !validPluginIcon(tab?.icon ?? '')) problems.push('interface.tab needs a label of at most 48 characters and an icon');
+    if (tab?.order !== undefined && !(Number.isInteger(tab.order) && tab.order >= 0 && tab.order <= 999)) problems.push('interface.tab: order is 0 to 999');
   }
   if (manifest.needs?.chats && !showsChats) problems.push('unused_chats_need: needs.chats without a mini app that has a query of source desk or chat');
   // outcomes (host config.validateOutcomes): what a finished unit of work is.

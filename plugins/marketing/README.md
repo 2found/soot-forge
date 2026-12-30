@@ -76,7 +76,8 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs` (no network, no posts).
 
 ## The Marketing desk
 
-The `desk` mini app (`slot: "rail"`, order 400, label **Marketing**) is the
+The plugin is the tab **Marketing** in the room of every team that has it, with two
+choices in it. The `desk` mini app (**Nội dung**, the first one) is the
 founder's one screen for the team's work: **Hôm nay** (why a post has not gone
 out, most urgent first; what is being made; today's slots; what just went
 out), **Nội dung** (every item by stage: idea, making, approval, scheduled,
@@ -394,7 +395,7 @@ Marketing desk shows these posts as its items (Nội dung, with the `P-…` ref)
 With a marketing folder, the desk runs in hubless mode (see Phase 2). The earlier **Bài viết**, **Hàng đợi** and **Kênh đăng bài** mini apps
 are replaced by the desk; `page_view {page: posts|queue}` and their
 `page_action` ops still answer for an older client. **Chiến dịch**
-(`campaigns`, `slot: "project.tab"`, `tab: {id: "marketing"}`) stays, from its
+(`campaigns`) is the second choice of the tab, from its
 own bundle `campaigns/`, and shows the next step of each campaign and "Mở
 Kho khóa" when `PRODUCT_AGENT_KEY` (an `agent_marketing` key; the deprecated
 shared `PRODUCT_ADMIN_KEY` still works as a fallback) is missing.

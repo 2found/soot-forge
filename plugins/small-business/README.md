@@ -4,7 +4,7 @@ How a small business runs with Soot teams, in three layers:
 
 - **Vận hành**: goals at three levels, a scoreboard that feeds them, a weekly choice of what to do
   next, the person's yes, and what came of it. One page: **Kinh doanh**.
-- **Bắt đầu**: the first answer from the owner's own data, the business record (page **Hồ sơ**) and
+- **Bắt đầu**: the first answer from the owner's own data, the business record (**Kinh doanh › Hồ sơ**) and
   the Văn phòng team.
 - **Việc**: the weekly jobs of a one-person shop or studio.
 
@@ -137,7 +137,7 @@ viewer may call it; a Soot is refused.
   `business_history` for revisions): legal form, who files tax, payday, channels,
   personal-transfer rules, where each number comes from and which columns map to
   what, the weekly rhythm. Tools `business_get`, `business_save`; the page tools
-  `business_view` / `business_action` serve the **Hồ sơ** team tab, where the
+  `business_view` / `business_action` serve **Hồ sơ** in the team's tab Kinh doanh, where the
   person edits, sees revisions and restores one. Personal data is refused:
   citizen ID numbers, bank account numbers, phone numbers (`personal_data`); a tax
   code is kept only as given and never returned. The customer-safe half lives in

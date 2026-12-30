@@ -3110,21 +3110,22 @@
     }
   ],
   "interface": {
+    "tab": {
+      "label": {
+        "vi": "Kinh doanh",
+        "en": "Business"
+      },
+      "icon": "chart-line",
+      "order": 300
+    },
     "miniapps": [
       {
         "id": "overview",
         "slot": "team.tab",
         "order": 300,
-        "tab": {
-          "id": "overview",
-          "label": {
-            "vi": "Kinh doanh",
-            "en": "Business"
-          }
-        },
         "label": {
-          "vi": "Kinh doanh",
-          "en": "Business"
+          "vi": "Tổng quan",
+          "en": "Overview"
         },
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>",
         "access": "operator",
@@ -3147,13 +3148,6 @@
         "id": "profile",
         "slot": "team.tab",
         "order": 310,
-        "tab": {
-          "id": "ho-so",
-          "label": {
-            "vi": "Hồ sơ",
-            "en": "Profile"
-          }
-        },
         "label": {
           "vi": "Hồ sơ",
           "en": "Profile"

@@ -29,15 +29,8 @@
       {
         "id": "customer-chats",
         "slot": "team.tab",
-        "tab": {
-          "id": "customer-chats",
-          "label": {
-            "vi": "Chat của khách",
-            "en": "Customer chats"
-          }
-        },
         "label": {
-          "vi": "Chat của khách",
+          "vi": "Chat khách",
           "en": "Customer chats"
         },
         "icon": "messages-square",
