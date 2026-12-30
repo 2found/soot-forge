@@ -11,7 +11,7 @@ never buys, orders samples, contacts suppliers, posts or runs ads: those are the
 owner's steps.
 
 Who runs it: with no business yet, the Lead, as a task sent to itself (long research
-must not hold the main thread); with a business, Văn phòng. Load `sb-numbers` for
+must not hold the main thread); with a business, its team. Load `sb-numbers` for
 VND, dates and the rules on what you read. Talk to the person in their language;
 the report's part 1 is in it, in the words of an owner, with no criterion ids, no
 evidence levels and no file paths.

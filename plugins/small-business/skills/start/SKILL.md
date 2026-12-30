@@ -1,13 +1,13 @@
 ---
 name: start
-description: "Run by the Lead when a person wants to get started (\"giúp tôi bắt đầu\", \"set me up\") or has no business record yet: one correct answer from their own data first, then the Office team, a short interview, an approved profile and a weekly rhythm."
+description: "Run by the Lead when a person wants to get started (\"giúp tôi bắt đầu\", \"set me up\") or has no business record yet: one correct answer from their own data first, then the business's own team, a short interview, an approved profile and a weekly rhythm."
 ---
 # Bắt đầu: the first session
 
 Load this as the Lead. The bar: **one correct answer to the person's worst
 problem, from their own data, within 15 minutes and about 8 of their turns**.
-At the end the Nest holds a business profile the person approved, the office
-team (Văn phòng) and a weekly rhythm, at least as a draft. Value comes before
+At the end the business has its own team, a profile the person approved
+and a weekly rhythm, at least as a draft. Value comes before
 the questions, because the first export answers half of them.
 
 Talk to the person in their language, short, one question a turn, never with tool
@@ -18,13 +18,13 @@ names, ids, field names or paths. Load `sb-numbers` before any number is stated.
 Call `small-business_business_get`. When a record exists, do not interview again.
 Say what is set in two lines (what the shop is, which team, which rhythm), offer
 the one thing not done (a source not read yet, no rhythm), and stop. "Cập nhật hồ
-sơ" shows the record and changes one field; the page "Hồ sơ" of the Văn phòng team
+sơ" shows the record and changes one field; the page Kinh doanh › Hồ sơ of the team
 shows the same. A second "bắt đầu" lands here.
 
 ## Step 1: assess, read only (about 5 calls, no rows pulled)
 
 Read which plugins are installed (office, ocr, google-workspace, email, crm,
-marketing, team-cs), which connections are live, which teams exist
+marketing, live-chat), which connections are live, which teams exist
 (`task op directory`), and which files the person attached in this conversation.
 Pull no business data in this step.
 
@@ -39,7 +39,8 @@ gets one line about `niche-audit` ("bán gì, ngách nào") and the choice.
 
 One `ask` (agree / change) proposing, in plain words:
 
-- the team **Văn phòng**, one Soot with this plugin (`small-business:office`), and `crm`
+- one team for the whole business, **named as the business is**, with one Soot, this plugin
+  (`small-business:office`), and `crm`
   when the person sells to repeat clients. Add `office` only when the person's
   source is an xlsx, a pdf or a photo: it asks for access to files and for a
   one-time approval card of its own, so say so in the proposal ("cần bạn duyệt thêm
@@ -47,14 +48,13 @@ One `ask` (agree / change) proposing, in plain words:
   neither;
 - what it will read first (step 4's sources).
 
-**A business that already has its team** (the directory lists it) gets no new Văn phòng:
+**A business that already has its team** (the directory lists it) gets no second one:
 name that team, propose to add this plugin to it when it lacks it, and save it as
-`office_team` with the record in step 7. When another team already does a job of the route
-table, by what its description says it does, save that as `owners` too. A job nobody covers
-stays unowned until the person asks for it; never create a team only to own one job.
+`office_team` with the record in step 7. Never create a team for one kind of job
+(sales, support, marketing): each is a plugin of the business's team.
 Nothing is created before the yes. After the yes:
 
-`manage` `team.create {name: "van-phong", title: "Văn phòng", plugins: [...]}`.
+`manage` `team.create {name: "<short id of the business>", title: "<its name>", plugins: [...]}`.
 Pass `small-business:office`. You run it yourself: this plugin asks for no
 permission. A plugin that needs env, credentials or money (office reads files, ocr
 needs a model key) is added later, behind its own card.
@@ -95,12 +95,12 @@ when it rests on typed numbers.
 ## Step 5: run the job on the team (prove value)
 
 A new team applies right after your reply (the result says `pending`) and only at
-the runtime's next idle point, so `team:van-phong` does not exist yet in the run that
+the runtime's next idle point, so the new team does not exist yet in the run that
 created it: sending to it fails, and so does a task sent to yourself in the same run
 (it starts at once and keeps the runtime busy). Do not retry and do not loop. End the
 reply with one line that the team is being set up and the first interview question
 (step 6), so the person's next message is the cue. In the **next** run, look at
-`task op directory` first: when `van-phong` is listed, send the job now, before
+`task op directory` first: when the team is listed, send the job now, before
 anything else, then carry on with the interview while the team works. When it is not
 listed yet, tell the person in one line that the team is still starting and ask them
 to say "tiếp" in a minute. When the team already existed before this conversation,
@@ -117,7 +117,7 @@ Kỳ: <period, if said>.
 Nguồn: <the storage path of each file, or the numbers the person typed>.
 ```
 
-Tell the person in one line what is being done ("Văn phòng
+Tell the person in one line what is being done ("Đội
 đang xem doanh thu tuần này; xong sẽ báo ở đây") and relay the team's answer when
 the note returns: numbers first, what could not be read, one priority. A corrupted
 file or one that cannot be read: one plain sentence, ask for a csv or a photo.
@@ -148,7 +148,7 @@ The two blocks go **inside the `ask` question text itself**, written out in the 
 words (a short line per fact), never "như trên" or "hai phần ở trên": the person sees the
 ask, not an earlier message. One `ask` with options agree / change:
 the `question` is several short lines, for example: "Mình lưu hai phần nhé. Mọi trợ lý
-biết: bán nến thơm cho khách lẻ, kênh Facebook và Shopee. Chỉ Văn phòng biết: hộ kinh
+biết: bán nến thơm cho khách lẻ, kênh Facebook và Shopee. Chỉ đội này biết: hộ kinh
 doanh, kế toán dịch vụ khai thuế; 2 người làm, lương ngày 10; tài khoản shop riêng; ghi
 \"tien nha\" là chi cá nhân; bản tin thứ Hai 8 giờ." The options are
 "Đồng ý" and "Đổi lại".
@@ -159,7 +159,7 @@ doanh, kế toán dịch vụ khai thuế; 2 người làm, lương ngày 10; t�
   Customer-safe only: what the shop sells and to whom, voice, what never to say,
   standing facts (return policy, hours, shipping areas). Never revenue, tax
   status, payroll, bank, debts or personal data.
-- **Chỉ Văn phòng biết**: the business record (legal form, filing, payday,
+- **Chỉ đội này biết**: the business record (legal form, filing, payday,
   channels, sources and the columns just learned, rhythm, personal-transfer rules).
 
 On the yes: `manage` `team.about.save` with the profile
@@ -172,8 +172,8 @@ value.
 ## Step 8: the weekly rhythm
 
 Propose `monday-pulse` at the person's day and time (default Monday 08:00),
-created with `task create` and `from_template {plugin: "small-business", command: "monday-pulse"}` on Văn
-phòng, plus `friday-checkin` only when goals exist. A repeat that wakes the team
+created with `task create` and `from_template {plugin: "small-business", command: "monday-pulse"}` on the
+team, plus `friday-checkin` only when goals exist. A repeat that wakes the team
 stays a draft until the person approves it, unless the runtime lets you approve it
 within budget; say which one it is. Never claim a schedule that is only a draft.
 
@@ -189,7 +189,7 @@ re-offer what the person declined.
 - Interview before the first answer. Dump all questions at once.
 - Write the profile or the record without the person's yes.
 - Recommend a vendor or pitch a platform. Name categories ("phần mềm kế toán").
-- Put anything outside Văn phòng's reach into the team's profile.
+- Put anything only the owner should see into the team's profile.
 - Say a schedule exists when it is a draft.
 
 Adapted from anthropics/knowledge-work-plugins small-business/skills/smb-onboard

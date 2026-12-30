@@ -1,19 +1,19 @@
 # Small business
 
-How a small business runs with Soot teams, in three layers:
+How a small business runs with Soot, in three layers:
 
 - **Vận hành**: goals at two levels, a scoreboard that feeds them, a weekly choice of what to do
   next, the person's yes, and what came of it. One page: **Kinh doanh**.
 - **Bắt đầu**: the first answer from the owner's own data, the business record (**Kinh doanh › Hồ sơ**) and
-  the Văn phòng team.
+  the business's own team.
 - **Việc**: the weekly jobs of a one-person shop or studio.
 
 One team runs one business. Its goals, numbers, opportunities and record are the team's own tables, and its
 scoreboard is the team's setting: no tool, page or template asks which business a call is about. It is
-domain knowledge, not part of the Nest: the Nest knows teams, tasks, budgets and links.
+domain knowledge, not part of Soot itself: Soot knows teams, tasks, budgets and links.
 
 It asks for no permission: no environment variable, no credential, no runtime scope. So the Lead can
-make the Văn phòng team by itself, and a shop that never connects anything can use all of it. A
+make the business's team by itself, and a shop that never connects anything can use all of it. A
 business that also builds its own software adds the plugin
 [Product loop](../product-loop/README.md) on the computer that has a factory team.
 
@@ -90,7 +90,6 @@ A run gets the settings of its team, so each template is made once in the team o
 | `handoff-events` | every 15 minutes, when Product loop is used | `handoff_events_apply` |
 | `review-weekly` | Mon 08:00 | `review` |
 | `weekly-commitment`, `friday-checkin`, `cycle-review`, `weekly-digest` | the team's rhythm | a skill |
-| `team-result-weekly` | Fri 16:30, in a team that works for another | the week's result, one mail to the team that keeps the goals |
 | `monday-pulse`, `receivables-weekly`, `restock-weekly`, `close-month`, `niche-recheck` | the shop's jobs | a skill |
 
 Skills of this layer: `business-setup` (the team, its Soots and the first goals), `goals`, `team-rhythm`,
@@ -122,7 +121,7 @@ viewer may call it; a Soot is refused.
 ## Bắt đầu and Việc
 
 - **Bắt đầu** (skill `start`, run by the Lead): one correct answer from the
-  person's own data first, then the Văn phòng team, a short interview, a profile
+  person's own data first, then the business's own team, a short interview, a profile
   the person approves and a weekly rhythm. Two consents (set up; save the
   profile), never a silent write. A second "bắt đầu" shows the record and offers
   the one thing not done.
@@ -136,8 +135,8 @@ viewer may call it; a Soot is refused.
   code is kept only as given and never returned. The customer-safe half lives in
   the team's profile, written with `team.about.save`.
 - **Skills.** `start` (the Lead). `sb-router` (the Lead, for any question about the
-  person's own business: picks the team and the job, hands over `Việc: <id>`, never
-  does the job). Jobs the Văn phòng team runs: `business-pulse`, `cash-forecast`
+  person's own business: picks the job, hands over `Việc: <id>`, never
+  does the job). Jobs the business's team runs: `business-pulse`, `cash-forecast`
   (payday mode), `receivables` (debts, COD, platform payouts), `month-close` (revenue
   book draft and the tax-threshold watch), `customer-reply`, `review-replies`,
   `stock-plan`, `quote-builder`, and `niche-audit` (a market audit, no business
@@ -162,16 +161,14 @@ viewer may call it; a Soot is refused.
 - **Routing set.** `tests/routing-set.json` holds 60 sentences (30 plain, 10 without
   diacritics or slang, 10 ambiguous, 5 English, 5 out of scope) with the accepted
   answer; the offline test checks the set and the route table, and a live run of
-  the set against a Nest (2026-12-19, deepseek flash on OpenCode Go) scored 58 of 60: the two misses are out-of-scope requests (a website, a contract translation) where the Lead asked or did general work instead of staying silent on the plugin. Passing needs 54.
-- **A business that already has its team.** The record's `owners` maps a job id to a team of
-  its own (`business-pulse` → the team that reads the numbers, `review-replies` →
-  the team that answers reviews, `customer-reply` → support); `sb-router` hands each job to
-  its owner first, then `office_team`, then the route table's default, and `start` names
-  the team that is there instead of making a new Văn phòng.
+  the set against a runtime (2026-12-19, deepseek flash on OpenCode Go) scored 58 of 60: the two misses are out-of-scope requests (a website, a contract translation) where the Lead asked or did general work instead of staying silent on the plugin. Passing needs 54.
+- **A business that already has its team.** `start` adds this plugin to that team and saves
+  its id as the record's `office_team`; it never makes a second one. `sb-router` hands every
+  job there. An `owners` line in the record (a job id → a team id) sends that one job elsewhere.
   `board_read` (read only, roles coordinator, loop and office) reads the
   scoreboard for the last 7 full days or a chosen period up to 92 days (the stored board when
   there is no address), and is the first source of `business-pulse` for a business that has one.
-- Role `office` for the back-office Soot: the record, the goals and nothing that
+- Role `office` for the Soot that does the weekly jobs: the record, the goals and nothing that
   sends. Optional slots `sheets`, `mail`, `calendar`, `accounting` name categories;
   the plugin works with none of them connected.
 
@@ -253,7 +250,7 @@ Product loop's `topics_pull` and `topic_report`.
 | --- | --- |
 | `small-business:coordinator` | the team's coordinator: goals, the record, the page's view |
 | `small-business:loop` | the Soot that reads numbers: scoreboard, opportunities, topics, review, watches |
-| `small-business:office` | the Văn phòng Soot: the record, goals read and check-in |
+| `small-business:office` | the Soot that does the weekly jobs: the record, goals read and check-in |
 | `small-business:read` | other members |
 
 No role holds `decide` or `goal_approve`. A page's buttons run with the tools of the Soot that

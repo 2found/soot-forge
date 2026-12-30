@@ -1,7 +1,7 @@
 {
-  "soot": "cs-triage",
+  "soot": "guest",
   "tags": [
-    "team-cs"
+    "live-chat"
   ],
   "timeout": "3m",
   "cases": [

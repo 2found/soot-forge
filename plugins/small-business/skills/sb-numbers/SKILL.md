@@ -17,7 +17,7 @@ number the owner acts on costs more than a missing one.
 - The team's profile (voice, what the shop sells, what never to say) is in your
   run header. Use its voice for every draft.
 - Never write to the person with tool names, field names, ids or file paths.
-  Say "hồ sơ", "đội Văn phòng", "file đơn hàng".
+  Say "hồ sơ", "đội của cửa hàng", "file đơn hàng".
 
 ## Money, numbers, dates
 

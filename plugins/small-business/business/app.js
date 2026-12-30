@@ -41,7 +41,7 @@ function fieldRow(key, label, text, b) {
 
 function sourcesBlock(b) {
   const entries = Object.entries(b.sources ?? {});
-  if (!entries.length) return el('p', { class: 'muted' }, 'Chưa có nguồn số liệu nào. Gửi file đơn hàng hoặc sao kê cho Lead, Văn phòng sẽ nhớ cách đọc.');
+  if (!entries.length) return el('p', { class: 'muted' }, 'Chưa có nguồn số liệu nào. Gửi file đơn hàng hoặc sao kê cho Lead, đội sẽ nhớ cách đọc.');
   return el('ul', { class: 'list stack tight' }, ...entries.map(([cat, s]) => el('li', { class: 'card stack tight' },
     el('div', { class: 'row between' }, el('strong', {}, SOURCE[cat] ?? cat), el('span', { class: 'badge' }, SOURCE_KIND[s.kind] ?? s.kind)),
     el('p', { class: 'small muted' }, [s.ref ? `Nguồn: ${s.ref}` : '', s.read_at ? `Đọc lần cuối ${when(s.read_at)}` : 'Chưa đọc', s.columns ? `${Object.keys(s.columns).length} cột đã ghi nhớ` : ''].filter(Boolean).join(' · ')))));
@@ -70,7 +70,7 @@ function draw(out) {
   start.hidden = true;
   const legal = [LEGAL[b.legal_form], b.tax_filing ? FILING[b.tax_filing] : ''].filter(Boolean).join(' · ');
   $('body').replaceChildren(
-    el('section', { class: 'card stack tight' }, el('h2', {}, 'Chỉ Văn phòng biết'),
+    el('section', { class: 'card stack tight' }, el('h2', {}, 'Chỉ đội này biết'),
       fieldRow('name', EDIT.name[0], b.name, b), fieldRow('what', EDIT.what[0], b.what, b),
       fieldRow('legal', 'Đăng ký và khai thuế', legal, b),
       fieldRow('channels', 'Kênh bán', (b.channels ?? []).join(', '), b),

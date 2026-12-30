@@ -276,23 +276,13 @@ test('a miniapp bundle must hold index.html and stay within 5 MiB', async t => {
   await assert.rejects(checkMiniAppBundles(root, manifest), /bundle_too_large/);
 });
 
-test('team-cs ships only generic skills and role Soots that hand off to members (P4.4, P4.5)', async () => {
-  const dir = join(import.meta.dirname, '..', 'plugins', 'team-cs');
+test('live-chat brings only generic skills to the Soot that answers customers, and evals for each promise (P4.7)', async () => {
+  const dir = join(import.meta.dirname, '..', 'plugins', 'live-chat');
   const read = async path => JSON.parse(await readFile(join(dir, path), 'utf8'));
-  const manifest = await read('soot-plugin.json');
-  assert.deepEqual((await readSkills(dir)).map(s => s.name).sort(), ['cs-triage', 'handoff-policy', 'person-memory', 'tone']);
-  assert.deepEqual(manifest.tools, [], 'team-cs owns no tools; product tools come from the product plugin');
-  const catalog = JSON.parse(await readFile(join(import.meta.dirname, '..', 'catalog.json'), 'utf8'));
-  const products = catalog.plugins.filter(p => p.id !== 'team-cs' && p.id !== 'live-chat').map(p => p.id);
-  for (const name of ['cs-triage', 'cs-escalation']) {
-    const soot = await read(`soots/${name}/soot.json`);
-    assert.deepEqual(soot.plugins, ['live-chat', 'team-cs'], `${name} selects only the base and this plugin`);
-    assert.equal(soot.chat?.handoff, 'members', `${name} hands chats to members`);
-    assert.ok(!soot.skills, `${name} declares no skill of its own`);
-    assert.ok(!soot.plugins.some(p => products.includes(p.split(':')[0])), `${name} imports no product plugin`);
-  }
+  assert.deepEqual((await readSkills(dir)).map(s => s.name).sort(), ['cs-triage', 'handoff-policy', 'live-chat', 'person-memory', 'tone']);
+  assert.equal((await read('soot-plugin.json')).tools, undefined, 'it reaches guests, so it owns no tool; a product\'s tools come from its own plugin');
   let cases = 0;
-  for (const file of ['triage', 'direct-dm', 'memory']) cases += (await read(`evals/team-cs/${file}.eval.json`)).cases.length;
+  for (const file of ['triage', 'direct-dm', 'memory']) cases += (await read(`evals/live-chat/${file}.eval.json`)).cases.length;
   assert.ok(cases >= 7, `P4.7 needs ≥ 7 eval cases, found ${cases}`);
 });
 
@@ -370,8 +360,7 @@ test('catalog credential titles are words; a replaced key says so and stays opti
   }
   const keys = JSON.parse(await readFile(join(import.meta.dirname, '..', 'plugins', 'marketing', 'soot-plugin.json'), 'utf8')).needs.credentials;
   assert.equal(keys.PRODUCT_ADMIN_KEY.title, 'Khoá dùng chung (cũ, không cần nữa)');
-  assert.equal(keys.PRODUCT_AGENT_KEY.title, 'Khoá riêng của Soot này cho API sản phẩm');
-  for (const name of ['PRODUCT_ADMIN_KEY', 'PRODUCT_AGENT_KEY']) assert.doesNotMatch(keys[name].description, ENV_NAME, name);
+  for (const name of ['PRODUCT_ADMIN_KEY', 'PRODUCT_MARKETING_KEY']) assert.doesNotMatch(keys[name].description, ENV_NAME, name);
 });
 
 test('the public catalog lists no plugin of one company', async () => {

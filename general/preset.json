@@ -10,7 +10,7 @@
     "writing",
     "data-pool",
     "data-pool-console",
-    "team-cs",
+    "live-chat",
     "chat-channels"
   ],
   "sources": {
@@ -41,7 +41,7 @@
     "data-pool-console": {
       "github_latest": "2found/soot-forge"
     },
-    "team-cs": {
+    "live-chat": {
       "github_latest": "2found/soot-forge"
     },
     "chat-channels": {

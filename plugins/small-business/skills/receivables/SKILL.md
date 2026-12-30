@@ -5,9 +5,9 @@ description: "Office team job, never run by the Lead (route with sb-router). Who
 # Receivables
 
 > Only the Lead (the Soot that has the `machine-lead_manage` tool) stops here: it loads `sb-router` and hands this job
-> to the office team. Any other Soot does the job itself, now, with no setup offer.
+> to the business's team. Any other Soot does the job itself, now, with no setup offer.
 
-"Tiền chưa về". Done by the office team's Soot. Load `sb-numbers`, then `sb-calc` and
+"Tiền chưa về". Done by the business's team. Load `sb-numbers`, then `sb-calc` and
 `sb-calc-flow`. Three kinds of money owed to the shop, kept apart: a **debt** (a customer
 promised to pay), **COD** (the carrier collected cash and has not handed it over) and a
 **payout** (the platform completed the order and has not paid out yet).

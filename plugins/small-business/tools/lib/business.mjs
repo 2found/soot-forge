@@ -15,7 +15,7 @@ export const LEGAL_FORMS = ['ho-kinh-doanh', 'cong-ty', 'chua-dang-ky', 'unknown
 export const TAX_FILING = ['tu-khai', 'ke-toan', 'unknown'];
 export const OUTPUTS = ['chat', 'xlsx', 'page'];
 export const SOURCE_KINDS = ['mcp', 'sheet', 'file', 'pasted', 'none'];
-/** The plugin's job skills a record may hand to a team of the company's own (`owners`); the rest go to the office team. */
+/** The plugin's job skills a record may hand to another team (`owners`); the rest are done by `office_team`. */
 export const JOBS = ['business-pulse', 'cash-forecast', 'receivables', 'month-close', 'customer-reply', 'review-replies', 'stock-plan', 'quote-builder', 'niche-audit'];
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const CATEGORY = /^[a-z][a-z0-9_]{0,31}$/;

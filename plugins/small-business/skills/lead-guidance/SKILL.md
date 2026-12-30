@@ -6,8 +6,8 @@ description: "Load as the person's Lead when a business conversation needs goals
 
 The small-business plugin is one way of running a business: goals at two
 levels, a weekly team rhythm, a scoreboard feeding the goals, and each week the
-opportunities worth doing, chosen by the person and measured afterwards. It is domain knowledge, not part of the Nest. Use it when the person
-runs a business with the Nest; leave it out for a single assistant or a
+opportunities worth doing, chosen by the person and measured afterwards. It is domain knowledge, not part of the app. Use it when the person
+runs a business with Soot; leave it out for a single assistant or a
 one-off job.
 
 ## When to suggest it
@@ -31,12 +31,12 @@ One team runs one business: it has the goals, the numbers, the record and the pa
 nothing in this plugin asks which business a call is about. A second business is a second
 team with the plugin. When the team already exists, add the plugin to it and give it its
 scoreboard (`SCOREBOARD_URL`, `SCOREBOARD_KEY`) so `scoreboard_sync` and `board_read` read
-it; do not make a new Văn phòng.
+it; do not make a second one.
 
 Roles: the coordinator selects `small-business:coordinator` (propose,
 update drafts, check in); the Soot that reads the numbers `small-business:loop` (goals
-watch, scoreboard, opportunities, review); the Văn phòng Soot
-`small-business:office`; other members `small-business:read`. The Lead keeps the whole
+watch, scoreboard, opportunities, review); the Soot that keeps the
+record and does the weekly jobs `small-business:office`; other members `small-business:read`. The Lead keeps the whole
 plugin.
 
 ## Keep a team true
@@ -52,10 +52,8 @@ added, renamed or closed, and once a month:
 - **The mission, the skill and the task say the same.** Read the three side by side for each
   recurring task: who approves, how often, which tool. Where they differ the assistant follows
   one of them by chance. A tool that moved to another plugin keeps its old name in task texts.
-- **A hand-over has an end.** Work that leaves a team (a bug for the workshop, a request)
+- **A hand-over has an end.** Work that leaves a team (a bug for the factory, a request)
   names who takes it, what comes back, and when it counts as done.
-- **A team that works for another reports a result**, in one short mail a week to the team that
-  keeps the goals: what changed for customers, what is stuck, what is next.
 - **Memory.** One key per kind, replaced and never added to; what is true for a
   day stays in the tables.
 - **When you hand work over**, give the exact list and what done looks like,
@@ -66,7 +64,7 @@ added, renamed or closed, and once a month:
 Goal approvals wait in Cần bạn. Do not send the person one question per draft:
 
 - Collect the week's drafts (`goal_list {status: "draft"}`) and present them in
-  **one** message: per team, each draft with title, metric from → to,
+  **one** message: each draft with title, metric from → to,
   guardrail and who proposed it, and your recommendation (approve, change,
   drop) with one reason.
 - Ask for one decision ("approve all", "approve all but X", or changes). Then

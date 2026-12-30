@@ -76,9 +76,9 @@ A weekday repeat is a cron (`0 9 * * 1-5` is Mon-Fri at 09:00). Every team has
 
 For a shop that sells goods online.
 - ask: the shop's name and its website.
-- plugins: `marketing` (new customers from content); `live-chat` and `team-cs` when
-  visitors ask questions; `crm` when it sells to repeat clients.
-- Soots: the main one; "Support" (`live-chat`, `team-cs`), which answers visitors from
+- plugins: `marketing` (new customers from content); `live-chat` when visitors ask
+  questions; `crm` when it sells to repeat clients.
+- Soots: the main one; "Support" (`live-chat`), which answers visitors from
   the team's facts.
 - recurring tasks: "Morning posts" Mon-Fri at 09:00 ("Draft today's posts from the
   approved topics and put the ones that need approval in Cần bạn").
@@ -95,9 +95,9 @@ For a creator, a blog or a media page that lives on content.
 
 For software sold by subscription.
 - ask: its name and its website.
-- plugins: `marketing`, `live-chat`, `team-cs`.
+- plugins: `marketing`, `live-chat`.
 - Soots: the main one (numbers, goals, revenue); "Writer" (`marketing`); "Support"
-  (`live-chat`, `team-cs`).
+  (`live-chat`).
 - recurring tasks: "Revenue report" every day at 18:00, read only.
 
 ### vong-san-pham (product loop)

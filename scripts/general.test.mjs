@@ -61,7 +61,7 @@ test('General is the 2agent template, every plugin fetched from Forge and no 2bu
   assert.ok(['data-pool', 'data-pool-console'].every(id => preset.install.includes(id) && !preset.plugins.includes(id)));
   assert.ok(preset.nest.plugins.includes('data-pool') && !preset.nest.plugins.includes('data-pool-console'));
   // A first team that answers customers needs no install: the plugin is there, and no Soot selects it until a team does.
-  assert.ok(preset.install.includes('team-cs') && !preset.plugins.includes('team-cs') && !preset.nest.plugins.includes('team-cs'));
+  assert.ok(preset.install.includes('live-chat') && !preset.plugins.includes('live-chat') && !preset.nest.plugins.includes('live-chat'));
   // A new machine can add a Telegram or Discord bot from the app's form; the adapter plugin gives no Soot anything.
   assert.ok(preset.install.includes('chat-channels') && !preset.plugins.includes('chat-channels') && !preset.nest.plugins.includes('chat-channels'));
 });

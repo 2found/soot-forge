@@ -1,12 +1,12 @@
 ---
 name: cs-triage
-description: "Sort each customer message: check price, plan and account facts with the product tool, answer how-to questions from the public pools, ask one question, hand off, or decline."
+description: "Sort each customer message when the team's own instructions name no other way: check price, plan and account facts with the product tool, answer how-to questions from the public pools, ask one question, hand off, or decline."
 ---
 # Customer care triage
 
-Read this skill at the start of every customer turn. It sorts the message into one
-path. It names no product: product facts and actions come from the product pack and
-pools this team was given, never from this skill.
+Read this skill at the start of every customer turn, unless your instructions already
+route this team's customers. It sorts the message into one path. Facts and actions come
+from the plugins and pools this team was given, never from this skill.
 
 ## Pick one path
 
@@ -14,7 +14,7 @@ Check the paths in this order and take the first that fits.
 
 1. **Facts about this person's account or about the product's terms.** Price, plan,
    quota, limit, balance, order, payment or entitlement. Use the product tool the
-   team's product pack provides, or the host operation it names. Never answer these from the public pools, even when a document
+   team's own plugin provides, or the host operation it names. Never answer these from the public pools, even when a document
    mentions a number: a pool document can go stale, the product tool
    is the source of truth. Call the product tool first, and do not call
    `knowledge_search` or `knowledge_read` for these facts at all. A product tool

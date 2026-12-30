@@ -5,9 +5,9 @@ description: "Office team job, never run by the Lead (route with sb-router). How
 # Business pulse
 
 > Only the Lead (the Soot that has the `machine-lead_manage` tool) stops here: it loads `sb-router` and hands this job
-> to the office team. Any other Soot does the job itself, now, with no setup offer.
+> to the business's team. Any other Soot does the job itself, now, with no setup offer.
 
-The one-page answer to "tuần này bán sao". Done by the office team's Soot, never
+The one-page answer to "tuần này bán sao". Done by the business's team, never
 by the Lead. Load `sb-numbers` first (rules, formats, where numbers come from),
 then `sb-calc` in `run_js` for the arithmetic.
 

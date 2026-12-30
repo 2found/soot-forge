@@ -5,9 +5,9 @@ description: "Office team job, never run by the Lead (route with sb-router). Mon
 # Month close and tax watch
 
 > Only the Lead (the Soot that has the `machine-lead_manage` tool) stops here: it loads `sb-router` and hands this job
-> to the office team. Any other Soot does the job itself, now, with no setup offer.
+> to the business's team. Any other Soot does the job itself, now, with no setup offer.
 
-"Chốt sổ tháng". Done by the office team's Soot. Load `sb-numbers`, `sb-calc`, `sb-calc-flow`
+"Chốt sổ tháng". Done by the business's team. Load `sb-numbers`, `sb-calc`, `sb-calc-flow`
 and, for any tax line, `vn-tax-basics`. The output is a **draft for the person and their
 accountant**: the Soot closes nothing, files nothing, pays nothing.
 

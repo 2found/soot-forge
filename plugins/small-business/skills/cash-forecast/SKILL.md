@@ -5,9 +5,9 @@ description: "Office team job, never run by the Lead (route with sb-router). Mon
 # Cash forecast
 
 > Only the Lead (the Soot that has the `machine-lead_manage` tool) stops here: it loads `sb-router` and hands this job
-> to the office team. Any other Soot does the job itself, now, with no setup offer.
+> to the business's team. Any other Soot does the job itself, now, with no setup offer.
 
-"Tiền sắp tới có đủ không". Done by the office team's Soot, never by the Lead. Load
+"Tiền sắp tới có đủ không". Done by the business's team, never by the Lead. Load
 `sb-numbers`, then `sb-calc` and `sb-calc-flow` in one `run_js`. Revenue is not cash:
 money the platform or the carrier still holds is a **receivable** that arrives on a date,
 not money in the bank.

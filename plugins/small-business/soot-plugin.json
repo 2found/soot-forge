@@ -4,8 +4,8 @@
     "en": "Small business"
   },
   "description": {
-    "vi": "Vận hành một doanh nghiệp nhỏ bằng các đội Soot: mục tiêu theo hướng đi và chu kỳ; trang Kinh doanh cho biết đúng nhịp không, việc nào chờ bạn, đang làm gì, kết quả ra sao; cơ hội mỗi tuần từ số thật; hồ sơ, đội Văn phòng và việc hằng tuần của shop.",
-    "en": "Run a small business with Soot teams: direction and cycle goals; one Business page with the pace, what waits for you, what is being done and what came of it; weekly opportunities from real numbers; a guided start and a small shop's weekly jobs."
+    "vi": "Vận hành một doanh nghiệp nhỏ bằng Soot: mục tiêu theo hướng đi và chu kỳ; trang Kinh doanh cho biết đúng nhịp không, việc nào chờ bạn, đang làm gì, kết quả ra sao; cơ hội mỗi tuần từ số thật; hồ sơ và việc hằng tuần của shop.",
+    "en": "Run a small business with Soot: direction and cycle goals; one Business page with the pace, what waits for you, what is being done and what came of it; weekly opportunities from real numbers; a guided start and a small shop's weekly jobs."
   },
   "keywords": {
     "vi": [
@@ -2214,7 +2214,7 @@
     {
       "name": "business_get",
       "title": "Xem hồ sơ doanh nghiệp",
-      "description": "The business record: name, what it sells, channels, legal form, who files tax, payday and payroll as the owner said them, personal-transfer rules, where each number comes from (sources with their saved column maps), weekly cadence, the back-office team and, for a business with its own teams, which team owns each job (owners). Read it first in every job. exists false means no onboarding yet (offer the skill start). The tax code is never returned, only tax_code_set.",
+      "description": "The business record: name, what it sells, channels, legal form, who files tax, payday and payroll as the owner said them, personal-transfer rules, where each number comes from (sources with their saved column maps), weekly cadence, the team that runs the business (office_team) and any job another team does (owners). Read it first in every job. exists false means no onboarding yet (offer the skill start). The tax code is never returned, only tax_code_set.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -2350,11 +2350,11 @@
               "office_team": {
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-                "description": "The id of the back-office team (Văn phòng)."
+                "description": "The id of the team that runs this business."
               },
               "owners": {
                 "type": "object",
-                "description": "For a business that already runs teams: which team does each job, by job skill id (business-pulse to the team that reads the numbers, review-replies to the team that answers reviews). A job with no owner goes to the office team. A null team removes that line; other lines are kept.",
+                "description": "Only for a job another team does: its team id, by job skill id. A job with no line here is done by office_team. A null team removes that line; other lines are kept.",
                 "propertyNames": {
                   "enum": [
                     "business-pulse",
@@ -2555,7 +2555,7 @@
               "office_team": {
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-                "description": "The id of the back-office team (Văn phòng)."
+                "description": "The id of the team that runs this business."
               },
               "tax_code": {
                 "type": "string",

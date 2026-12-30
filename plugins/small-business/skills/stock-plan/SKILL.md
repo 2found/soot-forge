@@ -5,9 +5,9 @@ description: "Office team job, never run by the Lead (route with sb-router). Wha
 # Stock plan
 
 > Only the Lead (the Soot that has the `machine-lead_manage` tool) stops here: it loads `sb-router` and hands this job
-> to the office team. Any other Soot does the job itself, now, with no setup offer.
+> to the business's team. Any other Soot does the job itself, now, with no setup offer.
 
-Done by the office team's Soot. Load `sb-numbers`, then `sb-calc` and `sb-calc-flow`.
+Done by the business's team. Load `sb-numbers`, then `sb-calc` and `sb-calc-flow`.
 
 ## When
 

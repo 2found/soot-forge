@@ -1,16 +1,36 @@
 # Live-chat Plugin
 
-Opt-in communication guidance for customer conversations. Select
-`live-chat` in a Soot definition and instruct the Soot to read
-`live-chat` before responding. The plugin provides one skill, no executable tools,
-ingress, identity, policy, credentials or permissions.
+Everything a team needs to look after its customers in chat: how the Soot answers, the
+tab where people see and help every customer, and the chat for your website. Give the
+plugin to the team and have the Soot that answers customers read `live-chat` before it
+responds. The plugin has no executable tools, ingress, identity, policy, credentials or
+permissions.
+
+| Skill | What it decides |
+| --- | --- |
+| `live-chat` | What a customer may see: truthful progress, handing work on, keeping internal words private. |
+| `cs-triage` | The one path a message takes. Facts about an account, a price or a plan come from the product's own tool, never from the public pools; without such a tool, published prices and terms are answered from the page that states them. |
+| `handoff-policy` | When to open a task for a member (`desk`), what it holds, what the customer hears, how it ends. |
+| `tone` | Short, warm, plain, in the customer's language; no promise a result does not show. |
+| `person-memory` | What to keep about a returning person, what never to keep, recall and forget. |
+
+A Soot whose own instructions already route its customers does not need `cs-triage`. When a
+case is settled the Soot records the outcome `conversation_resolved`; if the customer writes
+again within 72 hours, the host takes it back.
+
+Give the Soot your how-to and policy pages as documents in a **public pool** of the data pool,
+and add `"knowledge"` (every public pool) or `"knowledge:pools=<pool>"` to its team. With a tool
+for prices or accounts, keep those out of the pool. To have missing answers researched and
+written for you, add the [librarian](../librarian/README.md). The recurring task `answers-check`
+(Monday) tries the questions customers ask most and lists the ones your pages do not answer.
+Behaviour is locked by [`evals/live-chat/`](evals/live-chat/README.md).
 
 What Soots, plugins, grants and teams are is in the Soot guide (the `soot-domain` skill, which ships with the Soot runtime); this plugin is kept separate from it on purpose: it is granted to public Soots and must not bring the Lead's plugins with it.
 
 The host owns interactive/autonomous policy, durable acknowledgements, member
 handoff, blocked reports, private projection and publication fences. Use the
 [SDK live-chat module](https://github.com/2found/2agent/tree/main/contrib/sdk/typescript) for channel delivery and
-[Nest supervision](../../CONTRIBUTING.md) for members.
+the desk below for members.
 Installing this plugin alone does not enable any of those.
 
 ## The desk: a screen to look after customers

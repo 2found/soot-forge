@@ -216,28 +216,12 @@
         "en": "Answer in the assistant's place, hand out work, close a chat"
       },
       {
+        "vi": "Phân loại câu hỏi, trả lời theo tài liệu của bạn, nhớ từng khách",
+        "en": "Sorts questions, answers from your documents, remembers each customer"
+      },
+      {
         "vi": "Trợ lý nói thật khi chưa biết và chuyển cho người",
         "en": "The assistant says what it does not know and passes it to a person"
-      }
-    ]
-  },
-  "team-cs": {
-    "line": {
-      "vi": "Cách làm việc của một đội chăm sóc khách",
-      "en": "How a customer care team works"
-    },
-    "gives": [
-      {
-        "vi": "Phân loại câu hỏi, trả lời theo tài liệu của bạn",
-        "en": "Sorts questions and answers from your documents"
-      },
-      {
-        "vi": "Biết khi nào phải chuyển cho người",
-        "en": "Knows when to hand over to a person"
-      },
-      {
-        "vi": "Giữ giọng nói chuyện và nhớ từng khách",
-        "en": "Keeps one tone and remembers each customer"
       }
     ],
     "jobs": {
@@ -466,10 +450,6 @@
       "scoreboard-weekly": {
         "vi": "Đưa số tuần này vào mục tiêu",
         "en": "Put the week's numbers into the goals"
-      },
-      "team-result-weekly": {
-        "vi": "Báo kết quả tuần của đội",
-        "en": "Report the team's week"
       },
       "weekly-commitment": {
         "vi": "Lên việc trong tuần từ mục tiêu",
