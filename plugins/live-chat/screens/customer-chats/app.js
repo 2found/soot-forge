@@ -3,10 +3,10 @@
 // out or say how it ended are the app's own (soot.desk), drawn over this page.
 const $ = id => document.getElementById(id), el = soot.el;
 let W = WORDS.vi, lang = "vi-VN";
-let about = null, tab = "open", label = "", query = "", folded = new Set(["visitor"]);
-let page = null, rows = [], pages = 1, listFailed = false, listRun = 0;
+let about = null, tab = "open", label = "", source = "", query = "", folded = new Set(["visitor"]);
+let page = null, seenSources = [], rows = [], pages = 1, listFailed = false, listRun = 0;
 let openId = "", guest = null, lines = [], more = false, chatFailed = false, chatRun = 0, drawn = "";
-let undo = null, toastTimer = 0, opener = null, stuck = true; // stuck: the last words are in view and stay so
+let leaving = "", after = "", undo = null, toastTimer = 0, opener = null, stuck = true; // stuck: the last words are in view and stay so
 
 const PATHS = { flag: "M4 14V2m0 1h8l-2 3 2 3H4", down: "m4 6 4 4 4-4", dots: "M3 8h.01M8 8h.01M13 8h.01", x: "m4 4 8 8m0-8-8 8", back: "m10 3-5 5 5 5" };
 function icon(name) {
@@ -36,21 +36,27 @@ function put(box, ...kids) {
 }
 const state = (head, text, action, run) => el("div", { class: "state" }, head && el("b", {}, head), text, action && button({ onclick: run }, action));
 const bones = (n, css) => Array.from({ length: n }, (_, i) => el("div", { class: "bone " + (css || ""), "data-n": String(i % 4) }));
-const nameOf = g => g.name && g.name.trim() || W.guest;
+const sources = () => page ? page.sources || [] : seenSources;
+const sourceOf = id => sources().find(s => s.id === id);
+// Which website or product somebody is of is said only where the team has more than one.
+const from = g => sources().length > 1 ? [...new Set((g.sources || []).map(id => sourceName(sourceOf(id))).filter(Boolean))].join(", ") : "";
+const nameOf = g => g.name && g.name.trim() || (from(g) ? W.guestOf(from(g)) : W.guest);
+const wordsOf = m => matterWords(m.title, m.summary, about.kinds);
 const labelName = id => { const l = about.labels.find(l => l.id === id); return l ? l.name : id; };
 
 // ---- the list
 function drawTabs() {
   put($("tabs"), ["open", "done"].map(k => button({ role: "tab", "data-k": k, "aria-selected": String(tab === k), tabindex: tab === k ? "0" : "-1", onclick: () => setTab(k) }, W[k], el("span", { class: "muted" }, page ? page[k].toLocaleString(lang) : "–"))));
-  $("filter").replaceChildren(label ? labelName(label) : W.label);
-  $("filter").classList.toggle("on", !!label);
+  $("filter").replaceChildren([source && sourceName(sourceOf(source)), label && about && labelName(label)].filter(Boolean).join(" · ") || W.filter);
+  $("filter").classList.toggle("on", !!(label || source));
 }
 function rowNode(r) {
-  const late = isLate(r.due), first = (r.next.holders || [])[0], group = groupOf(r, about.me);
-  const tail = tab === "done" ? "" : late ? el("span", { class: "warn" }, W.late) : group === "other" || group === "work" ? el("span", {}, holderName(first, about, W)) : "";
+  const late = isLate(r.due), first = (r.next.holders || [])[0], group = groupOf(r, about.me), at = tab === "done" ? when(r.at) : span(Date.now() - Date.parse(r.next.since), W);
+  const tail = tab === "done" ? "" : late ? el("span", { class: "warn" }, W.late) : group === "other" || group === "work" ? el("span", {}, holderName(first, about, W)) : group === "mine" && r.due ? el("span", {}, W.due(when(r.due))) : "";
+  const does = r.wants ? matterWords(r.wants, "", about.kinds).words + (r.matters_open > 1 ? ` +${r.matters_open - 1}` : "") : r.asked || r.last || r.labels.map(labelName).join(", ");
   return el("li", {}, button({ class: "guest", "data-k": r.id, "aria-current": String(r.id === openId), onclick: () => pick(r.id) },
-    el("span", { class: "line" }, r.flag && el("span", { class: "warn", title: W.flagged }, icon("flag")), el("b", { class: "cut" }, nameOf(r)), el("time", {}, tab === "done" ? when(r.at) : span(Date.now() - Date.parse(r.next.since), W))),
-    el("span", { class: "line sub" }, el("span", { class: "cut" }, r.wants ? r.wants + (r.matters_open > 1 ? ` +${r.matters_open - 1}` : "") : r.last || r.labels.map(labelName).join(", ")), tail)));
+    el("span", { class: "line" }, r.flag && el("span", { class: "warn", title: W.flagged }, icon("flag")), el("b", { class: "cut" }, nameOf(r)), el("time", { class: "cut" }, [r.name && from(r), at].filter(Boolean).join(" · "))),
+    el("span", { class: "line sub" }, el("span", { class: "cut" }, does), tail)));
 }
 function drawList() {
   drawTabs();
@@ -59,7 +65,7 @@ function drawList() {
   if (!page || !about) return put(box, bones(9, "row"));
   const out = [];
   if (listFailed || page.partial) out.push(el("div", { class: "notice" }, el("span", {}, listFailed ? W.listFailed : W.partial), listFailed && button({ onclick: () => load(true) }, W.retry)));
-  const asked = query || label;
+  const asked = query || label || source;
   if (!rows.length) out.push(asked ? state("", W.noMatch, W.clear, clearAsk) : page.open + page.done === 0 ? state(W.none, W.noneHow) : state("", W.allDone));
   else if (tab === "done") out.push(el("ul", {}, rows.map(rowNode)));
   else for (const key of GROUPS) {
@@ -67,17 +73,19 @@ function drawList() {
     if (!set.length) continue;
     const shut = folded.has(key) && !asked;
     out.push(button({ class: "group " + key, "data-k": "g:" + key, "aria-expanded": String(!shut), onclick: () => { folded.has(key) ? folded.delete(key) : folded.add(key); drawList(); } }, W[key], el("span", {}, set.length + (page.next ? "+" : "")), icon("down")));
-    if (!shut) out.push(el("ul", {}, set.map(rowNode)));
+    // The one that is open keeps its row when its group is folded.
+    const shown = shut ? set.filter(r => r.id === openId) : set;
+    if (shown.length) out.push(el("ul", {}, shown.map(rowNode)));
   }
   if (page.next) out.push(button({ class: "quiet more", "data-k": "more", onclick: () => { pages++; loadList(); } }, W.more));
   put(box, out);
 }
 function setTab(k) { if (tab === k) return; tab = k; again(); drawTabs(); }
 function again() { pages = 1; rows = []; const was = page; page = null; drawList(); page = was && { ...was, next: 0 }; drawTabs(); page = null; loadList(); }
-function clearAsk() { label = query = $("search").value = ""; again(); }
+function clearAsk() { label = source = query = $("search").value = ""; again(); }
 
 async function loadList() {
-  const run = ++listRun, args = { state: tab, ...(label ? { label } : {}), ...(query ? { search: query } : {}) };
+  const run = ++listRun, args = { state: tab, ...(label ? { label } : {}), ...(source ? { source } : {}), ...(query ? { search: query } : {}) };
   try {
     let got = [], one, offset = 0;
     for (let n = 0; n < pages; n++) {
@@ -89,10 +97,17 @@ async function loadList() {
     }
     if (!about) about = await read({ read: "about" });
     if (run !== listRun) return;
-    page = one; rows = got; listFailed = false;
+    page = one; seenSources = one.sources || []; rows = got; listFailed = false;
   } catch (e) { if (run !== listRun) return; listFailed = true; }
   drawList();
   if (!page) return drawChat();
+  // Whoever is done with one customer goes on to the next.
+  if (leaving && leaving === openId && tab === "open" && !listFailed && !rows.some(r => r.id === openId)) {
+    leaving = "";
+    const next = narrow.matches ? null : rows.find(r => r.id === after) || rows.find(r => groupOf(r, about.me) === "mine") || rows[0];
+    if (next) pick(next.id, true); else { openId = ""; guest = null; backToList(); }
+    drawList();
+  }
   if (!openId && rows.length && !narrow.matches) pick(rows.find(r => tab === "done" || groupOf(r, about.me) === "mine")?.id || rows[0].id, true);
   else if (!openId) drawChat();
 }
@@ -122,7 +137,7 @@ async function older() {
 }
 function pick(id, quiet) {
   if (!quiet) { $("app").classList.add("reading"); $("app").classList.remove("info"); }
-  if (id !== openId) { openId = id; guest = null; lines = []; more = false; chatFailed = false; drawn = ""; drawChat(); drawInfo(); loadChat(); }
+  if (id !== openId) { leaving = ""; openId = id; guest = null; lines = []; more = false; chatFailed = false; drawn = ""; drawChat(); drawInfo(); loadChat(); }
   for (const b of $("list").querySelectorAll(".guest")) b.setAttribute("aria-current", String(b.dataset.k === openId));
   dock();
 }
@@ -144,13 +159,13 @@ function drawChat() {
   dock();
 }
 function drawHead() {
-  const open = mineFirst(), mine = open.find(finishes), closed = allDone(), channels = [...new Set(guest.channels.map(channelName))].join(", ");
+  const open = mineFirst(), mine = open.find(finishes), closed = allDone(), channels = [...new Set([...(guest.name ? [from(guest)] : []), ...guest.channels.map(channelName)].filter(Boolean))].join(" · ");
   put($("head"), button({ id: "back", class: "quiet", "data-k": "back", "aria-label": W.list, onclick: backToList }, icon("back")),
     el("div", { class: "grow" }, el("h2", { id: "name", class: "cut", title: nameOf(guest) }, nameOf(guest)), el("span", { class: "muted cut" }, channels)),
     button({ id: "toInfo", "data-k": "toInfo", onclick: () => showInfo(true) }, W.work_n(open.length)),
-    about.acts && !narrow.matches && (closed ? button({ "data-k": "close", onclick: reopen }, W.reopen) : button({ "data-k": "close", ...(open.length ? { "aria-haspopup": "menu", "aria-expanded": "false" } : {}), onclick: ev => close(ev.currentTarget) }, W.close)),
+    about.acts && !narrow.matches && (closed ? button({ "data-k": "close", onclick: reopenThis }, W.reopen) : button({ "data-k": "close", ...(open.length ? { "aria-haspopup": "menu", "aria-expanded": "false" } : {}), onclick: ev => close(ev.currentTarget) }, W.close)),
     button({ class: "quiet", "data-k": "dots", "aria-label": W.menu, "aria-haspopup": "menu", "aria-expanded": "false", onclick: ev => overMenu(ev.currentTarget) }, icon("dots")));
-  put($("next"), mine && about.acts && [el("b", { class: "cut" }, mine.title), button({ class: "primary", "data-k": "finish", onclick: () => finish(mine) }, W.finish)]);
+  put($("next"), mine && about.acts && [el("b", { class: "cut" }, wordsOf(mine).words), button({ class: "primary", "data-k": "finish", onclick: () => finish(mine) }, W.finish)]);
   const old = about.acts && soot.level < 6;
   put($("foot"), !about.acts ? [W.readOnly] : old ? [W.oldApp, " ", button({ onclick: () => openChat(guest.chat) }, W.openChat)] : null);
 }
@@ -161,14 +176,14 @@ function speaker(l) {
   return l.from === "note" ? W.noted(who) : who;
 }
 function drawThread() {
-  const box = $("thread"), y = box.scrollTop, stay = atEnd(), many = guest.threads.length > 1, by = new Map(guest.threads.map(t => [t.id, channelName(t.channel)]));
+  const box = $("thread"), y = box.scrollTop, stay = atEnd(), many = guest.threads.length > 1, by = new Map(guest.threads.map(t => [t.id, sources().length > 1 && sourceName(sourceOf(t.source)) || channelName(t.channel)]));
   const sig = JSON.stringify([lines, more, guest.matters.map(m => [m.title, m.status, m.since, m.ended_at]), guest.name]), had = box.dataset.sig, last = box.dataset.last;
   if (sig === had) return;
   box.dataset.sig = sig;
   const out = more ? [button({ class: "quiet more", "data-k": "older", onclick: older }, W.older)] : [];
   let chat = "", turn = null, prev = null;
   for (const x of timeline(guest, lines, more)) {
-    if (x.event) { turn = null; out.push(el("p", { class: "event" }, W[x.event](x.title), " · ", when(x.at))); continue; }
+    if (x.event) { turn = null; const m = matterWords(x.title, "", about.kinds); out.push(el("p", { class: "event", title: x.title }, el("span", { class: "cut" }, W[x.event](m.kind || m.words)), " · " + when(x.at))); continue; }
     const l = x.line;
     if (many && l.chat !== chat) { turn = null; out.push(el("p", { class: "chan" }, by.get(l.chat) || "Chat")); }
     chat = l.chat;
@@ -177,7 +192,7 @@ function drawThread() {
       turn = el("article", { class: "turn " + (l.from === "visitor" ? "" : "ours ") + l.from }, el("p", { class: "by" }, speaker(l), " · ", when(x.at)));
       out.push(turn);
     }
-    turn.append(el("div", { class: "text" }, l.text && soot.markdown(l.text), l.images > 0 && button({ class: "link", onclick: () => openChat(l.chat) }, W.images(l.images))));
+    turn.append(el("div", { class: "text" }, l.text && soot.markdown(l.text), l.images > 0 && el("div", { class: "pics" }, Array.from({ length: l.images }, (_, i) => picture(l, i)))));
     prev = l;
   }
   put(box, out.length ? out : state("", W.noWords));
@@ -189,12 +204,37 @@ function drawThread() {
 const atEnd = () => { const t = $("thread"); return !t || t.scrollHeight - t.scrollTop - t.clientHeight < 40; };
 function toEnd() { const t = $("thread"); if (t) { stuck = true; t.scrollTop = t.scrollHeight; $("fresh").hidden = true; } }
 
+// ---- pictures: read one by one as they come into view, and kept while the page is open
+const shots = new Map(), seen = new IntersectionObserver(all => { for (const x of all) if (x.isIntersecting) { seen.unobserve(x.target); x.target.load(); } });
+function picture(l, n) {
+  const key = `${l.chat} ${l.id} ${n}`, box = button({ class: "pic", "data-k": "p:" + key, "aria-label": W.image });
+  const show = src => { box.replaceChildren(el("img", { src, alt: "" })); box.onclick = () => zoom(src, box); };
+  box.load = async () => {
+    try {
+      const got = await read({ read: "image", guest: openId, chat: l.chat, line: l.id, image: n });
+      if (!/^image\/(png|jpe?g|gif|webp)$/.test(got.mime)) throw Error("not a picture");
+      const src = `data:${got.mime};base64,${got.data}`;
+      if (shots.size > 60) shots.delete(shots.keys().next().value);
+      shots.set(key, src); show(src);
+      if (stuck) toEnd();
+    } catch (e) { box.replaceChildren(W.imageFailed); box.onclick = () => { box.replaceChildren(); box.load(); }; }
+  };
+  if (shots.has(key)) show(shots.get(key)); else seen.observe(box);
+  return box;
+}
+function zoom(src, at) {
+  const shutIt = () => { $("zoom").hidden = true; dock(); at.focus(); };
+  $("zoom").replaceChildren(button({ class: "quiet", "aria-label": W.shutImage, onclick: shutIt }, icon("x")), el("img", { src, alt: "" }));
+  $("zoom").shut = shutIt; $("zoom").onclick = ev => { if (ev.target === $("zoom")) shutIt(); };
+  $("zoom").hidden = false; dock(); $("zoom").querySelector("button").focus();
+}
+
 // ---- their work, labels and channels
 function matterNode(m, main) {
-  const said = (m.quote || "").trim(), note = (m.summary || "").trim(), who = holderName(m.assignee, about, W);
-  return el("div", { class: "matter" }, button({ class: "title", "data-k": "t:" + m.task, onclick: () => soot.open("nest://task/" + m.task) }, m.title),
+  const said = (m.quote || "").trim(), { kind, words, note } = wordsOf(m), who = holderName(m.assignee, about, W);
+  return el("div", { class: "matter" }, kind && el("p", { class: "muted" }, kind), button({ class: "title", "data-k": "t:" + m.task, onclick: () => soot.open("nest://task/" + m.task) }, words),
     el("p", { class: "muted" }, who[0].toUpperCase() + who.slice(1), m.due && " · ", dueWord(m.due)),
-    (said || note && note !== m.title) && el("dl", {}, note && note !== m.title && [el("dt", {}, W.note), el("dd", {}, note)], said && [el("dt", {}, W.said), el("dd", {}, said)]),
+    (said || note) && el("dl", {}, note && [el("dt", {}, W.note), el("dd", {}, note)], said && [el("dt", {}, W.said), el("dd", {}, said)]),
     about.acts && el("div", { class: "act" },
       finishes(m) ? button({ class: main ? "primary" : "", "data-k": "f:" + m.task, onclick: () => finish(m) }, W.finish) : button({ "data-k": "n:" + m.task, onclick: () => act("nudge", { task: m.task }, W.didNudge(who)) }, W.nudge),
       free(m) && button({ class: "quiet", "data-k": "k:" + m.task, onclick: () => act("take", { task: m.task }, W.didTake) }, W.take),
@@ -203,12 +243,12 @@ function matterNode(m, main) {
 function drawInfo() {
   const box = $("info");
   if (!guest) return put(box, openId && !chatFailed ? [bones(1, "row"), bones(1, "talk")].flat() : null);
-  const open = mineFirst(), ended = guest.matters.filter(m => !isOpen(m)).slice(-5).reverse(), flag = guest.flag, main = open.find(finishes), ways = guest.ways.filter(w => w.name);
+  const open = mineFirst(), ended = guest.matters.filter(m => !isOpen(m)).slice(-5).reverse(), flag = guest.flag, main = open.find(finishes), ways = guest.ways.filter(w => w.name && (guest.ways.length > 1 || w.name.trim() !== nameOf(guest)));
   put(box, button({ id: "shutInfo", "data-k": "shut", onclick: () => showInfo(false) }, icon("back"), W.back), el("b", { id: "whose", class: "cut" }, nameOf(guest)),
     flag && el("div", { class: "flag warn" }, icon("flag"), el("span", {}, flag.by === "host" && flag.reason === "late" ? W.lateFlag : flag.reason || W.flagged), about.acts && button({ class: "quiet", "data-k": "unflag", "aria-label": W.unflag, title: W.unflag, onclick: () => setFlag("") }, icon("x"))),
     el("section", { "aria-label": W.works }, el("h3", {}, W.works, about.acts && button({ class: "quiet", "data-k": "assign", onclick: () => soot.desk.open("work", guest.id) }, W.assign)),
       open.length ? open.map(m => matterNode(m, m === main)) : el("p", { class: "muted" }, W.noWork),
-      ended.length > 0 && el("details", {}, el("summary", {}, W.ended(guest.matters.filter(m => !isOpen(m)).length)), ended.map(m => el("p", { class: "muted" }, button({ class: "link", onclick: () => soot.open("nest://task/" + m.task) }, m.title), m.ended_at && " · " + when(m.ended_at))))),
+      ended.length > 0 && el("details", {}, el("summary", {}, W.ended(guest.matters.filter(m => !isOpen(m)).length)), ended.map(m => el("p", { class: "muted" }, button({ class: "link", onclick: () => soot.open("nest://task/" + m.task) }, wordsOf(m).words), m.ended_at && " · " + when(m.ended_at))))),
     (about.acts || guest.labels.length > 0) && el("section", { "aria-label": W.labels }, el("h3", {}, W.labels), el("div", { class: "chips" },
       guest.labels.map(id => about.acts ? button({ class: "chip", "data-k": "l:" + id, "aria-label": W.unlabel(labelName(id)), title: W.unlabel(labelName(id)), onclick: () => setLabel(id, false) }, labelName(id), icon("x")) : el("span", { class: "chip" }, labelName(id))),
       about.acts && about.labels.length > 0 && guest.labels.length < LABELS_MAX && button({ class: "chip add", "data-k": "addlabel", "aria-haspopup": "menu", "aria-expanded": "false", onclick: ev => menu(ev.currentTarget, about.labels.filter(l => !guest.labels.includes(l.id)).map(l => item(l.name, () => setLabel(l.id, true)))) }, W.addLabel),
@@ -222,18 +262,24 @@ async function act(name, input, done, back) {
   catch (e) { toast(W.errors[e.code] || W.errors.other); }
   await Promise.all([loadList(), loadChat()]);
 }
-// Something done to several of a customer's chats is one press.
+// Something done to several of a customer's chats is one press; who it is done for is read again before it is undone.
 async function each(name, chats, done, back) {
   try { for (const [chat, more] of chats) await soot.run(name, { chat: chat.id, expect_revision: chat.revision, ...more }); toast(done, back); }
-  catch (e) { toast(W.errors[e.code] || W.errors.other); }
+  catch (e) { leaving = ""; toast(W.errors[e.code] || W.errors.other); }
   await Promise.all([loadList(), loadChat()]);
+}
+const undoFor = (id, run) => async () => { try { run(await read({ read: "guest", guest: id })); } catch (e) { toast(W.errors.other); } };
+// goOn: this customer is about to leave the list; the one under them is next.
+function goOn() {
+  const order = [...$("list").querySelectorAll(".guest")].map(b => b.dataset.k), at = order.indexOf(openId);
+  leaving = openId; after = order[at + 1] || order[at - 1] || "";
 }
 const finish = m => soot.desk.open("finish", guest.id, { task: m.task });
 const openChat = id => soot.open("nest://conversation/" + id);
-function setLabel(id, on) {
-  const chats = on ? guest.threads.filter(t => t.id === guest.chat) : guest.threads.filter(t => t.labels.includes(id));
+function setLabel(id, on, g = guest) {
+  const chats = on ? g.threads.filter(t => t.id === g.chat) : g.threads.filter(t => t.labels.includes(id));
   shut();
-  each("label", chats.map(t => [t, { labels: on ? [...t.labels, id] : t.labels.filter(l => l !== id) }]), W.didLabel, () => setLabel(id, !on));
+  each("label", chats.map(t => [t, { labels: on ? [...t.labels, id] : t.labels.filter(l => l !== id) }]), W.didLabel, undoFor(g.id, now => setLabel(id, !on, now)));
 }
 function setFlag(reason) {
   const chats = reason ? guest.threads.filter(t => t.id === guest.chat) : guest.threads.filter(t => t.flag);
@@ -242,14 +288,19 @@ function setFlag(reason) {
 }
 function close(at) {
   const open = mineFirst(), mine = open.find(finishes);
-  if (!open.length) return each("close", guest.threads.filter(t => !t.done_by).map(t => [t, {}]), W.didClose, reopen);
-  menu(at, [el("p", {}, W.stillOpen(open.length)), mine && item(open.length > 1 ? W.finishOf(mine.title) : W.finish, () => { shut(); finish(mine); }), item(W.drop(open.length), () => { shut(); soot.desk.open("drop", guest.id); })]);
+  if (!open.length) {
+    const chats = guest.threads.filter(t => !t.done_by), ids = chats.map(t => t.id);
+    goOn();
+    return each("close", chats.map(t => [t, {}]), W.didClose, undoFor(guest.id, g => { pick(g.id, true); reopen(g, ids); }));
+  }
+  menu(at, [el("p", {}, W.stillOpen(open.length)), mine && item(open.length > 1 ? W.finishOf(wordsOf(mine).words) : W.finish, () => { shut(); finish(mine); }), item(W.drop(open.length), () => { shut(); goOn(); soot.desk.open("drop", guest.id); })]);
 }
-const reopen = () => each("reopen", guest.threads.filter(t => t.id === guest.chat).map(t => [t, {}]), W.didOpen);
+const reopen = (g, ids) => each("reopen", g.threads.filter(t => ids.includes(t.id)).map(t => [t, {}]), W.didOpen);
+const reopenThis = () => reopen(guest, [guest.chat]);
 function overMenu(at) {
   const each = [...new Map(guest.threads.map(t => [channelName(t.channel), t])).values()];
   // On a phone the name needs the room, so closing is in here.
-  const end = about.acts && narrow.matches && (allDone() ? item(W.reopen, () => { shut(); reopen(); }) : item(W.close, () => { shut(); close(at); }));
+  const end = about.acts && narrow.matches && (allDone() ? item(W.reopen, () => { shut(); reopenThis(); }) : item(W.close, () => { shut(); close(at); }));
   menu(at, [end, about.acts && !guest.flag && item(W.flag, () => flagForm(at)), ...each.map(t => item(W.full(channelName(t.channel)), () => { shut(); openChat(t.id); }))]);
 }
 function flagForm(at) {
@@ -265,8 +316,10 @@ function flagForm(at) {
 async function filterMenu() {
   let done = page && page.labels;
   try { if (!done) done = (await read({ state: "done" })).labels; } catch (e) { done = {}; }
-  const pickLabel = id => () => { shut(); label = id; again(); };
-  menu($("filter"), [el("p", {}, W.week), item(W.all, pickLabel(""), "", !label), ...about.labels.map(l => item(l.name, pickLabel(l.id), String(done && done[l.id] || 0), label === l.id))]);
+  const pickLabel = id => () => { shut(); label = id; again(); }, pickSource = id => () => { shut(); source = id; again(); };
+  const names = new Map(sources().map(s => [sourceName(s), s]));
+  menu($("filter"), [names.size > 1 && el("p", {}, W.from), ...(names.size > 1 ? [item(W.all, pickSource(""), "", !source), ...[...names].map(([name, s]) => item(name, pickSource(s.id), "", source === s.id))] : []),
+    about.labels.length > 0 && el("p", {}, W.week), about.labels.length > 0 && item(W.all, pickLabel(""), "", !label), ...about.labels.map(l => item(l.name, pickLabel(l.id), String(done && done[l.id] || 0), label === l.id))]);
 }
 
 // ---- small parts
@@ -301,7 +354,7 @@ function showInfo(on) { $("app").classList.toggle("info", on); dock(); $(on ? "s
 function backToList() { $("app").classList.remove("reading"); dock(); $("list").querySelector(`[data-k="${CSS.escape(openId)}"]`)?.focus(); }
 // dock has the app draw its box under the chat; a layer over the chat takes it away.
 function dock() {
-  const covered = tight.matches && $("app").classList.contains("info");
+  const covered = !$("zoom").hidden || tight.matches && $("app").classList.contains("info");
   soot.desk.reply(guest && about.acts && !covered ? guest.id : null, $("chat"), guest ? { chat: guest.chat } : {});
 }
 
@@ -316,6 +369,7 @@ soot.ready(() => {
   // An item that opened the next menu is gone from the page by now: that press is not one outside.
   document.addEventListener("click", ev => { if (ev.target.isConnected && !$("menu").contains(ev.target) && !(opener && opener.contains(ev.target))) shut(); });
   document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && !$("zoom").hidden) return $("zoom").shut();
     if (ev.key === "Escape") return $("menu").hidden ? $("app").classList.contains("info") && showInfo(false) : shut(true);
     const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[ev.key], t = ev.target;
     if (!step || !t.closest) return;

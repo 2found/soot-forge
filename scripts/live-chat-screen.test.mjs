@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const read = name => readFileSync(new URL(`../plugins/live-chat/screens/customer-chats/${name}`, import.meta.url), 'utf8');
 const app = read('app.js');
 const { WORDS } = Function(read('words.js') + ' return { WORDS }')();
-const desk = Function(read('desk.js') + ' return { channelName, groupOf, GROUPS, openMatters, holderName, span, mergeLines, timeline }')();
+const desk = Function(read('desk.js') + ' return { channelName, sourceName, matterWords, groupOf, GROUPS, openMatters, holderName, span, mergeLines, timeline }')();
 const W = WORDS.vi;
 
 // The screen of a team's desk puts marks and asks after work. Words to a customer go only by the box and the dialogs the
@@ -60,4 +60,18 @@ test('what was said on every channel and what was done stand in one order, once 
   const guest = { matters: [{ title: 'M', since: '2026-01-01T01:30:00Z', status: 'canceled', ended_at: '2026-01-01T04:00:00Z' }, { title: 'Old', since: '2025-01-01T00:00:00Z', status: 'todo' }] };
   assert.deepEqual(desk.timeline(guest, lines, true).map(x => x.event || x.line.chat), ['a', 'opened', 'b', 'a', 'endedDrop'], 'what is older than the words read is not shown');
   assert.equal(desk.timeline(guest, lines, false)[0].title, 'Old');
+});
+
+test('a piece of work is named once: its kind apart, and no note that says the title over', () => {
+  const kinds = [{ title: 'Money' }, { title: 'Money: refund' }];
+  assert.deepEqual(desk.matterWords('Money: top-up not in', '', kinds), { kind: 'Money', words: 'top-up not in', note: '' });
+  assert.deepEqual(desk.matterWords('Money: refund: a month', '', kinds), { kind: 'Money: refund', words: 'a month', note: '' });
+  assert.deepEqual(desk.matterWords('Money: top-up of…', 'top-up of 50 is not in', kinds), { kind: 'Money', words: 'top-up of 50 is not in', note: '' });
+  assert.deepEqual(desk.matterWords('Rename me', 'the old one is misspelt', kinds), { kind: '', words: 'Rename me', note: 'the old one is misspelt' });
+});
+
+test('a way in is called what its owner calls it', () => {
+  assert.equal(desk.sourceName({ id: 'a', name: 'Blog', channel: 'web' }), 'Blog');
+  assert.equal(desk.sourceName({ id: 'sdk', channel: 'telegram' }), desk.channelName('telegram'));
+  assert.equal(desk.sourceName(undefined), '');
 });

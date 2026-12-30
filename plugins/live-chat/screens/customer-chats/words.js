@@ -1,9 +1,9 @@
 // Every word of the screen, in both languages.
 const WORDS = {
   vi: {
-    title: "Chat của khách", search: "Tìm khách", label: "Nhãn", all: "Tất cả", week: "7 ngày qua", open: "Chưa xong", done: "Đã xong", list: "Về danh sách",
+    title: "Chat của khách", search: "Tìm tên hoặc nội dung", filter: "Lọc", all: "Tất cả", week: "Nhãn · khách xong 7 ngày qua", from: "Khách từ", open: "Chưa xong", done: "Đã xong", list: "Về danh sách",
     mine: "Chờ bạn", fault: "Trả lời hỏng", other: "Chờ đồng nghiệp", reply: "Chờ trợ lý", work: "Chờ đội khác", visitor: "Chờ khách",
-    you: "Bạn", owner: "Chủ", someone: "Người của đội", anyone: "ai trong đội cũng được", assistant: "Trợ lý", guest: "Khách", team: n => `Đội ${n}`,
+    you: "Bạn", owner: "Chủ", someone: "Người của đội", anyone: "ai trong đội cũng được", assistant: "Trợ lý", guest: "Khách", guestOf: s => `Khách ${s}`, team: n => `Đội ${n}`,
     minutes: n => `${n} phút`, hours: n => `${n} giờ`, days: n => `${n} ngày`, due: t => `hạn ${t}`, late: "quá hạn", lateBy: t => `quá hạn ${t}`, yesterday: "Hôm qua",
     more: "Xem thêm khách", older: "Xem tin cũ hơn", retry: "Thử lại", clear: "Xóa lọc", fresh: "Có tin mới ↓",
     none: "Chưa có khách nào nhắn", noneHow: "Khi khách nhắn cho đội, ở kênh nào cũng hiện ở đây.", allDone: "Không còn khách nào đang chờ.", noMatch: "Không có khách nào khớp.",
@@ -13,14 +13,14 @@ const WORDS = {
     works: "Việc", noWork: "Khách này không có việc nào đang mở.", ended: n => `${n} việc đã kết thúc`, said: "Khách nói", note: "Nội dung", labels: "Nhãn", addLabel: "Thêm nhãn", noLabels: "Đội chưa đặt nhãn nào.", unlabel: n => `Bỏ nhãn ${n}`, ways: "Kênh liên hệ",
     flag: "Đánh dấu có vấn đề", unflag: "Bỏ đánh dấu", flagged: "Có vấn đề", reason: "Vấn đề gì?", lateFlag: "Việc quá hạn",
     opened: t => `Mở việc “${t}”`, endedDone: t => `Xong việc “${t}”`, endedDrop: t => `Hủy việc “${t}”`, handed: "Trợ lý chuyển cho người của đội", noted: n => `${n} dặn riêng trợ lý`,
-    images: n => `Xem ${n} ảnh trong app`, readOnly: "Bạn chỉ xem đội này, nên chưa trả lời khách được.", oldApp: "Bản app Soot này chưa trả lời được ngay tại đây.", openChat: "Mở chat",
+    image: "Xem ảnh lớn", imageFailed: "Chưa tải được ảnh. Thử lại", shutImage: "Đóng ảnh", readOnly: "Bạn chỉ xem đội này, nên chưa trả lời khách được.", oldApp: "Bản app Soot này chưa trả lời được ngay tại đây.", openChat: "Mở chat",
     didClose: "Đã đóng chat", didOpen: "Đã mở lại chat", didLabel: "Đã đổi nhãn", didFlag: "Đã đánh dấu", didUnflag: "Đã bỏ đánh dấu", didTake: "Việc này là của bạn", didNudge: n => `Đã nhắc ${n}`, undo: "Hoàn tác",
-    errors: { conflict: "Chat này vừa đổi. Xem lại rồi thử lần nữa.", asked_lately: "Vừa nhắc xong. Nhắc lại được sau 10 phút.", desk_still_open: "Khách này còn việc đang mở, nên chưa đóng được.", not_authorized: "Bạn chỉ xem đội này.", already_over: "Việc này đã kết thúc rồi.", other: "Chưa làm được. Thử lại sau ít phút." },
+    errors: { conflict: "Chat này vừa đổi. Xem lại rồi thử lần nữa.", asked_lately: "Vừa nhắc xong. Nhắc lại được sau 10 phút.", desk_still_open: "Khách này còn chờ đội trả lời hoặc làm việc, nên chưa đóng được.", not_authorized: "Bạn chỉ xem đội này.", already_over: "Việc này đã kết thúc rồi.", other: "Chưa làm được. Thử lại sau ít phút." },
   },
   en: {
-    title: "Customer chats", search: "Find a customer", label: "Label", all: "All", week: "Last 7 days", open: "Unfinished", done: "Finished", list: "Back to the list",
+    title: "Customer chats", search: "Find a name or words", filter: "Filter", all: "All", week: "Labels · finished in the last 7 days", from: "Customers from", open: "Unfinished", done: "Finished", list: "Back to the list",
     mine: "Waiting for you", fault: "Answer failed", other: "Waiting for a colleague", reply: "Waiting for the assistant", work: "Waiting for another team", visitor: "Waiting for the customer",
-    you: "You", owner: "Owner", someone: "Someone on the team", anyone: "anyone on the team", assistant: "Assistant", guest: "Customer", team: n => `Team ${n}`,
+    you: "You", owner: "Owner", someone: "Someone on the team", anyone: "anyone on the team", assistant: "Assistant", guest: "Customer", guestOf: s => `Customer of ${s}`, team: n => `Team ${n}`,
     minutes: n => `${n} min`, hours: n => `${n} h`, days: n => `${n} d`, due: t => `due ${t}`, late: "late", lateBy: t => `late by ${t}`, yesterday: "Yesterday",
     more: "Show more customers", older: "Show older messages", retry: "Try again", clear: "Clear filters", fresh: "New message ↓",
     none: "No customer has written yet", noneHow: "Whoever writes to the team, on any channel, shows here.", allDone: "No customer is waiting.", noMatch: "No customer matches.",
@@ -30,8 +30,8 @@ const WORDS = {
     works: "Work", noWork: "Nothing is open for this customer.", ended: n => `${n} finished`, said: "They said", note: "Details", labels: "Labels", addLabel: "Add a label", noLabels: "The team has no labels yet.", unlabel: n => `Remove label ${n}`, ways: "Channels",
     flag: "Mark a problem", unflag: "Remove the mark", flagged: "Problem", reason: "What is wrong?", lateFlag: "Work is late",
     opened: t => `Opened “${t}”`, endedDone: t => `Finished “${t}”`, endedDrop: t => `Cancelled “${t}”`, handed: "The assistant handed this to the team", noted: n => `${n} told the assistant privately`,
-    images: n => `See ${n} ${n === 1 ? "picture" : "pictures"} in the app`, readOnly: "You only view this team, so you cannot answer here.", oldApp: "This version of the Soot app cannot answer from here.", openChat: "Open chat",
+    image: "See the picture", imageFailed: "The picture did not load. Try again", shutImage: "Close the picture", readOnly: "You only view this team, so you cannot answer here.", oldApp: "This version of the Soot app cannot answer from here.", openChat: "Open chat",
     didClose: "Chat closed", didOpen: "Chat reopened", didLabel: "Labels changed", didFlag: "Marked", didUnflag: "Mark removed", didTake: "This is yours now", didNudge: n => `Reminded ${n}`, undo: "Undo",
-    errors: { conflict: "This chat has just changed. Look again and retry.", asked_lately: "Just reminded. You can remind again in 10 minutes.", desk_still_open: "Something is still open for this customer.", not_authorized: "You only view this team.", already_over: "This is over already.", other: "That did not work. Try again in a few minutes." },
+    errors: { conflict: "This chat has just changed. Look again and retry.", asked_lately: "Just reminded. You can remind again in 10 minutes.", desk_still_open: "This customer still waits for an answer or for work of the team.", not_authorized: "You only view this team.", already_over: "This is over already.", other: "That did not work. Try again in a few minutes." },
   },
 };

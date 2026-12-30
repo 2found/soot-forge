@@ -11,6 +11,15 @@ function groupOf(row, me) {
   if (step === "person") return !has.length || has.includes("person") || has.includes(me) ? "mine" : "other";
   return GROUPS.includes(step) ? step : "visitor";
 }
+// Where somebody wrote in, as its owner calls it: the website or product, else what kind of way in it is.
+const sourceName = s => s ? s.name || channelName(s.channel) : "";
+// What a piece of work is called: its kind, where the title starts with one, and what is to be done. What was written down
+// says it whole where the title was cut short; else it is the title over again.
+function matterWords(title, summary, kinds) {
+  const kind = (kinds.map(k => k.title).filter(t => t && title.startsWith(t + ": ")).sort((a, b) => b.length - a.length))[0] || "";
+  const words = kind ? title.slice(kind.length + 2) : title, note = (summary || "").trim(), start = words.replace(/(\.\.\.|…)$/, "").trim();
+  return note.startsWith(start) ? { kind, words: note, note: "" } : { kind, words, note };
+}
 const isOpen = m => !m.ended_at && m.status !== "done" && m.status !== "canceled";
 const theirs = m => /^(team|soot):/.test(m.assignee || "");
 const free = m => !m.assignee || m.assignee === "person";
