@@ -334,3 +334,10 @@ test('model text stays data: one JSON body, no command line', async () => {
 test('a machine with no build of its own answers done without asking anybody', async () => {
   assert.deepEqual(await machine().call('team_watch'), { done: true });
 });
+
+test('with no BUSINESS_TEAM the team of the run is read, whatever its id starts with', async () => {
+  const { businessTeam } = await import('../tools/lib/runtime.mjs');
+  assert.equal(businessTeam({ SOOT_TEAM: '2novel' }), '2novel');
+  assert.equal(businessTeam({ BUSINESS_TEAM: 'hq@server', SOOT_TEAM: '2novel' }), 'hq@server');
+  assert.equal(businessTeam({}), 'business');
+});

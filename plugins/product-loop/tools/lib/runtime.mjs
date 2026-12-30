@@ -35,7 +35,7 @@ export function runtimeOf(env, reason_code) {
 
 const ITEM = /^[a-z][a-z0-9_-]{0,47}$/;
 /** A team as an address: `<team>`, or `<team>@<machine>` for one on another machine of the owner. */
-export const TEAM = /^[a-z][a-z0-9_-]{0,47}(@[a-z0-9][a-z0-9_-]{0,62})?$/;
+export const TEAM = /^[a-z0-9][a-z0-9_-]{0,47}(@[a-z0-9][a-z0-9_-]{0,62})?$/;
 const rowsOf = json => (Array.isArray(json) ? json : json?.rows ?? json?.items ?? json?.data ?? []);
 
 /** Rows of a team-contract item: `soot data query --team <t> --item <i> [--filter json] [--limit n]`. {rows} or {error}. */
@@ -54,8 +54,8 @@ export async function dataInsert({ bin, call }, team, queue, row) {
   return r.ok ? { ok: true } : { error: r.why || r.json?.code || 'data_insert_failed' };
 }
 
-/** The team that owns the handoffs, the topics and their event queues (`BUSINESS_TEAM`, default `business`). */
-export const businessTeam = env => (TEAM.test(String(env.BUSINESS_TEAM ?? '')) ? env.BUSINESS_TEAM : 'business');
+/** The team that owns the handoffs, the topics and their event queues: `BUSINESS_TEAM`, else the team of the run. */
+export const businessTeam = env => [env.BUSINESS_TEAM, env.SOOT_TEAM].find(t => TEAM.test(String(t ?? ''))) ?? 'business';
 
 const num = v => (Number.isFinite(v) ? v : 0);
 /**

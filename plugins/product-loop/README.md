@@ -74,7 +74,10 @@ post) or `dropped` (nothing in it for a reader). The last two close the topic; i
 
 ## Setting it up
 
-The team that keeps the goals shares four of its tables with this plugin's team, on one computer as on two
+A team that keeps its own goals and has this plugin needs nothing more than `FACTORY_TEAM` and the grants below: each
+team gives the factory its own approved work, so the runtime records which team asks.
+
+A team of its own for the goals shares four of its tables with this plugin's team, on one computer as on two
 (`teams.<team>.shares`): `handoffs` and `topics` to read, `handoff_events` and `topic_events` to insert
 (`can: "request"`).
 
@@ -87,7 +90,7 @@ gives that work to a Soot in another team, whose own `teams.<team>.env` names it
 
 | Name | Meaning |
 | --- | --- |
-| `BUSINESS_TEAM` | the team that keeps the goals (default `business`); `<team>@<machine>` for one on another machine |
+| `BUSINESS_TEAM` | the team that keeps the goals (default: the team this plugin runs in); `<team>@<machine>` for one on another machine |
 | `FACTORY_TEAM` | the team that builds (default `xuong`); `<team>@<machine>` for one on another machine |
 | `LOOP_SOOT_BIN`, `LOOP_SOOT_CONFIG` | the `soot` binary, and the absolute path of the workspace's `deployment.json` for `ai_use` |
 | `BBS_BIN`, `BABYSIT_HOME` | only while a build of the old way is open: the `bbs` binary and its ticket home |
