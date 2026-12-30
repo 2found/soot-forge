@@ -72,7 +72,6 @@
   "team": {
     "name": "Đội sản phẩm",
     "description": "Lo mọi việc của (tên sản phẩm): khách hàng, marketing, mục tiêu và trang web.",
-    "icon": "building-2",
     "color": "red",
     "entries": [
       "main"
