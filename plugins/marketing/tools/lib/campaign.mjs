@@ -50,7 +50,7 @@ const apiHost = deps => { try { return new URL(String(deps.env?.PRODUCT_API_URL)
 const apiError = (code, host, detail = '') => ({ code, host, message: API_WHY[code](host) + (detail ? ` (${detail})` : '') + '.' });
 
 /** The marketing Soot's own Lohi key (role agent_marketing), else the deprecated shared PRODUCT_ADMIN_KEY (agent_mod). */
-const lohiKey = env => env?.PRODUCT_AGENT_KEY || env?.PRODUCT_ADMIN_KEY || undefined;
+const lohiKey = env => env?.PRODUCT_MARKETING_KEY || env?.PRODUCT_ADMIN_KEY || undefined;
 
 /** One product api call: {out} or {error:{code, host, message}}; never throws for the api's own failures. */
 async function api(deps, method, path, body) {
@@ -89,7 +89,7 @@ export const linksOf = (store, ids) => store.query('links', [inList('campaign', 
 
 /** campaign_save: create or update a campaign, then make each missing channel link. */
 export const KEY_WHY = 'Chiến dịch cần khoá API của Lohi để tạo liên kết và đọc số đăng ký.';
-export const noKey = deps => (lohiKey(deps.env) ? null : needsCredential('PRODUCT_AGENT_KEY', KEY_WHY));
+export const noKey = deps => (lohiKey(deps.env) ? null : needsCredential('PRODUCT_MARKETING_KEY', KEY_WHY));
 
 export async function campaign_save(input, deps) {
   const { store, now } = deps;
@@ -170,7 +170,7 @@ const running = (c, now) => c.state !== 'stopped' && Date.parse(c.starts) <= now
 export async function campaign_report(input, deps) {
   const { store, now } = deps;
   // The schedule's plain read: without the optional key there is nothing to read, and nothing to say.
-  if (!lohiKey(deps.env) && !input.id) return { ...skippedFor('PRODUCT_AGENT_KEY'), campaigns: [], outcomes: [], tell: [], tokens_due: [] };
+  if (!lohiKey(deps.env) && !input.id) return { ...skippedFor('PRODUCT_MARKETING_KEY'), campaigns: [], outcomes: [], tell: [], tokens_due: [] };
   if (input.tokens_used !== undefined && (!input.id || !Number.isInteger(input.tokens_used) || input.tokens_used < 0)) fail('invalid_request', 'tokens_used is a whole number ≥ 0 and needs id.');
   const list = input.id ? [await campaignRow(store, input.id)] : (await store.query('campaigns', [], { limit: 100 })).filter(c => running(c, now));
   const outcomes = [], tell = [], out = [];

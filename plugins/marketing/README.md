@@ -398,7 +398,7 @@ are replaced by the desk; `page_view {page: posts|queue}` and their
 `page_action` ops still answer for an older client. **Chiến dịch**
 (`campaigns`) is the second choice of the tab, from its
 own bundle `campaigns/`, and shows the next step of each campaign and "Mở
-Kho khóa" when `PRODUCT_AGENT_KEY` (an `agent_marketing` key; the deprecated
+Kho khóa" when `PRODUCT_MARKETING_KEY` (an `agent_marketing` key; the deprecated
 shared `PRODUCT_ADMIN_KEY` still works as a fallback) is missing.
 
 ```text
@@ -441,7 +441,7 @@ or `published` with a target), channels, dates, a token budget and one short
 link per channel made by the product api (`POST /admin/links`, `{code, url}`),
 tagged `utm_source=<channel>`, `utm_medium=blog|social`, `utm_campaign=<id>`.
 The api's address is the `PRODUCT_API_URL` env the host grants; its key is the
-optional operator credential `PRODUCT_AGENT_KEY` (an `agent_marketing` key; the deprecated shared `PRODUCT_ADMIN_KEY` still works as a fallback), sent only to that address.
+optional operator credential `PRODUCT_MARKETING_KEY` (an `agent_marketing` key; the deprecated shared `PRODUCT_ADMIN_KEY` still works as a fallback), sent only to that address.
 `draft_save {campaign}` keeps a post on the campaign's channels and gives a
 social or video post the channel's link.
 

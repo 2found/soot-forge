@@ -40,5 +40,5 @@ test('Kho khóa: the marketing folder describes its default without sending the 
   const old = plugin.needs.credentials.PRODUCT_ADMIN_KEY;
   assert.equal(old.title, 'Khoá dùng chung (cũ, không cần nữa)');
   assert.equal(old.optional, true, 'the replaced key still works as a fallback, so it stays optional');
-  assert.doesNotMatch(JSON.stringify(plugin.needs.credentials), /agent_marketing|PRODUCT_API_URL|PRODUCT_AGENT_KEY\)/);
+  assert.doesNotMatch(JSON.stringify(plugin.needs.credentials), /agent_marketing|PRODUCT_API_URL|PRODUCT_MARKETING_KEY\)/);
 });

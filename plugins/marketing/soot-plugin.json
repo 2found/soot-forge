@@ -1831,7 +1831,7 @@
         "timeout": "60s",
         "max_output_bytes": 262144,
         "secret_env": {
-          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
           "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}",
           "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
@@ -2433,7 +2433,7 @@
         "secret_env": {
           "GSC_GOOGLE": "{{cred:GSC_GOOGLE}}",
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}",
-          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
           "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
         }
       }
@@ -3170,7 +3170,7 @@
         "timeout": "60s",
         "max_output_bytes": 65536,
         "secret_env": {
-          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
           "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
         }
       }
@@ -3207,7 +3207,7 @@
         "timeout": "60s",
         "max_output_bytes": 65536,
         "secret_env": {
-          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
           "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
         }
       }
@@ -3232,7 +3232,7 @@
         "timeout": "30s",
         "max_output_bytes": 4096,
         "secret_env": {
-          "PRODUCT_AGENT_KEY": "{{cred:PRODUCT_AGENT_KEY}}",
+          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
           "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
         }
       }
@@ -3839,7 +3839,7 @@
       }
     },
     "credentials": {
-      "PRODUCT_AGENT_KEY": {
+      "PRODUCT_MARKETING_KEY": {
         "title": "Khoá riêng của Soot này cho API sản phẩm",
         "description": "Khoá API mà trang quản trị sản phẩm của bạn tạo riêng cho Soot này, chỉ để tạo liên kết chiến dịch và đọc số lượt bấm, đăng ký theo chiến dịch. Chỉ gửi tới địa chỉ API của sản phẩm. Không dán khoá vào chat.",
         "from": "operator",
@@ -3904,7 +3904,7 @@
       "title": "Khoá đăng bài của Máy chủ đăng bài",
       "description": "Khoá do Máy chủ đăng bài cấp cho đội, để mỗi lượt đăng được ký và chỉ bài bạn đã duyệt được đăng. Một giá trị cho cả máy, giữ trong Kho khóa."
     },
-    "PRODUCT_AGENT_KEY": {
+    "PRODUCT_MARKETING_KEY": {
       "type": "string",
       "sensitive": true,
       "scope": "team",
@@ -3934,7 +3934,7 @@
       ],
       "settings": [
         "MARKETING_HUB",
-        "PRODUCT_AGENT_KEY"
+        "PRODUCT_MARKETING_KEY"
       ]
     },
     "desk": {
@@ -3984,7 +3984,7 @@
       "settings": [
         "MARKETING_HUB",
         "MARKETING_CLAIM_KEY",
-        "PRODUCT_AGENT_KEY"
+        "PRODUCT_MARKETING_KEY"
       ]
     }
   },
