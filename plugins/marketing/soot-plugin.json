@@ -3966,9 +3966,9 @@
     "PRODUCT_AGENT_KEY": {
       "type": "string",
       "sensitive": true,
-      "scope": "product",
+      "scope": "team",
       "title": "Khoá API sản phẩm cho marketing",
-      "description": "Khoá API mà trang quản trị của sản phẩm tạo cho đội marketing, chỉ để tạo liên kết chiến dịch và đọc lượt bấm, đăng ký theo chiến dịch. Mỗi sản phẩm một khoá, giữ trong Kho khóa."
+      "description": "Khoá API mà trang quản trị của sản phẩm tạo cho đội marketing, chỉ để tạo liên kết chiến dịch và đọc lượt bấm, đăng ký theo chiến dịch. Mỗi đội một khoá, giữ trong Kho khóa."
     }
   },
   "roles": {

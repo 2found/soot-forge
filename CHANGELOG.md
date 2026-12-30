@@ -12,6 +12,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 **Update Soot first.** The customer chats screen needs the Soot version that serves a team's desk (mini app level 6); an older one shows no tab.
 
+- **The scoreboard's address and key, and marketing's product API key, are answered by each team**, no longer by each product (`scope: "team"`). Enter them again in the team's Cài đặt › Plugin. Update Soot and these plugins together.
 - **A plugin is one tab of a team's room.** `interface.tab {label, icon, order}` names it once and its mini apps are choices in it: marketing is **Marketing** (Nội dung, Chiến dịch), small-business **Kinh doanh** (Tổng quan, Hồ sơ), live-chat **Chat khách**. The slots `rail` and `project.tab` are gone for a plugin. Update Soot and these plugins together: neither reads the other's older form.
 - **live-chat: "Chat khách" is now where customers are looked after, not only read.** Unfinished customers come first, one row each on whatever channels they write. Label a chat, mark a problem, close it, take work or ask after it; answer, hand work to a person or a team and report the result without leaving the page. Colleagues who work in the team have it too.
 - **live-chat: the screen says where each customer came from** and can show one source, finds words said in the chats, shows the pictures a customer sent, names a piece of work once, and goes on to the next customer when you close one.

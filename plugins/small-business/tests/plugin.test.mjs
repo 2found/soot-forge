@@ -44,13 +44,11 @@ test('settings: every placeholder is declared, a sensitive one only in secret_en
   const s = plugin.settings;
   assert.deepEqual([s.CYCLE_WEEKS.default, s.MAX_PER_PROJECT.default, s.MAX_PER_TEAM.default, s.OPS_WARN_RATIO.default, s.APPROVE_TEAM_GOALS.default], [6, 3, 3, 0.3, 'person']);
   assert.deepEqual(s.APPROVE_TEAM_GOALS.options, ['person', 'lead']);
-  assert.deepEqual([s.SCOREBOARD_URL.scope, s.SCOREBOARD_KEY.scope, s.SCOREBOARD_KEY.sensitive], ['product', 'product', true]);
+  assert.deepEqual([s.SCOREBOARD_URL.scope, s.SCOREBOARD_KEY.scope, s.SCOREBOARD_KEY.sensitive], ['team', 'team', true]);
   // Only what reads a product's address carries it and its key; the check-in reads the stored board.
   for (const t of plugin.tools) assert.equal(t.run.args.some(a => a.includes('SCOREBOARD_')), ['scoreboard_sync', 'board_read'].includes(t.name), t.name);
   assert.deepEqual(plugin.tools.filter(t => t.run.secret_env).map(t => t.name).sort(), ['board_read', 'scoreboard_sync']);
   assert.equal(plugin.tools.find(t => t.name === 'board_read').run.mode, 'read');
-  // A page belongs to a team, not a product: a tool that reads a product setting is refused there (needs_product).
-  for (const t of plugin.tools.filter(x => /_(view|action)$/.test(x.name))) for (const [, key] of JSON.stringify(t.run).matchAll(placeholder)) assert.notEqual(s[key].scope, 'product', `${t.name}: ${key}`);
 });
 
 test('the plugin asks for nothing: no env, no runtime scope, no credential, and no tool reads the environment', () => {
