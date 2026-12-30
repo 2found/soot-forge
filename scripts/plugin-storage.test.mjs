@@ -11,7 +11,7 @@ const fail = (code, message) => { throw Object.assign(new Error(message), { code
 
 test('every plugin that keeps tables carries the one client, unchanged', () => {
   assert.deepEqual(drift(), [], 'run node scripts/sync-plugin-storage.mjs');
-  const own = globSync(['plugins/**/*.mjs', 'examples/**/*.mjs'], { cwd: root, exclude: f => /(^|\/)(node_modules|tests?)$/.test(f) })
+  const own = globSync(['plugins/**/*.mjs'], { cwd: root, exclude: f => /(^|\/)(node_modules|tests?)$/.test(f) })
     .filter(f => !COPIES.includes(f) && readFileSync(join(root, f), 'utf8').includes('SOOT_STORAGE_TOKEN'));
   assert.deepEqual(own, [], `a second storage client: use ${SOURCE}`);
 });

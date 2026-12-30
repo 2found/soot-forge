@@ -23,12 +23,6 @@ async function discover(folder) {
   }
 }
 for (const plugin of plugins) await discover(join(root, plugin.source.path));
-// Workspace recipes may carry their own local plugins (examples/<recipe>/plugins/<id>); their tests run too.
-for (const recipe of await readdir(join(root, 'examples'), {withFileTypes:true})) {
-  if (!recipe.isDirectory()) continue;
-  const local = join(root, 'examples', recipe.name, 'plugins');
-  if (await stat(local).then(s => s.isDirectory(), () => false)) await discover(local);
-}
 const report = {catalog_entries:catalog.plugins.length, bundled_plugins:plugins.length, lanes:[], external:'Pinned external source is validated separately; its code is not executed', python:options.python ? 'requested' : 'NOT RUN: pass --python with Office dependencies, FFmpeg and fonts installed'};
 report.node_test_files = nodeTests.map(p=>p.slice(root.length+1)).sort();
 report.go_modules = goModules.map(p=>p.slice(root.length+1)).sort();

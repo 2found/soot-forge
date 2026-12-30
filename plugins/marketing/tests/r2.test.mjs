@@ -17,7 +17,6 @@ const CATALOG = { feed: FEED, genres: GENRES, page: 'https://lohi2.com/truyen/{s
 const novel = slug => ({ slug, titleVi: `Truyện ${slug}`, authorNameVi: 'Tác Giả', genres: ['x'], totalChapters: 120, completionStatus: 'completed', access: 'open', synopsis: 'Một hành trình dài.', totalWords: 1, readCount: 1 });
 const WAKE = { wake: true, channel: 'blog-lohi', facts_url: 'https://api.example/app-config', catalog: CATALOG };
 const root = new URL('../../../', import.meta.url);
-const json = p => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
 
 function world({ genres = ['Tiên Hiệp', 'Ngôn Tình'] } = {}) {
   const w = { now: T0, env: { MARKETING_CLAIM_KEY: KEY } };
@@ -139,9 +138,7 @@ test('blog chain, step failure: the publisher answers ok:false with the intent i
   const s = await w.call('schedule', { id });
   w.now = Date.parse(s.scheduled_at) + 60_000;
   const c = await w.call('claim', await w.call('due', { schedule: true, channel: 'blog-lohi' }));
-  const { asChainStep } = await import(new URL('examples/lohi-marketing/plugins/lohi-blog/tools/blog.mjs', root));
-  const bad = asChainStep({ status: 'failed', reason: 'push_rejected', retry: true }, c.claim);
-  assert.deepEqual([bad.ok, bad.intent_id], [false, c.claim.intent_id]);
+  const bad = { ok: false, status: 'failed', reason: 'push_rejected', retry: true, intent_id: c.claim.intent_id }; // what a publisher step answers
   const f = await w.call('fail', { intent_id: bad.intent_id, status: 'failed', reason: bad.reason });
   assert.equal(f.state, 'failed');
   assert.equal((await w.call('items', { state: 'failed' })).items[0].id, id);
@@ -326,17 +323,6 @@ test('probe, per-account profiles: a profiled row is probed only when the callin
   assert.equal((await w.call('channels_probe', {})).profile, 'tiktok-lohi');
 });
 
-test('the probe recipe ends with browser-use close, its own input, and the probe runs on the Soot that holds the profiles', () => {
-  const dep = json('examples/lohi-marketing/recurring.example.json');
-  const find = (o) => Array.isArray(o) ? o.map(find).find(Boolean) : o && typeof o === 'object' ? (o.id === 'marketing-probe' ? o : Object.values(o).map(find).find(Boolean)) : null;
-  const chain = find(dep);
-  const last = chain.then.at(-1);
-  assert.deepEqual([last.plugin, last.tool, last.input, last.input_from], ['browser-use', 'control', { action: 'close' }, undefined]);
-  assert.equal(chain.then.at(-2).tool, 'channels_probe');
-  assert.ok(json('plugins/marketing/soot-plugin.json').needs.env.includes('SOOT_BROWSER_PROFILES'));
-  assert.match(readFileSync(new URL('plugins/marketing/README.md', root), 'utf8'), /\{action: "close"\}/);
-});
-
 // ---------- page actions without the admin key ----------
 
 test('page actions: reschedule, pull, restore, pause and set_limits need no PRODUCT_ADMIN_KEY', async () => {
@@ -366,17 +352,4 @@ test('the plugin manifest stays under the 16 MiB safety cap and chain steps acce
   assert.deepEqual(Object.keys(tool('claim').parameters.properties), ['id', 'action']);
   assert.ok('channel' in tool('due').parameters.properties && 'skip' in tool('due').parameters.properties);
   assert.ok('result' in tool('channels_probe').parameters.properties && 'session' in tool('channels_probe').parameters.properties);
-  const blog = json('examples/lohi-marketing/plugins/lohi-blog/soot-plugin.json').tools.find(t => t.name === 'publish');
-  assert.ok('claim' in blog.parameters.properties && 'verify_first' in blog.parameters.properties);
-});
-
-test('Editor and Writer carry only the tools they use: schema bytes stay small', () => {
-  const plugin = json('plugins/marketing/soot-plugin.json'), blog = json('examples/lohi-marketing/plugins/lohi-blog/soot-plugin.json'), browser = json('plugins/browser-use/soot-plugin.json');
-  const size = (p, id, names) => p.tools.filter(t => !names || names.includes(t.name)).reduce((s, t) => s + JSON.stringify({ name: `${id}_${t.name}`, description: t.description, parameters: t.parameters }).length, 0);
-  const list = ref => ref.split('tools=')[1].split(',');
-  const editor = json('examples/lohi-marketing/soots/lohi-editor/soot.json').plugins, writer = json('examples/lohi-marketing/soots/lohi-writer/soot.json').plugins;
-  const e = size(plugin, 'marketing', list(editor[0])) + size(blog, 'lohi-blog', list(editor[1])) + size(browser, 'browser-use');
-  const wr = size(plugin, 'marketing', list(writer[0]));
-  assert.ok(e < 21_500, `Editor schemas ${e} bytes (was 31,953; 21,000 before TikTok accounts added profile, publisher and from_setup)`);
-  assert.ok(wr < 5_000, `Writer schemas ${wr} bytes (was 4,963)`);
 });

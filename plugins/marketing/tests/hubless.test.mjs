@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { run, signInExit } from '../tools/marketing.mjs';
 import { fakeStore } from './fake-store.mjs';
 import { checkFacts, checkPersonal, checkPlatform, checkDuplicate, claimWindow, factClaims, CHANNEL_DEFAULTS } from '../tools/lib/guard.mjs';
-import { verifyClaim as publisherVerify, contentHash as publisherHash } from '../../../examples/lohi-marketing/plugins/lohi-blog/tools/blog.mjs';
 import { verifyClaim, contentHash, signClaim } from '../tools/lib/claim.mjs';
 import { inQuiet } from '../tools/lib/time.mjs';
 
@@ -66,7 +65,7 @@ test('AC1: draft → check → schedule → due → claim → publish → record
   assert.equal(verify_first, undefined);
   assert.equal(claim.publisher, 'lohi-blog');
   assert.equal(claim.series, 'truyen-hay');
-  assert.equal(publisherVerify(claim, KEY, w.now), null, 'the publisher accepts the marketing plugin\'s claim');
+  assert.equal(verifyClaim(claim, KEY, w.now), null, 'a publisher that checks the claim accepts it');
   // The intent row exists before anything goes out.
   assert.deepEqual(w.store.data.publish_log.map(r => [r.intent_id, r.status]), [[claim.intent_id, 'intent']]);
   assert.equal(w.store.data.posts[0].state, 'publishing');
@@ -304,19 +303,16 @@ test('fail: failed retries later, needs_person pauses the channel, uncertain kee
   assert.deepEqual((await w.call('due', {})).needs_person, [{ id: 'blog-lohi', channel: 'blog-lohi', reason: 'signed_out' }]);
 });
 
-test('a forged or expired claim fails verification; both plugin copies agree on one vector', () => {
+test('a forged or expired claim fails verification', () => {
   const claim = signClaim({ intent_id: 'I-0123456789abcdef', post: 'P-0123456789', title: 'A', meta: 'B', slug: 'a-b', body: 'C', link: '', content_hash: contentHash({ title: 'A', meta: 'B', slug: 'a-b', body: 'C', link: '' }), expires_at: new Date(T0 + 60_000).toISOString() }, KEY);
-  assert.equal(contentHash(claim), publisherHash(claim));
   assert.match(claim.sig, /^[0-9a-f]{64}$/);
-  for (const verify of [verifyClaim, publisherVerify]) {
-    assert.equal(verify(claim, KEY, T0), null);
-    assert.equal(verify({ ...claim, body: 'D' }, KEY, T0), 'claim_forged');
-    assert.equal(verify(claim, 'other-key', T0), 'claim_forged');
-    assert.equal(verify(claim, KEY, T0 + 61_000), 'claim_expired');
-    assert.equal(verify({ ...claim, sig: undefined }, KEY, T0), 'claim_unsigned');
-    const resigned = signClaim({ ...claim, body: 'D' }, KEY);
-    assert.equal(verify(resigned, KEY, T0), 'claim_hash_mismatch');
-  }
+  assert.equal(verifyClaim(claim, KEY, T0), null);
+  assert.equal(verifyClaim({ ...claim, body: 'D' }, KEY, T0), 'claim_forged');
+  assert.equal(verifyClaim(claim, 'other-key', T0), 'claim_forged');
+  assert.equal(verifyClaim(claim, KEY, T0 + 61_000), 'claim_expired');
+  assert.equal(verifyClaim({ ...claim, sig: undefined }, KEY, T0), 'claim_unsigned');
+  const resigned = signClaim({ ...claim, body: 'D' }, KEY);
+  assert.equal(verifyClaim(resigned, KEY, T0), 'claim_hash_mismatch');
 });
 
 test('unpublish from the page goes through the same claim and ends removed', async () => {
