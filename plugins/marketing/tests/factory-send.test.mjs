@@ -20,7 +20,7 @@ const MIN = 60_000, H = 60 * MIN, DAY = 24 * H;
 const put = (root, rel, data) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data)); };
 
 /** The runtime's /v1/runtime/tasks. `fault(method, body)` may answer {throw} (before or `after` the work is made) or {status, code}. */
-function tasksRuntime({ scopes = ['tasks.send', 'tasks.read'], teams = ['team:xuong'] } = {}) {
+function tasksRuntime({ scopes = ['tasks.send', 'tasks.read'], teams = ['team:factory'] } = {}) {
   const rt = { scopes, teams, works: [], posts: [], reads: 0, fault: null };
   const answer = (status, body) => ({ ok: status < 300, status, json: async () => body });
   const view = ({ title, detail, guest, ...w }) => w;
@@ -63,7 +63,7 @@ async function setup(t, { articles = 1, accounts = ['acme'], title = 'Demo story
   w.env = { SOOT_TEAM: 'growth', MARKETING_ROOT: w.root, WORK_FILES: w.work, ...env };
   w.call = (name, input) => run(name, { input }, { store: w.store, now: w.now, env: w.env, fetchImpl: w.rt.fetch });
   w.jobs = () => w.store.data.settings.find(s => s.key === 'video_jobs')?.value.jobs ?? [];
-  w.send = (more = {}) => w.call('video_brief', { send: true, to: 'team:xuong', ...more });
+  w.send = (more = {}) => w.call('video_brief', { send: true, to: 'team:factory', ...more });
   w.follow = () => w.call('video_job', { follow: true });
   w.article = (i, name = `${title} ${i}`) => w.store.insert('posts', { ref: `P-00000000A${i}`, kind: 'article', channel: 'blog-acme', title: name, brief: { title: name }, body: 'A story.', state: 'published', revision: 1, content_hash: 'h', url: `https://acme.example/${i}` });
   w.row = async (view = 'today') => { const v = await w.call('page_view', { view }); return (view === 'today' ? v.jobs : v.claude_code)?.rows[0]; };
@@ -136,7 +136,7 @@ test('guest: a plan item, a live post and an article are sent with false, which 
   w.rt.set(0, done);
   w.now += 2 * H;
   const woke = await w.follow();
-  assert.deepEqual([woke.notify, woke.take.map(x => [x.request_id, x.task, x.to, x.files])], [true, [[request_id, 'task-1', 'team:xuong', ['s1.mp4']]]]);
+  assert.deepEqual([woke.notify, woke.take.map(x => [x.request_id, x.task, x.to, x.files])], [true, [[request_id, 'task-1', 'team:factory', ['s1.mp4']]]]);
   w.rt.pull(0);
   handed(w.work, 'storage/x/demo', request_id);
   const got = await w.call('video_import', { request_id, files: 'storage/x' });
@@ -161,7 +161,7 @@ test('guest: a Radar signal never goes through the plugin; the Soot gets the bri
 test('guest: a source that does not say is refused, and no request goes out without the field', async () => {
   for (const guest of [undefined, null, 'false']) {
     assert.throws(() => guestOf({ ref: 'X-1', guest }), { code: 'invalid_request', message: /X-1.*guest/ });
-    await assert.rejects(sendTask(runtimeEnv(), async () => assert.fail('nothing is sent'), { to: 'team:xuong', title: 'x', detail: 'x', request_id: 'x', guest }), TypeError);
+    await assert.rejects(sendTask(runtimeEnv(), async () => assert.fail('nothing is sent'), { to: 'team:factory', title: 'x', detail: 'x', request_id: 'x', guest }), TypeError);
   }
   assert.deepEqual([guestOf({ guest: true }), guestOf({ guest: false })], [true, false]);
 });
@@ -204,7 +204,7 @@ test('an unknown team: the address is forgotten and asked for again, then the ke
   assert.deepEqual((await w.follow()).unsent.map(x => x.why), ['mail_unknown_target']);
   assert.equal((await w.call('video_brief', { send: true })).needs, 'to');
   assert.deepEqual((await w.send()).sent.map(x => x.request_id), [id]);
-  await assert.rejects(w.send({ to: 'team:xuong@mac' }), { code: 'invalid_request', message: /another machine/ });
+  await assert.rejects(w.send({ to: 'team:factory@mac' }), { code: 'invalid_request', message: /another machine/ });
 });
 
 test('request_id: after a failure the one retry is new work under a new id, also when the key is cut; a second failure ends it', async (t) => {

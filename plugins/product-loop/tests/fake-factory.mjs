@@ -5,7 +5,7 @@ import { RUNTIME, TOKEN } from './stub-soot.mjs';
 const FIELDS = ['to', 'title', 'detail', 'request_id', 'due', 'budget_tokens', 'guest'];
 const reply = (status, json) => ({ ok: status < 300, status, json: async () => { if (json === undefined) throw new Error('not JSON'); return json; } });
 
-export function fakeFactory({ team = 'xuong' } = {}) {
+export function fakeFactory({ team = 'factory' } = {}) {
   const tasks = [], calls = [];
   const f = {
     tasks, calls, team,

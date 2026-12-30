@@ -20,7 +20,7 @@ permissions in the app; never ask for a key in chat.
    with its code known to that Soot. If one is missing, say which and stop.
 2. One Soot there, in a team other than the factory, selects `product-loop:builder`. The person
    grants the plugin `data.read`, `data.insert`, `tasks.send` and `tasks.read`. `FACTORY_TEAM`
-   when the factory is not `xuong`; `BUSINESS_TEAM` when another team keeps the goals.
+   when the factory is not `factory`; `BUSINESS_TEAM` when another team keeps the goals.
 3. That team shares two tables of `small-business` with the builder's team: `handoffs` to read
    and `handoff_events` to insert. For a Marketing Soot on another machine
    (`product-loop:writer`): `topics` to read and `topic_events` to insert.

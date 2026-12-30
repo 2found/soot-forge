@@ -14,7 +14,7 @@ import plugin from '../soot-plugin.json' with { type: 'json' };
 const T0 = Date.parse('2026-12-30T03:00:00Z');
 const H = 3_600_000, DAY = 24 * H;
 const TASK = '01a2c562-abc1-7e3c-a3a5-d395b8e5294f';
-const PULLED = 'storage/team/xuong/Task results/Video demo';
+const PULLED = 'storage/team/factory/Task results/Video demo';
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2000, 7), Buffer.from([0xff, 0xd9])]);
 const MP4 = Buffer.from('fake mp4 bytes');
 const put = (root, rel, data) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data)); };

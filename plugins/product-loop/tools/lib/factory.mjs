@@ -5,8 +5,8 @@
 import { short } from './base.mjs';
 import { TEAM } from './runtime.mjs';
 
-/** The team that builds (`FACTORY_TEAM`, `<team>@<machine>` for one on another machine of the owner; default `xuong`). */
-export const factoryTeam = env => (TEAM.test(String(env.FACTORY_TEAM ?? '')) ? env.FACTORY_TEAM : 'xuong');
+/** The team that builds (`FACTORY_TEAM`, `<team>@<machine>` for one on another machine of the owner; default `factory`). */
+export const factoryTeam = env => (TEAM.test(String(env.FACTORY_TEAM ?? '')) ? env.FACTORY_TEAM : 'factory');
 
 /** One call: {ok, status, json}; status 0 when the runtime did not answer (nothing is known about a send then). */
 async function call({ call: c }, method, path, body, fetchImpl = fetch) {

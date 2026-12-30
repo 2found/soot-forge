@@ -2872,7 +2872,7 @@
           "files": {
             "type": "string",
             "maxLength": 512,
-            "description": "The factory's video: the folder in this run's work folder that storage op pull wrote, e.g. storage/team/xuong/Task results/<task>."
+            "description": "The factory's video: the folder in this run's work folder that storage op pull wrote, e.g. storage/team/factory/Task results/<task>."
           }
         },
         "required": [],

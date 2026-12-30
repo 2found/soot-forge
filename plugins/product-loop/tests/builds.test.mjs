@@ -24,7 +24,7 @@ test('a yes becomes one piece of work with the whole requirement; run again it s
   assert.deepEqual(out.started, [{ handoff: p.ref, state: 'spawned', task: 'task-1' }]);
   assert.deepEqual([out.notify, out.wake], [false, false]);
   const { sent: body } = p.f.tasks[0];
-  assert.deepEqual([body.to, body.request_id, body.title], ['team:xuong', p.ref, ITEM.product.title]);
+  assert.deepEqual([body.to, body.request_id, body.title], ['team:factory', p.ref, ITEM.product.title]);
   assert.ok(body.detail.startsWith(p.h().requirement.trimEnd()), 'the requirement is whole and first');
   assert.match(body.detail, /## How this is delivered/);
   assert.ok(!('guest' in body), 'the plugin does not vouch for what customers wrote');
@@ -64,7 +64,7 @@ test('nothing is sent twice when the network fails: the next pull looks under th
 test('what is missing is said on the page, the request is kept, and it goes out by itself once that is fixed', async () => {
   const cases = [
     ['no_rights', f => { f.refuse = { status: 403, code: 'runtime_scope_forbidden' }; }, f => { f.refuse = null; }, /tasks\.send và tasks\.read.*cập nhật Soot/],
-    ['no_factory', f => { f.team = 'other'; }, f => { f.team = 'xuong'; }, /không có đội nào tên "xuong"/],
+    ['no_factory', f => { f.team = 'other'; }, f => { f.team = 'factory'; }, /không có đội nào tên "factory"/],
     ['factory_empty', f => { f.refuse = { status: 409, code: 'team_empty', only: 'POST' }; }, f => { f.refuse = null; }, /chưa có Soot nào/],
     ['ambiguous_address', f => { f.refuse = { status: 409, code: 'ambiguous_address', only: 'POST' }; }, f => { f.refuse = null; }, /FACTORY_TEAM/],
     ['inbox_team', f => { f.refuse = { status: 403, code: 'inbox_team', only: 'POST' }; }, f => { f.refuse = null; }, /không nhận việc/],
@@ -103,7 +103,7 @@ test('Thử lại while something is still missing says it again and stays one p
   assert.equal((await p.pull()).failed.length, 1);
   await p.fold();
   assert.equal(p.h().state, 'blocked');
-  p.f.team = 'xuong';
+  p.f.team = 'factory';
   await p.pull(); await p.pull();
   assert.deepEqual(p.f.tasks.map(t => t.request_id), [p.ref]);
 });
@@ -113,7 +113,7 @@ test('a kept request the owner took over or dropped meanwhile is not sent', asyn
   p.f.team = 'other';
   await p.pull(); await p.fold();
   await p.page('to_person');
-  p.f.team = 'xuong';
+  p.f.team = 'factory';
   await p.pull(); await p.watch(); await p.pull();
   assert.deepEqual([p.f.tasks.length, p.build().state], [0, 'task']);
 });

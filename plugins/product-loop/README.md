@@ -91,7 +91,7 @@ gives that work to a Soot in another team, whose own `teams.<team>.env` names it
 | Name | Meaning |
 | --- | --- |
 | `BUSINESS_TEAM` | the team that keeps the goals (default: the team this plugin runs in); `<team>@<machine>` for one on another machine |
-| `FACTORY_TEAM` | the team that builds (default `xuong`); `<team>@<machine>` for one on another machine |
+| `FACTORY_TEAM` | the team that builds (default `factory`); `<team>@<machine>` for one on another machine |
 | `LOOP_SOOT_BIN`, `LOOP_SOOT_CONFIG` | the `soot` binary, and the absolute path of the workspace's `deployment.json` for `ai_use` |
 | `BBS_BIN`, `BABYSIT_HOME` | only while a build of the old way is open: the `bbs` binary and its ticket home |
 | `PATH`, `HOME` | where `soot` and `bbs` are found |

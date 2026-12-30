@@ -122,7 +122,7 @@ test('without the factory a stopped old build says what is missing and is kept',
   p.f.team = 'other';
   await p.pull(); await p.fold();
   assert.deepEqual([p.h().state, /đội xưởng/.test(p.h().detail)], ['blocked', true]);
-  p.f.team = 'xuong';
+  p.f.team = 'factory';
   await p.pull();
   assert.ok(p.f.tasks[0].sent.detail.includes(T1), 'what was begun is still told');
 });
