@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readCatalog, materialize, run, checkRetiredTarget, checkRuntimeSkills, missingTemplates } from './catalog.mjs';
 import { archivePlugin } from './archive.mjs';
-import { readTeams } from './teams.mjs';
 import { readCards } from './cards.mjs';
 import { readFileSync } from 'node:fs';
 import { readGeneral, deriveVersion } from './general.mjs';
@@ -17,7 +16,6 @@ for (let i = 0; i < args.length; i++) {
 }
 const root = resolve(import.meta.dirname, '..');
 const catalog = await readCatalog(root);
-await readTeams(root);
 const cards = await readCards(root, catalog);
 await readGeneral(root, catalog);
 // The release tag is cut before the build runs, so a version General cannot derive must fail here.

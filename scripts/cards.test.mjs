@@ -8,12 +8,12 @@ import { readCatalog } from './catalog.mjs';
 import { buildCards, checkPluginCard, checkTemplate, readCards, teamFile } from './cards.mjs';
 
 const root = resolve(import.meta.dirname, '..'), catalog = await readCatalog(root), ids = catalog.plugins.map(p => p.id);
-const template = async () => JSON.parse(await readFile(join(root, 'templates/customer-care.json'), 'utf8'));
+const template = async () => JSON.parse(await readFile(join(root, 'templates/product.json'), 'utf8'));
 
 test('every plugin has a card and a logo, every template a logo', async () => {
   const cards = await readCards(root, catalog);
   assert.deepEqual(Object.keys(cards.plugins).sort(), [...ids].sort());
-  assert.ok(cards.templates.length >= 4);
+  assert.ok(cards.templates.length >= 1);
   for (const c of [...Object.values(cards.plugins), ...cards.templates]) assert.match(c.logo, /^<svg /);
   assert.deepEqual(cards.plugins['live-chat'].name, { vi: 'Trò chuyện với khách', en: 'Customer conversations' }, 'named as its manifest does');
 });
@@ -43,7 +43,7 @@ test('a card that does not say what it brings is refused', () => {
 });
 
 test('a template names only what Soot Forge carries and steps the app knows', async () => {
-  const bad = async change => { const c = await template(); change(c); return () => checkTemplate(c, 'customer-care', ids); };
+  const bad = async change => { const c = await template(); change(c); return () => checkTemplate(c, 'product', ids); };
   assert.throws(await bad(c => { c.team.plugins.push('machine-lead'); }), /not a plugin Soot Forge carries/);
   assert.throws(await bad(c => { c.team.plugins.push('nobody'); }), /not a plugin Soot Forge carries/);
   assert.throws(await bad(c => { c.setup.push({ do: 'pay', why: { vi: 'a', en: 'b' } }); }), /unknown or repeated step pay/);

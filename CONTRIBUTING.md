@@ -87,10 +87,10 @@ What the Soot app shows before a person installs anything. Both are words and dr
 - **A team template** is `templates/<id>.json` and `cards/logos/team-<id>.svg`. `order` is its place in the list; `gives` and `jobs` read as in a
   card; `setup` is what the app asks once the team is there, in order: `documents`, `task`, `channel` or
   `connection` (its words and plugins are asked for without being named), each with its `why`, and `optional: true` when the team works without it. `team` is what a team
-  file holds. Write a blank such as `(tên sản phẩm)` where the person's own words go.
+  file holds. A team is one product with every plugin it needs: a template never stands for one kind of job (support,
+  sales, finance). Write a blank such as `(tên sản phẩm)` where the person's own words go.
 
 `node scripts/validate.mjs` checks both. A release turns them into `cards.json` and one `<id>_<version>.sootteam` each.
-`teams.json` and `teams/` are the older form, kept for older versions; new templates do not go there.
 
 ## Review and checks
 

@@ -79,14 +79,14 @@ function checkTeam(team, at, plugins) {
   plain(team, at, ['name', 'description', 'icon', 'color', 'entries', 'plugins', 'soots', 'repeats', 'blanks', 'try'], ['name', 'description', 'entries', 'plugins', 'soots', 'repeats']);
   line(team.name, 40, `${at}.name`);
   if (team.icon !== undefined && !ICONS.includes(team.icon) || team.color !== undefined && !COLORS.includes(team.color)) throw new Error(`${at}: the app draws no icon ${team.icon} or colour ${team.color}`);
-  const refs = team.plugins, ids = team.soots.map(s => s.id), known = ref => BUILTIN_REFS.includes(ref) || plugins.includes(ref.split(':')[0]);
+  const refs = team.plugins, ids = team.soots.map(s => s.id), known = ref => BUILTIN_REFS.includes(ref) || (ref.startsWith('feedback:to=') && ids.includes(ref.slice(12))) || plugins.includes(ref.split(':')[0]);
   for (const ref of refs) if (RUNTIME_PLUGINS.includes(ref.split(':')[0]) || !known(ref)) throw new Error(`${at}.plugins: ${ref} is not a plugin Soot Forge carries`);
   if (new Set(refs).size !== refs.length || !ids.length || new Set(ids).size !== ids.length) throw new Error(`${at}: a plugin or an assistant is listed twice`);
   if (!team.entries.length || team.entries.some(e => !ids.includes(e))) throw new Error(`${at}.entries names an assistant the team does not have`);
   for (const s of team.soots) {
     plain(s, `${at}.soots.${s.id}`, ['id', 'name', 'description', 'color', 'tier', 'only', 'chat', 'soul', 'mission', 'skills'], ['id', 'name', 'description', 'soul', 'mission', 'skills']);
     if (RESERVED.includes(s.id)) throw new Error(`${at}.soots.${s.id}: the runtime keeps this id for itself`);
-    for (const ref of s.only ?? []) if (!refs.includes(ref)) throw new Error(`${at}.soots.${s.id}.only: the team has no ${ref}`);
+    for (const ref of s.only ?? []) if (!refs.includes(ref) && !refs.includes(ref.split(':')[0])) throw new Error(`${at}.soots.${s.id}.only: the team has no ${ref}`);
   }
   for (const r of team.repeats) if (!ids.includes(r.assignee) || !(r.cron || r.every) || !r.text) throw new Error(`${at}.repeats: ${r.title} needs an assistant, a cadence and its text`);
   const prose = JSON.stringify([team.description, team.soots.map(s => [s.description, s.soul, s.mission]), team.repeats.map(r => [r.title, r.text])]);

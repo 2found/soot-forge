@@ -1,14 +1,25 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { refPlugin, refTools, refRole } from './teams.mjs';
 import { skillFrontmatter } from './catalog.mjs';
 
-// AC2: what a team member's own words tell it to do must be something it may do.
+// What a template's own words tell an assistant to do must be something it may do.
 //
+// A plugin is named whole ("id"), read-only ("id:read"), narrowed to tools ("id:tools=a,b") or by one of its roles ("id:desk").
+export const refPlugin = u => u.split(':')[0];
+export const refTools = u => (u.split(':')[1] ?? '').startsWith('tools=') ? u.split(':')[1].slice(6).split(',') : null;
+/** The plugin role a reference names ("marketing:desk" gives "desk"), or null. */
+export const refRole = u => { const s = u.split(':')[1]; return s && s !== 'read' && !s.startsWith('tools=') ? s : null; };
+
+/** The team of a template as members with their plugins: an assistant has all the team's unless `only` holds it to some. */
+export const templateMembers = team => ({
+  plugins: [...new Set(team.plugins.map(refPlugin))].map(id => ({ id })),
+  members: team.soots.map(s => ({ id: s.id, plugins: s.only ?? team.plugins, mission: s.mission })),
+});
+
 // A member's mission names skills; a skill names more skills and the tools it uses. Every plugin tool named by the
 // mission, or by any skill it reaches, must be granted to that member: its plugin selected whole, as ":read" (and the
 // tool a read), by "tools=", or by a role that lists it. Naming a tool the member lacks makes a scheduled run fail with "Tool not found".
-// Only the plugins the team ships count: a skill that says "when available" about another plugin's tool (email,
+// Only the plugins the team has count: a skill that says "when available" about another plugin's tool (email,
 // image-gen) is an optional ability, not an instruction the team cannot follow.
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -63,9 +74,11 @@ export function toolsNamed(text, plugins, bare) {
   return found;
 }
 
-/** Names from `names` that a text mentions as whole words ("marketing-edit", not "marketing-edit-2"). */
+/** Names from `names` that a text mentions as whole words ("marketing-edit", not "marketing-edit-2"); a name that is also an
+ *  everyday word ("start", "health") counts only between backticks. */
 export function wordsNamed(text, names) {
-  return [...names].filter(n => new RegExp(`(?<![A-Za-z0-9_-])${esc(n)}(?![A-Za-z0-9_-])`).test(text));
+  const quoted = new Set(spans(text));
+  return [...names].filter(n => /[-_]/.test(n) ? new RegExp(`(?<![A-Za-z0-9_-])${esc(n)}(?![A-Za-z0-9_-])`).test(text) : quoted.has(n));
 }
 
 export function granted(member, plugin, tool, plugins) {
@@ -85,7 +98,6 @@ export function granted(member, plugin, tool, plugins) {
  * - `unknown`: a `<plugin>_x` or `<plugin>-x` name that is neither a tool nor a skill (a typo, or a retired name).
  */
 export function instructionProblems(team, allPlugins) {
-  const scheduleIds = new Set((team.schedules ?? []).map(x => x.id)); // `research-radar` is a schedule, not a skill
   const plugins = new Map(team.plugins.filter(d => allPlugins.has(d.id)).map(d => [d.id, allPlugins.get(d.id)]));
   const rows = [];
   for (const member of team.members) {
@@ -117,7 +129,7 @@ export function instructionProblems(team, allPlugins) {
     // A mission naming a "<selected plugin>-x" skill or "<selected plugin>_x" tool that nothing defines.
     for (const span of spans(member.mission)) for (const w of firstWords(span)) {
       const own = selected.find(id => w.startsWith(`${id}-`) || w.startsWith(`${underscored(id)}_`));
-      if (!own || everySkill.has(w) || scheduleIds.has(w)) continue;
+      if (!own || everySkill.has(w)) continue;
       const tool = toolsNamed(w, plugins, []);
       if (!tool.size && !plugins.get(own).tools.has(w)) row('mission', { kind: 'unknown', name: w });
     }
