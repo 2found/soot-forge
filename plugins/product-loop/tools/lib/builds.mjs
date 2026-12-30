@@ -7,7 +7,6 @@ import { eq, iso, short } from './base.mjs';
 import { businessTeam, dataInsert, dataQuery, runtimeOf } from './runtime.mjs';
 import { isUnfinished, answerOf, readWork, sendWork, stateOfWork } from './factory.mjs';
 import { isTicketId, leftOf, readTicket } from './legacy.mjs';
-import { productId, scopeProduct } from './products.mjs';
 import { RIGHTS_CARD, rightsCard } from './cards.mjs';
 
 const REF = /^OP-[0-9A-F]{8}$/;
@@ -56,7 +55,7 @@ export async function pushEvents(deps, rows, rt = runtimeOf(deps.env, 'events_un
     const detail = ev === 'asking' ? `${b.asked ?? ''} ${b.detail ?? ''}` : b.detail ?? null;
     if (!ev || (b.pushed === ev && (!RETOLD.includes(ev) || (b.pushed_detail ?? null) === detail))) continue;
     if (rt.skip) { unsent++; continue; }
-    const row = { handoff: b.handoff, state: ev, ticket: placeOf(b), asked: ev === 'asking' ? b.asked ?? '' : null, url: b.url ?? null, note: short(b.detail || '', 600) || null, at: iso(now), product: productId(b.product) };
+    const row = { handoff: b.handoff, state: ev, ticket: placeOf(b), asked: ev === 'asking' ? b.asked ?? '' : null, url: b.url ?? null, note: short(b.detail || '', 600) || null, at: iso(now) };
     const r = await dataInsert(rt, businessTeam(env), 'handoff_events', row);
     if (r.error) { unsent++; continue; }
     await store.update('builds', b.id, { pushed: ev, pushed_detail: detail });
@@ -90,7 +89,7 @@ async function place(rt, deps, { key, n, retry, ...work }) {
     if (!retry || !isUnfinished(got.task)) return { n, task: got.task };
     before = got.task;
   }
-  return { n, ...await sendWork(rt, deps.env, { request: requestOf(key, n), title: work.title, product: work.product, detail: detailOf(work.requirement, await work.left(), before) }, deps.fetchImpl) };
+  return { n, ...await sendWork(rt, deps.env, { request: requestOf(key, n), title: work.title, detail: detailOf(work.requirement, await work.left(), before) }, deps.fetchImpl) };
 }
 
 /**
@@ -112,15 +111,13 @@ async function next(had, h, approved, deps) {
 }
 
 /**
- * builds_pull: the approved handoffs of the business team that are not with the factory yet. One product (input, else the
- * run's own) or every one. Run again it sends nothing twice. Work the factory cannot take stays here and is tried on every
- * pull; the page says what is missing. Tool-only, no model, no approval of its own: the owner's Go is the only one.
+ * builds_pull: the approved handoffs of the business team that are not with the factory yet. Run again it
+ * sends nothing twice. Work the factory cannot take stays here and is tried on every pull; the page says what is missing. Tool-only, no model, no approval of its own: the owner's Go is the only one.
  */
-export async function builds_pull(input, deps) {
+export async function builds_pull(_input, deps) {
   const { store, env } = deps;
   const rt = runtimeOf(env, 'handoffs_unreadable');
   if (rt.skip) return { ...rt.skip, raise: [rightsCard(rt.skip.reason === 'no_soot' ? 'Không tìm thấy lệnh soot trên máy này (LOOP_SOOT_BIN hoặc PATH).' : 'Plugin chưa được cấp quyền nào trên máy này.')] };
-  const want = scopeProduct(input, env);
   const rows = [], seen = new Set();
   const read = async filter => {
     const got = await dataQuery(rt, businessTeam(env), 'handoffs', { filter, limit: 50 });
@@ -128,11 +125,11 @@ export async function builds_pull(input, deps) {
     return got.error;
   };
   for (const state of ['approved', 'queued']) {
-    const error = await read({ state, ...(want ? { product: want } : {}) });
+    const error = await read({ state });
     if (error) return unreadable('handoffs_unreadable', error, /scope|grant|forbidden|denied/i.test(error) ? { raise: [rightsCard('Plugin chưa đọc được việc đã duyệt của đội Kinh doanh.')] } : {});
   }
   // What waits here for something missing: the page already shows it as stopped, so it is read by its own key.
-  const waiting = (await store.query('builds', [eq('state', 'draft_ready')], { desc: true, limit: 50 })).filter(b => sentOf(b) && !seen.has(b.handoff) && (!want || productId(b.product) === want));
+  const waiting = (await store.query('builds', [eq('state', 'draft_ready')], { desc: true, limit: 50 })).filter(b => sentOf(b) && !seen.has(b.handoff));
   const held = new Set(waiting.map(b => b.handoff));
   for (const b of waiting) await read({ opportunity: b.handoff });
   // The oldest Go first.
@@ -141,11 +138,9 @@ export async function builds_pull(input, deps) {
   let news = false;
   for (const h of rows) {
     const key = h?.opportunity;
-    const product = productId(h?.product);
     const requirement = typeof h?.requirement === 'string' ? h.requirement : '';
     const skip = why => skipped.push({ handoff: key, why });
     if (typeof key !== 'string' || !REF.test(key)) { skipped.push({ why: 'bad_key' }); continue; }
-    if (want && product !== want) { skip('other_product'); continue; }
     if (!['approved', 'queued'].includes(h.state) && !(held.has(key) && h.state === 'blocked')) { skip('not_approved'); continue; }
     if (!requirement.startsWith('# REQ-') || requirement.length > 20_000) { skip('bad_requirement'); continue; }
     const had = await store.one('builds', [eq('handoff', key)]), approved = approvalOf(requirement);
@@ -154,7 +149,7 @@ export async function builds_pull(input, deps) {
     const sent = sentOf(had), title = short((/^# REQ-OP-[0-9A-F]{8}: (.+)$/m.exec(requirement) ?? [])[1] ?? key, 140);
     // The old ticket stays known (`requirement_path`) with its checkout, so a later try is told of it too.
     const old = { repo: todo.left ? had.repo : null, requirement_path: todo.left ? (sent ? had.requirement_path : had.ticket) : null, checkout: todo.left ? had.checkout ?? null : null };
-    const out = await place(rt, deps, { key, n: sent?.n ?? 1, retry: !!sent && approved !== sent.approved, requirement, product, title,
+    const out = await place(rt, deps, { key, n: sent?.n ?? 1, retry: !!sent && approved !== sent.approved, requirement, title,
       left: () => (todo.left ? leftOf(env, { ...old, ticket: old.requirement_path }, deps.now) : '') });
     if (!out.task && !out.note) { skip('no_answer'); continue; } // not known whether it was sent: the next pull looks under the same id first
     const command = `${requestOf(key, out.n)} for ${approved}`;
@@ -162,14 +157,14 @@ export async function builds_pull(input, deps) {
       // Told once for each thing that is missing, and again when the owner pressed Thử lại meanwhile.
       const known = sent && had.state === 'draft_ready' && had.detail === out.note && approved === sent.approved;
       if (known) { skip(out.why); continue; }
-      const row = await upsertBuild(store, key, { product, title, ...old, team_id: null, ticket: null, state: 'draft_ready', command, note: null, detail: out.note, asked: null, released_at: null, pushed: null, pushed_detail: null });
+      const row = await upsertBuild(store, key, { title, ...old, team_id: null, ticket: null, state: 'draft_ready', command, note: null, detail: out.note, asked: null, released_at: null, pushed: null, pushed_detail: null });
       failed.push({ handoff: key, why: out.why, note: out.note });
       news = true;
       await pushEvents(deps, [row], rt);
       continue;
     }
     const s = stateOfWork(out.task);
-    const row = await upsertBuild(store, key, { product, title, ...old, team_id: null, ticket: out.task.id, command, note: null, url: null, released_at: null, pushed: null, pushed_detail: null,
+    const row = await upsertBuild(store, key, { title, ...old, team_id: null, ticket: out.task.id, command, note: null, url: null, released_at: null, pushed: null, pushed_detail: null,
       ...(s.state === 'building' ? { state: 'spawned', detail: s.detail, asked: null } : { state: s.state, detail: s.detail, asked: s.asked ?? null }) });
     started.push({ handoff: key, state: row.state, task: out.task.id });
     await pushEvents(deps, [row], rt);

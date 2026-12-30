@@ -3,9 +3,8 @@
 // reported to the team that keeps the goals as `handoff_events`; that team raises the owner's cards and records the outcome.
 // What the owner decided on their page comes back from the `handoffs` row: "Đã phát hành", a build given to a person, and
 // the answer to an old build's question. A question of the factory is answered in Cần bạn, never through here: a plugin's
-// word is not the person's. Nothing changed answers {done: true}. One product (input, else the run's own) watches only its own rows.
+// word is not the person's. Nothing changed answers {done: true}.
 import { inList, iso, short } from './base.mjs';
-import { productId, scopeProduct } from './products.mjs';
 import { OPEN, pushEvents, sentOf } from './builds.mjs';
 import { isUnfinished, readWork, stateOfWork } from './factory.mjs';
 import { STARTING, isTicketId, readTicket, writeAnswer } from './legacy.mjs';
@@ -55,10 +54,9 @@ async function standing(b, deps, rt) {
   return { s: got.s ?? (b.state === 'spawned' ? { state: 'starting', detail: STARTING } : null) };
 }
 
-export async function team_watch(input, deps) {
+export async function team_watch(_input, deps) {
   const { store, env, now } = deps;
-  const want = scopeProduct(input, env), mine = b => !want || productId(b.product) === want;
-  const builds = (await store.query('builds', [inList('state', [...OPEN, 'task'])], { order: 'updated_at', desc: true, limit: 50 })).filter(mine);
+  const builds = await store.query('builds', [inList('state', [...OPEN, 'task'])], { order: 'updated_at', desc: true, limit: 50 });
   const changed = [], raise = [], settle = [], unsent = [], unread = [];
   const rt = builds.length ? runtimeOf(env, 'handoffs_unreadable') : { skip: true };
   if (builds.length && rt.skip) raise.push(rightsCard('Plugin không theo dõi được các bản dựng đang làm.', WATCH_RIGHTS));
@@ -97,7 +95,7 @@ export async function team_watch(input, deps) {
     if (s.state !== b.state) changed.push({ ref: b.handoff, state: s.state });
   }
   // Tell the business team where each build stands (also the ones whose last report could not be sent).
-  const sync = await pushEvents(deps, (await store.query('builds', [], { order: 'updated_at', desc: true, limit: 100 })).filter(mine));
+  const sync = await pushEvents(deps, await store.query('builds', [], { order: 'updated_at', desc: true, limit: 100 }));
   const late = { ...(unsent.length ? { answers_unsent: unsent } : {}), ...(unread.length ? { unread } : {}) };
   if (!changed.length && !raise.length && !settle.length && !sync.sent) return { done: true, ...(sync.unsent ? { events_unsent: sync.unsent } : {}), ...late };
   return { changed, ...(raise.length ? { raise: raise.slice(0, 8) } : {}), ...(changed.length && !raise.some(c => c.id === WATCH_RIGHTS) ? { settle: [...settle, WATCH_RIGHTS] } : settle.length ? { settle } : {}), ...(sync.sent || sync.unsent ? { events: sync } : {}), ...late, notify: false, wake: false };

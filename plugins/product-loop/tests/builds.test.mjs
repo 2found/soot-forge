@@ -9,7 +9,6 @@ import { answered } from './fake-factory.mjs';
 import { RUNTIME } from './stub-soot.mjs';
 
 const OTHER = { ...ITEM.product, title: 'Gợi ý đọc tiếp theo thể loại' };
-const STUDIO = { ...ITEM.product, product: 'studio', title: 'Gợi ý giày theo thể loại' };
 const last = p => { const e = p.events().at(-1); return [e.state, e.note]; };
 /** A yes sent to the factory and folded: the page says it is being built. */
 async function sent(over) {
@@ -19,18 +18,18 @@ async function sent(over) {
 }
 const card = async p => (await p.s.w.call('overview_view', {}, PAGE)).waiting[0];
 
-test('a yes becomes one piece of work of the right product with the whole requirement; run again it sends nothing', async () => {
+test('a yes becomes one piece of work with the whole requirement; run again it sends nothing', async () => {
   const p = await pair();
   const out = await p.pull();
   assert.deepEqual(out.started, [{ handoff: p.ref, state: 'spawned', task: 'task-1' }]);
   assert.deepEqual([out.notify, out.wake], [false, false]);
   const { sent: body } = p.f.tasks[0];
-  assert.deepEqual([body.to, body.project, body.request_id, body.title], ['team:xuong', 'shop', p.ref, ITEM.product.title]);
+  assert.deepEqual([body.to, body.project, body.request_id, body.title], ['team:xuong', 'business', p.ref, ITEM.product.title]);
   assert.ok(body.detail.startsWith(p.h().requirement.trimEnd()), 'the requirement is whole and first');
   assert.match(body.detail, /## How this is delivered/);
   assert.ok(!('guest' in body), 'the plugin does not vouch for what customers wrote');
   assert.deepEqual([p.build().state, p.build().ticket, p.build().pushed], ['spawned', 'task-1', 'started']);
-  assert.deepEqual(p.events().map(r => [r.handoff, r.state, r.ticket, r.product]), [[p.ref, 'started', 'task:task-1', 'shop']]);
+  assert.deepEqual(p.events().map(r => [r.handoff, r.state, r.ticket]), [[p.ref, 'started', 'task:task-1']]);
   assert.equal(p.m.b.calls().length, 0, 'no ticket and no session');
   assert.equal((await p.pull()).done, true);
   await p.fold();
@@ -69,7 +68,7 @@ test('what is missing is said on the page, the request is kept, and it goes out 
     ['factory_empty', f => { f.refuse = { status: 409, code: 'team_empty', only: 'POST' }; }, f => { f.refuse = null; }, /chưa có Soot nào/],
     ['ambiguous_address', f => { f.refuse = { status: 409, code: 'ambiguous_address', only: 'POST' }; }, f => { f.refuse = null; }, /FACTORY_TEAM/],
     ['inbox_team', f => { f.refuse = { status: 403, code: 'inbox_team', only: 'POST' }; }, f => { f.refuse = null; }, /không nhận việc/],
-    ['no_product', f => { f.projects = []; }, f => { f.projects = ['shop']; }, /chưa có sản phẩm "shop"/],
+    ['unknown_team', f => { f.projects = []; }, f => { f.projects = ['business']; }, /chưa biết đội "business"/],
     ['odd_code', f => { f.refuse = { status: 422, code: 'odd_code', only: 'POST' }; }, f => { f.refuse = null; }, /odd_code/],
   ];
   for (const [why, broken, fixed, words] of cases) {
@@ -140,7 +139,7 @@ test('no token, no soot and an unreadable team are one card about the grants, an
   assert.deepEqual((await m.w.call('builds_pull')).settle, ['pl:rights'], 'the card goes away with the first work sent');
 });
 
-test('a malformed row, another product and a row nobody approved are never sent', async () => {
+test('a malformed row and a row nobody approved are never sent', async () => {
   const s = await server();
   await s.go();
   const row = { ...s.w.rows('handoffs')[0] };
@@ -148,18 +147,17 @@ test('a malformed row, another product and a row nobody approved are never sent'
   m.cli.rows([{ ...row, opportunity: '../../etc' }, { ...row, requirement: 'rm -rf /' }, { ...row, opportunity: 'OP-0000AAAA', state: 'spawned' }]);
   assert.deepEqual((await m.w.call('builds_pull')).skipped.map(x => x.why), ['bad_key', 'bad_requirement', 'not_approved']);
   assert.deepEqual([m.f.calls.length, m.w.rows('builds').length], [0, 0]);
-  const one = mac({ SOOT_TEAM: 'studio', BUSINESS_TEAM: 'shop-business' });
-  one.cli.rows([row]);
-  assert.deepEqual((await one.w.call('builds_pull')).skipped, [{ handoff: s.ref, why: 'other_product' }]);
-  const q = one.cli.calls()[0];
-  assert.deepEqual([q.argv[3], q.argv[7], q.token, q.url], ['shop-business', '{"state":"approved","product":"studio"}', true, RUNTIME]);
 });
 
-test('two approved products go out together, each to its own product; FACTORY_TEAM names the team', async () => {
-  const p = await pair({ items: [ITEM.product, OTHER, STUDIO], macEnv: { FACTORY_TEAM: 'workshop@mac' } });
+test('everything approved goes out together; BUSINESS_TEAM and FACTORY_TEAM name the teams, on another machine too', async () => {
+  const p = await pair({ items: [ITEM.product, OTHER], macEnv: { FACTORY_TEAM: 'workshop@mac', BUSINESS_TEAM: 'shop@server' } });
   p.f.team = 'workshop@mac';
-  assert.equal((await p.pull()).started.length, 3);
-  assert.deepEqual(p.f.tasks.map(t => [t.to, t.project]), [['team:workshop@mac', 'shop'], ['team:workshop@mac', 'shop'], ['team:workshop@mac', 'studio']]);
+  p.f.projects = ['shop'];
+  assert.equal((await p.pull()).started.length, 2);
+  assert.deepEqual(p.f.tasks.map(t => [t.to, t.project]), [['team:workshop@mac', 'shop'], ['team:workshop@mac', 'shop']]);
+  const calls = p.m.cli.calls(), q = calls[0];
+  assert.deepEqual([q.argv[3], q.argv[7], q.token, q.url], ['shop@server', '{"state":"approved"}', true, RUNTIME]);
+  assert.ok(calls.every(c => c.argv[3] === 'shop@server'), 'read and told in the same team');
 });
 
 test('team_watch: waiting its turn and going on are the build going on; done is ready to release, once', async () => {

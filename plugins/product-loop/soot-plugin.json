@@ -60,7 +60,7 @@
     ]
   },
   "storage": {
-    "version": 1,
+    "version": 2,
     "tables": [
       {
         "name": "builds",
@@ -71,11 +71,6 @@
             "type": "text",
             "required": true,
             "unique": true
-          },
-          {
-            "name": "product",
-            "type": "text",
-            "index": true
           },
           {
             "name": "title",
@@ -165,16 +160,10 @@
       "effects": ["session"],
       "stands_alone": true,
       "title": "Giao việc đã duyệt cho đội xưởng",
-      "description": "Tool-only, no model, no approval of its own (the owner's yes on the Kinh doanh page is the approval). Reads the approved handoffs of the business team (soot data query --team BUSINESS_TEAM --item handoffs) and gives each to the factory (team FACTORY_TEAM, default xuong) as one piece of work of its product, with the whole requirement, through the runtime's work mail (needs.runtime tasks.send). Run again it sends nothing twice: the opportunity's ref names the work, and only the owner's Thử lại on work that ended unfinished sends another. When the factory cannot take it (no such team, nobody in it, no such product, a missing grant or an older Soot) the page says what is missing and every pull tries again. A build of the old way that stopped goes to the factory with where its half-done work lies. Chain team_watch after it.",
+      "description": "Tool-only, no model, no approval of its own (the owner's yes on the Kinh doanh page is the approval). Reads the approved handoffs of the business team (soot data query --team BUSINESS_TEAM --item handoffs) and gives each to the factory (team FACTORY_TEAM, default xuong) as one piece of work with the whole requirement, through the runtime's work mail (needs.runtime tasks.send). Run again it sends nothing twice: the opportunity's ref names the work, and only the owner's Thử lại on work that ended unfinished sends another. When the factory cannot take it (no such team, nobody in it, a business team it does not know, a missing grant or an older Soot) the page says what is missing and every pull tries again. A build of the old way that stopped goes to the factory with where its half-done work lies. Chain team_watch after it.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -195,16 +184,10 @@
       "effects": ["outside"],
       "stands_alone": true,
       "title": "Theo dõi việc ở đội xưởng",
-      "description": "Tool-only, no model. Reads the work this plugin gave the factory (needs.runtime tasks.read) and reports each to the business team as handoff_events: going on, waiting for the owner (asking), done (handover), or ended unfinished (stopped); that team raises the owner's cards and records what shipped. The owner answers the factory's question in Cần bạn, never through this tool. Đã phát hành on the page closes the build; one given to a person is no longer read. A build started before the factory took over is read from its bbs ticket until it ends, its question is answered on the page, and one whose session is gone is reported stopped. Nothing changed answers {done: true}. With product it watches only that product's builds.",
+      "description": "Tool-only, no model. Reads the work this plugin gave the factory (needs.runtime tasks.read) and reports each to the business team as handoff_events: going on, waiting for the owner (asking), done (handover), or ended unfinished (stopped); that team raises the owner's cards and records what shipped. The owner answers the factory's question in Cần bạn, never through this tool. Đã phát hành on the page closes the build; one given to a person is no longer read. A build started before the factory took over is read from its bbs ticket until it ends, its question is answered on the page, and one whose session is gone is reported stopped. Nothing changed answers {done: true}.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -224,16 +207,10 @@
       "name": "topics_pull",
       "effects": ["outside"],
       "title": "Nhận chủ đề để viết",
-      "description": "For a Marketing team on another Nest than the business team. The content topic to write now, read from the business team's shared topics (soot data query --team BUSINESS_TEAM --item topics): {topic: {ref, kind, query, reason, awareness, product}, waiting, more: [{ref, kind, query}]}. The topic is marked handed there for 48 hours; asking again hands out the same one. more is what else waits: report one the site already covers with topic_report state covered instead of writing it twice. topic null means nothing waits. On the business team's own Nest use small-business_topic_next.",
+      "description": "For a Marketing team on another Nest than the business team. The content topic to write now, read from the business team's shared topics (soot data query --team BUSINESS_TEAM --item topics): {topic: {ref, kind, query, reason, awareness}, waiting, more: [{ref, kind, query}]}. The topic is marked handed there for 48 hours; asking again hands out the same one. more is what else waits: report one the site already covers with topic_report state covered instead of writing it twice. topic null means nothing waits. On the business team's own Nest use small-business_topic_next.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -300,11 +277,6 @@
           "signups": {
             "type": "integer",
             "minimum": 0
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
           }
         },
         "required": [
@@ -344,34 +316,6 @@
         "stdin": "context",
         "mode": "read",
         "timeout": "30s",
-        "max_output_bytes": 65536
-      }
-    },
-    {
-      "name": "history_import",
-      "effects": ["inside"],
-      "title": "Chuyển bản dựng cũ sang",
-      "default": "ask",
-      "description": "One-time move of the builds small-business started before this plugin existed. Reads workspace.json of a soot export the operator put at ~/soot-import/ and takes its builds, the handoffs built on this same machine and the topics reported lately. A build already here is kept, so a repeat changes nothing. dry_run counts without writing. Waits for a person.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "dry_run": {
-            "type": "boolean"
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "run": {
-        "program": "node",
-        "args": [
-          "tools/loop.mjs",
-          "history_import"
-        ],
-        "stdin": "context",
-        "mode": "write",
-        "timeout": "120s",
         "max_output_bytes": 65536
       }
     }

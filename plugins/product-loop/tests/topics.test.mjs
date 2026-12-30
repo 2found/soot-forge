@@ -7,7 +7,6 @@ import { machine, world, ITEM, DAY, PAGE } from './world.mjs';
 
 const HOUR = DAY / 24;
 const SECOND = { ...ITEM.content, title: 'Giày ngôn tình hay', query: 'giày ngôn tình hay' };
-const OTHER = { ...ITEM.content, title: 'Khoá học tiếng Anh', query: 'cách học tiếng anh', product: 'studio' };
 
 async function pair({ items = [ITEM.content, SECOND], env = {} } = {}) {
   const s = world(), cli = stubSoot();
@@ -30,7 +29,7 @@ async function pair({ items = [ITEM.content, SECOND], env = {} } = {}) {
 test('pull hands out the oldest topic, says so once, and repeats it until it is reported', async () => {
   const p = await pair();
   const a = await p.pull();
-  assert.deepEqual([a.topic.query, a.topic.awareness, a.topic.product, a.waiting, a.more[0].query], [ITEM.content.query, 'problem', 'shop', 1, SECOND.query]);
+  assert.deepEqual([a.topic.query, a.topic.awareness, a.waiting, a.more[0].query], [ITEM.content.query, 'problem', 1, SECOND.query]);
   const [q, , ins] = p.cli.calls();
   assert.deepEqual(q.argv.slice(0, 6), ['data', 'query', '--team', 'business', '--item', 'topics']);
   assert.deepEqual(ins.argv.slice(0, 6), ['data', 'insert', '--team', 'business', '--queue', 'topic_events']);
@@ -109,21 +108,20 @@ test('a topic nobody reported goes back to the queue after 48 hours, and a late 
   assert.equal(p.topic(topic.query).state, 'written');
 });
 
-test('events are folded once, in order; an unknown topic, a bad state or another product changes nothing', async () => {
-  const p = await pair({ items: [ITEM.content, OTHER] });
-  const ref = p.topic(OTHER.query).opportunity_ref;
-  for (const r of [{ opportunity_ref: 'OP-00000000', state: 'written' }, { opportunity_ref: ref, state: 'gone' }, { opportunity_ref: ref, state: 'written', product: 'shop', post: 'x' }]) await p.s.store.insert('topic_events', r);
+test('events are folded once, in order; an unknown topic or a bad state changes nothing', async () => {
+  const p = await pair({ items: [ITEM.content] });
+  const ref = p.topic(ITEM.content.query).opportunity_ref;
+  for (const r of [{ opportunity_ref: 'OP-00000000', state: 'written' }, { opportunity_ref: ref, state: 'gone' }]) await p.s.store.insert('topic_events', r);
   const out = await p.fold();
-  assert.deepEqual(out.skipped.map(x => x.why), ['unknown_topic', 'bad_state', 'other_product']);
+  assert.deepEqual(out.skipped.map(x => x.why), ['unknown_topic', 'bad_state']);
   assert.deepEqual(await p.fold(), { done: true });
   assert.ok(p.s.rows('topics').every(t => t.state === 'queued'));
 });
 
-test('one product pulls only its own topics; the team id follows BUSINESS_TEAM', async () => {
-  const p = await pair({ items: [ITEM.content, OTHER], env: { BUSINESS_TEAM: 'hq', SOOT_TEAM: 'studio' } });
-  const out = await p.pull();
-  assert.deepEqual([out.topic.query, out.waiting], [OTHER.query, 0]);
-  assert.equal(p.cli.calls()[0].argv[3], 'hq');
+test('the team read and told is BUSINESS_TEAM', async () => {
+  const p = await pair({ items: [ITEM.content], env: { BUSINESS_TEAM: 'hq' } });
+  assert.equal((await p.pull()).topic.query, ITEM.content.query);
+  assert.deepEqual(p.cli.calls().map(c => c.argv[3]), ['hq', 'hq', 'hq']);
 });
 
 test('a report is checked before it is sent; an unreachable team is said, never lost quietly', async () => {

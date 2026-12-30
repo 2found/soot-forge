@@ -17,7 +17,7 @@ the factory is. The server cannot reach the computer, so the computer pulls:
 
 1. A yes on the Kinh doanh page records an `approved` handoff with its requirement.
 2. `builds_pull` reads the approved handoffs of the team `BUSINESS_TEAM` and gives each to the factory
-   (`FACTORY_TEAM`) as one piece of ordinary Soot work, of its product, with the whole requirement. The yes
+   (`FACTORY_TEAM`) as one piece of ordinary Soot work with the whole requirement. The yes
    was the approval: there is no second one.
 3. `team_watch` reads that work and inserts events into the business team's insert-only `handoff_events`; an
    event that could not be sent goes out on the next run.
@@ -42,8 +42,8 @@ bạn. This plugin passes no answer on: Soot has no route for that, because a pl
 read word for word, so the plugin does not vouch for them (`guest` is left unsaid). The factory works at once
 and asks the owner before anything leaves its own copy, the finished change included.
 
-**Something is missing.** No factory team, nobody in it, a team that takes no work from outside, a product
-this Soot does not have, a grant not given: the page shows the build as stopped with what to fix. The
+**Something is missing.** No factory team, nobody in it, a team that takes no work from outside, a business
+team this Soot does not know, a grant not given: the page shows the build as stopped with what to fix. The
 requirement is kept, and every pull tries again. When the plugin cannot reach the business team at all, one
 card on this computer says which grants it needs.
 
@@ -66,7 +66,6 @@ post) or `dropped` (nothing in it for a reader). The last two close the topic; i
 | `team_watch` | `product-loop:builder` | where each piece of work stands |
 | `topics_pull`, `topic_report` | `product-loop:writer` | the topics, for a Marketing Soot |
 | `ai_use` | none (`product-loop:tools=ai_use`) | tokens per team over 7 days, for the Soot that watches costs |
-| `history_import` | none; asks a person | one-time move of the builds small-business started |
 
 | Template | When | Steps |
 | --- | --- | --- |
@@ -81,13 +80,14 @@ The team that keeps the goals shares four of its tables with this plugin's team,
 
 A person grants the plugin four runtime scopes (`grants.plugins.product-loop.runtime`): `data.read` and
 `data.insert` for exactly those tables, `tasks.send` to give the factory work and `tasks.read` to follow it.
-The factory's team takes work from other teams unless its `inbox` says otherwise, and each product exists in
-the workspace with its code (`code.<id>.project`). When two computers build different products, give each
-one's two recurring tasks its product.
+The factory's team takes work from other teams unless its `inbox` says otherwise, and the Soot on this
+computer knows the business team and its code. One Soot with the role `product-loop:builder` and its two
+recurring tasks pull everything `BUSINESS_TEAM` has approved. A computer that builds for a second business
+gives that work to a Soot in another team, whose own `teams.<team>.env` names its `BUSINESS_TEAM`.
 
 | Name | Meaning |
 | --- | --- |
-| `BUSINESS_TEAM` | the team that keeps the goals (default `business`) |
+| `BUSINESS_TEAM` | the team that keeps the goals (default `business`); `<team>@<machine>` for one on another machine |
 | `FACTORY_TEAM` | the team that builds (default `xuong`); `<team>@<machine>` for one on another machine |
 | `LOOP_SOOT_BIN`, `LOOP_SOOT_CONFIG` | the `soot` binary, and the absolute path of the workspace's `deployment.json` for `ai_use` |
 | `BBS_BIN`, `BABYSIT_HOME` | only while a build of the old way is open: the `bbs` binary and its ticket home |
@@ -99,20 +99,9 @@ plugin can only ask again and point to Cần bạn.
 
 None of them is a secret.
 
-## Moving the builds small-business started
-
-Older versions of small-business kept these tools. On the computer that builds:
-
-1. `soot export <folder>`, and put its `workspace.json` at `~/soot-import/workspace.json`.
-2. Install this plugin with the same environment values small-business had, call
-   `history_import {dry_run: true}`, read the counts, then call it without `dry_run`. A repeat changes
-   nothing. A running build moves with its ticket and its unanswered question.
-3. Give the Soot that had `small-business:builder` the role `product-loop:builder` (`writer` likewise), point
-   its recurring tasks at the templates here, and delete `~/soot-import`: it holds every plugin's data.
-
 ## Storage
 
-Version 1: `builds` (one row per handoff this machine took) and `state`. In a row sent to the factory
+Version 2: `builds` (one row per handoff this machine took) and `state`. In a row sent to the factory
 `ticket` is the task's id and `command` is `<request_id> for <the approval>`; a row without that `command` is
 a build of the old way. Before going back to an older version of this plugin, let the work that is with the
 factory end: the older one cannot follow it.

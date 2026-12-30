@@ -4,7 +4,6 @@
 // numbers, a post that already covered it, or nothing in it for a reader). small-business folds those rows. No model.
 import { fail, getState, iso, safeUrl, setState, short } from './base.mjs';
 import { businessTeam, dataInsert, dataQuery, runtimeOf } from './runtime.mjs';
-import { productId, scopeProduct } from './products.mjs';
 
 /** How long a handed topic is Marketing's: small-business puts it back in the queue after the same 48 hours. */
 export const HOLD_MS = 48 * 3_600_000;
@@ -15,31 +14,31 @@ export const REPORTS = ['written', 'published', ...CLOSED];
 const MORE = 10;
 const count = v => (Number.isFinite(v) && v >= 0 ? v : null);
 /** Topics this machine already reported: the other side folds a report minutes later, so they are not handed out again meanwhile. */
-export const REPORTED = 'topics_reported';
+const REPORTED = 'topics_reported';
 const keyOf = (ref, kind) => `${ref}:${kind}`;
 const reported = async (store, now) => Object.fromEntries(Object.entries((await getState(store, REPORTED)) ?? {}).filter(([, at]) => now - Date.parse(at) < HOLD_MS));
 const kindOf = v => (KINDS.includes(v) ? v : 'content');
 
 /** One event row on the business team's queue; {ok} or {error}. */
 const tell = (rt, deps, topic, state, more = {}) => dataInsert(rt, businessTeam(deps.env), 'topic_events',
-  { opportunity_ref: topic.ref, kind: topic.kind, product: topic.product ?? null, state, at: iso(deps.now), ...more });
+  { opportunity_ref: topic.ref, kind: topic.kind, state, at: iso(deps.now), ...more });
 
 /**
  * The topic to write now: one already handed and still held, else the oldest queued one, which is marked handed. `more` is
  * what else waits, so a topic the site already covers can be reported in the same run. Asking twice hands out the same topic
  * until it is reported.
  */
-export async function topics_pull(input, deps) {
+export async function topics_pull(_input, deps) {
   const rt = runtimeOf(deps.env, 'topics_unreadable');
   if (rt.skip) return rt.skip;
-  const want = scopeProduct(input, deps.env), rows = [], told = await reported(deps.store, deps.now);
+  const rows = [], told = await reported(deps.store, deps.now);
   for (const state of ['handed', 'queued']) {
-    const got = await dataQuery(rt, businessTeam(deps.env), 'topics', { filter: { state, ...(want ? { product: want } : {}) }, limit: 100 });
+    const got = await dataQuery(rt, businessTeam(deps.env), 'topics', { filter: { state }, limit: 100 });
     if (got.error) return { ok: true, skipped: true, reason_code: 'topics_unreadable', reason: 'data_failed', detail: short(got.error, 200), notify: false, wake: false };
-    rows.push(...got.rows.filter(r => r?.state === state && REF.test(r.opportunity_ref ?? '') && r.query && !told[keyOf(r.opportunity_ref, kindOf(r.kind))] && (!want || productId(r.product) === want))
+    rows.push(...got.rows.filter(r => r?.state === state && REF.test(r.opportunity_ref ?? '') && r.query && !told[keyOf(r.opportunity_ref, kindOf(r.kind))])
       .sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? ''))));
   }
-  const view = r => ({ ref: r.opportunity_ref, kind: kindOf(r.kind), query: short(r.query, 120), ...(r.reason ? { reason: short(r.reason, 200) } : {}), ...(r.awareness ? { awareness: r.awareness } : {}), product: productId(r.product) });
+  const view = r => ({ ref: r.opportunity_ref, kind: kindOf(r.kind), query: short(r.query, 120), ...(r.reason ? { reason: short(r.reason, 200) } : {}), ...(r.awareness ? { awareness: r.awareness } : {}) });
   const [next, ...rest] = rows;
   if (!next) return { topic: null, waiting: 0, notify: false, wake: false };
   const topic = view(next);
@@ -60,7 +59,7 @@ export async function topic_report(input, deps) {
   if (at !== null && !(at <= deps.now)) fail('invalid_request', 'published_at is a past date and time.');
   const rt = runtimeOf(deps.env, 'topics_unsendable');
   if (rt.skip) return rt.skip;
-  const r = await tell(rt, deps, { ref, kind: kindOf(input.kind), product: scopeProduct(input, deps.env) }, state,
+  const r = await tell(rt, deps, { ref, kind: kindOf(input.kind) }, state,
     { post, url, published_at: state === 'published' ? iso(at ?? deps.now) : null, clicks: count(input.clicks), signups: count(input.signups) });
   if (r.error) fail('not_sent', `The business team did not get the report (${short(r.error, 160)}). Call again later.`);
   await setState(deps.store, REPORTED, { ...await reported(deps.store, deps.now), [keyOf(ref, kindOf(input.kind))]: iso(deps.now) });

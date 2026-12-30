@@ -6,9 +6,8 @@ import { builds_pull } from './lib/builds.mjs';
 import { team_watch } from './lib/builds-watch.mjs';
 import { topics_pull, topic_report } from './lib/topics.mjs';
 import { ai_use } from './lib/runtime.mjs';
-import { history_import } from './lib/import.mjs';
 
-export const TOOLS = { builds_pull, team_watch, topics_pull, topic_report, ai_use, history_import };
+export const TOOLS = { builds_pull, team_watch, topics_pull, topic_report, ai_use };
 
 export async function run(name, ctx, { env = process.env, store, now = Date.now(), fetchImpl = fetch } = {}) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : fail('invalid_request', `Unknown tool ${name}.`);

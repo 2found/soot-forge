@@ -34,11 +34,13 @@ export function runtimeOf(env, reason_code) {
 }
 
 const ITEM = /^[a-z][a-z0-9_-]{0,47}$/;
+/** A team as an address: `<team>`, or `<team>@<machine>` for one on another machine of the owner. */
+export const TEAM = /^[a-z][a-z0-9_-]{0,47}(@[a-z0-9][a-z0-9_-]{0,62})?$/;
 const rowsOf = json => (Array.isArray(json) ? json : json?.rows ?? json?.items ?? json?.data ?? []);
 
 /** Rows of a team-contract item: `soot data query --team <t> --item <i> [--filter json] [--limit n]`. {rows} or {error}. */
 export async function dataQuery({ bin, call }, team, item, { filter, limit = 50 } = {}) {
-  if (!ITEM.test(team) || !ITEM.test(item)) return { error: 'bad_item' };
+  if (!TEAM.test(team) || !ITEM.test(item)) return { error: 'bad_item' };
   const r = await cli(bin, call, ['data', 'query', '--team', team, '--item', item, ...(filter ? ['--filter', JSON.stringify(filter)] : []), '--limit', String(limit)]);
   if (!r.ok || !r.json) return { error: r.why || 'data_query_failed' };
   const rows = rowsOf(r.json);
@@ -47,12 +49,11 @@ export async function dataQuery({ bin, call }, team, item, { filter, limit = 50 
 
 /** One row into another team's queue: `soot data insert --team <t> --queue <q> --row json`. {ok} or {error}. */
 export async function dataInsert({ bin, call }, team, queue, row) {
-  if (!ITEM.test(team) || !ITEM.test(queue)) return { error: 'bad_item' };
+  if (!TEAM.test(team) || !ITEM.test(queue)) return { error: 'bad_item' };
   const r = await cli(bin, call, ['data', 'insert', '--team', team, '--queue', queue, '--row', JSON.stringify(row)]);
   return r.ok ? { ok: true } : { error: r.why || r.json?.code || 'data_insert_failed' };
 }
 
-const TEAM = /^[a-z][a-z0-9_-]{0,47}$/;
 /** The team that owns the handoffs, the topics and their event queues (`BUSINESS_TEAM`, default `business`). */
 export const businessTeam = env => (TEAM.test(String(env.BUSINESS_TEAM ?? '')) ? env.BUSINESS_TEAM : 'business');
 

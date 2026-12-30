@@ -17,7 +17,7 @@ const resolves = p => p.m.b.calls().filter(c => c.argv.includes('resolve'));
 /** The two halves with one build row as the version before left it. */
 async function old(row = {}, ticket = { status: 'in_progress' }) {
   const p = await pair(), repo = scratchRepo();
-  await p.m.w.store.insert('builds', { handoff: p.ref, product: 'shop', title: 'Hoàn tiền', state: 'spawned', repo, ticket: T1, command: `cd '${repo}' && claude`, pushed: null, ...row });
+  await p.m.w.store.insert('builds', { handoff: p.ref, title: 'Hoàn tiền', state: 'spawned', repo, ticket: T1, command: `cd '${repo}' && claude`, pushed: null, ...row });
   if (ticket) p.m.b.ticket(T1, { updated_at: new Date(p.m.w.now).toISOString(), ...ticket });
   return { ...p, repo, say: state => p.m.b.ticket(T1, { updated_at: new Date(p.m.w.now).toISOString(), ...state }) };
 }

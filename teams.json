@@ -5,7 +5,7 @@
     {
       "id": "business",
       "name": "Business",
-      "description": "Đội lo doanh thu của mọi sản phẩm: Analyst đọc số liệu, viết bản tin tuần, chọn cơ hội và nhắc đội nào đang chậm mục tiêu. Việc sản phẩm bạn chọn Làm thành yêu cầu để xưởng trên máy của bạn kéo về dựng. Chỉ đọc với tiền.",
+      "description": "Đội lo doanh thu: Analyst đọc số liệu, viết bản tin tuần, chọn cơ hội và nhắc đội nào đang chậm mục tiêu. Việc sản phẩm bạn chọn Làm thành yêu cầu để xưởng trên máy của bạn kéo về dựng. Chỉ đọc với tiền.",
       "source": "teams/business/team.source.json",
       "stability": "experimental",
       "audience": "internal",

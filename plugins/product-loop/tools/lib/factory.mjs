@@ -3,10 +3,13 @@
 // The runtime keeps the work, its holds, its questions and its answer; this plugin only names it (`request_id`) and reads
 // it back. A question is answered by a person in Cần bạn, never through this plugin: there is no route for it.
 import { short } from './base.mjs';
+import { TEAM, businessTeam } from './runtime.mjs';
 
-const TEAM = /^[a-z][a-z0-9_-]{0,47}(@[a-z0-9][a-z0-9_-]{0,62})?$/;
 /** The team that builds (`FACTORY_TEAM`, `<team>@<machine>` for one on another machine of the owner; default `xuong`). */
 export const factoryTeam = env => (TEAM.test(String(env.FACTORY_TEAM ?? '')) ? env.FACTORY_TEAM : 'xuong');
+
+/** The team whose approved work this is, sent as the mail's `project`: it goes when the factory records who asked. */
+const askedBy = env => businessTeam(env).split('@')[0];
 
 /** One call: {ok, status, json}; status 0 when the runtime did not answer (nothing is known about a send then). */
 async function call({ call: c }, method, path, body, fetchImpl = fetch) {
@@ -24,7 +27,7 @@ const KEPT = 'Yêu cầu được giữ lại và tự gửi khi sửa xong.';
  * Why the factory cannot take the work, in the owner's words, by the runtime's refusal; null when nothing is known (no
  * answer, a reload, a fault): then nothing is told and the next run asks again.
  */
-function whyNot(r, env, product) {
+function whyNot(r, env) {
   const code = r.json?.code ?? '', team = factoryTeam(env);
   if (r.status === 0 || r.status >= 500 || r.status === 401) return null;
   if (code === 'runtime_scope_forbidden' || code === 'scope_denied') return { why: 'no_rights', note: `${NO_RIGHTS} ${KEPT}` };
@@ -32,7 +35,7 @@ function whyNot(r, env, product) {
   if (code === 'team_empty') return { why: 'factory_empty', note: `Đội xưởng "${team}" chưa có Soot nào nhận việc được. Thêm hoặc bật một Soot trong đội. ${KEPT}` };
   if (code === 'ambiguous_address' || code === 'team_moved') return { why: code, note: `Nhiều máy cùng có đội "${team}", hoặc đội đã chuyển máy. Đặt FACTORY_TEAM là tên đội kèm tên máy. ${KEPT}` };
   if (code === 'inbox_team' || code === 'outbox_team') return { why: code, note: `Đội xưởng "${team}" không nhận việc từ đội giữ plugin này. Mở hộp thư của đội xưởng cho đội ngoài, hoặc cho đội này gửi việc ra ngoài. ${KEPT}` };
-  if (/unknown project/i.test(r.json?.error ?? '')) return { why: 'no_product', note: `Soot trên máy dựng chưa có sản phẩm "${product}". Thêm sản phẩm đó và nối kho mã của nó. ${KEPT}` };
+  if (/unknown project/i.test(r.json?.error ?? '')) return { why: 'unknown_team', note: `Soot trên máy dựng chưa biết đội "${askedBy(env)}" đã duyệt việc này. Khai đội đó trên máy dựng và nối kho mã của nó. ${KEPT}` };
   if (r.status === 413 || /detail.*(long|at most|bytes)/i.test(r.json?.error ?? '')) return { why: 'too_long', note: 'Yêu cầu này dài quá mức Soot nhận. Bạn tự làm, hoặc bỏ và nhờ Lead đề xuất lại ngắn hơn.' };
   return { why: code || 'refused', note: `Đội xưởng chưa nhận được việc (${short(code || `mã ${r.status}`, 60)}). ${KEPT}` };
 }
@@ -43,15 +46,15 @@ export async function readWork(rt, env, id, fetchImpl) {
   if (r.ok && r.json?.task?.id) return { task: r.json.task };
   // 404 is the store's own answer; a runtime that has no such route refuses the token's scope before it looks.
   if (r.status === 404) return { gone: true };
-  return whyNot(r, env, null) ?? {};
+  return whyNot(r, env) ?? {};
 }
 
 /** Send one piece of work: {task} or the same shapes as readWork. `guest` is left unsaid: the requirement holds a Soot's
  * notes on what customers said, which the owner did not read word for word, so the factory asks before anything leaves its copy. */
-export async function sendWork(rt, env, { request, title, detail, product }, fetchImpl) {
-  const r = await call(rt, 'POST', '/v1/runtime/tasks', { to: `team:${factoryTeam(env)}`, title, detail, request_id: request, ...(product ? { project: product } : {}) }, fetchImpl);
+export async function sendWork(rt, env, { request, title, detail }, fetchImpl) {
+  const r = await call(rt, 'POST', '/v1/runtime/tasks', { to: `team:${factoryTeam(env)}`, title, detail, request_id: request, project: askedBy(env) }, fetchImpl);
   if (r.ok && r.json?.task?.id) return { task: r.json.task };
-  return whyNot(r, env, product) ?? {};
+  return whyNot(r, env) ?? {};
 }
 
 // ---------- what the work comes to ----------

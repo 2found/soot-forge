@@ -7,13 +7,13 @@ import { server, ITEM, DAY, PAGE } from './world.mjs';
 const T1 = 'bs-tkt00001', T2 = 'bs-tkt00002', A1 = '2026-11-09T02:00:00Z';
 const OTHER = { ...ITEM.product, title: 'Gợi ý đọc tiếp theo thể loại' };
 
-test('server: a product Go records an approved handoff with requirement, product and target outcome, and writes and spawns nothing', async () => {
+test('server: a product Go records an approved handoff with requirement and target outcome, and writes and spawns nothing', async () => {
   const s = await server();
   const out = await s.go();
   assert.equal(out.handoff.state, 'approved');
   const h = s.w.rows('handoffs')[0];
   assert.equal(h.state, 'approved');
-  assert.deepEqual([h.product, h.target_outcome, h.opportunity, h.repo], ['shop', 'support_handoffs', s.ref, null]);
+  assert.deepEqual([h.target_outcome, h.opportunity, h.repo], ['support_handoffs', s.ref, null]);
   assert.match(h.requirement, new RegExp(`^# REQ-${s.ref}: Hoàn tiền tự động`));
   assert.match(h.requirement, /approved by the owner at/);
   assert.equal(s.w.rows('decisions').filter(d => d.decision === 'go').length, 1);
@@ -27,10 +27,9 @@ test('handoff_events_apply folds in order, each event once, treats released as f
   await ev('progress', { note: 'Đang dựng và tự kiểm (review, QA).' });
   await s.w.store.insert('handoff_events', { handoff: 'OP-FFFFFFFF', state: 'started' });
   await s.w.store.insert('handoff_events', { handoff: s.ref, state: 'exploded' });
-  await s.w.store.insert('handoff_events', { handoff: s.ref, state: 'started', product: 'someone-else' });
   const first = await s.w.call('handoff_events_apply');
   assert.deepEqual(first.changed.map(c => c.state), ['spawned', 'building']);
-  assert.deepEqual(first.skipped.map(x => x.why).sort(), ['bad_state', 'other_product', 'unknown_handoff']);
+  assert.deepEqual(first.skipped.map(x => x.why).sort(), ['bad_state', 'unknown_handoff']);
   assert.equal(first.notify, false);
   const h = () => s.w.rows('handoffs')[0];
   assert.deepEqual([h().detail, h().ticket], ['Đang dựng và tự kiểm (review, QA).', T1]);
