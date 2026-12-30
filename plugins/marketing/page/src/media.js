@@ -1,10 +1,10 @@
 // @ts-check
 // Reading a file of the team's folder for the page. The host's `soot.media` reads it in ranges (chunks of at most 8 MiB,
-// through Nest, never a path the page chooses) and hands back one Blob; this keeps what was read as blob URLs: small
+// through the app, never a path the page chooses) and hands back one Blob; this keeps what was read as blob URLs: small
 // covers in a bounded cache, and one video at a time, released when the sheet closes. Nothing here draws or fetches, so
 // the page tests run it in node with a fake `soot.media`.
 
-/** Nest previews a video of at most 1 GB; a larger one is never asked for (the host refuses it too). */
+/** The app previews a video of at most 1 GB; a larger one is never asked for (the host refuses it too). */
 export const VIDEO_CAP = 1024 ** 3;
 /** Covers kept as blob URLs (each is small); the oldest is let go past this. */
 const COVERS = 80;
@@ -21,7 +21,7 @@ const usable = (/** @type {any} */ ref) => !!ref && typeof ref.root === 'string'
 const fail = (/** @type {string} */ code) => Object.assign(new Error(code), { code });
 
 /**
- * The page's reader. `soot` is the kit's object; one without `media` (a Nest below bridge level 3, the page opened
+ * The page's reader. `soot` is the kit's object; one without `media` (an app below bridge level 3, the page opened
  * alone) answers every read `unsupported`, and the page keeps its icon tiles and its covers-less sheet.
  * @param {any} soot
  */

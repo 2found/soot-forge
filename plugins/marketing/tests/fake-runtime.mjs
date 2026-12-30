@@ -1,4 +1,4 @@
-// A fake Nest runtime for the browser.profiles.read / browser.profiles.report scopes (contract browser-profiles §3a):
+// A fake app runtime for the browser.profiles.read / browser.profiles.report scopes (contract browser-profiles §3a):
 // GET the profiles (sorted by id, as the runtime answers), POST a sign-out, PUT and DELETE a use. Every request is recorded; the token is a test value.
 export const RUNTIME = 'http://127.0.0.1:7788';
 export const TOKEN = 'srt_test-token-not-a-secret';
@@ -51,7 +51,7 @@ export function fakeRuntime({ profiles = [], scopes = ['read', 'report'], fallba
     }
     return answer(405, { code: 'method_not_allowed', error: 'no' });
   };
-  /** The person's "Tôi đã đăng nhập" in Nest at `at`, as `handle` when Nest knows it. */
+  /** The person's "Tôi đã đăng nhập" in the app at `at`, as `handle` when the app knows it. */
   rt.signIn = (id, host, at, handle) => {
     rt.sites[id] = [...(rt.sites[id] ?? []).filter(s => s.host !== host), { host, ...(handle ? { handle } : {}), signed_in_at: new Date(at).toISOString(), state: 'signed_in' }];
   };

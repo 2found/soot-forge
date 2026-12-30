@@ -1,9 +1,9 @@
 # Marketing
 
-The know-how and the tools of a marketing team that researches, writes, reviews,
-publishes and learns for one product. It is product-neutral: what the product
+The know-how and the tools a product's team needs to research, write, review,
+publish and learn. It is product-neutral: what the product
 is, who it is for and how it sounds come from the team's brief (`team.brief` in
-team memory, asked by the lead Soot when it builds the team) and from the product's own
+team memory, asked when the team is made) and from the product's own
 skill, never from this plugin. Installing it grants nothing.
 
 Needs Soot 0.13.14 or later (storage version 4 declares table `description`s; Soot 0.13.13 refuses them).
@@ -21,8 +21,8 @@ Needs Soot 0.13.14 or later (storage version 4 declares table `description`s; So
 
 A Soot selects the plugin whole (`"plugins": ["marketing"]`); `"marketing:read"` gives all skills and only the read-mode tools (`radar_feeds`, `radar_items`, `cms_list`, `cms_read`, `social_channels`, `social_list`, `content_stats`). The roles in the table are separated by each Soot's mission and by the hub token, not by selecting parts of the plugin.
 
-To run these, ask your Lead for a marketing team (or **Tạo đội** in the app). It
-builds one from this plugin's roles: `desk`
+The team of a product selects it whole and its main assistant does the work (the template in
+**Tạo đội** is set up so). A team that wants two hands gives each a role with `only`: `desk`
 writes, checks, asks for approval and publishes; `radar` reads the sources and
 measures. The task templates in `commands/` are the team's schedules.
 
@@ -36,7 +36,7 @@ The contract is public: each tool's name, parameters and read/write mode are in
 its own hub privately; any service that answers the same `soot/v1` tool calls
 works.
 
-`MARKETING_HUB` is an operator credential declared in `soot-plugin.json` `needs`: enter it per Soot in Nest (Cài đặt → Kết nối) as
+`MARKETING_HUB` is an operator credential declared in `soot-plugin.json` `needs`: enter it per Soot in the app (Cài đặt → Kết nối) as
 `{"service_url": "https://…/api/hub", "service_token": "…"}`. The token is the
 hub's client for this team: the hub decides which sites it writes for, which
 channels it queues and whether it may publish, so a writer's token cannot
@@ -130,7 +130,7 @@ rules?}]`), `changelog` (a path in the folder), `langs` and `newsletter`.
 `preflight: true`) asks the founder once for one source and everything made
 from it. Its preflight refuses a revision or a text that moved since the
 Writer saved, so no card shows a stale post. The desk never approves: its
-**Duyệt…** opens Nest's own card (`nest://needs/approve/<id>`), and it reads the
+**Duyệt…** opens the app's own card (`nest://needs/approve/<id>`), and it reads the
 cards through the mini app's approval query (operator only), which it passes back
 to every `page_view` so the desk and **Cần bạn** agree. After Duyệt the tool
 only records the approved set. The tool-only schedule publishes it:
@@ -148,7 +148,7 @@ it), writes an intent first and looks a lost answer up instead of sending
 again, and holds a slot missed by more than 6 hours. X and Facebook go out at
 about their slot, when the browser poster takes them.
 
-**Known exposure: "Luôn cho phép".** Nest's approval card offers "Luôn cho
+**Known exposure: "Luôn cho phép".** The app's approval card offers "Luôn cho
 phép". Pressing it on a `publish_bundle` card grants the tool `auto` for that
 Soot, and every later bundle is recorded with no card; `release_due` then
 publishes it. The plugin cannot refuse that grant (no core flag for it in this
@@ -175,7 +175,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   a community post: it is the founder's hand-off (copy, open the submit page,
   paste the link; `confirm` checks the link per target, and a Reddit thread
   joins the replies watch). A newsletter is sent by the Editor through the
-  `email` plugin after the founder approves the words, with Nest asking again
+  `email` plugin after the founder approves the words, with the app asking again
   for the send, or exported (`export` writes `newsletter/out/<slug>.html` and
   `.txt`) and marked sent.
 - **Pre-test.** "Thử với người đọc giả lập" on any item asks the Editor to run
@@ -222,7 +222,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   for TikTok, `caption` elsewhere). `record {result}` reports the sound, cover
   and link comment the Poster used. Settings: `page_action review_window`.
 - **Accounts and profiles on the desk.** The TikTok cell's Tài khoản lines
-  pick their Nest browser profile (Đổi hồ sơ: `page_action set_limits
+  pick their browser profile (Đổi hồ sơ: `page_action set_limits
   {channel, browser_profile}`, null unbinds) and add an account (Thêm tài
   khoản: `page_action add_account {handle, browser_profile}`, which
   creates `tiktok-<handle>` paused until that profile signs in to TikTok;
@@ -234,7 +234,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   `profile`: the host checks a top-level `profile` against the calling Soot's
   grants because it names a profile that call opens; a binding opens nothing,
   and the Publisher's own browser call is the one checked.
-- **Videos are made by the factory.** The marketing team has no `claude-code`
+- **Videos are made by the factory.** The team has no `claude-code`
   plugin: a video is work it sends to the factory (Xưởng), the team that works
   with a coding agent, and takes back as files.
   1. `marketing_video_brief {send: true}` picks the next source for each
@@ -358,10 +358,10 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   refuses every marketing tool in a task bound to a profile
   (`browser_profile_unsupported`), so a bound Poster could not claim, record
   or fail a post.
-- **"Signed in" is the profile's, in Nest.** The plugin declares `needs.runtime:
+- **"Signed in" is the profile's, in the app.** The plugin declares `needs.runtime:
   [browser.profiles.read, browser.profiles.report]` (contract browser-profiles
   §3a). `fail {status: "needs_person", reason: "signed_out"}` keeps when the
-  pause began (`rules.signed_out_at`) and tells Nest that the platform's site
+  pause began (`rules.signed_out_at`) and tells the app that the platform's site
   (`x.com`, `facebook.com`, `reddit.com`, `tiktok.com`) is signed out on the
   channel's profile (`profile_report` in the answer). `due` resumes a channel
   paused `signed_out` once its profile has that site signed in after the pause
@@ -369,7 +369,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   `signin:<profile>`) whose Đăng nhập link is
   `nest://settings/browser?profile=<id>&sign_in=<host>`; "Đã đăng nhập …" stays
   as an option, never the recommended one. The desk shows each account's
-  sign-in from Nest ("Đã đăng nhập · …", "Đã đăng xuất · …"); without the
+  sign-in from the app ("Đã đăng nhập · …", "Đã đăng xuất · …"); without the
   grant it shows "—" with why and a Cấp quyền link (the Soot's sheet), and
   `due` resumes nothing (`sign_in_unread: "no_grant"`).
 - **Replies.** "Cần trả lời" on Hôm nay lists replies saved by the replies
@@ -423,7 +423,7 @@ draft_save → check (guard + editor verdict) → schedule → due (tool-only sc
   than any publisher run, so a slow deploy is never raced.
 - **Search Console.** `gsc_sync {site, days}` reads impressions, clicks and
   position for every published URL with the operator's Google sign-in
-  (`GSC_GOOGLE`, a `google_oauth` value written by Nest's sign-in, declared
+  (`GSC_GOOGLE`, a `google_oauth` value written by the app's sign-in, declared
   with `oauth {provider: "google", scopes: [webmasters.readonly]}`); a missing
   or revoked sign-in exits 1 with the host's `needs_person` line, so the host
   shows one "Đăng nhập Google lại" item in Cần bạn. `seo_brief` feeds the
@@ -461,11 +461,11 @@ campaign. When the api cannot be read the page keeps the Soot-side numbers
 ## Radar, comments and restarts
 
 - `text_due` is the first step of `text-daily`: it wakes the Writer only when the team has a text channel that is signed in, not paused and holds fewer than 7 drafts.
-- `bundle_due` is the first step of `publish-week`: it wakes the run only for a blog, community or newsletter draft of the last 28 days that is neither scheduled nor live, or for a post that went live in the last 8 days for a topic of the business team.
+- `bundle_due` is the first step of `publish-week`: it wakes the run only for a blog, community or newsletter draft of the last 28 days that is neither scheduled nor live, or for a post that went live in the last 8 days for a topic that came from the goals.
 - `radar-week` wakes when a kept signal waits.
 - `seo-refresh` looks at the Search Console numbers `seo-week` keeps (`seo_brief`) and wakes nobody while no query is worth a post.
 - `item_save {format: "video", topic}` with no words of its own is an ask to the Producer: `video_brief` takes it before a graded signal or a new post.
 - `radar_read` filters in the tool: `keywords` (accent-folded) and `lang: "vi"` keep only on-topic Vietnamese items (the rest are stored as dismissed, never read twice); it wakes the triage Soot at most once per `wake_gap_hours` (default 20), counted from the last wake the Soot answered (`signals_mark`; `signals_list` is read-only and answers nothing; a wake the host refused, e.g. for a token budget, counts nothing and the batch may wake again 6 h later), with at most 15 of the best new signals (`max_items`; `signals_list` shows no more than 15 new at a time) and dismisses the surplus with a note. A source answering 429 rests 24 h and a network error (no HTTP status: the machine offline, a timeout) rests it 6 h; neither counts as a failure. Three failures in a row (any other HTTP error, or a page that is not RSS, Atom or RDF: `not_a_feed`) switch it off (`disabled_at`); a source switched off by failures is read once more 14 days later: a good read turns it back on, an answer with an error (a 429 too) keeps it off for another 14 days, and a network error on the retry rests it 6 h and retries. All of them are named in `skipped`. `retire: [keys]` switches a source off by hand, for good (it is never retried; this also ends the retries of a source failures switched off). The `sources` table gained `fails`, `retry_after`, `disabled_at`; its `reddit_thread` and `notifications` rows (kept by `replies_sync`) are not radar feeds and are never read by `radar_read`.
 - **A radar with no source left says so.** When every radar feed is off (or none is set up), `radar_read` answers `starving: true`, `starving_reason` (`all_sources_off` or `no_sources`), a Vietnamese `message` and, for failed sources, `retry_from`. A scheduled read (`schedule: true`) answers `notify: true` with a `summary` telling the woken Soot to raise ONE `report_blocker`, once per starving spell (`settings.radar_starving`); a source back on ends the spell. A read by hand reports it and raises nothing. `inputs_health` starves the market-signals input in the same case, even with old signals stored, so the small-business's health screen shows it.
 - `plan` (wake call) adds to each `topic_posts` entry of a published post its `url`, `published_at` and, when Search Console or a campaign link measured it, `clicks` and `signups` (absent means not measured, never 0); the small-business's review scores a content post on these.
-- Restart safety: a `write` tool cut by a service restart leaves its resource "result unknown" until a person settles it. `due`, `plan`, `channels_probe` and similar keep only their own bookkeeping rows and are safe to run again, but the runtime gives `read` tools a read-only storage grant, so they stay `write` and declare `"rerun": "safe"` in `run` (runtime 0.13.21+): a restart-cut call settles itself instead of waiting in Nest. `claim`, `record`, `fail`, `pause` and the publish tools are real effects and stay writes.
+- Restart safety: a `write` tool cut by a service restart leaves its resource "result unknown" until a person settles it. `due`, `plan`, `channels_probe` and similar keep only their own bookkeeping rows and are safe to run again, but the runtime gives `read` tools a read-only storage grant, so they stay `write` and declare `"rerun": "safe"` in `run` (runtime 0.13.21+): a restart-cut call settles itself instead of waiting in the app. `claim`, `record`, `fail`, `pause` and the publish tools are real effects and stay writes.

@@ -19,7 +19,7 @@ the factory is. The server cannot reach the computer, so the computer pulls:
 2. `builds_pull` reads the approved handoffs of the team `BUSINESS_TEAM` and gives each to the factory
    (`FACTORY_TEAM`) as one piece of ordinary Soot work with the whole requirement. The yes
    was the approval: there is no second one.
-3. `team_watch` reads that work and inserts events into the business team's insert-only `handoff_events`; an
+3. `team_watch` reads that work and inserts events into the team that keeps the goals's insert-only `handoff_events`; an
    event that could not be sent goes out on the next run.
 4. There, `small-business_handoff_events_apply` folds the events and raises the cards.
 
@@ -44,7 +44,7 @@ and asks the owner before anything leaves its own copy, the finished change incl
 
 **Something is missing.** No factory team, nobody in it, a team that takes no work from outside, a business
 team this Soot does not know, a grant not given: the page shows the build as stopped with what to fix. The
-requirement is kept, and every pull tries again. When the plugin cannot reach the business team at all, one
+requirement is kept, and every pull tries again. When the plugin cannot reach the team that keeps the goals at all, one
 card on this computer says which grants it needs.
 
 **Builds of the old way.** Until 30/12/2026 a yes opened a bbs ticket and a coding session in the owner's
@@ -84,7 +84,7 @@ A team of its own for the goals shares four of its tables with this plugin's tea
 A person grants the plugin four runtime scopes (`grants.plugins.product-loop.runtime`): `data.read` and
 `data.insert` for exactly those tables, `tasks.send` to give the factory work and `tasks.read` to follow it.
 The factory's team takes work from other teams unless its `inbox` says otherwise, and the Soot on this
-computer knows the business team and its code. One Soot with the role `product-loop:builder` and its two
+computer knows the team that keeps the goals and its code. One Soot with the role `product-loop:builder` and its two
 recurring tasks pull everything `BUSINESS_TEAM` has approved. A computer that builds for a second business
 gives that work to a Soot in another team, whose own `teams.<team>.env` names its `BUSINESS_TEAM`.
 

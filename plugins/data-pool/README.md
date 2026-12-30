@@ -4,7 +4,7 @@ Give this prompt to a coding agent working in your Soot checkout:
 
 ```text
 Read plugins/data-pool/README.md and set up the optional data-pool Plugin
-in my Nest. Use a private binding file for credentials; never print its values.
+in my workspace. Use a private binding file for credentials; never print its values.
 Connect to the existing shared data-pool service using a per-Soot binding.
 Do not install, start or provision PostgreSQL; point the operator to the local
 Docker and container guides if infrastructure is missing.
@@ -27,7 +27,7 @@ Collections contain documents and optional subcollections; teams/Soots receive
 access independently of the tree. Conversations/runs retain provenance references.
 See [collections and permissions](docs/collections.md) for inheritance, private
 boundaries, host-bound teams and default destinations. Existing pool IDs remain
-valid. Upgrade the Plugin and Nest Data UI together to expose organization controls.
+valid. Upgrade the Plugin and the app's Data UI together to expose organization controls.
 
 ## Install the connector
 
@@ -58,7 +58,7 @@ From this repository, build and package the standalone Plugin:
 tar -C plugins -czf /tmp/data-pool.tar.gz data-pool
 ```
 
-Inside your Nest/workspace:
+Inside your workspace:
 
 ```sh
 soot add /tmp/data-pool.tar.gz
@@ -92,8 +92,8 @@ get distinct tokens and explicit grants to the same pool. If the operator
 intentionally reuses one identity on both machines, each may have a separate token
 for that identity; they share permissions and request-ID history.
 
-**Ambient binding (multi-Soot Nest).** When the deployment declares a
-`data_pool` block, every Soot in the Nest gets `data-pool_*` tools through one
+**Ambient binding (multi-Soot workspace).** When the deployment declares a
+`data_pool` block, every Soot in the workspace gets `data-pool_*` tools through one
 host credential per machine — pass `--host mac=data-manager,marketing-local`
 (repeat per machine) to `configure-service.py` and point that machine's
 `data_pool.binding` at its own `bindings/host-mac.json`. Each envelope names
@@ -193,11 +193,11 @@ starting the runtime:
 export COMPANY_DATA_POOL="$(cat /private/absolute/path/data-pool-binding.json)"
 ```
 
-Soot definition selections (or Nest's plugin settings). The plugin has the read, write and manage skills and tools in one; `:read` keeps the skills and only the read tools:
+Soot definition selections (or the app's plugin settings). The plugin has the read, write and manage skills and tools in one; `:read` keeps the skills and only the read tools:
 
 | Soot | `plugins` |
 | --- | --- |
-| data-manager | `data-pool`; add `data-pool-console` for Nest's Data area |
+| data-manager | `data-pool`; add `data-pool-console` for the app's Data area |
 | marketing, support, blog-writer | `data-pool:read` |
 | optional curator | `data-pool` (its pool grant stays at write) |
 
@@ -244,9 +244,9 @@ does not inherit environment changes made in a different terminal. Use an
 existing configured model; provider setup remains Soot's normal Settings/login
 flow, independent of the data store.
 
-## Use through CLI or Nest
+## Use through CLI or the app
 
-Select **data-manager** in Nest chat, or use these prompts through the CLI:
+Select **data-manager** in the app's chat, or use these prompts through the CLI:
 
 ```sh
 soot run --soot data-manager "Create company pool acme and grant marketing, support and blog-writer read access."
@@ -375,7 +375,7 @@ idempotent. Credential files and the private DSN remain host-owned and need a
 separate private backup. For a managed service, use its snapshot facility with
 the same all-or-nothing rule.
 
-For a Plugin upgrade, quiesce work, back up state, remove the selection in Nest's
+For a Plugin upgrade, quiesce work, back up state, remove the selection in the app's
 settings/Soot definition, stop the runtime, preserve the old Plugin,
 and install the reviewed replacement with `soot add`. That command rejects
 duplicate IDs and never overwrites a Plugin in place. Build its executable,
@@ -384,7 +384,7 @@ its schema (`schema_version` 2: adds `pools.public`, additive, default false) on
 must document any migration. PostgreSQL major-version upgrades follow
 PostgreSQL's `pg_upgrade`/dump-and-restore guidance, not this Plugin's installer.
 
-To disable, deselect the plugin in Nest settings or definitions. To
+To disable, deselect the plugin in the app's settings or in definitions. To
 uninstall, stop work/runtime, remove the now-unselected Plugin directory and its
 credential bindings. Data remains stored; deleting data requires an explicit
 pool/document removal or dropping the dedicated database. There is currently no
@@ -439,12 +439,12 @@ database rejection/transaction rollback, authorization, input boundaries and
 integrity. The `--shared` journey runs two independent Soot hosts against one
 service, including service/database restart and revocation on both hosts. Omit
 it to check the original single-host direct mode. This verifies the CLI/shared
-service path; no new native Nest screen, deployment, public release or model
+service path; no new native app screen, deployment, public release or model
 quality evaluation is claimed.
 
-## Human management in Nest
+## Human management in the app
 
-Nest's **Data** area is independent of Chat and Settings. Installing this Plugin
+The app's **Data** area is independent of Chat and Settings. Installing this Plugin
 does not make its management interface available. Explicitly select the
 [`data-pool-console`](../data-pool-console/README.md) plugin for a conversational Soot that is a namespace manager in
 the host binding. The interface requires the runtime's operator credential;

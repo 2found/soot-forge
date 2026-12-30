@@ -352,7 +352,7 @@ const slug = i => `o${i + 1}`;
  * `marketing_answer` (or, for a sign-in, `marketing_pause {signed_in}`) by itself; only a pick that needs the person's
  * words wakes the Editor. A need the Editor already filed (`raised`) gets no second card.
  * Sign-ins are one card per browser profile (group `signin:<profile>`, so a newer one replaces it): its link opens that
- * profile's sign-in in Nest, and once the person records it there `due` resumes the channels and the card settles. The
+ * profile's sign-in in the app, and once the person records it there `due` resumes the channels and the card settles. The
  * "Đã đăng nhập" option stays for a host without the profile read, never the recommended pick.
  */
 const signInGroup = n => (n.profile ? `signin:${n.profile}` : `need:${n.key}`);
@@ -429,7 +429,7 @@ export const NEED_LABEL = {
   complaint: 'Phàn nàn', money: 'Tiền', account: 'Chuyển Hỗ trợ', flagged: 'Cần xem',
 };
 export const PAUSE_REASONS = ['signed_out', 'layout_changed', 'captcha'];
-/** The platform's login page; the person signs in on the channel's browser profile (Nest: Kho khóa › Đăng nhập trình duyệt). */
+/** The platform's login page; the person signs in on the channel's browser profile (the app: Kho khóa › Đăng nhập trình duyệt). */
 export const LOGIN_URL = { x: 'https://x.com/i/flow/login', facebook: 'https://www.facebook.com/login', reddit: 'https://www.reddit.com/login', tiktok: 'https://www.tiktok.com/login' };
 const PLATFORM_LABEL = { x: 'X', facebook: 'Facebook', reddit: 'Reddit', tiktok: 'TikTok' };
 /** A platform's name; TikTok has one channel per account, so its name carries the account ("TikTok @lohi"). */
@@ -450,9 +450,9 @@ const DUE_PLATFORMS = ['tiktok'];
 
 /**
  * AC2.2: a channel paused `signed_out` whose browser profile has the platform's site signed in after the pause began
- * (`rules.signed_out_at`) is the person's sign-in in Nest: the channel resumes, its attention markers go, and its
+ * (`rules.signed_out_at`) is the person's sign-in in the app: the channel resumes, its attention markers go, and its
  * Cần bạn card settles once the need is gone. A row paused before the pause time was kept gets it now (so only a
- * sign-in from here on resumes it). A sign-in as another account than the row's (Nest knows both handles) resumes
+ * sign-in from here on resumes it). A sign-in as another account than the row's (the app knows both handles) resumes
  * nothing. Without `browser.profiles.read` nothing resumes: `unread` says why.
  */
 async function resumeSignedIn(channels, { store, env, fetch: fetchImpl, now }) {
@@ -490,7 +490,7 @@ export async function due(input, { store, now, soot, env, fetch: fetchImpl }) {
     store.query('posts', [eq('state', 'uncertain')], { limit: 50 }),
     store.query('replies', [eq('state', 'needs_person')], { limit: 50 }),
   ]);
-  // A sign-in recorded in Nest resumes its channels before anything reads them (a tool chain posts on this very call).
+  // A sign-in recorded in the app resumes its channels before anything reads them (a tool chain posts on this very call).
   const signedIn = await resumeSignedIn(channels, { store, env, fetch: fetchImpl, now });
   // The markers resumeSignedIn just removed are gone (the incident marks stay: they settle the card below).
   const gone = r => (r.kind === 'woke-item' ? signedIn.resumed.includes(r.reason) : ['channel', 'woke-channel'].includes(r.kind) && signedIn.resumed.includes(r.ref));
@@ -515,7 +515,7 @@ export async function due(input, { store, now, soot, env, fetch: fetchImpl }) {
     if (c.paused_reason === 'signed_out' && isOff(c)) continue; // a channel nobody uses raises no sign-in need
     out.needs_person.push({ id: c.key, channel: c.key, reason: c.paused_reason });
     const platform = c.platform ?? platformOf(c.key);
-    // A sign-in names the platform's login page and the Nest link that opens the profile's sign-in on its site.
+    // A sign-in names the platform's login page and the app link that opens the profile's sign-in on its site.
     const label = channelLabel(c, platform);
     const profile = profileOf(c);
     const signIn = c.paused_reason === 'signed_out' && LOGIN_URL[platform]

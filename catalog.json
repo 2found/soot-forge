@@ -182,8 +182,8 @@
     },
     {
       "id": "marketing",
-      "name": "Marketing team",
-      "description": "A product-neutral marketing team: radar, writing, editing, a publish guard and queue in its own storage with Bài viết and Hàng đợi pages, Search Console numbers, and an optional marketing hub.",
+      "name": "Marketing",
+      "description": "Marketing for the team's product: radar, writing, editing, a publish guard and queue in its own storage with Bài viết and Hàng đợi pages, Search Console numbers, and an optional marketing hub.",
       "tags": [
         "marketing",
         "collaboration"

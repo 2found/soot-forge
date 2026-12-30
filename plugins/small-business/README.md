@@ -227,7 +227,7 @@ raises the cards.
 | `dropped` | the person stopped it | nobody |
 | `task` | given to a person | that person; marking it done starts the time to measure |
 
-The team that keeps the goals shares these tables with the team that builds and with Marketing
+The team that keeps the goals shares these tables with the team that builds and with Marketing when that is another team
 (`teams.<team>.shares`), on one machine as on two: `handoffs` and `topics` to read, `handoff_events` and
 `topic_events` to insert (`can: "request"`).
 
@@ -235,7 +235,7 @@ The team that keeps the goals shares these tables with the team that builds and 
 
 A content opportunity needs no yes: it becomes a topic for Marketing. A shipped product change becomes one
 only when its opportunity names a search phrase; a fix does not. Where Marketing uses the same tables,
-`topic_next` and `topic_sync` stand around its plan. A Marketing team on another machine uses
+`topic_next` and `topic_sync` stand around its plan. Marketing on another machine uses
 Product loop's `topics_pull` and `topic_report`.
 
 ## Who may do what
@@ -262,9 +262,9 @@ plugin. The Soot that records numbers by hand can take `small-business:tools=met
 
 | Key | Scope | Default |
 |---|---|---|
-| `CYCLE_WEEKS` | Nest | 6 |
-| `MAX_ACTIVE_GOALS` | Nest | 3 |
-| `OPS_WARN_RATIO` | Nest | 0.3 |
+| `CYCLE_WEEKS` | the app | 6 |
+| `MAX_ACTIVE_GOALS` | the app | 3 |
+| `OPS_WARN_RATIO` | the app | 0.3 |
 | `NORTH_STAR` | team | empty: the key of the headline number. Else a recorded metric flagged `north_star`, else `revenue_vnd`, else the first |
 | `SUPPORT_QUEUE_URL` | team | empty: where a person answers the people waiting; named in the card raised from 5 waiting |
 | `SCOREBOARD_URL` | team | empty |

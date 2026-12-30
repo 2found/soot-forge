@@ -98,7 +98,7 @@ def main():
                     help='Issue a machine credential (bindings/host-NAME.json) that may act only as the listed Soots; repeat once per Soot host')
     ap.add_argument('--writer', action='append', default=[])
     ap.add_argument('--pool-manager', action='append', default=[])
-    ap.add_argument('--configurator', action='append', default=[], help='Namespace manager with a separate human-only Nest binding')
+    ap.add_argument('--configurator', action='append', default=[], help='Namespace manager with a separate human-only app binding')
     args = ap.parse_args()
     endpoint = urllib.parse.urlsplit(args.service_url)
     if (endpoint.username is not None or endpoint.password is not None or endpoint.query or endpoint.fragment

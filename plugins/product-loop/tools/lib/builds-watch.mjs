@@ -22,7 +22,7 @@ async function applyDecision(b, deps, rt) {
   const h = got.rows?.find(r => r?.opportunity === b.handoff);
   if (!h) return {};
   if (h.state === 'released' || h.released_at) {
-    // The owner said it is out: the business team already knows.
+    // The owner said it is out: the team that keeps the goals already knows.
     const at = Number.isFinite(Date.parse(h.released_at)) ? new Date(h.released_at).toISOString() : iso(now);
     await store.update('builds', b.id, { state: 'released', detail: 'Đã phát hành.', released_at: at, pushed: 'shipped', pushed_detail: 'Đã phát hành.' });
     return { closed: 'released' };
@@ -94,7 +94,7 @@ export async function team_watch(_input, deps) {
     await store.update('builds', b.id, { state: s.state, detail: s.detail, ...(s.asked ? { asked: s.asked } : {}), ...(s.state === 'released' ? { released_at: iso(now) } : {}) });
     if (s.state !== b.state) changed.push({ ref: b.handoff, state: s.state });
   }
-  // Tell the business team where each build stands (also the ones whose last report could not be sent).
+  // Tell the team that keeps the goals where each build stands (also the ones whose last report could not be sent).
   const sync = await pushEvents(deps, await store.query('builds', [], { order: 'updated_at', desc: true, limit: 100 }));
   const late = { ...(unsent.length ? { answers_unsent: unsent } : {}), ...(unread.length ? { unread } : {}) };
   if (!changed.length && !raise.length && !settle.length && !sync.sent) return { done: true, ...(sync.unsent ? { events_unsent: sync.unsent } : {}), ...late };

@@ -36,7 +36,7 @@ test('Kho khóa: the marketing folder describes its default without sending the 
   const root = plugin.needs.credentials.MARKETING_ROOT;
   assert.equal(root.default, 'team_folder');
   assert.match(root.description, /Mặc định là thư mục riêng của đội; chọn thư mục khác nếu bạn muốn mở nó bằng Finder\./);
-  assert.doesNotMatch(root.description, /Kho khóa|Nest ›|products\.json|brand\.md/);
+  assert.doesNotMatch(root.description, /Kho khóa|app ›|products\.json|brand\.md/);
   const old = plugin.needs.credentials.PRODUCT_ADMIN_KEY;
   assert.equal(old.title, 'Khoá dùng chung (cũ, không cần nữa)');
   assert.equal(old.optional, true, 'the replaced key still works as a fallback, so it stays optional');

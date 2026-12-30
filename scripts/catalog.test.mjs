@@ -293,7 +293,7 @@ for (const [plugin, name] of [['data-pool-console', 'Kho tài liệu']]) test(`t
   assert.match(stdout, /^# fail 0$/m);
 });
 
-test('every plugin Nest lists carries its own localized label, description and keywords (D6.4)', async () => {
+test('every plugin the app lists carries its own localized label, description and keywords (D6.4)', async () => {
   const { readdir } = await import('node:fs/promises');
   const root = join(import.meta.dirname, '..', 'plugins');
   for (const id of await readdir(root)) {

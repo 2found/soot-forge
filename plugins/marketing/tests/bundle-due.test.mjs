@@ -27,7 +27,7 @@ test('a draft nobody published wakes the run; a scheduled, live, stopped, old or
   assert.deepEqual([out.notify, out.drafts.map(d => d.ref).sort(), out.live], [true, ['MK-NEW001', 'MK-REV002'], []], 'a post changed after it went live waits again');
 });
 
-test('a post that went live this week for a topic of the business team wakes the run, so it is reported', async () => {
+test('a post that went live this week for a topic that came from the goals wakes the run, so it is reported', async () => {
   const s = await setup();
   await s.item('MK-TOPIC1', { note: 'Chủ đề OP-0A1B2C3D' }); await s.release('MK-TOPIC1');
   await s.item('MK-TOPIC2', { note: 'Chủ đề OP-0A1B2C3E' }); await s.release('MK-TOPIC2', { slot_at: s.at(20) });

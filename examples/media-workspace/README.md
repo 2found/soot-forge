@@ -27,7 +27,7 @@ declares it in `needs`:
   shared lock and memory-budget JSON from the image-gen README. Installation
   never downloads weights or builds/starts inference.
 - `GOOGLE_WORKSPACE_BINDING`: scoped Google credential JSON, entered per Soot in
-  Nest (`from: operator`), so it has no grant here.
+  the app (`from: operator`), so it has no grant here.
 
 See each installed plugin README for exact binding shapes and explicit dependency
 preparation. Prefer host credential files in production rather than literal

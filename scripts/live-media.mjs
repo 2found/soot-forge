@@ -32,14 +32,14 @@ await mkdir(join(workspace, 'soots'));
 const plugins = ['office', 'ocr', 'tts', 'google-workspace', 'video-editor'];
 // Whole plugins; Google Workspace stays read-only for this lane.
 const selections = { office: ['office'], ocr: ['ocr'], tts: ['tts'], 'google-workspace': ['google-workspace:read'], 'video-editor': ['video-editor'] };
-// The host grants exactly what each plugin's needs name (workspace, env:NAME); operator needs are entered in Nest.
+// The host grants exactly what each plugin's needs name (workspace, env:NAME); operator needs are entered in the app.
 const grants = {}, toolHosts = {}, credentials = {};
 for (const id of plugins) {
   const manifest = JSON.parse(await readFile(join(repo, 'plugins', id, 'soot-plugin.json')));
   const sourced = Object.fromEntries(Object.entries(manifest.needs?.credentials ?? {}).filter(([, need]) => (need.from ?? 'operator') !== 'operator').map(([name, need]) => [name, need.from]));
   grants[id] = { credentials: sourced, ...(manifest.needs?.env?.length ? { env: manifest.needs.env } : {}) };
   toolHosts[id] = { workspace: files };
-  // Operator needs are entered in Nest; this headless lane binds them from the environment instead.
+  // Operator needs are entered in the app; this headless lane binds them from the environment instead.
   if (id === 'google-workspace') credentials[id] = { GOOGLE_WORKSPACE_BINDING: { env: 'SOOT_MEDIA_GOOGLE_WORKSPACE_BINDING',
     operations: manifest.tools.filter(tool => selections[id][0].endsWith(':read') ? tool.run.mode === 'read' : true).map(tool => `${id}_${tool.name}`) } };
   const definition = { id, soul: 'SOUL.md', mission: 'mission.md', plugins: selections[id] };

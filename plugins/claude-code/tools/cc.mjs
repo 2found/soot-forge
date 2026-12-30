@@ -39,7 +39,7 @@ function allowedRoots(env) {
     if (!isAbsolute(r)) fail('not_configured', 'CLAUDE_CODE_DIRS holds absolute paths only.');
     try { const real = realpathSync(r); if (real !== '/') roots.push(real); } catch { /* a root that does not exist allows nothing */ }
   }
-  if (!roots.length) fail('not_configured', 'None of the folders in CLAUDE_CODE_DIRS exists (or only "/" was given). Set real folders in Nest.');
+  if (!roots.length) fail('not_configured', 'None of the folders in CLAUDE_CODE_DIRS exists (or only "/" was given). Set real folders in the app.');
   return roots;
 }
 function checkDir(dir, env) {
@@ -48,7 +48,7 @@ function checkDir(dir, env) {
   try { real = realpathSync(dir); if (!statSync(real).isDirectory()) throw new Error('not a directory'); }
   catch { fail('invalid_request', 'dir does not exist or is not a folder.'); }
   const ok = allowedRoots(env).some(root => { const rel = relative(root, real); return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel)); });
-  if (!ok) fail('dir_not_allowed', 'dir is outside the folders the operator allowed (CLAUDE_CODE_DIRS). Pick a folder inside one, or ask the operator to add it in Nest.');
+  if (!ok) fail('dir_not_allowed', 'dir is outside the folders the operator allowed (CLAUDE_CODE_DIRS). Pick a folder inside one, or ask the operator to add it in the app.');
   return real;
 }
 function claudeBin(env) {
@@ -60,7 +60,7 @@ function claudeBin(env) {
   for (const d of String(env.PATH ?? '').split(delimiter)) if (d && isAbsolute(d) && runnable(join(d, 'claude'))) return join(d, 'claude');
   const home = join(env.HOME ?? '', '.local', 'bin', 'claude');
   if (env.HOME && runnable(home)) return home;
-  return fail('claude_not_found', 'Claude Code (claude) was not found on PATH or in ~/.local/bin. Install it, or set CLAUDE_BIN in Nest.');
+  return fail('claude_not_found', 'Claude Code (claude) was not found on PATH or in ~/.local/bin. Install it, or set CLAUDE_BIN in the app.');
 }
 
 // ---------- shapes ----------

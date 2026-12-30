@@ -155,13 +155,13 @@ that task or thread.
 After the founder approved a newsletter, the sheet's "Gửi bản tin…" sends you:
 "Gửi bản tin <ref> (<title>) tới <n> người đăng ký qua email send. Bản này tôi
 đã duyệt." (request id `send-<ref>`). The approval of the words is not the
-approval of the send: the send waits for its own Nest approval.
+approval of the send: the send waits for its own app approval.
 
 1. `page_view {view: "item", ref}`. Go on only when its newsletter row is a
    hand-off (approved) and not held as changed; otherwise answer that it waits
    for Duyệt, and send nothing.
 2. Without the `email` plugin's `email_send` tool, or when the row's `via` is
-   `export` (a list of more than 10 addresses: each send is its own Nest
+   `export` (a list of more than 10 addresses: each send is its own app
    approval), send nothing: answer that the founder can press **Xuất ra file**
    on the desk and send the files with their own tool.
 3. Read the list: `newsletter/subscribers.csv` in the marketing
@@ -174,7 +174,7 @@ approval of the send: the send waits for its own Nest approval.
    two subscribers in one `to`: each would see the other), `subject` the
    approved subject, `text` the approved body exactly, `action_id` `nl-<ref>-`
    followed by the address with every character other than `a-z` and `0-9`
-   turned into `-`, cut to 64 characters. Each call waits for Nest's approval
+   turned into `-`, cut to 64 characters. Each call waits for the app's approval
    of email sending in Cần bạn, unless the founder set email sending to Tự làm
    in the team's Quyền. Never send another way and never ask to skip that
    approval.

@@ -1,10 +1,10 @@
 ---
 name: marketing-setup
-description: "Finish setting up a marketing team built from the plugin (or by hand): give the person one task per open setup item with its link (library folder, posting server, browser sign-ins, TikTok accounts, Search Console, approvals), wire the video work sent to the factory and the posting repeat, and add any missing desk repeat. Load it when the team is new, when the Lead asks you to check the setup, or when the desk stops moving."
+description: "Finish setting up marketing in a team: give the person one task per open setup item with its link (library folder, posting server, browser sign-ins, TikTok accounts, Search Console, approvals), wire the video work sent to the factory and the posting repeat, and add any missing desk repeat. Load it when the team is new, when the Lead asks you to check the setup, or when the desk stops moving."
 ---
-# Set up a marketing team
+# Set up marketing in a team
 
-The team's coordinator (the editor) runs this once the team exists, and again
+The team's main assistant runs this once the team has the plugin, and again
 whenever the Lead or the person asks whether the setup is complete. Never ask for
 a key or a sign-in in chat: each open item is one `task` assigned to the person
 (`human`), with its link, and nothing else.
@@ -54,7 +54,7 @@ Read what is already set first; give a task only for what is open.
    the Lead's own browser: one press on a profile opens a large sheet in the Soot app on
    the site's login page, in that profile, and the person signs in there (its
    done button records the site and the account). The Lead needs no grant for
-   the profile, but it must select the `browser-use` plugin; Nest adds the plugin to
+   the profile, but it must select the `browser-use` plugin; the app adds the plugin to
    the Lead when the plugin is installed, so if the sign-in button says the Lead
    has no browser, the person installs the browser plugin
    (`nest://settings/setup`); never sign in from chat. A member that posts uses

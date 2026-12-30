@@ -1,6 +1,6 @@
 // @ts-check
 // The page's words in Vietnamese and English (D2.4: the labels belong to the
-// plugin, not to Nest). Nothing here prints an id, a byte count or a revision
+// plugin, not to the app). Nothing here prints an id, a byte count or a revision
 // number on its own; those stay in the support details.
 
 const vi = {

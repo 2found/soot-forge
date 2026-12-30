@@ -58,11 +58,11 @@
             },
             "telegram_webhook_active": {
               "vi": "Bot này đang gửi tin cho một dịch vụ khác qua webhook nên máy không nhận được. Tắt webhook ở dịch vụ đó hoặc dùng bot riêng cho máy; máy tự kết nối lại.",
-              "en": "This bot sends its messages to another service by webhook. Turn that webhook off or use a separate bot; Nest reconnects by itself."
+              "en": "This bot sends its messages to another service by webhook. Turn that webhook off or use a separate bot; the app reconnects by itself."
             },
             "telegram_poll_conflict": {
               "vi": "Một chương trình khác (có thể là một máy khác) đang nhận tin của bot này. Tắt nó hoặc dùng bot riêng; máy tự thử lại.",
-              "en": "Another program (maybe another Nest) is receiving this bot's messages. Stop it or use a separate bot; Nest retries by itself."
+              "en": "Another program (maybe another computer) is receiving this bot's messages. Stop it or use a separate bot; the app retries by itself."
             }
           }
         }

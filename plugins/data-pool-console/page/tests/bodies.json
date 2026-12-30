@@ -1,5 +1,5 @@
 [
-  { "name": "legacy pools body (Nest link sheets, knowledge picker): list collections", "mode": "view",
+  { "name": "legacy pools body (the app's link sheets, knowledge picker): list collections", "mode": "view",
     "input": { "kind": "pools", "input": { "limit": 20 } }, "valid": true },
   { "name": "legacy query body: search documents", "mode": "view",
     "input": { "kind": "query", "input": { "action": "search", "pool": "lohi-support", "query": "hoan LT", "offset": 0, "limit": 20 } }, "valid": true },

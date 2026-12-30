@@ -195,7 +195,7 @@
       "verdict": "covered",
       "wave": null,
       "target": "plugin marketing / marketing-measure, marketing-radar",
-      "reason": "A marketing team already runs a weekly report.",
+      "reason": "The marketing plugin already runs a weekly report.",
       "sha256": "1baa23d227dcfce4335b571603d6628990f11622802e8ed2fb907c0a25ddc359"
     },
     {
@@ -330,7 +330,7 @@
       "id": "speed-to-lead",
       "verdict": "covered",
       "wave": null,
-      "target": "plugins live-chat, website-chat, team-cs / cs-triage, crm / crm-capture",
+      "target": "plugin live-chat (cs-triage), crm / crm-capture",
       "reason": "Inbound answering and capture exist.",
       "sha256": "39b3bc4ba3f7585aea718ff35d194a0d67dd0c89960c1b0864503d9633129e49"
     },
@@ -354,7 +354,7 @@
       "id": "ticket-deflector",
       "verdict": "adapt",
       "wave": 1,
-      "target": "skill customer-reply (defers to team-cs / cs-triage)",
+      "target": "skill customer-reply (defers to live-chat / cs-triage)",
       "reason": "Check the order in an export and draft a calm reply; a refund is the person.",
       "sha256": "cbd6a74c715d6c61e3a846e5a5bef2916f967701acb653f1c086fdc1f98ad62f"
     }

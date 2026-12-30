@@ -9,12 +9,9 @@ and woke you with `small-business_signals`. You write the list once; nobody
 answers a question mid-run. Cost is one short run: no browsing, no research, no
 sub-agents, no other tool than the ones named here.
 
-1. Read what customers asked for: `data {op: "query", scope: "team:<support team>", table: "voc", limit: 60}`
-   (your own team when it answers customers; else the team that shares its `voc`
-   table with yours, which your mission or `workspace {op: "directory"}` names). Each row has `kind`, `summary`
-   and `created`, already free of personal detail. Count the rows of the last 14 days by `kind` and note
-   the themes that repeat; that is your customer feedback. If the call is refused,
-   fails or the team is unreachable, you have no voc: say so in one clause and go
+1. Read what customers asked for: `voc_ledger_query {since_days: 14, limit: 200}`.
+   `counts.by_kind` has the numbers and each row a `summary`; note the themes that repeat; that is your customer feedback. If you do not have the tool or
+   the call fails, you have no voc: say so in one clause and go
    on with the packet. If it answers with zero rows that is a real
    answer ("no feedback"), not a failure.
    Then call `small-business_signals {voc: true}` once (`{voc: false}` when voc was

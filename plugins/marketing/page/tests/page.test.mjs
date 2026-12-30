@@ -1,5 +1,5 @@
 // The Marketing desk mini app: bodies the page tools accept, "—" and a reason
-// for anything not measured, approving only through Nest's own card, writes
+// for anything not measured, approving only through the app's own card, writes
 // from a press with a request id kept across a lost answer, a bundle that
 // never fetches, sets text only and is the current build, and every tab and
 // sheet drawn from real page_view answers. tests/ is not shipped.
@@ -208,7 +208,7 @@ test('a hubless desk with nothing made yet: empty state, no notice (hubless is a
   assert.deepEqual(d.opened, ['nest://settings/setup?key=MARKETING_HUB']);
 });
 
-test('an item waiting for approval: Chờ duyệt everywhere, Duyệt… opens Nest\'s approval card, the desk never approves', async () => {
+test('an item waiting for approval: Chờ duyệt everywhere, Duyệt… opens the app\'s approval card, the desk never approves', async () => {
   const w = await world();
   const s = await saved(w);
   const approvals = [{ id: 'ap-7', state: 'pending', tool: 'publish_bundle', ref: s.ref, created_at: new Date(T0 - 7 * H).toISOString(), expires_at: new Date(T0 + 17 * H).toISOString() }];
@@ -228,7 +228,7 @@ test('an item waiting for approval: Chờ duyệt everywhere, Duyệt… opens N
   assert.doesNotMatch(sheet(d), BAD_TEXT, sheet(d).match(BAD_TEXT)?.[0]);
   await press(d, d.find('[data-k="approve"]'));
   assert.deepEqual(d.opened, ['nest://needs/approve/ap-7']);
-  assert.equal(d.calls.filter(c => c.mode === 'action').length, 0, 'approving is Nest\'s card, not a desk action');
+  assert.equal(d.calls.filter(c => c.mode === 'action').length, 0, 'approving is the app\'s card, not a desk action');
   assert.equal(w.publishes(), 0);
 });
 
@@ -309,7 +309,7 @@ test('create: one press writes the item and hands it to the Editor under ask-<re
   assert.ok(asks().every(a => a.opts.request_id === `ask-${ref}`), 'the same item is asked under the same id');
   assert.equal(d.app.children[1].childNodes.length, 0, 'the sheet closes once the Editor has it');
   assert.equal(d.find('[role="tab"][aria-selected="true"]')?.getAttribute('data-k'), 'tab:content');
-  // Later, from the item: the same words under the same id, so Nest keeps one request.
+  // Later, from the item: the same words under the same id, so the app keeps one request.
   assert.match(main(d), /Vì sao bộ này đang được đọc nhiều/, 'the new item is on the desk at once');
   assert.doesNotMatch(main(d), /Chưa có nội dung nào/);
   await press(d, d.find('.mk-row.click', /Vì sao bộ này đang được đọc nhiều/));
@@ -431,7 +431,7 @@ test('a hub out of its minute budget says so and waits, not "down"; Thử lại 
   assert.match(main(d), /Chín bộ tiên hiệp nên đọc/);
 });
 
-test('an item Nest approved that the Editor has not scheduled yet reads as approved, not waiting for the founder', () => {
+test('an item the app approved that the Editor has not scheduled yet reads as approved, not waiting for the founder', () => {
   const s = M.itemState({ state: 'granted' }, T0);
   assert.deepEqual([s.tag, s.tone], ['Đã duyệt, đội đang xếp lịch', 'run']);
   assert.ok(ICONS.includes(s.icon), s.icon);
@@ -469,7 +469,7 @@ test('a TikTok cell draws one line per account with its own state; the sheet pau
   assert.equal(d.find('[data-k="step:resume"]'), null);
   assert.doesNotMatch(sheet(d), /Làm lại từ đầu tới cuối|Bật lại @acme/);
   assert.equal(d.app.children[1].querySelectorAll('button').filter(b => /Đăng nhập/.test(text(b))).length, 1, 'one Đăng nhập for the one signed-out account');
-  // Nest's sign-in cannot be read here, so the signed-out line also offers Bật lại (the person signed in outside Nest).
+  // The app's sign-in cannot be read here, so the signed-out line also offers Bật lại (the person signed in outside the app).
   await press(d, d.find('[data-k="acct:resume:tiktok-acme"]'));
   const acts = () => d.calls.filter(c => c.mode === 'action').map(c => [c.input.op, c.input.scope, c.input.channel]);
   assert.deepEqual(acts(), [['resume', 'account', 'tiktok-acme']]);
@@ -514,7 +514,7 @@ test('Nội dung without any Claude Code job has no Claude Code card', async () 
 
 // ---------- T3: an account's browser profile, chosen on the desk ----------
 
-/** A desk world with Nest's runtime: the plugin reads the profiles and writes what it uses one for. */
+/** A desk world with the app's runtime: the plugin reads the profiles and writes what it uses one for. */
 async function withRuntime(profiles, o = {}) {
   const w = await world();
   w.rt = fakeRuntime({ profiles, fallback: w.hub.fetch, clock: () => w.now, ...o });
@@ -633,7 +633,7 @@ test('Thêm tài khoản TikTok: handle and profile, checked in place; the new a
   assert.match(text(d.find('[data-k="cell:acct:tiktok-acme-two"]')), /@acme\.two/, 'the Kênh đăng cell lists it too');
 });
 
-test('a TikTok cell with no account offers Thêm tài khoản; with no profile in Nest it points to Kho khóa', async () => {
+test('a TikTok cell with no account offers Thêm tài khoản; with no profile in the app it points to Kho khóa', async () => {
   const w = await withRuntime([]);
   const d = await desk(w);
   await tab(d, 'channels');

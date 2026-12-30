@@ -1,5 +1,5 @@
 // Local harness: serves the bundle with the soot-pages bundle headers and a fake
-// Nest host page. Usage: node serve.mjs <folder of the app's kit: miniapp.js> [port]. Not shipped (release archives leave out tests/).
+// App host page. Usage: node serve.mjs <folder of the app's kit: miniapp.js> [port]. Not shipped (release archives leave out tests/).
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';

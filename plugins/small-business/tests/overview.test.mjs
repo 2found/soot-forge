@@ -109,7 +109,7 @@ test('a build moves through the page: answered, shipped, given to a person', asy
   assert.ok(![release.id, task.id, question.id].some(id => after.waiting.some(x => x.id === id)));
 });
 
-test('an empty Nest answers an empty page, never an error', async () => {
+test('an empty team answers an empty page, never an error', async () => {
   const v = await world().call('overview_view', {}, PAGE);
   assert.deepEqual([v.period, v.has_source, v.direction, v.goals, v.ended, v.numbers, v.waiting, v.running, v.results], [null, false, null, [], [], [], [], [], { hits: 0, measured: 0, next_check_at: null, items: [] }]);
 });

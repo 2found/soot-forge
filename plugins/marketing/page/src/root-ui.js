@@ -51,5 +51,5 @@ export function rootBlock(/** @type {any} */ root, /** @type {any} */ u) {
     x.bad ? null : disc);
 }
 
-/** The same place in a sentence, for the sheet's own messages: "thư mục dữ liệu của đội Marketing". */
+/** The same place in a sentence, for the sheet's own messages: "thư mục dữ liệu marketing của đội". */
 export const where = (/** @type {any} */ root) => T.rootWords(root);

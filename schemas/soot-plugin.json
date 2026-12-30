@@ -303,6 +303,13 @@
                   "null"
                 ]
               },
+              "releases": {
+                "description": "releases has the app draw its release and git flow dialogs over the mini app, on the person's press; only for a plugin that ships with the runtime.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
               "replaces": {
                 "description": "replaces names the built-in screens the mini app can stand in for (ReplaceTargetOK). A person chooses whether it does.",
                 "items": {
@@ -1366,7 +1373,7 @@
             ]
           },
           "scope": {
-            "description": "scope is nest (the default) or product. A product value never falls back to the Nest value or another product's.",
+            "description": "scope is nest (the default) or team. A team value never falls back to the Nest value or another team's.",
             "type": [
               "string",
               "null"
@@ -1450,7 +1457,7 @@
             ]
           },
           "scope": {
-            "description": "scope is nest (the default) or product.",
+            "description": "scope is nest (the default) or team.",
             "type": [
               "string",
               "null"

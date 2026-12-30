@@ -7,21 +7,21 @@ The plugin is only the adapter, `soot-channel` in [`adapter/`](adapter/): it add
 no tools, skills or grants, and installing or selecting it starts nothing.
 `soot-plugin.json` declares the `telegram` and `discord` platforms in
 `channel.platforms`, with the setup `ui` (guide, bot token field, error copy)
-Nest renders in Cài đặt → Kênh chat; Nest has no platform names of its own.
+The app renders in Cài đặt → Kênh chat; the app has no platform names of its own.
 
 What Soots, plugins, grants and teams are is in the Soot guide (the `soot-domain` skill, which ships with the Soot runtime); this plugin is kept separate from it on purpose: it is an adapter binary, not knowledge.
 
 The **deployment** starts it. A host binding in the deployment's `channels`
-map (Nest: Cài đặt → Kênh chat) makes the Soot runtime supervise one
+map (the app: Cài đặt → Kênh chat) makes the Soot runtime supervise one
 `soot-channel <telegram|discord>` process per enabled binding, with the bot
 token read from the host vault just before start. The bot token is entered only
-in Nest's form; it is never part of this plugin, a chat or the adapter's state.
+in the app's form; it is never part of this plugin, a chat or the adapter's state.
 
 ## Install
 
-Nothing to install with Nest: Nest ships `soot-channel` next to its bundled
+Nothing to install with the app: it ships `soot-channel` next to its bundled
 `soot`, and the runtime finds it there. A CLI-only install (`soot` without
-Nest) puts the compiled adapter on the PATH the runtime inherits (one file, no
+the app) puts the compiled adapter on the PATH the runtime inherits (one file, no
 Node needed):
 
 ```sh
@@ -30,7 +30,7 @@ install dist/soot-channel /usr/local/bin/soot-channel
 ```
 
 or, with Node.js 22+, `npm install -g --install-links ./adapter`. Either way
-the deployment starts it; you never run it yourself. When it is missing, Nest's
+the deployment starts it; you never run it yourself. When it is missing, the app's
 Kênh chat pane says so.
 
 `soot-channel --version` prints the adapter and contract version

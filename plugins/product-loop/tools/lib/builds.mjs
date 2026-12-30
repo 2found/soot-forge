@@ -12,7 +12,7 @@ import { RIGHTS_CARD, rightsCard } from './cards.mjs';
 const REF = /^OP-[0-9A-F]{8}$/;
 /** States of a build that is not over. */
 export const OPEN = ['draft_ready', 'queued', 'spawned', 'starting', 'building', 'asking', 'answered', 'blocked', 'delivered'];
-/** A build's local state -> the event the business team is told about. */
+/** A build's local state -> the event the team that keeps the goals is told about. */
 export const EVENT_OF = { spawned: 'started', starting: 'started', building: 'progress', asking: 'asking', blocked: 'stopped', delivered: 'handover', released: 'shipped', dropped: 'dropped' };
 /** Events told again when what they say changed: a new question, a new line of progress. */
 const RETOLD = ['progress', 'asking'];
@@ -42,7 +42,7 @@ const eventOf = b => (b.state === 'draft_ready' && sentOf(b) ? 'stopped' : EVENT
 const placeOf = b => (b.ticket && sentOf(b) && b.state !== 'draft_ready' ? `task:${b.ticket}` : b.ticket ?? null);
 
 /**
- * Tell the business team where each build stands: one `handoff_events` row per change (a `progress` row again only when its
+ * Tell the team that keeps the goals where each build stands: one `handoff_events` row per change (a `progress` row again only when its
  * detail changed). A row that could not be sent stays unsent (`pushed` behind `state`) and goes out on the next call.
  * {sent, unsent}. Without a runtime token nothing is sent and every pending row counts as unsent.
  */
@@ -111,7 +111,7 @@ async function next(had, h, approved, deps) {
 }
 
 /**
- * builds_pull: the approved handoffs of the business team that are not with the factory yet. Run again it
+ * builds_pull: the approved handoffs of the team that keeps the goals that are not with the factory yet. Run again it
  * sends nothing twice. Work the factory cannot take stays here and is tried on every pull; the page says what is missing. Tool-only, no model, no approval of its own: the owner's Go is the only one.
  */
 export async function builds_pull(_input, deps) {
@@ -126,7 +126,7 @@ export async function builds_pull(_input, deps) {
   };
   for (const state of ['approved', 'queued']) {
     const error = await read({ state });
-    if (error) return unreadable('handoffs_unreadable', error, /scope|grant|forbidden|denied/i.test(error) ? { raise: [rightsCard('Plugin chưa đọc được việc đã duyệt của đội Kinh doanh.')] } : {});
+    if (error) return unreadable('handoffs_unreadable', error, /scope|grant|forbidden|denied/i.test(error) ? { raise: [rightsCard('Plugin chưa đọc được việc đã duyệt ở trang Kinh doanh.')] } : {});
   }
   // What waits here for something missing: the page already shows it as stopped, so it is read by its own key.
   const waiting = (await store.query('builds', [eq('state', 'draft_ready')], { desc: true, limit: 50 })).filter(b => sentOf(b) && !seen.has(b.handoff));

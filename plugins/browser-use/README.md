@@ -10,14 +10,14 @@ always stealth. See [how it works and was measured](../../docs/browser-stealth.m
 The standalone adapter source is bundled in `adapter/`; it runs separately from Soot. No desktop UI lives in this plugin.
 
 The simplest install needs nothing but Soot: click **Cài trình duyệt** in
-Nest's browser panel, or run `soot browser install` on the host that runs the
+The app's browser panel, or run `soot browser install` on the host that runs the
 Soot. Either downloads a prebuilt single-file `soot-browser` and the pinned
 `agent-browser` (about 30 MB, checksum-pinned by the runtime) into the Soot
 home, then Chrome for Testing (about 190 MB download, 380 MB unpacked). Neither the app nor the CLI carries them,
 so nobody pays for a browser they never open.
 
 The manifest also declares the browser as a **program** (`programs[chromium]`,
-about 225 MB). Nest's Programs list reads `chromium_check` (`soot browser status
+about 225 MB). The app's Programs list reads `chromium_check` (`soot browser status
 --json --check`, a read tool that never downloads and exits 1 while the browser
 is missing, as a `check_op` must) and its Install button runs
 `chromium_install` (`soot browser install --json`, a write tool). Both return
@@ -40,14 +40,14 @@ browser tool answers that the browser is not installed and how to install it;
 nothing else about the Soot changes.
 
 `soot nest new` selects browser-use for the general Soot from the latest stable Forge release.
-Nest selects both browser-use and desktop-app. Existing customized Soot definitions
+The app selects both browser-use and desktop-app. Existing customized Soot definitions
 are preserved; opt them in with `"plugins": ["browser-use", "desktop-app"]` alongside
 their existing selections. The plugin declares `needs.env: ["PATH", "HOME"]`; the host grants them in
 `grants.plugins`: `{"browser-use": {"env": ["PATH", "HOME"]}}` (or `soot grant browser-use`).
 
 The manifest's `interface.tool_area` declares label, renderer, read/action tools,
 width/min/max, aspect width/height, resizability and `capabilities`
-(`input: full`, `stream: websocket`, `pacing: frames`). Nest owns rendering. Installing
+(`input: full`, `stream: websocket`, `pacing: frames`). The app owns rendering. Installing
 the plugin alone grants nothing: a Soot selects the plugin whole (`browser-use`; `browser-use:read` gives the skill and `browser-use_view` only, not `browser-use_control`).
 The manifest invokes the installed `soot-browser` directly; no per-call `npx` lookup or download. `--install-links` copies the adapter and pinned dependencies into the operator’s global prefix, outside the plugin/configuration snapshot. Keep that prefix on the Soot host’s PATH.
 
@@ -79,7 +79,7 @@ shared with others: profiles contain website credentials.
 
 ### Named profiles, task binding and proxies
 
-A person grants named sign-in profiles in Nest › Cài đặt › Trình duyệt; the plugin
+A person grants named sign-in profiles in the app › Cài đặt › Trình duyệt; the plugin
 declares `SOOT_BROWSER_PROFILES`, `SOOT_BROWSER_PROFILE` and
 `SOOT_BROWSER_PROXIES` in `needs.env` (one grant covers the three; contract
 `browser-profiles` v2). Each call works in one profile, chosen in this order:
@@ -121,7 +121,7 @@ never starts a browser. Explicit close ends the process and retains the profile.
 Frames are transient; user actions have durable receipts and are never retried
 automatically. The stream endpoint and profile path remain on the host.
 
-Viewer delivery is ACK-paced at up to 15 FPS on current Soot/Nest: a decoded,
+Viewer delivery is ACK-paced at up to 15 FPS on current Soot: a decoded,
 presented frame releases the next frame. Hidden panels stop viewing without
 closing the browser. Agent work uses snapshots and refs and needs no viewer.
 See [implementation and measured verification](../../docs/browser-use-optimization.md).

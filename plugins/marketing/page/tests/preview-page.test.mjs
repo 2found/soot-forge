@@ -259,7 +259,7 @@ test('the sheet shows a skeleton while the item reads and a way back when it can
 
 // ---------- Gửi lại sửa ----------
 
-test('Gửi lại sửa with a card pending opens Nest\'s card with the note, 500 characters at most', async () => {
+test('Gửi lại sửa with a card pending opens the app\'s card with the note, 500 characters at most', async () => {
   const { w, hand } = await setup();
   const d = await desk(w, { view: patchItem(hand, approval, { media: MEDIA, poster: POSTER, account: '@acme', tiktok: { file: MP4, path: 'p', caption: 'c' } }) });
   await open(d, /Ep 1/);

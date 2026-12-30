@@ -3,13 +3,13 @@
 This plugin provides the fixed `view` and `action` executables, selected as a whole (`"plugins": ["data-pool-console"]`).
 The human surface is the `library` mini app (`interface.miniapps`, slot `data.tab`,
 access `operator`), whose bundle sends exactly the bodies below through the
-app's kit (`_kit/miniapp.js`); Nest's link sheets and knowledge picker send the same
+app's kit (`_kit/miniapp.js`); the app's link sheets and knowledge picker send the same
 `pools`/`query` bodies to `view`. Both operations
 require host-derived `interaction: true`, a namespace-manager identity and a
 separate `DATA_POOL_UI` binding. Ordinary model operations ignore a human marker.
 The shared gateway derives identity from its operation-scoped token.
 
-Nest uses the existing conversation interface transport; it never connects to
+The app uses the existing conversation interface transport; it never connects to
 PostgreSQL or opens the `data_pool` schema directly. Inputs and responses
 contain no database URL, database role, service token or host environment. No
 installation, database startup, implicit grant or model run occurs on opening
@@ -47,7 +47,7 @@ receipt before any further mutation.
 Pool details expose `policy_revision`, effective `grants`, `host_managers` and
 `bound_soots`. Namespace administrators cannot be revoked through pool grants.
 
-Admission: a person turns Kho dữ liệu on for a Soot in that Soot's settings in Nest; collection grants are changed in Nest's Quyền hạn (the console page's grants tab only shows them). `storage.soots` is fixed at install, so a host Soot created later is
+Admission: a person turns Kho dữ liệu on for a Soot in that Soot's settings in the app; collection grants are changed in the app's Quyền hạn (the console page's grants tab only shows them). `storage.soots` is fixed at install, so a host Soot created later is
 admitted at runtime. `action` kind `manage` with `{ "action": "admit", "soot":
 "<id>", "level": "read|write", "host": "<@host client name>", "request_id": … }`
 (host may be omitted when the service has one machine credential) or

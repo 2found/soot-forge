@@ -37,7 +37,7 @@ Runner là Go binary `bin/soot-writing` trong folder plugin; build từ module �
 ```
 
 Plugin khai báo credential tùy chọn `ARTIFACT_STORE` (`soot-plugin.json` `needs`) — đường dẫn
-tuyệt đối của artifact store, do operator nhập cho từng Soot trong Nest, hoặc bind trong
+tuyệt đối của artifact store, do operator nhập cho từng Soot trong app, hoặc bind trong
 deployment qua env hoặc file:
 
 ```json

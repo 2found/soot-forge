@@ -56,7 +56,7 @@ async function act(/** @type {string} */ op, rest = {}) {
   });
 }
 
-/** "Nhờ viết bài": Nest opens a new task for the writer Soot (nest://new). */
+/** "Nhờ viết bài": the app opens a new task for the writer Soot (nest://new). */
 function askWriter(/** @type {any} */ d) {
   if (!d.writer) return null;
   return button(S.t.askWrite, () => soot.open(M.writeLink(d.writer)), 'btn sm out');
@@ -75,7 +75,7 @@ function doNext(b, d, p) {
     case 'confirm': S.id = p.id; return void run(load);
   }
 }
-/** Sign in on a platform: Nest opens the Soot's browser (nest://browser/<soot>); the person signs in there, then turns the channel on. */
+/** Sign in on a platform: the app opens the Soot's browser (nest://browser/<soot>); the person signs in there, then turns the channel on. */
 function signIn(/** @type {any} */ d, /** @type {string} */ id, /** @type {string} */ _label) { soot.open(M.signInLink(d.editor, id)); }
 /** The next-step line of a post or item, and its one button. */
 function nextBlock(/** @type {any} */ d, /** @type {any} */ p, /** @type {any} */ n = p.next, skip = '') {
@@ -87,7 +87,7 @@ function nextBlock(/** @type {any} */ d, /** @type {any} */ p, /** @type {any} *
 
 function postList(d) {
   const t = S.t;
-  // One labelled select, not a third row of tabs under Nest's two (audit 2026-11-14 N12); none while every count is 0.
+  // One labelled select, not a third row of tabs under the app's two (audit 2026-11-14 N12); none while every count is 0.
   const filter = (d.counts.all ?? 0) > 0 || S.filter !== 'all' ? h('label', { class: 'line filter' }, h('span', { class: 'muted' }, t.show),
     h('select', { class: 'input sm', onchange: (/** @type {any} */ e) => { S.filter = e.target.value; void run(load); } },
       ...Object.entries(t.tabs).map(([k, label]) => h('option', { value: k, selected: S.filter === k }, `${label} (${d.counts[k] ?? 0})`)))) : null;

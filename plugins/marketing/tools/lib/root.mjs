@@ -1,5 +1,5 @@
 // The marketing library on disk: MARKETING_ROOT, a folder the operator names in
-// Nest (an optional `from: operator` credential). Every path a tool reads or
+// the app (an optional `from: operator` credential). Every path a tool reads or
 // writes is relative to it and checked twice: lexically (no absolute path, no
 // `..`, no NUL, no dot segment) and on disk (the real path of the target, or of
 // its nearest existing parent, stays inside the real root), so a symlink that

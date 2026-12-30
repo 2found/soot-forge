@@ -1,5 +1,5 @@
-// The topic queue across two runtimes: Marketing's machine pulls the business team's `topics` and reports on `topic_events`;
-// the business team's machine folds the reports (inside handoff_events_apply). The `soot` CLI is a stub wired to both worlds.
+// The topic queue across two runtimes: Marketing's machine pulls the team that keeps the goals's `topics` and reports on `topic_events`;
+// the team that keeps the goals's machine folds the reports (inside handoff_events_apply). The `soot` CLI is a stub wired to both worlds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stubSoot, TOKEN, RUNTIME } from './stub-soot.mjs';

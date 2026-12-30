@@ -86,7 +86,7 @@ export async function gather({ store, env, now, fetch: fetchImpl, soot, team = n
   W.hubless = (await store.query('posts', [], { order: 'updated_at', desc: true, limit: 200 })).filter(p => p.kind !== 'reply');
   // The plugin's own channels (a TikTok account is one) and the videos it posts, so a delivered mvf campaign shows what became of it.
   W.channels = await store.query('channels', [], { limit: 50 });
-  // The profiles' sign-in state is Nest's (browser.profiles.read): read once, only when a channel names a profile and
+  // The profiles' sign-in state is the app's (browser.profiles.read): read once, only when a channel names a profile and
   // the view shows a channel's state (not the content or library tabs).
   W.soot = soot ?? null;
   W.profiles = profiles && W.channels.some(c => typeof c.rules?.profile === 'string') || W.hub.channels?.channels?.some(c => (c.accounts ?? []).some(a => a.profile))
@@ -154,7 +154,7 @@ export function cellFor(W, channel) {
   }
   if (channel === 'newsletter') {
     const subscribers = W.subscribers;
-    // The email plugin sends one message, so one Nest approval, per address: past a small list the founder exports instead.
+    // The email plugin sends one message, so one app approval, per address: past a small list the founder exports instead.
     const state = subscribers === null ? (setup.newsletter ? 'no_list' : 'off') : W.abilities?.email && subscribers <= EMAIL_SEND_MAX ? 'email' : 'export';
     return { ...base, state, via: state === 'email' ? 'send' : state === 'export' ? 'export' : null, subscribers, waiting: releases('newsletter', 'handoff', 'exported').length };
   }
@@ -317,7 +317,7 @@ function derive(W, it) {
   const decided = (a) => t(a.decided_at ?? a.created_at);
   const sendingAsk = has('sending');
   const pending = approval?.state === 'pending' && (!live || t(approval.created_at) > t(live.approved_at)) && !sendingAsk;
-  // Approved on Nest, but the Editor has not run the approved call yet: nothing is scheduled and the founder has nothing to do.
+  // Approved in the app, but the Editor has not run the approved call yet: nothing is scheduled and the founder has nothing to do.
   const granted = approval?.state === 'approved' && (!live || decided(approval) > t(live.approved_at));
   let stage, state, note = null, at = null;
   if (it.meta?.state === 'stopped') [stage, state] = ['making', 'stopped'];
@@ -731,7 +731,7 @@ function channelView(W, input) {
         : cell.state === 'no_account' || (cell.state === 'off' && cell.why === 'not_chosen' && W.hub.bound && ['x', 'facebook'].includes(channel)) ? [{ id: 'create_account', done: false }, { id: 'connect', done: false, ask: true }]
           : [];
   const waiting = W.items.filter(i => (i.plan ?? []).some(p => p.channel === channel && ['scheduled', 'held', 'after_approval', 'handoff', 'no_account', 'channel_not_connected'].includes(p.state)));
-  // A TikTok cell binds its accounts to Nest's browser profiles on the desk (T3): the profiles it may offer.
+  // A TikTok cell binds its accounts to the app's browser profiles on the desk (T3): the profiles it may offer.
   return { view: 'channel', key: channel, cell, steps, rules: rulesFor(W.state, channel), waiting: waiting.slice(0, 20).map(itemRow), sources: W.sources,
     ...(channel === 'tiktok' ? { profiles: profileChoices(W, 'tiktok') } : {}) };
 }

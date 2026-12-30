@@ -1,4 +1,4 @@
-// A fake Nest: answers bridge v2 calls from its own frame with an in-memory
+// A fake app: answers bridge v2 calls from its own frame with an in-memory
 // data-pool service (the shapes of plugins/data-pool/runner) and a host receipt
 // store keyed by request id (soot-pages §3). window.library is the test driver.
 const frame = document.getElementById('frame');
@@ -11,7 +11,7 @@ const docs = new Map([
   ])],
   ['lohi-content-style', new Map()],
 ]);
-let draft = null; // the unfinished request Nest keeps for the page
+let draft = null; // the unfinished request the app keeps for the page
 const receipts = new Map(), hostReceipts = new Map(), activity = [];
 const state = { writes: 0, dropNext: false, busyNext: false, calls: [] };
 const meta = d => ({ id: d.id, title: d.title, source: d.source, tags: d.tags, revision: d.revision, updated_at: d.updated_at, writer: d.writer });

@@ -1,4 +1,4 @@
-// The topic queue for a Marketing team on another machine than the team that keeps the goals, the same split as a build
+// The topic queue for Marketing on another machine than the team that keeps the goals, the same split as a build
 // (builds.mjs): Marketing pulls. `topics_pull` reads that team's `topics` item and says "handed" on its insert-only queue
 // `topic_events`; `topic_report` says what came of the topic (a draft written, a post published with its address and
 // numbers, a post that already covered it, or nothing in it for a reader). small-business folds those rows. No model.
@@ -19,7 +19,7 @@ const keyOf = (ref, kind) => `${ref}:${kind}`;
 const reported = async (store, now) => Object.fromEntries(Object.entries((await getState(store, REPORTED)) ?? {}).filter(([, at]) => now - Date.parse(at) < HOLD_MS));
 const kindOf = v => (KINDS.includes(v) ? v : 'content');
 
-/** One event row on the business team's queue; {ok} or {error}. */
+/** One event row on the team that keeps the goals's queue; {ok} or {error}. */
 const tell = (rt, deps, topic, state, more = {}) => dataInsert(rt, businessTeam(deps.env), 'topic_events',
   { opportunity_ref: topic.ref, kind: topic.kind, state, at: iso(deps.now), ...more });
 
@@ -47,7 +47,7 @@ export async function topics_pull(_input, deps) {
   return { topic, waiting: rest.length, ...(rest.length ? { more: rest.slice(0, MORE).map(r => { const { ref, kind, query } = view(r); return { ref, kind, query }; }) } : {}), ...(said.error ? { unsent: said.error } : {}), notify: true, wake: true };
 }
 
-/** What Marketing did with one topic, told to the business team. */
+/** What Marketing did with one topic, told to the team that keeps the goals. */
 export async function topic_report(input, deps) {
   const ref = String(input.ref ?? ''), state = input.state;
   if (!REF.test(ref)) fail('invalid_request', 'ref is the topic ref topics_pull gave (OP-XXXXXXXX).');
@@ -61,7 +61,7 @@ export async function topic_report(input, deps) {
   if (rt.skip) return rt.skip;
   const r = await tell(rt, deps, { ref, kind: kindOf(input.kind) }, state,
     { post, url, published_at: state === 'published' ? iso(at ?? deps.now) : null, clicks: count(input.clicks), signups: count(input.signups) });
-  if (r.error) fail('not_sent', `The business team did not get the report (${short(r.error, 160)}). Call again later.`);
+  if (r.error) fail('not_sent', `The team that keeps the goals did not get the report (${short(r.error, 160)}). Call again later.`);
   await setState(deps.store, REPORTED, { ...await reported(deps.store, deps.now), [keyOf(ref, kindOf(input.kind))]: iso(deps.now) });
   return { ok: true, ref, state };
 }

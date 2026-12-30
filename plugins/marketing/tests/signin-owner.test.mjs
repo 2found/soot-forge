@@ -1,5 +1,5 @@
-// T2: "signed in" has one owner, the browser profile's sites in Nest (contract browser-profiles §3a). A Poster's
-// sign-out is told to the profile; a sign-in the person records in Nest resumes the channels on that profile and
+// T2: "signed in" has one owner, the browser profile's sites in the app (contract browser-profiles §3a). A Poster's
+// sign-out is told to the profile; a sign-in the person records in the app resumes the channels on that profile and
 // settles their one card; without the runtime grant the plugin never guesses (the desk shows "—" with why).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -47,7 +47,7 @@ function runtime({ granted = ['x-lohi', 'social'], scopes = ['read', 'report'] }
     if (changed) Object.assign(site, { state: 'signed_out', signed_out_at: iso(T0), signed_out_by: 'soot:poster' });
     return answer(200, { profile: id, host, state: 'signed_out', site, changed });
   };
-  /** The person's "Tôi đã đăng nhập" in Nest at `at`. */
+  /** The person's "Tôi đã đăng nhập" in the app at `at`. */
   rt.signIn = (id, host, at, handle = '@lohi2com') => {
     const sites = rt.sites[id] ??= [];
     const rest = sites.filter(s => s.host !== host);
@@ -86,7 +86,7 @@ async function signedOutX(w) {
   return { id, out };
 }
 
-test('AC2.2 fail signed_out: keeps when the pause began and tells Nest the site is signed out on the row\'s profile, never with the token in the answer', async () => {
+test('AC2.2 fail signed_out: keeps when the pause began and tells the app the site is signed out on the row\'s profile, never with the token in the answer', async () => {
   const w = world();
   const { out } = await signedOutX(w);
   assert.deepEqual(out, { state: 'failed', profile_report: { profile: 'x-lohi', host: 'x.com', ok: true, state: 'signed_out', changed: true } });
@@ -142,7 +142,7 @@ test('AC2.2/AC2.4 due: one Đăng nhập card per profile linking its sign-in; a
   due = await w.call('due', { schedule: true });
   assert.equal(w.ch('x-lohi').paused, true);
   assert.ok(due.raise.some(c => c.group === 'signin:x-lohi'));
-  // The person records the sign-in in Nest: the next due resumes x-lohi, posts its held post and settles the card.
+  // The person records the sign-in in the app: the next due resumes x-lohi, posts its held post and settles the card.
   w.rt.signIn('x-lohi', 'x.com', w.now);
   w.now += 10 * MIN;
   const id = await postOn(w, 'x-lohi', 'Bạn thích nhân vật phản diện nào nhất trong truyện huyền huyễn gần đây?');
@@ -212,7 +212,7 @@ test('AC2.2 non-happy due: without the read grant nothing resumes and the answer
   assert.equal((await ok.call('due', {})).resumed, undefined);
 });
 
-test('AC2.1 desk: an account line shows its profile\'s sign-in from Nest; without the grant "—" with why and a Cấp quyền link to the Soot', async () => {
+test('AC2.1 desk: an account line shows its profile\'s sign-in from the app; without the grant "—" with why and a Cấp quyền link to the Soot', async () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'signin-')));
   try {
     const lib = join(dir, 'marketing');
@@ -228,7 +228,7 @@ test('AC2.1 desk: an account line shows its profile\'s sign-in from Nest; withou
     const v = await desk(w);
     const line = v.cell.accounts.find(a => a.channel === 'tiktok-lohi');
     assert.deepEqual([line.state, line.sign_in.state, line.sign_in.at, line.sign_in.href], ['signed_out', 'signed_in', iso(T0 - 60 * MIN), 'nest://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com'],
-      'the row waits for its resume; Nest says the profile is signed in');
+      'the row waits for its resume; the app says the profile is signed in');
     assert.equal(v.steps.find(s => s.id === 'sign_in').href, 'nest://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com');
     assert.equal(M.stepText(v.steps[0], { channel: 'tiktok' }).button, 'Đăng nhập');
     assert.deepEqual(M.signInText(line.sign_in, T0), { text: `Đã đăng nhập · ${M.when(iso(T0 - 60 * MIN), T0)}`, tone: 'ok' });
@@ -238,7 +238,7 @@ test('AC2.1 desk: an account line shows its profile\'s sign-in from Nest; withou
     assert.deepEqual(u.sign_in, { state: null, why: 'no_grant', host: 'tiktok.com', href: 'nest://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com', grant: 'nest://soot/lohi-editor' });
     assert.equal(none.rt.calls.length, 0);
     assert.deepEqual(M.signInText(u.sign_in, T0), { text: '—', tone: 'idle', why: 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.', grant: 'nest://soot/lohi-editor' });
-    // A profile Nest does not have, an unreachable Nest, and the other states.
+    // A profile the app does not have, an unreachable the app, and the other states.
     const gone = world();
     gone.rt.profiles = [];
     assert.equal((await desk(gone)).cell.accounts[0].sign_in.why, 'browser_profile_unknown');
@@ -251,11 +251,11 @@ test('AC2.1 desk: an account line shows its profile\'s sign-in from Nest; withou
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('AC2.5 no plugin text points to a place Nest does not have, and no sign-in links the Soot\'s browser', () => {
+test('AC2.5 no plugin text points to a place the app does not have, and no sign-in links the Soot\'s browser', () => {
   const files = [];
   const walk = dir => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) walk(p); else if (/\.(m?js|md)$/.test(e.name)) files.push(p); } };
   for (const d of ['tools', 'page/src', 'campaigns/src', 'skills']) walk(join(root, d));
-  const STALE = [/Cài đặt › Trình duyệt/, /(Mở|ở|vào|Nest →) Thiết lập/, /Mở trình duyệt của Editor/, /khung bên phải/];
+  const STALE = [/Cài đặt › Trình duyệt/, /(Mở|ở|vào|app →) Thiết lập/, /Mở trình duyệt của Editor/, /khung bên phải/];
   for (const f of files) {
     const text = readFileSync(f, 'utf8').split('\n').filter(l => !/split\(\//.test(l)).join('\n');
     for (const re of STALE) assert.equal(re.test(text), false, `${f.slice(root.length + 1)} says ${re}`);

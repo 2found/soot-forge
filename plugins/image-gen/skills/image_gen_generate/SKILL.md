@@ -17,7 +17,7 @@ rewrite it with shell, or ask for an upload that is already attached. Describe t
 keep details the user asked to preserve. Do not ask the user to attach an image already listed in the current input. The host
 must prepare the pinned `llm_vision` projector; missing vision weights are an
 explicit failure, never a silent text-only generation. Source images remain
-unchanged. Return a Markdown link to the new PNG path for Nest’s authenticated
+unchanged. Return a Markdown link to the new PNG path for the app’s authenticated
 workspace preview.
 
 The selected model is Qwen Image 2.1 Turbo, Abiray's Q4_K_M conversion. There is

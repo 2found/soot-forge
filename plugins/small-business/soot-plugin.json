@@ -1739,7 +1739,7 @@
     {
       "name": "signals",
       "title": "Gói tín hiệu của tuần",
-      "description": "The compact packet (at most 4.5 KiB) the weekly opportunities are chosen from: the direction and the active cycle goals with where each stands (goals [{id, t title, st behind|on_track|reached|unknown|upcoming|ended, m metric, v value, to target, left days}], the ones behind first), metric changes against the previous period, top sources, why support handed over, opportunities and decisions with actual_delta, last launches and awareness (content topics by reader awareness over 8 weeks). Customer feedback is read first, from the support team's voc table with the data tool; say so with voc: true. Wakes the Soot in a chain.",
+      "description": "The compact packet (at most 4.5 KiB) the weekly opportunities are chosen from: the direction and the active cycle goals with where each stands (goals [{id, t title, st behind|on_track|reached|unknown|upcoming|ended, m metric, v value, to target, left days}], the ones behind first), metric changes against the previous period, top sources, why support handed over, opportunities and decisions with actual_delta, last launches and awareness (content topics by reader awareness over 8 weeks). Customer feedback is read first, with voc_ledger_query; say so with voc: true. Wakes the Soot in a chain.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2084,7 +2084,7 @@
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Gộp tiến độ dựng vào bàn giao",
-      "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. It also raises the owner's cards (a question of an older build, a build to release, one that stopped; a question of the factory is already in Cần bạn) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (product-loop's topics_pull and topic_report, on another Nest) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
+      "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. It also raises the owner's cards (a question of an older build, a build to release, one that stopped; a question of the factory is already in Cần bạn) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (product-loop's topics_pull and topic_report, on another app) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
       "parameters": {
         "type": "object",
         "properties": {},

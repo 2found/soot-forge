@@ -93,12 +93,12 @@ Multiple tabs: `tab list`, `tab new https://example.com`, `tab t1`,
 `tab close t1`. Verify the target tab before acting; the user can switch tabs
 in the tool area. No shared global/default browser session.
 
-Nest fits the page to its tool area, never narrower than 800 pixels. Use the
+The app fits the page to its tool area, never narrower than 800 pixels. Use the
 current viewport and refresh snapshots after it changes; do not
 force 1280×800 before ordinary browsing. Explicit
 `{"action":"resize","width":1280,"height":800}` or portrait sizes are for
 tasks that require testing a specific viewport. `browser-use_view {}` is the
-availability probe; Nest receives live video through the stream. Prefer snapshot
+availability probe; the app receives live video through the stream. Prefer snapshot
 for model-readable content.
 
 Close the browser with `{"action":"close"}` when you are done with it: after
@@ -112,7 +112,7 @@ failed mutation as permission to repeat it: inspect current state first.
 Credentials belong to the user's site session or operator-approved secret source.
 Never guess credentials or bypass authorization.
 
-Dependencies: `soot browser install` on the host (Nest's browser panel has a
+Dependencies: `soot browser install` on the host (the app's browser panel has a
 **Cài trình duyệt** button for it), or Node.js 24+ and
 `npm install -g --install-links ./adapter` from the installed browser-use plugin
 directory. If a tool says the browser is not installed, ask the user to install

@@ -110,7 +110,7 @@ team. Retain the latest 1,000 references per conversation; sequence pagination a
 `oldest_sequence` disclose truncation. This is not a version archive or proof the
 model used a source in its final answer.
 
-Nest's existing Data pane provides root/child navigation, breadcrumbs, team and
+The app's existing Data pane provides root/child navigation, breadcrumbs, team and
 direct access, private boundaries, rename/move and original-conversation links.
 Human writes retain generation/revision checks. Policy conflicts preserve entered
 fields and let the operator reload the current policy before resubmitting.

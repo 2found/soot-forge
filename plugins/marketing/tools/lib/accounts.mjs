@@ -1,5 +1,5 @@
 // Binding a browser profile to an account row, and adding a TikTok account, from the desk (T3). The row
-// (`channels`, rules.profile) is what the Publisher's claim carries; the profile is Nest's (browser.profiles.read
+// (`channels`, rules.profile) is what the Publisher's claim carries; the profile is the app's (browser.profiles.read
 // lists them, browser.profiles.report records what this plugin uses one for: "Dùng cho" in Kho khóa).
 //
 // The binding field is `browser_profile`, never `profile`: the host checks a tool input's top-level `profile`
@@ -33,16 +33,16 @@ async function boundElsewhere(store, profile, key) {
   return (await store.query('channels', [], { limit: 50 })).find(c => c.key !== key && profileOf(c) === profile && platformOf(c.key) === platform && c.paused_reason !== 'retired') ?? null;
 }
 
-/** The profiles as the desk offers them: read once, refused in plain codes when Nest cannot be read. */
+/** The profiles as the desk offers them: read once, refused in plain codes when the app cannot be read. */
 async function readFor(deps) {
   const read = await readProfiles(deps.env, deps.fetch);
-  if (!read.ok) fail('profiles_unread', `Nest's browser profiles cannot be read (${read.why}): grant this plugin browser.profiles.read, or bind with channels_setup.`);
+  if (!read.ok) fail('profiles_unread', `The app's browser profiles cannot be read (${read.why}): grant this plugin browser.profiles.read, or bind with channels_setup.`);
   return read;
 }
 
 /**
  * After a row moves to `profile`: a row paused `signed_out` was waiting for a sign-in on its *old* profile, so the new
- * profile's own state decides. Signed in on the platform's site (as the same account, when Nest knows the handle):
+ * profile's own state decides. Signed in on the platform's site (as the same account, when the app knows the handle):
  * the row resumes now. Otherwise this is a new wait, stamped now, and the next sign-in on this profile resumes it (due).
  * A row a person paused, or one that runs, is left as it is.
  */
@@ -96,7 +96,7 @@ export async function bindProfile(key, profile, deps) {
     return { id: key, profile: null, previous: before, ...(before ? {} : { unchanged: true }), usage: await writeUse(deps, row, before, null) };
   }
   const read = await readFor(deps);
-  if (!read.profiles.some(p => p?.id === profile)) fail('browser_profile_unknown', `Nest has no browser profile ${profile}.`);
+  if (!read.profiles.some(p => p?.id === profile)) fail('browser_profile_unknown', `The app has no browser profile ${profile}.`);
   const other = await boundElsewhere(store, profile, key);
   if (other) fail('profile_in_use', `Hồ sơ ${profile} đang dùng cho ${other.account ?? other.key} (${other.key}); mỗi tài khoản một hồ sơ.`);
   let settled = {};
@@ -131,7 +131,7 @@ export async function addAccount(input, deps) {
     fail('account_exists', `Đã có tài khoản ${had.account ?? key} (${key}).`);
   }
   const read = await readFor(deps);
-  if (!read.profiles.some(p => p?.id === profile)) fail('browser_profile_unknown', `Nest has no browser profile ${profile}.`);
+  if (!read.profiles.some(p => p?.id === profile)) fail('browser_profile_unknown', `The app has no browser profile ${profile}.`);
   const other = await boundElsewhere(store, profile, key);
   if (other) fail('profile_in_use', `Hồ sơ ${profile} đang dùng cho ${other.account ?? other.key} (${other.key}); mỗi tài khoản một hồ sơ.`);
   await channels_setup({ channels: [{ id: key, account, profile }] }, deps);

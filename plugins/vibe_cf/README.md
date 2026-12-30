@@ -18,7 +18,7 @@ Plugin được chọn nguyên (`"plugins": ["vibe_cf"]`); `"vibe_cf:read"` ch�
 
 ## Credentials
 
-Declared in `soot-plugin.json` `needs`: `CF_BINDING` (operator credential, entered per Soot in Nest or bound by a deployment `credentials` entry with `operations`) and optional `ARTIFACT_STORE`. `CF_BINDING` JSON:
+Declared in `soot-plugin.json` `needs`: `CF_BINDING` (operator credential, entered per Soot in the app or bound by a deployment `credentials` entry with `operations`) and optional `ARTIFACT_STORE`. `CF_BINDING` JSON:
 
 ```json
 {

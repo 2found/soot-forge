@@ -39,7 +39,7 @@ export async function world({ hub = true, now = T0, teamFolder = false } = {}) {
   w.store = fakeStore({ clock: () => w.now });
   w.hub = fakeHub({ clock: () => w.now, sites: ['acme', 'beta'] });
   w.env = { SOOT_TEAM: 'growth', MARKETING_ROOT: w.root, ...(hub ? hubEnv() : {}) };
-  // w.fetch (when set) stands in for the hub's, e.g. to compose a fake Nest runtime (fake-runtime.mjs).
+  // w.fetch (when set) stands in for the hub's, e.g. to compose a fake app runtime (fake-runtime.mjs).
   // A refusal comes back as {error: {code, message}}, as the CLI prints it.
   w.call = (name, input, ctx = {}, over = {}) => run(name, { input, ...ctx }, { store: over.store ?? w.store, now: w.now, env: over.env ?? w.env, fetchImpl: over.fetch ?? w.fetch ?? w.hub.fetch })
     .catch(e => { if (!e.code) throw e; return { error: { code: e.code, message: e.message } }; });

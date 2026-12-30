@@ -17,7 +17,7 @@ const REASON = {
 };
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/;
 
-/** Open a job's session: its own chat in Nest, where the log and the question to the person are. */
+/** Open a job's session: its own chat in the app, where the log and the question to the person are. */
 export const openJob = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`nest://conversation/${encodeURIComponent(id)}`); };
 
 /** Open the task a video was sent to the factory as. */
@@ -68,7 +68,7 @@ const UNSENT = {
   address_unknown: 'Không tìm thấy đội xưởng',
   team_empty: 'Đội xưởng chưa có ai nhận việc, sẽ tự gửi lại',
   inbox_team: 'Đội xưởng không nhận việc từ đội khác',
-  outbox_team: 'Đội Marketing không được gửi việc ra ngoài đội',
+  outbox_team: 'Đội không được gửi việc ra ngoài đội',
 };
 const wordsOf = (/** @type {Record<string, string>} */ map, /** @type {any} */ code) => (typeof code === 'string' && Object.hasOwn(map, code) ? map[code] : null);
 

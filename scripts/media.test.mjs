@@ -52,7 +52,7 @@ test('Google Workspace covers three services with no automatic grants', async ()
   }
   assert.equal(manifest.needs.credentials.GOOGLE_WORKSPACE_BINDING.from ?? 'operator', 'operator');
   const host = JSON.parse(await readFile(new URL('examples/media-workspace/deployment.example.json', root), 'utf8'));
-  assert.equal(host.grants.plugins['google-workspace'].credentials.GOOGLE_WORKSPACE_BINDING, undefined, 'the operator enters it in Nest');
+  assert.equal(host.grants.plugins['google-workspace'].credentials.GOOGLE_WORKSPACE_BINDING, undefined, 'the operator enters it in the app');
 });
 
 test('optional HyperFrames host dependency is pinned and locked to the version 2build marketing-video renders with', async () => {

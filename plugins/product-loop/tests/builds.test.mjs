@@ -1,6 +1,6 @@
 // The product handoff end to end, with small-business's real tools on the other side of the wire: the server records a yes
 // as an approved handoff that carries the requirement; the machine with the factory gives it to that team as one piece of
-// work (builds_pull), reads that work (team_watch) and reports through the business team's queue; the server folds the
+// work (builds_pull), reads that work (team_watch) and reports through the team that keeps the goals's queue; the server folds the
 // events back (handoff_events_apply) and shows them. The work mail is a fake of the runtime's contract (fake-factory.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

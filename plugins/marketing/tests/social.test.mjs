@@ -364,7 +364,7 @@ test('AC6: a reader reply is answered once — a second draft, before or after t
   await assert.rejects(w.call('draft_save', { request_id: 'a3', kind: 'reply', channel: 'x-lohi', parent: r, body: 'Cảm ơn lần nữa!' }), { code: 'not_answerable' });
 });
 
-test('AC11: a published reply can be unpublished from Nest like a post', async () => {
+test('AC11: a published reply can be unpublished from the app like a post', async () => {
   const w = world();
   const { d } = await answeredReply(w);
   const c = (await w.call('claim', { id: d, action: 'reply' })).claim;
@@ -443,7 +443,7 @@ test('AC11: the Hàng đợi view on a fresh workspace never writes (its storage
   assert.equal(store.data.channels.some(c => c.key === 'blog-lohi'), false);
 });
 
-test('AC5 sign-in: a signed-out need names the login page and the Nest sign-in link (Kho khóa without a profile); "Đã đăng nhập" keeps that channel paused until Bật', async () => {
+test('AC5 sign-in: a signed-out need names the login page and the app sign-in link (Kho khóa without a profile); "Đã đăng nhập" keeps that channel paused until Bật', async () => {
   const w = world();
   await w.call('channels_setup', { channels: CHANNELS });
   const due = await w.call('due', {}, { soot: 'lohi-editor' });

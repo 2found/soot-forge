@@ -7,14 +7,14 @@ marketing video with the 2build `marketing-video` skill.
 
 The plugin runs `claude -p --output-format stream-json --verbose --dangerously-skip-permissions` in a folder you allow,
 unattended, in a detached process. Nothing here holds a credential; the only thing it talks to is the Soot runtime on this
-machine (see "Background jobs in Nest").
+machine (see "Background jobs in the app").
 
 ## Setup (on the machine that runs the session)
 
 1. **Log in to Claude Code once, interactively:** run `claude` in a terminal and sign in with your subscription. The
    plugin never sets an API key: it passes only `PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `LANG`, `LC_ALL`, `TMPDIR`,
    `TERM` and `CLAUDE_CONFIG_DIR` (if set) to Claude Code. No `ANTHROPIC_API_KEY`, no `*_KEY`, `*_TOKEN` or `SOOT_*`.
-2. Set these in Nest (the plugin's settings), all optional except the first:
+2. Set these in the app (the plugin's settings), all optional except the first:
 
 | name | meaning |
 | --- | --- |
@@ -72,9 +72,9 @@ or the complete `start` input `{key, title, dir, prompt}`):
 Put the day in `key` (`video-2026-11-24`) so each day is its own session and a repeated run is answered, never doubled.
 A busy answer (`waiting: "busy"`) reaches `video_job`, which frees the brief's slot so the next fire tries again.
 
-## Background jobs in Nest
+## Background jobs in the app
 
-The plugin declares `needs.runtime: ["jobs.write"]`. Once the host grants it (`soot grant claude-code`, Nest **Cấp quyền**),
+The plugin declares `needs.runtime: ["jobs.write"]`. Once the host grants it (`soot grant claude-code`, the app **Cấp quyền**),
 the runtime gives each `start`, `stop` and `watch` call `SOOT_RUNTIME_URL` and `SOOT_RUNTIME_TOKEN`, and the job shows
 as a card in the chat that started it (a tool-only schedule's job lands in that schedule's conversation):
 

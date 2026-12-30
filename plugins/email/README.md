@@ -13,7 +13,7 @@ trong plugin này.
 ## Credential (operator, không phải model)
 
 `EMAIL_BINDING` (`soot-plugin.json` `needs`) là credential của operator — một JSON string, nhập cho
-từng Soot trong Nest hoặc bind trong deployment `credentials` (qua `env` hoặc
+từng Soot trong app hoặc bind trong deployment `credentials` (qua `env` hoặc
 `file`, kèm `operations`) — chứa toàn bộ cấu hình tài khoản:
 
 ```json

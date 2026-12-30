@@ -1,4 +1,4 @@
-/* Kho tài liệu. Colors come from Nest's semantic tokens (set by the app's kit,
+/* Kho tài liệu. Colors come from the app's semantic tokens (set by the app's kit,
    _kit/miniapp.js); the fallbacks keep the page readable without it. */
 :root {
   color-scheme: light dark;

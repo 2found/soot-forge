@@ -29,14 +29,11 @@ test('signals is a packet under 3 KiB that wakes the Lead', async () => {
   assert.ok(!JSON.stringify(out.packet).includes(KEY));
 });
 
-test('customer feedback is read by the Soot from the voc table; the packet only notes that it was', async () => {
+test('customer feedback is read by the Soot; the packet only notes that it was', async () => {
   const w = mk();
   await w.call('scoreboard_sync');
   assert.equal((await w.call('signals', { voc: true })).packet.cs_voc, 'contract');
   assert.equal((await w.call('signals', { voc: false })).packet.cs_voc, undefined);
-  const skill = readFileSync(new URL('../skills/weekly-opportunities/SKILL.md', import.meta.url), 'utf8');
-  assert.match(skill, /scope: "team:<support team>", table: "voc"/);
-  assert.match(skill, /signals \{voc: true\}/);
 });
 
 test('the packet stays under 3 KiB however long the history and the titles are', async () => {
@@ -90,7 +87,7 @@ test('declared outcomes, needs and tools match what the code emits and reads', (
   for (const t of ['opportunities', 'decisions']) assert.ok(!tables[t].columns.some(c => ['part', 'moat'].includes(c.name)), t);
 });
 
-test('the page bundle: plain files, no network, no innerHTML, Vietnamese, colours from Nest\'s tokens', () => {
+test('the page bundle: plain files, no network, no innerHTML, Vietnamese, colours from the app\'s tokens', () => {
   const [html, js, css] = ['index.html', 'app.js', 'app.css'].map(f => readFileSync(new URL(`page/${f}`, root), 'utf8'));
   assert.match(html, /lang="vi"/);
   assert.match(html, /viewport/);

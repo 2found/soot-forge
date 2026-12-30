@@ -5,7 +5,7 @@
 const __model = (() => {
 // What the page sends and how it reads the answer. The body of every call is
 // the data-pool interface body {kind, input} (docs/nest-interface.md): the same
-// one Nest's link sheets and knowledge picker send, so the page and those
+// the app's link sheets and knowledge picker send, so the page and those
 // callers share one contract with the view/action tools.
 
 const VIEW_KINDS = ['overview', 'pools', 'query', 'activity', 'status'];
@@ -144,7 +144,7 @@ function recall(storage) {
 }
 
 // Behind a host the frame has no usable storage (an opaque-origin sandbox), so
-// the record is held by Nest through three view calls (B20): `draft.get`,
+// the record is held by the app through three view calls (B20): `draft.get`,
 // `draft.set` with `value` and `draft.clear`, 8 KB of JSON at most. `io` is
 // (kind, value?) => Promise<{ok, output}>; with no host (a page opened on
 // its own) the sessionStorage path above is the fallback.
@@ -171,7 +171,7 @@ return { VIEW_KINDS, ACTION_KINDS, viewBody, actionBody, randomID, outcome, PAGE
 // ---- src/text.js ----
 const __text = (() => {
 // The page's words in Vietnamese and English (D2.4: the labels belong to the
-// plugin, not to Nest). Nothing here prints an id, a byte count or a revision
+// plugin, not to the app). Nothing here prints an id, a byte count or a revision
 // number on its own; those stay in the support details.
 
 const vi = {

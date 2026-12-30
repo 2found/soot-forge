@@ -131,7 +131,7 @@ export async function video_job(input, { store, now }) {
   if (input.started !== true && input.already !== true) fail('invalid_request', 'video_job takes claude-code_start\'s answer: {started, id, key, title, log, result_path}, {already: true, …} or {waiting: "busy", …}.');
   if (typeof input.id !== 'string' || !ID.test(input.id)) fail('invalid_request', 'id is the job id claude-code_start answered.');
   const was = jobs.find(j => j.key === key && j.id === input.id);
-  // The runtime's job (what Nest shows in the chat that started it) is the start's own answer; a start without one (no
+  // The runtime's job (what the app shows in the chat that started it) is the start's own answer; a start without one (no
   // grant, an old runtime) keeps what an earlier answer for the same job held, and `runtime_job_error` says why none came.
   const runtime_job = runtimeJobOf(input.runtime_job) ?? was?.runtime_job ?? null;
   const entry = { ...(from.parent ? { parent: from.parent, folder: from.folder } : {}), ...(was ?? {}), id: input.id, key, title, state: was?.state === 'done' || was?.state === 'failed' ? was.state : 'running',

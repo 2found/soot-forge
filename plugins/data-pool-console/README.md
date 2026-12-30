@@ -1,7 +1,7 @@
 # Data pool console
 
 The human interface for the [data-pool](../data-pool/README.md) plugin: the
-**Kho tài liệu** mini app (en: *Library*), a tab under Nest's Data area. The
+**Kho tài liệu** mini app (en: *Library*), a tab under the app's Data area. The
 manifest declares it in `interface.miniapps` (id `library`, slot `data.tab`,
 access `operator`, bundle `page/`, `provides: ["knowledge"]`). Two tools,
 `view` (read, the mini app's query `view`) and `action` (write, its action
@@ -24,7 +24,7 @@ and opens no database.
 
 `page/` is a static bundle: `index.html`, `app.css` and one classic script
 `app.js`, built from the ES modules in `page/src/` by `page/tests/build.mjs`
-(deterministic; the tests fail when `app.js` is stale). Nest
+(deterministic; the tests fail when `app.js` is stale). The app
 frames it with `sandbox="allow-scripts"` under `connect-src 'none'`, so the page
 never fetches: every read and write goes through the app's kit
 (`_kit/miniapp.js`: `soot.view`, `soot.run`), and its body is the data-pool `{kind, input}` body in [the contract](docs/nest-interface.md).
@@ -47,7 +47,7 @@ never fetches: every read and write goes through the app's kit
   hạn page; a page grants nothing.
 - Activity: bounded and paged.
 - Recovery: only `{request_id, kind, action, pool, at}` goes to
-  `sessionStorage`, never document content. Inside Nest's opaque-origin frame,
+  `sessionStorage`, never document content. Inside the app's opaque-origin frame,
   storage is unavailable; the page then says so and asks the person not to
   reload until the request is checked.
 
@@ -56,7 +56,7 @@ Develop and check it locally (never against a live host):
 ```sh
 node page/tests/build.mjs            # rebuild app.js after editing src/
 node --test page/tests/page.test.mjs
-node page/tests/serve.mjs <kit folder> 8765       # fake Nest + in-memory pool at /host/host.html
+node page/tests/serve.mjs <kit folder> 8765       # fake app + in-memory pool at /host/host.html
 ```
 
 `page/tests/` is not shipped: release archives leave out `tests/` folders and `*.test.mjs`.

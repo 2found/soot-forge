@@ -41,7 +41,7 @@ Tools: `docs_list`, `docs_read`, `docs_create`, `docs_batch_update`, `docs_expor
 
 Credentials are declared in `soot-plugin.json` `needs`: `FILE_ROOT` comes from the workspace,
 `PYTHON_EXECUTABLE` prepared by the runtime from `requirements.lock` (`from: python`), and `GOOGLE_WORKSPACE_BINDING` is an
-operator credential entered per Soot in Nest (or bound by a deployment `credentials` entry
+operator credential entered per Soot in the app (or bound by a deployment `credentials` entry
 with `operations`). The host grants the other non-operator sources in `grants.plugins` (or `soot grant google-workspace`).
 A complete consumer example is in the repository
 [`examples/media-workspace`](../../examples/media-workspace/); it is not inside the plugin.

@@ -13,7 +13,7 @@ const plugin = JSON.parse(await readFile(new URL('../../soot-plugin.json', impor
 const bodies = JSON.parse(await readFile(new URL('bodies.json', import.meta.url), 'utf8'));
 const tool = name => plugin.tools.find(t => t.name === name);
 
-test('the page and Nest share one body: legacy pools/query bodies pass, an unknown kind is refused with a reason', () => {
+test('the page and the app share one body: legacy pools/query bodies pass, an unknown kind is refused with a reason', () => {
   const ajv = new Ajv2020({ strict: false });
   const params = { view: ajv.compile(tool('view').parameters), action: ajv.compile(tool('action').parameters) };
   for (const c of bodies) {
@@ -200,7 +200,7 @@ test('B20: behind a host the draft record rides draft.get/set/clear; sessionStor
   assert.deepEqual(await M.recallDraft(undefined, storage), M.recoveryRecord(pending));
 });
 
-test('E6: the page has no h1 of its own (Nest owns it) and B21: it declares the knowledge capability', async () => {
+test('E6: the page has no h1 of its own (the app owns it) and B21: it declares the knowledge capability', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8') + readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /h\('h1'|<h1/);

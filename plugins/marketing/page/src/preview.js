@@ -15,7 +15,7 @@ const SVG = 'http://www.w3.org/2000/svg';
 const KEY = 'nest://settings/setup?key=MARKETING_ROOT';
 /** Frames with no playable video: the cover dims and the reason sits on it. */
 const OFF = new Set(['failed', 'missing', 'refused', 'big', 'down', 'loading']);
-/** The notes sent back: the most Nest's card takes. */
+/** The notes sent back: the most the app's card takes. */
 const NOTE_MAX = 500;
 
 /** @type {Map<string, any>} */

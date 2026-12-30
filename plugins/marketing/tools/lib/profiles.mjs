@@ -3,12 +3,12 @@
 // `browser.profiles.report`, through the per-call SOOT_RUNTIME_URL + SOOT_RUNTIME_TOKEN the host issues for the plugin's
 // `needs.runtime` once it is granted. No token means no grant: the plugin then never guesses a state. The token is sent
 // only to that URL and never written to an answer or a log. A Soot can never mark a site signed in: that is the
-// person's statement in Nest.
+// person's statement in the app.
 
 /** The site a platform signs in on, as the runtime keys it (no www.). */
 export const PLATFORM_HOST = { x: 'x.com', facebook: 'facebook.com', reddit: 'reddit.com', tiktok: 'tiktok.com' };
 
-/** The Nest link that opens a profile's sign-in sheet on a host; without a profile, Kho khóa's sign-in list. */
+/** The app link that opens a profile's sign-in sheet on a host; without a profile, Kho khóa's sign-in list. */
 export function signInLink(profile, host) {
   if (!profile) return 'nest://settings/browser';
   return `nest://settings/browser?profile=${encodeURIComponent(profile)}${host ? `&sign_in=${encodeURIComponent(host)}` : ''}`;

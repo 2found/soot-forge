@@ -445,7 +445,7 @@ export function cellText(c) {
   return { tone: 'none', l1: '—', l2: '' };
 }
 /**
- * A profile's sign-in, from Nest's own state (`sign_in` of a cell or an account line): "Đã đăng nhập · 09:00 hôm nay",
+ * A profile's sign-in, from the app's own state (`sign_in` of a cell or an account line): "Đã đăng nhập · 09:00 hôm nay",
  * "Đã đăng xuất · …", "Chưa đăng nhập", or "—" with why it cannot be told (the plugin is not granted to read it: `grant`
  * is the link that grants it). Null without a profile.
  */

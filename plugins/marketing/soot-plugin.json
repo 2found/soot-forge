@@ -4,8 +4,8 @@
     "en": "Marketing"
   },
   "description": {
-    "vi": "Kỹ năng và công cụ của một đội marketing: theo dõi nguồn, viết, duyệt, đăng và rút kinh nghiệm.",
-    "en": "The know-how and tools of a marketing team that researches, writes, reviews, publishes and learns."
+    "vi": "Kỹ năng và công cụ làm marketing cho sản phẩm của đội: theo dõi nguồn, viết, duyệt, đăng và rút kinh nghiệm.",
+    "en": "The know-how and tools to market the team's product: research, write, review, publish and learn."
   },
   "keywords": {
     "vi": [
@@ -507,7 +507,7 @@
     {
       "name": "social_list",
       "title": "Xem bản nháp mạng xã hội",
-      "description": "List social posts, newest first, optionally by channel or status. Uncertain Facebook posts are looked up on the Page first. approved means released for X and waiting for the browser poster on the operator's computer. approval_asked_at is set on a draft whose revision waits for an operator's decision in Nest.",
+      "description": "List social posts, newest first, optionally by channel or status. Uncertain Facebook posts are looked up on the Page first. approved means released for X and waiting for the browser poster on the operator's computer. approval_asked_at is set on a draft whose revision waits for an operator's decision in the app.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2463,7 +2463,7 @@
     {
       "name": "bundle_due",
       "title": "Xem có bài nào cần duyệt hay đăng",
-      "description": "Whether the team has anything for the weekly publish run: a blog, community or newsletter draft of the last 28 days that is neither scheduled nor live, or a post that went live in the last 8 days for a topic of the business team. The first step of that run, so no model wakes with nothing to publish. Read only.",
+      "description": "Whether the team has anything for the weekly publish run: a blog, community or newsletter draft of the last 28 days that is neither scheduled nor live, or a post that went live in the last 8 days for a topic that came from the goals. The first step of that run, so no model wakes with nothing to publish. Read only.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -3007,7 +3007,7 @@
           },
           "runtime_job": {
             "type": "object",
-            "description": "claude-code_start's runtime_job: the job as Nest shows it ({id, conversation_id}), kept so the desk can open its chat.",
+            "description": "claude-code_start's runtime_job: the job as the app shows it ({id, conversation_id}), kept so the desk can open its chat.",
             "properties": {
               "id": {
                 "type": "string",
@@ -3909,7 +3909,7 @@
       "sensitive": true,
       "scope": "team",
       "title": "Khoá API sản phẩm cho marketing",
-      "description": "Khoá API mà trang quản trị của sản phẩm tạo cho đội marketing, chỉ để tạo liên kết chiến dịch và đọc lượt bấm, đăng ký theo chiến dịch. Mỗi đội một khoá, giữ trong Kho khóa."
+      "description": "Khoá API mà trang quản trị của sản phẩm tạo cho đội, chỉ để tạo liên kết chiến dịch và đọc lượt bấm, đăng ký theo chiến dịch. Mỗi đội một khoá, giữ trong Kho khóa."
     }
   },
   "roles": {

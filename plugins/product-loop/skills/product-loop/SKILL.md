@@ -1,6 +1,6 @@
 ---
 name: product-loop
-description: "Load as the Lead when the person wants the changes they approve on the Kinh doanh page built by the factory team on their own computer (\"nối máy dựng\", \"tự dựng khi tôi bấm Làm\"), or a Marketing team on another machine to take topics. Sets up the two halves; also for a build that does not start."
+description: "Load as the Lead when the person wants the changes they approve on the Kinh doanh page built by the factory team on their own computer (\"nối máy dựng\", \"tự dựng khi tôi bấm Làm\"), or Marketing on another machine to take topics. Sets up the two halves; also for a build that does not start."
 ---
 # Product loop: connect the machine that has the factory
 
@@ -16,7 +16,7 @@ may be one machine or two. The person answers questions and ships; nothing here 
 Say the whole list in plain words once, ask once, then do it. The person approves the
 permissions in the app; never ask for a key in chat.
 
-1. On the machine that builds: Soot newer than 0.34.0, a factory team, and the business team
+1. On the machine that builds: Soot newer than 0.34.0, a factory team, and the business's team
    with its code known to that Soot. If one is missing, say which and stop.
 2. One Soot there, in a team other than the factory, selects `product-loop:builder`. The person
    grants the plugin `data.read`, `data.insert`, `tasks.send` and `tasks.read`. `FACTORY_TEAM`
@@ -30,7 +30,7 @@ permissions in the app; never ask for a key in chat.
 ## A build that does not start
 
 The page shows it as stuck and says why. Say it in one plain sentence and name the one thing
-to fix: no factory team, nobody in it, a business team this Soot does not know, or a grant not given.
+to fix: no factory team, nobody in it, a team that keeps the goals this Soot does not know, or a grant not given.
 The request is kept and goes out by itself within ten minutes of the fix.
 
 "Thử lại" on the Kinh doanh page gives the factory the work again, with what was begun. A

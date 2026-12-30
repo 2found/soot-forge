@@ -1,6 +1,6 @@
 // The desk's view of channels a browser drives: a TikTok, X or Facebook account is a channel row (publisher browser) with
 // its own profile and its own sign-in, so the cell is one line per account and its state comes from the row and from the
-// profile's sign-in in Nest. Nothing here writes; the sign-in need itself is raised by signin-needs.mjs.
+// profile's sign-in in the app. Nothing here writes; the sign-in need itself is raised by signin-needs.mjs.
 import { platformOf } from './guard.mjs';
 import { PLATFORM_HOST, signInLink, grantLink, siteState } from './profiles.mjs';
 
@@ -10,7 +10,7 @@ export const tiktokRows = (W) => rowsOn(W, 'tiktok').filter(c => c.key !== 'tikt
 /** The team's X or Facebook browser rows. */
 export const socialRows = rowsOn;
 /**
- * A profile's sign-in on a platform as the desk shows it, from Nest's own state: {state: signed_in | signed_out | never,
+ * A profile's sign-in on a platform as the desk shows it, from the app's own state: {state: signed_in | signed_out | never,
  * at}, or {state: null, why, grant?} when it cannot be read (no_grant carries the link that grants it). Null without a
  * profile. `href` opens the profile's sign-in on that site.
  */
@@ -22,7 +22,7 @@ export function signInOf(W, profile, platform) {
 }
 /**
  * One account line of a cell: running, signed out, or paused (by a person, or waiting for its resume after a sign-in).
- * A TikTok line is signed out when its row says so; an X or Facebook line also when its profile reads signed out in Nest
+ * A TikTok line is signed out when its row says so; an X or Facebook line also when its profile reads signed out in the app
  * before the first run noticed (a row that is not paused yet).
  */
 export const accountLine = (W, c) => {

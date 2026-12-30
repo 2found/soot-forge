@@ -264,7 +264,7 @@ test('newsletter: the count of subscribers, never an address; export after Duyá»
   // With the email plugin the cell sends instead of exporting.
   const ch = await w.call('page_view', { view: 'channels' }, { miniapp: { plugins: ['email'] } });
   assert.deepEqual([ch.cells.newsletter.state, ch.cells.newsletter.subscribers], ['email', 3]);
-  // Past ten addresses (one Nest approval each) the cell exports even with the email plugin.
+  // Past ten addresses (one app approval each) the cell exports even with the email plugin.
   await writeFile(join(w.root, 'newsletter/subscribers.csv'), 'email\n' + Array.from({ length: 11 }, (_, i) => `p${i}@mail.test`).join('\n') + '\n');
   const big = await w.call('page_view', { view: 'channels' }, { miniapp: { plugins: ['email'] } });
   assert.deepEqual([big.cells.newsletter.state, big.cells.newsletter.via, big.cells.newsletter.subscribers], ['export', 'export', 11]);

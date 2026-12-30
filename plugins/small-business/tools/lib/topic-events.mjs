@@ -1,4 +1,4 @@
-// What a Marketing team on another machine did with a topic. It reads this team's `topics` item and writes the insert-only
+// What Marketing on another machine did with a topic. It reads this team's `topics` item and writes the insert-only
 // queue `topic_events` (the plugin product-loop: topics_pull, topic_report); `applyTopicEvents`, run by handoff_events_apply,
 // folds those rows into `topics` in order, each once, and puts a topic nobody wrote within the hold back in the queue. No model.
 import { eq, iso, safeUrl, short } from './base.mjs';

@@ -1,5 +1,5 @@
 // Whether the team has anything for the weekly publish run, asked before that run wakes a model: a draft nobody published, or
-// a post that went live lately for a topic the business team handed out (it wants to hear of it).
+// a post that went live lately for a topic that came from the goals (it wants to hear of it).
 import { eq } from './store.mjs';
 
 const DAY = 86_400_000;

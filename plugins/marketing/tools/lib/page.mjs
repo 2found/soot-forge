@@ -325,7 +325,7 @@ export async function page_action(input, deps) {
         if (!['x', 'facebook', 'reddit', 'tiktok'].includes(platformOf(ch.key))) fail('invalid_request', `Kênh ${ch.key} không đổi được người đăng.`);
       }
       if (!Object.keys(set).length && input.publisher === undefined && input.browser_profile === undefined) fail('invalid_request', 'Nêu ít nhất một giới hạn: cap_per_day, spacing_min hoặc reply_cap_per_day (hay browser_profile, publisher).');
-      // The browser profile the Publisher signs in with (null unbinds), checked against Nest's profiles and the other
+      // The browser profile the Publisher signs in with (null unbinds), checked against the app's profiles and the other
       // rows before anything is written (accounts.mjs: why the field is not `profile`).
       const bound = input.browser_profile !== undefined ? await bindProfile(ch.key, input.browser_profile, deps) : null;
       if (bound) ch = await store.one('channels', [eq('key', ch.key)]);

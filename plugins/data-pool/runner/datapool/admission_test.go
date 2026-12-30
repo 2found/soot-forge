@@ -23,7 +23,7 @@ func admissionGateway(t *testing.T) *gateway {
 	return g
 }
 
-// humanAdmit sends admit/dismiss the way Nest does: a person, through the
+// humanAdmit sends admit/dismiss the way the app does: a person, through the
 // manager's UI credential. A refusal is a {status:"error"} answer.
 func humanAdmit(t *testing.T, g *gateway, in manageInput) string {
 	t.Helper()

@@ -368,7 +368,7 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 		if in.Soot != "" && contains(s.b.Managers, in.Soot) {
 			return nil, inputError{fmt.Sprintf("%s manages this namespace already; a pool grant cannot change that", in.Soot)}
 		}
-		// Turning the pool on for a Soot in Nest is the host half; the
+		// Turning the pool on for a Soot in the app is the host half; the
 		// service must also accept that identity (config or admission).
 		if in.Soot != "" && !contains(s.b.Soots, in.Soot) {
 			return nil, inputError{fmt.Sprintf("%s is not admitted to this data service; a pool manager admits it first by turning Kho dữ liệu on in that Soot's settings in the Soot app, then grant again", in.Soot)}

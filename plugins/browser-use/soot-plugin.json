@@ -180,7 +180,7 @@
     },
     {
       "name": "view",
-      "description": "Inspect conversation browser availability without launching it; profiles lists the named browser profiles the host granted this Soot; in a bound task it shows that profile's browser. Nest subscribes to its live screencast.",
+      "description": "Inspect conversation browser availability without launching it; profiles lists the named browser profiles the host granted this Soot; in a bound task it shows that profile's browser. The app subscribes to its live screencast.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -217,7 +217,7 @@
     {
       "name": "chromium_install",
       "effects": ["inside"],
-      "description": "Download the checksum-pinned soot-browser and Chromium (about 170 MB) into the Soot home, then report the same JSON as chromium_check. Operator action from Nest Programs; never retried automatically.",
+      "description": "Download the checksum-pinned soot-browser and Chromium (about 170 MB) into the Soot home, then report the same JSON as chromium_check. Operator action from the app's Programs; never retried automatically.",
       "run": {
         "program": "soot",
         "args": [

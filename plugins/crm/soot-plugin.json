@@ -654,7 +654,7 @@
       "name": "contact_forget",
       "effects": ["inside"],
       "title": "Xoá khách",
-      "description": "Erase one contact on the person's request: the contact, its identities, deals, touches and filed inbox rows. Conversations and memory are erased through Nest's person erasure, not here.",
+      "description": "Erase one contact on the person's request: the contact, its identities, deals, touches and filed inbox rows. Conversations and memory are erased through the app's person erasure, not here.",
       "parameters": {
         "type": "object",
         "properties": {

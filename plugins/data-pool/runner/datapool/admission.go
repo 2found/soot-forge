@@ -10,7 +10,7 @@ import (
 
 // Admission is the state-held half of the bound-Soot list. storage.soots is
 // fixed when the operator installs the service; a host gives its shared pool to
-// Soots created long after that. A host manager admits such a Soot here (Nest
+// Soots created long after that. A host manager admits such a Soot here (the app
 // does it when "Kho dữ liệu" is turned on in the Soot's settings), with no config edit or restart.
 // An admitted Soot is an ordinary bound Soot: it reads what it is granted and
 // writes only with a write admission, and it is tied to the one machine
@@ -88,7 +88,7 @@ func (s *service) admitted(ctx context.Context, soot, host string) (bool, error)
 }
 
 // admittedLevels maps each admitted (not config-bound) Soot to its level, so
-// Nest can tell a Soot whose pool is on but not yet admitted.
+// The app can tell a Soot whose pool is on but not yet admitted.
 func (s *service) admittedLevels(ctx context.Context) map[string]string {
 	out := map[string]string{}
 	for id, a := range s.admissions(ctx) {
@@ -110,7 +110,7 @@ func (s *service) manageAdmission(ctx context.Context, in manageInput) (any, err
 	// A person admits, never a model: a manager Soot's own tool call must not
 	// widen who may read the pool (same rule as service configuration).
 	if !s.human || !s.manager() {
-		return nil, inputError{"only a person, through a host manager of this data service in Nest, admits or dismisses Soots"}
+		return nil, inputError{"only a person, through a host manager of this data service in the app, admits or dismisses Soots"}
 	}
 	if slices.Contains(s.static.Soots, in.Soot) {
 		if in.Action == "dismiss" {

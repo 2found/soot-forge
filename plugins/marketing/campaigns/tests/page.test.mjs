@@ -222,7 +222,7 @@ test('a paused channel is the headline, not "Soot đang tự chạy"', () => {
   assert.doesNotMatch(h.text, /Không cần làm gì/);
 });
 
-test('N12 (audit 2026-11-14): Vietnamese text names no English role, the status filter is no third tab row, and the page fills Nest\'s frame', async () => {
+test('N12 (audit 2026-11-14): Vietnamese text names no English role, the status filter is no third tab row, and the page fills the app\'s frame', async () => {
   const src = (await Promise.all(['src/model.js', 'src/app.js'].map(f => readFile(new URL(f, page), 'utf8')))).join('\n');
   const vi = [...src.matchAll(/'([^'\n]*)'|`([^`\n]*)`/g)].map(m => m[1] ?? m[2]).filter(t => /[àáạảãâăèéẹẻẽêìíịỉĩòóọỏõôơùúụủũưỳýỵỷỹđ]/i.test(t));
   assert.ok(vi.length > 100, 'the Vietnamese strings were found');

@@ -1,5 +1,5 @@
 /* Marketing desk, the plugin's own sheet. Loaded after _kit/miniapp.css and built
-   only on the kit tokens (--kit-*) and the Nest tokens the frame receives in
+   only on the kit tokens (--kit-*) and the app's tokens the frame receives in
    init (--surface-2, --accent, --soot*). No hex outside a var() fallback. */
 
 :root {
@@ -268,7 +268,7 @@ div.mk-tile { cursor: default; }
 .mk-steplist li .grow { display: flex; flex-direction: column; gap: 4px; }
 .mk-steplist li .grow span { color: var(--kit-muted); font-size: 12px; }
 
-/* Nest's narrow layout: panes take turns, one column, 44px targets */
+/* The app's narrow layout: panes take turns, one column, 44px targets */
 @media (max-width: 780px) {
   .mk-page { padding: 16px 14px 32px; gap: 14px; }
   .mk-head { flex-wrap: wrap; }
@@ -381,7 +381,7 @@ button.quiet:hover { background: var(--mk-hover); }
 body:has(.mk-sheet) .mk-toast { bottom: 76px; }
 
 /* ======================================================================
-   Phase 2 (bs-ittbphh7). Kit and Nest tokens only; dark mode comes from the
+   Phase 2 (bs-ittbphh7). Kit and app tokens only; dark mode comes from the
    tokens the host sends in init/theme, so no rule below needs a dark twin.
    ====================================================================== */
 svg.i.s16 { width: 16px; height: 16px; }

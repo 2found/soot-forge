@@ -38,7 +38,7 @@ export async function factoryBrief({ root, name, vc, slug, where, platforms, sou
     '',
     'WHERE TO WORK',
     '- Keep mvf\'s campaign, its library and all working material in tmp/ of your folder (MVF_MARKETING_DIR and MVF_LIBRARY point there).',
-    `- The marketing team's folder, when this machine has it, is ${root}: read channels/${vc}/docs and the brand pages there for more.`,
+    `- The team's marketing folder, when this machine has it, is ${root}: read channels/${vc}/docs and the brand pages there for more.`,
     '',
     'WHAT TO HAND BACK',
     `The files go into the Marketing app by themselves, so names and places matter. Copy the finished files from tmp/ to ${out}/, and only these (at most ${HANDED_MAX} files):`,

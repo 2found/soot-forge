@@ -2,7 +2,7 @@
 // approved again after it ended, a bundle split in two, a newer set replacing an
 // older one on a capped channel, the preview's byte limit, pause holding what the
 // hub already queued, one pause for both chains, a post past the hub's newest 50,
-// and an approval Nest granted that the Editor has not run yet.
+// and an approval the app granted that the Editor has not run yet.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MIN, H, world, saved, bundleOf, approve, hubX, XPOST } from './desk-world.mjs';
@@ -39,7 +39,7 @@ test('a set approved again after its slot was missed is re-armed at a new slot a
   assert.equal(w.store.data.releases[0].state, 'posted');
 });
 
-test('preflight of a set already approved and on schedule refuses already_scheduled, so Nest files no second card', async () => {
+test('preflight of a set already approved and on schedule refuses already_scheduled, so the app files no second card', async () => {
   const w = await world();
   const s = await saved(w);
   const b = await blogOf(w, s.ref);
@@ -201,7 +201,7 @@ test('an X post pushed past the hub\'s newest 50 is still found by its status; o
   assert.equal((await w2.call('release_due', {})).notify, false, 'said once');
 });
 
-test('an approval Nest granted that the Editor has not run yet reads "approved, scheduling", not Chờ duyệt or Nháp', async () => {
+test('an approval the app granted that the Editor has not run yet reads "approved, scheduling", not Chờ duyệt or Nháp', async () => {
   const w = await world();
   const s = await saved(w);
   const granted = [{ id: 'ap-9', state: 'approved', tool: 'publish_bundle', ref: s.ref, created_at: new Date(w.now - 2 * H).toISOString(), decided_at: new Date(w.now - H).toISOString() }];

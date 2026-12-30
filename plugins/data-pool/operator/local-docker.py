@@ -161,7 +161,7 @@ def install(args):
     run_service(root, image, args.port)
     print(f'Data pool ready at http://127.0.0.1:{args.port} (service image {image}).')
     print(f'Machine binding: {root}/service/bindings/host-{args.host_name}.json')
-    print(f'Nest UI binding: {root}/service/bindings/{args.manager}.ui.json')
+    print(f'App UI binding: {root}/service/bindings/{args.manager}.ui.json')
 
 
 def status(args):
@@ -229,7 +229,7 @@ def main():
     sub = ap.add_subparsers(dest='command', required=True)
     i = sub.add_parser('install')
     i.add_argument('--soots', required=True, help='comma-separated Soot ids bound to this pool')
-    i.add_argument('--manager', required=True, help='namespace manager; also gets the Nest UI binding')
+    i.add_argument('--manager', required=True, help='namespace manager; also gets the app UI binding')
     i.add_argument('--namespace', default='local')
     i.add_argument('--host-name', default='local', help='machine credential name (bindings/host-NAME.json)')
     i.add_argument('--port', type=int, default=8091)

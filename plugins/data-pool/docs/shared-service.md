@@ -69,8 +69,8 @@ bind `DATA_POOL_UI` to those two operations. Explicitly select
 the `data-pool-console` plugin. The service requires the human interface marker as well
 as the token scope and manager identity. Adding the marker to ordinary agent
 operations does not grant human access or change their recorded actor. Keep
-this UI token separate from the agent token; never send it to Nest's webview.
-Nest calls the runtime interface API, which resolves the host credential.
+this UI token separate from the agent token; never send it to the app's webview.
+The app calls the runtime interface API, which resolves the host credential.
 
 Start the service yourself, with the private config path:
 
@@ -87,7 +87,7 @@ render with `--service-url http://127.0.0.1:8091`.
 
 ## Ambient `data_pool` resource
 
-A Nest where *every* Soot needs pool tools can attach them ambiently instead of
+A workspace where *every* Soot needs pool tools can attach them ambiently instead of
 writing one credential per Soot. Issue one **host credential per machine**,
 each listing exactly the Soots that machine runs (additive: per-Soot bindings
 are still emitted):
@@ -259,10 +259,10 @@ In that Soot host's deployment, merge this credential binding:
 }
 ```
 
-Select `data-pool:read` in the `marketing-local` definition or Nest settings.
+Select `data-pool:read` in the `marketing-local` definition or the app's settings.
 On the VM use the `marketing-vm` binding and definition. For `data-manager`,
 select `data-pool` and bind its own token to the additional write/manage
-operations. Keep credentials scoped even if both Soots run in one Nest.
+operations. Keep credentials scoped even if both Soots run in one workspace.
 
 ```sh
 soot check --show --secrets

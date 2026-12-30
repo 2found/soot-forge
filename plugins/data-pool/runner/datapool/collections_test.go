@@ -303,7 +303,7 @@ func TestCollectionDefaultDoesNotDiscardInvalidInput(t *testing.T) {
 	}
 }
 
-// Nest turning the pool on is only the host half; a grant to a Soot the
+// The app turning the pool on is only the host half; a grant to a Soot the
 // service does not bind says which config to change instead of a bare refusal.
 func TestGrantToUnboundSootSaysWhatToChange(t *testing.T) {
 	_, server, _ := organizationFixture(t)

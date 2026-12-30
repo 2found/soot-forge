@@ -145,7 +145,7 @@ export function covers(/** @type {any} */ d, /** @type {any} */ u) {
     list.length ? null : h('p', { class: 'mk-fine' }, 'Video chưa có khung bìa nào. Không chọn thì TikTok lấy khung đầu.'));
 }
 /**
- * "Ảnh của bạn": images already in the post's folder of the marketing folder, or a path typed there. Nest has no file
+ * "Ảnh của bạn": images already in the post's folder of the marketing folder, or a path typed there. The app has no file
  * upload for a piece, so the owner puts the image in the folder and picks it here.
  */
 export function ownPicker(/** @type {any} */ d, /** @type {any} */ u) {

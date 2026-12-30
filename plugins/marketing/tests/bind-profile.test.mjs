@@ -1,4 +1,4 @@
-// T3: bind a browser profile on the desk. An account row (tiktok-<handle>, x-…) names the Nest profile its Publisher
+// T3: bind a browser profile on the desk. An account row (tiktok-<handle>, x-…) names the app profile its Publisher
 // signs in with; the desk sets it with set_limits {channel, browser_profile} and adds a TikTok account with
 // add_account {handle, browser_profile}. One profile posts for one account per platform. Each binding is
 // written to the profile as a use ("Dùng cho" in Kho khóa), linking back to the desk.
@@ -49,14 +49,14 @@ test('add_account creates tiktok-<handle> on its profile, paused until signed in
   assert.equal(row.rules.signed_out_at, new Date(T0).toISOString(), 'the wait starts now: a sign-in from here on resumes it');
   assert.deepEqual(w.uses('tt-acme'), ['tiktok-acme-truyen=TikTok @Acme.Truyen']);
   assert.equal(w.rt.uses['tt-acme'][0].link, DESK_LINK);
-  // Its own line, with Nest's sign-in state; no chat, no setup.json edit.
+  // Its own line, with the app's sign-in state; no chat, no setup.json edit.
   const v = await w.cell();
   const line = v.cell.accounts.find(a => a.channel === 'tiktok-acme-truyen');
   assert.deepEqual([line.account, line.profile, line.state, line.sign_in.state], ['@Acme.Truyen', 'tt-acme', 'signed_out', 'never']);
   // The same account again changes nothing.
   const again = await w.add({ handle: 'Acme.Truyen', browser_profile: 'tt-acme' });
   assert.deepEqual([again.created, again.unchanged], [false, true]);
-  // A sign-in recorded in Nest after the add resumes it (T2's due path).
+  // A sign-in recorded in the app after the add resumes it (T2's due path).
   w.now += 5 * MIN;
   w.rt.signIn('tt-acme', 'tiktok.com', w.now);
   await w.call('due', {});
@@ -134,7 +134,7 @@ test('set_limits refuses a profile another account of the platform posts from; a
   assert.match(r.error.message, /@acme/);
   assert.deepEqual([w.row('tiktok-beta').rules.profile, w.row('tiktok-beta').cap_per_day], ['tt-beta', 2], 'nothing written on a refusal');
   assert.equal(w.rt.writes().length, before);
-  // The same Nest profile can hold the team's X sign-in too.
+  // The same browser profile can hold the team's X sign-in too.
   const x = await w.bind('x-acme', 'tt-acme');
   assert.equal(x.error, undefined, JSON.stringify(x));
   assert.deepEqual(w.uses('tt-acme'), ['tiktok-acme=TikTok @acme', 'x-acme=X acme']);

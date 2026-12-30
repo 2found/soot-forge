@@ -2,7 +2,7 @@
 // The Marketing desk (the plugin's `desk` rail mini app). Every read is a
 // soot.view of page_view; every write is a soot.action of page_action from a
 // press; a new piece of work goes to the team's general Soot with soot.ask. Approving is
-// never drawn here: "Duyệt…" opens Nest's own approval card
+// never drawn here: "Duyệt…" opens the app's own approval card
 // (nest://needs/approve/<id>), and a browser sign-in opens Cài đặt › Trình
 // duyệt. The approvals the mini app's query returns are passed back to every
 // view, so the desk and Cần bạn agree on what waits. DOM is built with
@@ -222,7 +222,7 @@ function accountAction(a) {
   const t = M.accountText(a).action;
   if (t.id === 'sign_in') {
     const sign = btn(t.label, () => soot.open(a.sign_in?.href ?? 'nest://settings/browser'), { icon: 'login', cls: 'primary', k: `acct:signin:${a.channel}` });
-    // Nest's sign-in resumes the account by itself; when the desk cannot read it, the person says so with Bật lại.
+    // The app's sign-in resumes the account by itself; when the desk cannot read it, the person says so with Bật lại.
     if (a.sign_in?.state) return sign;
     const b = btn('Bật lại', () => pauseAccount(a.channel, false, b), { cls: 'quiet', icon: 'play', k: `acct:resume:${a.channel}`, title: 'Đã đăng nhập ở ngoài app Soot? Bật lại tài khoản này' });
     return h('span', { class: 'acts' }, b, sign);
@@ -251,7 +251,7 @@ function ask(text, okText, opts = {}) {
       opts.started?.();
     },
   }).catch((e) => {
-    // An ask needs Nest: a host without it (an older Nest, a page opened on its own) answers unsupported.
+    // An ask needs the app: a host without it (an older app, a page opened on its own) answers unsupported.
     if (!told) toast(e?.code === 'gesture_required' ? 'Chưa gửi được cho đội. Bấm nút thêm lần nữa.' : e?.code === 'unsupported' ? 'Chỗ này chưa nhắn được đội. Mở bàn Marketing trong app Soot bản mới rồi bấm lại.' : M.errorText(e), 'err');
     throw e;
   });
@@ -264,7 +264,7 @@ function head() {
   return h('header', { class: 'mk-head' },
     h('div', { class: 'mk-mark' }, ic('megaphone', 's24')),
     h('div', { class: 't' },
-      h('div', { class: 'mk-eyebrow' }, h('span', { class: 'badge' }, 'Đội Marketing'), h('span', null, 'Đội soạn bài, xin bạn duyệt, rồi bài lên kênh')),
+      h('div', { class: 'mk-eyebrow' }, h('span', { class: 'badge' }, 'Marketing'), h('span', null, 'Đội soạn bài, xin bạn duyệt, rồi bài lên kênh')),
       h('h1', null, 'Marketing'),
       st?.text && T.statusShown(S.summary.status.code, S.tab) ? h('div', { class: `mk-status ${st.tone}`, role: 'status' }, ic(st.icon, st.tone === 'ok' ? 's14 ok' : 's14'), h('span', null, st.text),
         S.summary?.status?.args?.cards ? btn('Mở Cần bạn', () => soot.open('nest://needs'), { cls: 'link', k: 'status:needs' }) : null)
@@ -1008,7 +1008,7 @@ function sendBlock(s, d) {
   const email = ability('email');
   const out = [];
   if (d.state === 'sending') out.push(notice('plain', 'send', 'Chờ bạn duyệt lần gửi', `Đội đã soạn lần gửi tới ${M.num(n.subscribers ?? 0)} người. App Soot hỏi bạn trong Cần bạn; thư đi khi bạn bấm duyệt ở đó.`));
-  else if (email === false) out.push(notice('plain', 'info', 'Đội chưa gửi được email', 'Xuất thư ra file rồi gửi bằng công cụ bạn đang dùng.', btn('Nhờ Lead thêm email', () => toLead('Thêm plugin email cho Soot chung của đội Marketing để gửi bản tin sau khi tôi duyệt.'), { cls: 'link', icon: 'send', k: 'nl:add' })));
+  else if (email === false) out.push(notice('plain', 'info', 'Đội chưa gửi được email', 'Xuất thư ra file rồi gửi bằng công cụ bạn đang dùng.', btn('Nhờ Lead thêm email', () => toLead('Thêm plugin email cho đội để gửi bản tin sau khi tôi duyệt.'), { cls: 'link', icon: 'send', k: 'nl:add' })));
   else if (email !== false && d.state === 'handoff' && n.subscribers) {
     // The link needs the team's id; a host that does not name the team gets the words without the link.
     const team = S.summary?.team?.id ?? null;
@@ -1205,7 +1205,7 @@ function sheetItem(s) {
     const b = btn('Nhờ đội mở lại', () => ask(`Mở lại bài ${d.ref} (${d.title}) để làm tiếp.`, NOTE_ASKED).catch(() => {}), { k: 'reopen' });
     foot.push(h('span', { class: 'note' }), b);
   } else if (d.stage === 'making' && canStop) {
-    // Same words under the same ask-<ref>: Nest keeps one request, so a resend never doubles the job.
+    // Same words under the same ask-<ref>: the app keeps one request, so a resend never doubles the job.
     const again = d.ask_text ? btn('Nhắn lại đội', () => ask(d.ask_text, 'Đã nhắn đội. Trả lời nằm trong cuộc trò chuyện của màn hình này.', { request_id: `ask-${d.ref}` }).catch(() => {}), { cls: 'quiet', icon: 'send', k: 'reask' }) : null;
     // A written draft waited for the weekly run and the desk had no way to send it. The team takes it to its one approval.
     const written = d.state === 'drafting' && !d.video && !!(d.langs.length || d.posts.length || d.community || d.newsletter);
@@ -1242,7 +1242,7 @@ function sheetUncertain(s) {
 // ---------- Tài khoản: an account's browser profile (T3) ----------
 
 const focusIn = (sel) => /** @type {HTMLElement | null} */ (sheetHost.querySelector(sel))?.focus();
-/** Nest's browser profiles as options; one another account already posts from is shown but cannot be picked. */
+/** The app's browser profiles as options; one another account already posts from is shown but cannot be picked. */
 function profileSelect(id, list, channel, value, onPick, o = {}) {
   const sel = /** @type {HTMLSelectElement} */ (h('select', { id, 'data-k': o.k, 'aria-describedby': `${id}-hint`, 'aria-invalid': o.bad ? 'true' : null },
     h('option', { value: '', selected: !value, disabled: !!o.required }, o.required ? 'Chọn hồ sơ…' : 'Không dùng hồ sơ'),
@@ -1251,7 +1251,7 @@ function profileSelect(id, list, channel, value, onPick, o = {}) {
   sel.addEventListener('change', () => onPick(sel.value || null));
   return sel;
 }
-/** Nest has no browser profile yet: one is made in Kho khóa, never on the desk. */
+/** The app has no browser profile yet: one is made in Kho khóa, never on the desk. */
 const noProfiles = () => notice('plain', 'info', 'Máy chưa có hồ sơ trình duyệt nào', 'Tạo một hồ sơ trong Kho khóa rồi quay lại đây.', btn('Mở Kho khóa', () => soot.open('nest://settings/browser'), { k: 'acct:profiles' }));
 const closeEditor = (s) => { s.form = {}; renderSheet(); };
 /** After a binding or a new account: the toast, then the sheet and the desk read again. */
@@ -1269,7 +1269,7 @@ function bindEditor(s, a, list) {
   const save = btn('Lưu hồ sơ', async () => {
     if ((f.pick ?? null) === (a.profile ?? null)) { closeEditor(s); return; }
     const out = await act('set_limits', { channel: a.channel, browser_profile: f.pick ?? null }, save, {
-      // A profile taken meanwhile, or gone from Nest, is said under the picker.
+      // A profile taken meanwhile, or gone from the app, is said under the picker.
       onError: (e) => { if (!['profile_in_use', 'browser_profile_unknown'].includes(e?.code)) return false; f.bad = M.errorText(e); renderSheet(); focusIn('#acct-profile'); return true; },
     });
     if (out) await bound(s, out, chosen?.name);
@@ -1304,7 +1304,7 @@ function addEditor(s, list) {
     h('div', { class: 'row' }, btn('Huỷ', () => closeEditor(s), { cls: 'quiet', k: 'acct:cancel' }), list.length ? save : null));
 }
 /**
- * A TikTok cell's accounts: each line's state, its profile and its one action. With Nest's profiles readable the
+ * A TikTok cell's accounts: each line's state, its profile and its one action. With the app's profiles readable the
  * desk picks a line's profile and adds an account; without, the notice below says why ("—"), as for the sign-in.
  */
 function accountsBlock(s, d, c, ch) {
@@ -1370,7 +1370,7 @@ function sheetChannel(s) {
   // The newsletter's recipients are pasted here; the desk shows how many, never who.
   if (ch === 'newsletter') body.push(subscribersBlock(s, c.subscribers ?? null));
   if (ch === 'community' && (c.targets ?? []).length) body.push(h('div', { class: 'mk-sec' }, h('h3', null, 'Nơi đăng'), h('div', { class: 'mk-plan' }, ...c.targets.map(t => row({ lead: cm('community'), title: M.targetText(t), sub: t.rules ?? '', wrap: true, end: M.submitUrl(t) ? link('Mở', M.submitUrl(t)) : undefined })))));
-  // The profile's sign-in is Nest's state; the desk never guesses it, and says once why it cannot read it.
+  // The profile's sign-in is the app's state; the desk never guesses it, and says once why it cannot read it.
   const si = M.signInText(c.sign_in, Date.now());
   const listed = d.profiles && !d.profiles.ok ? [{ sign_in: { state: null, why: d.profiles.why, grant: d.profiles.grant } }] : [];
   const unread = [c, ...(c.accounts ?? []), ...listed].map(x => M.signInText(x.sign_in, Date.now())).find(x => x?.why);
@@ -1497,7 +1497,7 @@ function sheetCreate(s) {
     load({ quiet: true }); // the item exists now, asked or not: the desk stops saying it is empty
     sendAsk(f);
   }, { cls: 'primary', icon: 'send', k: 'cf:send' });
-  return { title: 'Tạo nội dung', sub: ['Giao cho đội Marketing'], body, foot: [h('span', { class: 'note' }, 'Đội nhận việc và trả lời trong cuộc trò chuyện của màn hình này.'), send], w: 'w520' };
+  return { title: 'Tạo nội dung', sub: ['Giao cho đội'], body, foot: [h('span', { class: 'note' }, 'Đội nhận việc và trả lời trong cuộc trò chuyện của màn hình này.'), send], w: 'w520' };
 }
 /**
  * Hand the new item to the Editor. The ask follows the create in the same
@@ -1665,5 +1665,5 @@ document.addEventListener('keydown', (e) => {
 });
 
 renderMain();
-// live: once ready, again whenever Nest says data moved (an approval decided in Cần bạn), when shown again, and every minute.
+// live: once ready, again whenever the app says data moved (an approval decided in Cần bạn), when shown again, and every minute.
 soot.live(() => load({ quiet: !!S.summary }), { every: 60000 });

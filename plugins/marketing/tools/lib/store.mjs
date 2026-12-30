@@ -8,7 +8,7 @@ export const fail = (code, message) => { throw new MarketingError(code, message)
 /** Post states being posted, posted or unconfirmed: the words may not change. */
 export const IN_FLIGHT = ['publishing', 'published', 'unpublishing', 'uncertain'];
 
-/** Where a person enters a key; Nest opens it from this link. */
+/** Where a person enters a key; the app opens it from this link. */
 export const SETUP_LINK = 'nest://settings/setup';
 /** An optional credential a sub-op needs and the host did not give: a decided answer, never a crash. */
 export const needsCredential = (key, why) => {

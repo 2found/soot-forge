@@ -1,4 +1,4 @@
-// Reports a job to the Soot runtime's background-job API (POST/PATCH /v1/runtime/jobs, scopes jobs.write) so Nest shows
+// Reports a job to the Soot runtime's background-job API (POST/PATCH /v1/runtime/jobs, scopes jobs.write) so the app shows
 // it in the chat that started it. The runtime only records what this plugin says; the plugin's own job folder stays the
 // truth, and nothing here ever fails a job: every call answers `{error: <code>}` instead of throwing, and a runtime
 // with no jobs API (no URL or token in the environment, a 404, a refused scope, a down server) is quiet.
