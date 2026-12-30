@@ -6,6 +6,7 @@ import { readCatalog, materialize, sourceLink, installCommand } from './catalog.
 import { archivePlugin } from './archive.mjs';
 import { buildTeams } from './teams.mjs';
 import { buildGeneral } from './general.mjs';
+import { buildCards } from './cards.mjs';
 
 const version = process.argv[2];
 if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error('Usage: node scripts/build.mjs <stable-version>');
@@ -30,5 +31,6 @@ try {
   await writeFile(join(dist, 'catalog.json'), JSON.stringify({ ...catalog, plugins: projected }, null, 2) + '\n');
   sums.push(...await buildTeams(root, dist, work, version, projected));
   sums.push(...await buildGeneral(root, dist, version, catalog));
+  sums.push(...await buildCards(root, dist, version, catalog));
   await writeFile(join(dist, 'SHA256SUMS'), sums.join('\n') + '\n');
 } finally { await rm(work, { recursive: true, force: true }); }

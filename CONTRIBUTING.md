@@ -76,6 +76,22 @@ entry and its folder once no supported runtime predates `runtime_provides`, and 
 the id to `RUNTIME_PLUGINS` in `scripts/catalog.mjs` so presets and templates can
 still select it; `soot`, `soot-nest` (now `desktop-app`) and `nest-lead` (now `machine-lead`) went this way (runtime ≥ 0.22.0).
 
+## Cards and team templates
+
+What the Soot app shows before a person installs anything. Both are words and drawings: they grant nothing.
+
+- **A plugin's card** is its entry in `cards/plugins.json` and `cards/logos/<id>.svg`. `line` says what it does for
+  the person; `gives` lists what they get, two to four; `jobs` names every command that can repeat. Write `vi` and `en`.
+- **A logo** is 48 by 48: a rounded square in one colour and a white mark. Shapes only: no script, text, style,
+  picture or link. The app shows it as an image from 20 px up, so keep the mark simple.
+- **A team template** is `templates/<id>.json` and `cards/logos/team-<id>.svg`. `order` is its place in the list; `gives` and `jobs` read as in a
+  card; `setup` is what the app asks once the team is there, in order: `documents`, `task`, `channel` or
+  `connection` (its words and plugins are asked for without being named), each with its `why`, and `optional: true` when the team works without it. `team` is what a team
+  file holds. Write a blank such as `(tên sản phẩm)` where the person's own words go.
+
+`node scripts/validate.mjs` checks both. A release turns them into `cards.json` and one `<id>_<version>.sootteam` each.
+`teams.json` and `teams/` are the older form, kept for older versions; new templates do not go there.
+
 ## Review and checks
 
 Run `node --test scripts/*.test.mjs` and `node scripts/validate.mjs` locally.

@@ -1,0 +1,89 @@
+{
+  "id": "sales",
+  "order": 3,
+  "name": {
+    "vi": "Theo khách mua hàng",
+    "en": "Sales follow-up"
+  },
+  "line": {
+    "vi": "Giữ sổ khách, nhắc ai đến hẹn và soạn sẵn tin nhắn",
+    "en": "Keeps your customer book, says who is due and drafts the message"
+  },
+  "gives": [
+    {
+      "vi": "Ghi khách mới, họ cần gì và bước tiếp theo",
+      "en": "Records new customers, what they need and the next step"
+    },
+    {
+      "vi": "Soạn tin nhắn lại cho từng khách, bạn gửi hoặc duyệt",
+      "en": "Drafts a reply for each customer; you send or approve it"
+    },
+    {
+      "vi": "Mỗi tuần đếm khách mới, khách mua, khách mất và lý do",
+      "en": "Counts new, won and lost customers each week, and why"
+    }
+  ],
+  "jobs": [
+    {
+      "vi": "Hai lần mỗi ngày: khách nào đến hẹn",
+      "en": "Twice a day: which customers are due"
+    },
+    {
+      "vi": "Thứ hai: tổng kết khách trong tuần",
+      "en": "Monday: this week's customers"
+    }
+  ],
+  "setup": [
+    {
+      "do": "task",
+      "why": {
+        "vi": "Kể vài khách bạn đang theo. Đội ghi vào sổ và hỏi nốt điều còn thiếu.",
+        "en": "Tell it about a few customers. The team writes them down and asks for what is missing."
+      }
+    },
+    {
+      "do": "channel",
+      "why": {
+        "vi": "Để đội nhắn báo cho bạn qua Telegram khi có khách đến hẹn.",
+        "en": "Let the team message you on Telegram when a customer is due."
+      },
+      "optional": true
+    }
+  ],
+  "team": {
+    "name": "Theo khách mua hàng",
+    "description": "Giữ sổ khách của (tên sản phẩm), nhắc ai đến hẹn và soạn sẵn tin nhắn.",
+    "icon": "target",
+    "color": "teal",
+    "entries": [
+      "follow"
+    ],
+    "plugins": [
+      "crm",
+      "writing"
+    ],
+    "soots": [
+      {
+        "id": "follow",
+        "name": "Theo khách",
+        "description": "Giữ sổ khách và nhắc bước tiếp theo.",
+        "chat": {},
+        "soul": "Bạn là {{name}}. Nhớ kỹ, đúng hẹn, không giục khách quá đà. Chỉ nói điều có trong tài liệu hoặc điều bạn đã làm. Không biết thì nói thẳng là chưa biết.",
+        "mission": "Giữ sổ khách của (tên sản phẩm). Mỗi khách đang mở phải có bước tiếp theo và ngày hẹn. Đến hẹn thì soạn một tin nhắn ngắn, nói đúng chuyện khách quan tâm, rồi đưa người duyệt.\n\nKhông tự hứa giảm giá, quà tặng hay thời hạn. Khách nói không muốn nhận tin thì ghi lại và thôi nhắn.",
+        "skills": []
+      }
+    ],
+    "repeats": [],
+    "blanks": [
+      {
+        "text": "(tên sản phẩm)",
+        "kind": "product"
+      }
+    ],
+    "try": [
+      "Ghi giúp mình một khách mới: ",
+      "Hôm nay mình cần nhắn lại cho ai?",
+      "Soạn tin nhắn hỏi thăm một khách đã im lặng hai tuần."
+    ]
+  }
+}

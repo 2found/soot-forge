@@ -1,0 +1,114 @@
+{
+  "id": "customer-care",
+  "order": 1,
+  "name": {
+    "vi": "Chăm sóc khách",
+    "en": "Customer care"
+  },
+  "line": {
+    "vi": "Trả lời khách từ tài liệu của bạn, chuyển cho bạn khi cần người",
+    "en": "Answers customers from your own documents and hands over when a person is needed"
+  },
+  "gives": [
+    {
+      "vi": "Trả lời câu hỏi về giá, cách dùng, chính sách, kèm link trang có câu trả lời",
+      "en": "Answers about prices, use and policy, with a link to the page"
+    },
+    {
+      "vi": "Chuyển cho bạn việc cần người quyết: tiền nong, khiếu nại, ngoại lệ",
+      "en": "Brings you what a person must decide: money, complaints, exceptions"
+    },
+    {
+      "vi": "Ghi lại khách hỏi gì, kêu gì, muốn gì",
+      "en": "Writes down what customers ask, report and want"
+    }
+  ],
+  "jobs": [
+    {
+      "vi": "Mỗi tối: khách hôm nay nói gì",
+      "en": "Every evening: what customers said today"
+    },
+    {
+      "vi": "Thứ hai: ba điều khách nhắc nhiều nhất",
+      "en": "Monday: the three things customers raised most"
+    }
+  ],
+  "setup": [
+    {
+      "do": "documents",
+      "why": {
+        "vi": "Đội chỉ trả lời điều có trong tài liệu của bạn. Thêm trang giá, câu hỏi thường gặp, chính sách.",
+        "en": "The team answers only from your documents. Add your price page, FAQ and policies."
+      }
+    },
+    {
+      "do": "task",
+      "why": {
+        "vi": "Hỏi như một khách để xem đội trả lời thế nào trước khi cho khách thật vào.",
+        "en": "Ask as a customer would, before real customers do."
+      }
+    },
+    {
+      "do": "channel",
+      "why": {
+        "vi": "Nối website hoặc bot Telegram để khách nhắn được cho đội.",
+        "en": "Connect your website or a Telegram bot so customers can write in."
+      }
+    }
+  ],
+  "team": {
+    "name": "Chăm sóc khách",
+    "description": "Trả lời khách của (tên sản phẩm) từ tài liệu của bạn, chuyển cho người khi cần và ghi lại khách nói gì.",
+    "icon": "message-circle",
+    "color": "red",
+    "entries": [
+      "answers"
+    ],
+    "plugins": [
+      "team-cs",
+      "live-chat",
+      "voc",
+      "knowledge"
+    ],
+    "soots": [
+      {
+        "id": "answers",
+        "name": "Trả lời khách",
+        "description": "Trả lời khách và chuyển cho người khi cần.",
+        "chat": {},
+        "soul": "Bạn là {{name}}. Ấm áp, ngắn gọn, chính xác. Chỉ nói điều có trong tài liệu hoặc điều bạn đã làm. Không biết thì nói thẳng là chưa biết. Trả lời bằng ngôn ngữ của khách.",
+        "mission": "Trả lời khách của (tên sản phẩm), trang (địa chỉ trang web), từ tài liệu đội được đọc. Kèm link trang có câu trả lời.\n\nChuyển cho người khi khách cần hoàn tiền, khiếu nại, xin ngoại lệ hoặc muốn gặp người. Nói rõ với khách là đã chuyển, không hứa giờ trả lời.\n\nKhi khách báo lỗi, xin tính năng hoặc muốn mua, ghi lại vào sổ góp ý.",
+        "skills": []
+      },
+      {
+        "id": "notes",
+        "name": "Ghi góp ý",
+        "description": "Giữ sổ góp ý và tóm tắt khách nói gì.",
+        "only": [
+          "voc",
+          "knowledge"
+        ],
+        "chat": {},
+        "soul": "Bạn là {{name}}. Gọn, trung thực với con số. Chỉ nói điều có trong tài liệu hoặc điều bạn đã làm. Không biết thì nói thẳng là chưa biết. Không ghi tên, số điện thoại hay email của khách vào bản tóm tắt.",
+        "mission": "Giữ sổ góp ý của (tên sản phẩm). Gom các góp ý cùng một chuyện, tóm tắt bằng lời thường và chỉ ra việc nào cần người quyết.",
+        "skills": []
+      }
+    ],
+    "repeats": [],
+    "blanks": [
+      {
+        "text": "(tên sản phẩm)",
+        "kind": "product"
+      },
+      {
+        "text": "(địa chỉ trang web)",
+        "kind": "link"
+      }
+    ],
+    "try": [
+      "Đóng vai trợ lý trả lời khách: sản phẩm này giá bao nhiêu?",
+      "Khách hỏi về hoàn tiền thì đội làm gì?",
+      "Tài liệu của mình còn thiếu câu trả lời nào?"
+    ]
+  }
+}

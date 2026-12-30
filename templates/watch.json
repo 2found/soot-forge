@@ -1,0 +1,83 @@
+{
+  "id": "watch",
+  "order": 4,
+  "name": {
+    "vi": "Canh trang web",
+    "en": "Site watch"
+  },
+  "line": {
+    "vi": "Báo ngay khi trang của bạn ngừng chạy và nói khách đang thấy gì",
+    "en": "Tells you the moment your site is down and what customers see"
+  },
+  "gives": [
+    {
+      "vi": "Thử từng địa chỉ của bạn, 10 phút một lần",
+      "en": "Tries each of your addresses every 10 minutes"
+    },
+    {
+      "vi": "Chỉ gọi bạn khi có chỗ vừa hỏng hoặc vừa chạy lại",
+      "en": "Calls you only when one goes down or comes back"
+    },
+    {
+      "vi": "Gần như không tốn AI khi mọi thứ bình thường",
+      "en": "Costs almost no AI while everything is fine"
+    }
+  ],
+  "jobs": [
+    {
+      "vi": "10 phút một lần: trang còn chạy không",
+      "en": "Every 10 minutes: is the site up"
+    }
+  ],
+  "setup": [
+    {
+      "do": "task",
+      "why": {
+        "vi": "Hỏi thử tình trạng các trang của bạn.",
+        "en": "Ask how your sites are doing."
+      }
+    },
+    {
+      "do": "channel",
+      "why": {
+        "vi": "Để đội báo qua Telegram, bạn không cần mở app Soot.",
+        "en": "Get the alert on Telegram without opening the Soot app."
+      },
+      "optional": true
+    }
+  ],
+  "team": {
+    "name": "Canh trang web",
+    "description": "Canh các trang của (tên sản phẩm) và báo khi có chỗ ngừng chạy.",
+    "icon": "globe",
+    "color": "green",
+    "entries": [
+      "watcher"
+    ],
+    "plugins": [
+      "health"
+    ],
+    "soots": [
+      {
+        "id": "watcher",
+        "name": "Người trực",
+        "description": "Canh các trang và báo khi hỏng.",
+        "chat": {},
+        "soul": "Bạn là {{name}}. Bình tĩnh, nói ngắn, việc gấp nói trước. Chỉ nói điều có trong tài liệu hoặc điều bạn đã làm. Không biết thì nói thẳng là chưa biết.",
+        "mission": "Canh các trang của (tên sản phẩm). Khi có chỗ hỏng, nói ngay: trang nào, khách đang thấy gì, từ lúc nào. Chạy lại thì báo một câu. Không đoán nguyên nhân khi chưa có bằng chứng.",
+        "skills": []
+      }
+    ],
+    "repeats": [],
+    "blanks": [
+      {
+        "text": "(tên sản phẩm)",
+        "kind": "product"
+      }
+    ],
+    "try": [
+      "Các trang của mình còn chạy không?",
+      "Nếu trang ngừng chạy thì bạn báo mình thế nào?"
+    ]
+  }
+}

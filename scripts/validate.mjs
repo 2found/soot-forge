@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { readCatalog, materialize, run, checkRetiredTarget, checkRuntimeSkills, missingTemplates } from './catalog.mjs';
 import { archivePlugin } from './archive.mjs';
 import { readTeams } from './teams.mjs';
+import { readCards } from './cards.mjs';
 import { readFileSync } from 'node:fs';
 import { readGeneral, deriveVersion } from './general.mjs';
 
@@ -17,6 +18,7 @@ for (let i = 0; i < args.length; i++) {
 const root = resolve(import.meta.dirname, '..');
 const catalog = await readCatalog(root);
 await readTeams(root);
+const cards = await readCards(root, catalog);
 await readGeneral(root, catalog);
 // The release tag is cut before the build runs, so a version General cannot derive must fail here.
 deriveVersion(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
@@ -51,5 +53,6 @@ try {
     checkRetiredTarget(entry, JSON.parse(readFileSync(join(work, 'plugins', entry.into, 'soot-plugin.json'), 'utf8')));
     console.log(`Retired ${entry.id} → ${entry.into}`);
   }
+  for (const card of cards.templates) console.log(`Validated template ${card.id} (${card.team.soots.length} assistants, ${card.team.plugins.join(', ')})`);
   console.log(`Catalog valid: ${catalog.plugins.length} entries; external content ${remote ? 'checked' : 'skipped (use --remote)'}`);
 } finally { await rm(work, { recursive: true, force: true }); }

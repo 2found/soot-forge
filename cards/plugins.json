@@ -1,0 +1,652 @@
+{
+  "health": {
+    "line": {
+      "vi": "Báo ngay khi trang hay dịch vụ của bạn ngừng chạy",
+      "en": "Tells you when a site or service of yours goes down"
+    },
+    "gives": [
+      {
+        "vi": "Thử từng địa chỉ bạn ghi, 10 phút một lần",
+        "en": "Tries every address you list, every 10 minutes"
+      },
+      {
+        "vi": "Chỉ lên tiếng khi có chỗ vừa hỏng hoặc vừa chạy lại",
+        "en": "Speaks up only when one goes down or comes back"
+      },
+      {
+        "vi": "Chỉ đọc, không sửa gì trên máy chủ",
+        "en": "Read only: it changes nothing on your server"
+      }
+    ],
+    "jobs": {
+      "health-watch": {
+        "vi": "Canh trang còn chạy",
+        "en": "Watch that the site is up"
+      }
+    }
+  },
+  "vibe_cf": {
+    "line": {
+      "vi": "Chia sẻ tệp và đưa trang web nhỏ lên Cloudflare của bạn",
+      "en": "Shares files and puts small sites on your Cloudflare"
+    },
+    "gives": [
+      {
+        "vi": "Tạo link tải tệp, có hạn hoặc không",
+        "en": "Makes download links, with or without an expiry"
+      },
+      {
+        "vi": "Đưa trang web nhỏ lên mạng",
+        "en": "Publishes small web apps"
+      },
+      {
+        "vi": "Thêm và xóa bản ghi tên miền",
+        "en": "Adds and removes DNS records"
+      }
+    ]
+  },
+  "browser-use": {
+    "line": {
+      "vi": "Trợ lý mở và dùng trang web như một người",
+      "en": "The assistant opens and uses web pages like a person"
+    },
+    "gives": [
+      {
+        "vi": "Bấm, điền biểu mẫu và đọc trang cần đăng nhập",
+        "en": "Clicks, fills forms and reads pages behind a login"
+      },
+      {
+        "vi": "Bạn xem và cầm lái cùng lúc",
+        "en": "You watch and take the wheel at any time"
+      }
+    ]
+  },
+  "chat-channels": {
+    "line": {
+      "vi": "Đưa trợ lý vào Telegram và Discord",
+      "en": "Puts your assistants on Telegram and Discord"
+    },
+    "gives": [
+      {
+        "vi": "Khách và đồng nghiệp nhắn cho đội qua một con bot",
+        "en": "Customers and colleagues write to the team through a bot"
+      },
+      {
+        "vi": "Bạn duyệt việc ngay trong chat",
+        "en": "You approve work right in the chat"
+      }
+    ]
+  },
+  "2build": {
+    "line": {
+      "vi": "Quy trình làm phần mềm: lên kế hoạch, viết, soát lỗi, phát hành",
+      "en": "Software workflows: plan, build, review, release"
+    },
+    "gives": [
+      {
+        "vi": "Kỹ năng lên kế hoạch, viết và soát mã",
+        "en": "Skills to plan, write and review code"
+      },
+      {
+        "vi": "Kiểm thử trên trình duyệt trước khi giao",
+        "en": "Browser checks before anything is handed over"
+      }
+    ]
+  },
+  "crm": {
+    "line": {
+      "vi": "Sổ khách hàng: ai, đang mua gì, khi nào cần nhắn lại",
+      "en": "A customer book: who, what they are buying, when to get back"
+    },
+    "gives": [
+      {
+        "vi": "Ghi khách, cách liên hệ và cơ hội bán",
+        "en": "Keeps customers, contacts and deals"
+      },
+      {
+        "vi": "Nhắc khách đến hẹn cần nhắn lại",
+        "en": "Reminds you who is due a reply"
+      },
+      {
+        "vi": "Mỗi tuần đếm khách mới, khách mua và khách mất",
+        "en": "Counts new, won and lost customers each week"
+      }
+    ],
+    "jobs": {
+      "followups-due": {
+        "vi": "Tìm khách đến hẹn nhắn lại",
+        "en": "Find customers due a reply"
+      },
+      "inbox-file": {
+        "vi": "Nhận khách từ đội khác chuyển sang",
+        "en": "File customers other teams hand over"
+      },
+      "pipeline-week": {
+        "vi": "Tổng kết khách trong tuần",
+        "en": "Sum up this week's customers"
+      }
+    }
+  },
+  "data-pool": {
+    "line": {
+      "vi": "Kho tài liệu chung cho các đội tra cứu, có ghi nguồn",
+      "en": "A shared library every team looks things up in, with sources"
+    },
+    "gives": [
+      {
+        "vi": "Tìm trong tài liệu và bảng của bạn",
+        "en": "Searches your documents and tables"
+      },
+      {
+        "vi": "Mỗi câu trả lời kèm nguồn",
+        "en": "Every answer names its source"
+      }
+    ]
+  },
+  "data-pool-console": {
+    "line": {
+      "vi": "Màn hình để bạn xem và sửa kho tài liệu",
+      "en": "A screen to read and edit the library yourself"
+    },
+    "gives": [
+      {
+        "vi": "Xem, tìm, thêm và sửa tài liệu trong app",
+        "en": "Read, search, add and edit documents in the app"
+      }
+    ]
+  },
+  "email": {
+    "line": {
+      "vi": "Gửi email qua tài khoản của bạn",
+      "en": "Sends email from your own account"
+    },
+    "gives": [
+      {
+        "vi": "Soạn và gửi email, kèm tệp",
+        "en": "Writes and sends email with files"
+      },
+      {
+        "vi": "Giữ biên nhận của từng email đã gửi",
+        "en": "Keeps a receipt for every email sent"
+      }
+    ]
+  },
+  "librarian": {
+    "line": {
+      "vi": "Tìm và viết nốt câu trả lời mà khách hỏi chưa có",
+      "en": "Finds and writes the answers customers did not get"
+    },
+    "gives": [
+      {
+        "vi": "Gom câu khách hỏi mà chưa ai trả lời được",
+        "en": "Collects the questions nobody could answer"
+      },
+      {
+        "vi": "Tra nguồn tin cậy rồi ghi vào kho, kèm nguồn",
+        "en": "Looks up trusted sources and writes the answer down with them"
+      },
+      {
+        "vi": "Đọc lại trang cũ và cập nhật chỗ đã đổi",
+        "en": "Re-reads old pages and updates what changed"
+      }
+    ],
+    "jobs": {
+      "gaps-sweep": {
+        "vi": "Trả lời nốt câu khách hỏi còn thiếu",
+        "en": "Answer what customers asked in vain"
+      },
+      "sources-refresh": {
+        "vi": "Cập nhật kho câu trả lời",
+        "en": "Bring the answers up to date"
+      }
+    }
+  },
+  "live-chat": {
+    "line": {
+      "vi": "Màn Chat của khách và cách trả lời khách trên web, trong app",
+      "en": "The customer chats screen, and how to answer on web and in app"
+    },
+    "gives": [
+      {
+        "vi": "Xem mọi cuộc chat của khách ở một chỗ",
+        "en": "Every customer chat in one place"
+      },
+      {
+        "vi": "Trả lời thay trợ lý, giao việc, đánh dấu đã xong",
+        "en": "Answer in the assistant's place, hand out work, close a chat"
+      },
+      {
+        "vi": "Trợ lý nói thật khi chưa biết và chuyển cho người",
+        "en": "The assistant says what it does not know and passes it to a person"
+      }
+    ]
+  },
+  "team-cs": {
+    "line": {
+      "vi": "Cách làm việc của một đội chăm sóc khách",
+      "en": "How a customer care team works"
+    },
+    "gives": [
+      {
+        "vi": "Phân loại câu hỏi, trả lời theo tài liệu của bạn",
+        "en": "Sorts questions and answers from your documents"
+      },
+      {
+        "vi": "Biết khi nào phải chuyển cho người",
+        "en": "Knows when to hand over to a person"
+      },
+      {
+        "vi": "Giữ giọng nói chuyện và nhớ từng khách",
+        "en": "Keeps one tone and remembers each customer"
+      }
+    ],
+    "jobs": {
+      "answers-check": {
+        "vi": "Thử các câu khách hay hỏi",
+        "en": "Try the questions customers ask most"
+      }
+    }
+  },
+  "research": {
+    "line": {
+      "vi": "Tìm trên web, đọc và tóm tắt có dẫn nguồn",
+      "en": "Searches the web, reads and sums up with sources"
+    },
+    "gives": [
+      {
+        "vi": "Tìm và đọc trang web công khai",
+        "en": "Finds and reads public pages"
+      },
+      {
+        "vi": "Tóm tắt kèm link để bạn kiểm tra",
+        "en": "Sums up with links you can check"
+      }
+    ]
+  },
+  "website": {
+    "line": {
+      "vi": "Viết và cập nhật trang web của bạn",
+      "en": "Writes and updates your website"
+    },
+    "gives": [
+      {
+        "vi": "Soạn bài blog, lưu nháp chờ bạn đọc",
+        "en": "Drafts blog posts for you to read first"
+      },
+      {
+        "vi": "Đọc lại trang đã đăng và chỉ ra chỗ cũ",
+        "en": "Re-reads what is live and points out what is out of date"
+      }
+    ],
+    "jobs": {
+      "page-check": {
+        "vi": "Xem trang web còn đúng không",
+        "en": "Check that the website is still right"
+      },
+      "post-week": {
+        "vi": "Viết một bài blog nháp",
+        "en": "Draft one blog post"
+      }
+    }
+  },
+  "writing": {
+    "line": {
+      "vi": "Viết và sửa bài theo giọng của bạn",
+      "en": "Writes and edits in your voice"
+    },
+    "gives": [
+      {
+        "vi": "Viết bài, quảng cáo và nội dung trang bán hàng",
+        "en": "Writes articles, ads and sales pages"
+      },
+      {
+        "vi": "Sửa văn nghe như máy thành văn người viết",
+        "en": "Rewrites text that sounds machine-made"
+      },
+      {
+        "vi": "Xuất ra tệp để bạn dùng",
+        "en": "Exports files you can use"
+      }
+    ]
+  },
+  "marketing": {
+    "line": {
+      "vi": "Cả một bàn marketing: theo dõi, viết, đăng, đo",
+      "en": "A whole marketing desk: watch, write, post, measure"
+    },
+    "gives": [
+      {
+        "vi": "Theo dõi nguồn tin và chọn chủ đề trong tuần",
+        "en": "Watches sources and picks the week's topics"
+      },
+      {
+        "vi": "Viết bài blog, bài mạng xã hội và kịch bản video",
+        "en": "Writes blog posts, social posts and video scripts"
+      },
+      {
+        "vi": "Đăng đúng giờ sau khi bạn duyệt",
+        "en": "Posts on time once you approve"
+      },
+      {
+        "vi": "Đo kết quả và rút kinh nghiệm mỗi tuần",
+        "en": "Measures results and learns each week"
+      }
+    ],
+    "jobs": {
+      "blog-week": {
+        "vi": "Viết một bài blog",
+        "en": "Write one blog post"
+      },
+      "library-scan": {
+        "vi": "Cập nhật thư mục marketing",
+        "en": "Refresh the marketing folder"
+      },
+      "measure-daily": {
+        "vi": "Đo kết quả mỗi sáng",
+        "en": "Measure results every morning"
+      },
+      "post-due": {
+        "vi": "Đăng bài đến giờ qua trình duyệt",
+        "en": "Post what is due in the browser"
+      },
+      "publish-week": {
+        "vi": "Gom bài trong tuần chờ bạn duyệt",
+        "en": "Bundle the week's posts for approval"
+      },
+      "radar-daily": {
+        "vi": "Đọc nguồn tin mỗi sáng",
+        "en": "Read the sources every morning"
+      },
+      "radar-week": {
+        "vi": "Chọn tin đáng viết trong tuần",
+        "en": "Pick the week's stories"
+      },
+      "release-due": {
+        "vi": "Đăng bài đã duyệt đúng giờ",
+        "en": "Publish approved posts on time"
+      },
+      "replies": {
+        "vi": "Trả lời bình luận",
+        "en": "Answer comments"
+      },
+      "seo-refresh": {
+        "vi": "Làm mới bài cũ từng có nhiều người đọc",
+        "en": "Refresh posts that once did well"
+      },
+      "seo-week": {
+        "vi": "Xem từ khóa và thứ hạng tìm kiếm",
+        "en": "Review search terms and rankings"
+      },
+      "text-daily": {
+        "vi": "Viết bài cho từng kênh",
+        "en": "Write one post per channel"
+      },
+      "video-import": {
+        "vi": "Nhận video đã dựng xong",
+        "en": "Take in finished videos"
+      },
+      "video-week": {
+        "vi": "Lên kế hoạch video trong tuần",
+        "en": "Plan the week's videos"
+      },
+      "week-review": {
+        "vi": "Tổng kết marketing trong tuần",
+        "en": "Review the marketing week"
+      }
+    }
+  },
+  "small-business": {
+    "line": {
+      "vi": "Trang Kinh doanh: mục tiêu, tiến độ và cơ hội mỗi tuần",
+      "en": "A Business page: goals, pace and weekly opportunities"
+    },
+    "gives": [
+      {
+        "vi": "Đặt mục tiêu và xem có đúng nhịp không",
+        "en": "Sets goals and shows whether you are on pace"
+      },
+      {
+        "vi": "Mỗi tuần đề xuất vài việc đáng làm từ số thật",
+        "en": "Suggests a few things worth doing each week, from real numbers"
+      },
+      {
+        "vi": "Theo dõi tiền khách nợ và hàng sắp hết",
+        "en": "Watches money owed and stock running out"
+      }
+    ],
+    "jobs": {
+      "close-month": {
+        "vi": "Khóa sổ tháng",
+        "en": "Close the month"
+      },
+      "cycle-review": {
+        "vi": "Chấm mục tiêu cuối chu kỳ",
+        "en": "Score the goals at the end of a cycle"
+      },
+      "friday-checkin": {
+        "vi": "Xem tiến độ mục tiêu cuối tuần",
+        "en": "Friday goal check-in"
+      },
+      "goals-watch": {
+        "vi": "Canh mục tiêu mỗi sáng",
+        "en": "Watch the goals every morning"
+      },
+      "handoff-events": {
+        "vi": "Cập nhật tiến độ việc đang dựng",
+        "en": "Follow work being built"
+      },
+      "monday-pulse": {
+        "vi": "Tuần rồi cửa hàng ra sao",
+        "en": "How the shop did last week"
+      },
+      "niche-recheck": {
+        "vi": "Xem lại thị trường ngách mỗi quý",
+        "en": "Re-check the niche every quarter"
+      },
+      "opportunities-watch": {
+        "vi": "Giữ danh sách cơ hội luôn mới",
+        "en": "Keep the opportunities current"
+      },
+      "opportunities-weekly": {
+        "vi": "Chọn cơ hội đáng làm trong tuần",
+        "en": "Pick the week's opportunities"
+      },
+      "receivables-weekly": {
+        "vi": "Kiểm tra tiền khách còn nợ",
+        "en": "Check the money owed to you"
+      },
+      "restock-weekly": {
+        "vi": "Kiểm tra hàng sắp hết",
+        "en": "Check what is running out"
+      },
+      "review-weekly": {
+        "vi": "Đo kết quả các quyết định cũ",
+        "en": "Measure past decisions"
+      },
+      "scoreboard-weekly": {
+        "vi": "Đưa số tuần này vào mục tiêu",
+        "en": "Put the week's numbers into the goals"
+      },
+      "team-result-weekly": {
+        "vi": "Báo kết quả tuần của đội",
+        "en": "Report the team's week"
+      },
+      "weekly-commitment": {
+        "vi": "Lên việc trong tuần từ mục tiêu",
+        "en": "Turn the goals into this week's work"
+      },
+      "weekly-digest": {
+        "vi": "Bản tin mục tiêu trong tuần",
+        "en": "Weekly goals digest"
+      }
+    }
+  },
+  "product-loop": {
+    "line": {
+      "vi": "Đưa việc bạn đã chọn sang máy có mã nguồn để dựng",
+      "en": "Takes the work you chose to the computer that builds it"
+    },
+    "gives": [
+      {
+        "vi": "Kéo việc đã chọn về máy dựng",
+        "en": "Pulls chosen work to the building machine"
+      },
+      {
+        "vi": "Chuyển câu hỏi và tiến độ về cho bạn",
+        "en": "Brings questions and progress back to you"
+      }
+    ],
+    "jobs": {
+      "builds-pull": {
+        "vi": "Kéo việc bạn đã chọn về dựng",
+        "en": "Pull the work you chose"
+      },
+      "builds-watch": {
+        "vi": "Theo dõi việc đang dựng",
+        "en": "Follow what is being built"
+      }
+    }
+  },
+  "claude-code": {
+    "line": {
+      "vi": "Giao việc dài cho Claude Code trên máy bạn",
+      "en": "Hands long jobs to Claude Code on your computer"
+    },
+    "gives": [
+      {
+        "vi": "Chạy bằng gói Claude của bạn",
+        "en": "Runs on your own Claude plan"
+      },
+      {
+        "vi": "Báo lại khi xong và nối kết quả vào việc đang làm",
+        "en": "Reports back and carries the result on"
+      }
+    ]
+  },
+  "office": {
+    "line": {
+      "vi": "Đọc và làm tệp Word, Excel, PowerPoint, PDF",
+      "en": "Reads and makes Word, Excel, PowerPoint and PDF files"
+    },
+    "gives": [
+      {
+        "vi": "Đọc và tóm tắt tệp bạn gửi",
+        "en": "Reads and sums up files you send"
+      },
+      {
+        "vi": "Tạo và sửa tài liệu, bảng tính, bài trình bày",
+        "en": "Makes and edits documents, sheets and slides"
+      }
+    ]
+  },
+  "ocr": {
+    "line": {
+      "vi": "Lấy chữ từ ảnh chụp và bản scan",
+      "en": "Gets the text out of photos and scans"
+    },
+    "gives": [
+      {
+        "vi": "Đọc chữ trong ảnh và PDF scan",
+        "en": "Reads text in images and scanned PDFs"
+      }
+    ]
+  },
+  "tts": {
+    "line": {
+      "vi": "Đọc văn bản thành giọng nói",
+      "en": "Reads text aloud into a sound file"
+    },
+    "gives": [
+      {
+        "vi": "Tạo tệp âm thanh từ bài viết",
+        "en": "Makes audio from your writing"
+      },
+      {
+        "vi": "Chọn giọng đọc",
+        "en": "Lets you pick a voice"
+      }
+    ]
+  },
+  "google-workspace": {
+    "line": {
+      "vi": "Làm việc với Google Docs, Sheets và Drive của bạn",
+      "en": "Works with your Google Docs, Sheets and Drive"
+    },
+    "gives": [
+      {
+        "vi": "Đọc và viết tài liệu, bảng tính",
+        "en": "Reads and writes documents and sheets"
+      },
+      {
+        "vi": "Tìm, tải và lưu tệp trên Drive",
+        "en": "Finds, downloads and saves files on Drive"
+      }
+    ]
+  },
+  "video-editor": {
+    "line": {
+      "vi": "Dựng video ngắn có phụ đề và âm thanh",
+      "en": "Cuts short videos with captions and sound"
+    },
+    "gives": [
+      {
+        "vi": "Cắt ghép và thêm phụ đề",
+        "en": "Cuts, joins and captions"
+      },
+      {
+        "vi": "Cân âm lượng trước khi xuất",
+        "en": "Levels the sound before export"
+      }
+    ]
+  },
+  "image-gen": {
+    "line": {
+      "vi": "Tạo ảnh ngay trên máy của bạn",
+      "en": "Makes pictures on your own machine"
+    },
+    "gives": [
+      {
+        "vi": "Vẽ ảnh từ lời mô tả",
+        "en": "Draws from a description"
+      },
+      {
+        "vi": "Ảnh không rời khỏi máy",
+        "en": "Pictures never leave the machine"
+      }
+    ]
+  },
+  "voc": {
+    "line": {
+      "vi": "Sổ góp ý: khách hỏi gì, kêu gì, muốn gì",
+      "en": "A feedback book: what customers ask, report and want"
+    },
+    "gives": [
+      {
+        "vi": "Ghi mỗi góp ý một dòng, không kèm danh tính",
+        "en": "One line per note, with no identity"
+      },
+      {
+        "vi": "Tóm tắt trong ngày và trong tuần",
+        "en": "Sums up the day and the week"
+      },
+      {
+        "vi": "Chuyển lỗi sang đội sửa và đóng góp ý đã xong",
+        "en": "Sends bugs to be fixed and closes what is done"
+      }
+    ],
+    "jobs": {
+      "digest-daily": {
+        "vi": "Tóm tắt khách nói gì trong ngày",
+        "en": "Sum up what customers said today"
+      },
+      "feedback-week": {
+        "vi": "Ba điều khách nhắc nhiều nhất tuần",
+        "en": "The three things customers raised most"
+      },
+      "ledger-sweep": {
+        "vi": "Dọn sổ góp ý",
+        "en": "Tidy the feedback book"
+      }
+    }
+  }
+}

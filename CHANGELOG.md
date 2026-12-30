@@ -5,6 +5,11 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+**Every plugin has a logo and says what you get; four teams are ready to start from.**
+
+- **Cards.** `cards/` holds a logo, one line and what each plugin gives you, in Vietnamese and English. The Soot app shows them in the plugin store and before an install.
+- **Team templates.** Chăm sóc khách, Nội dung và blog, Theo khách mua hàng, Canh trang web: each names its assistants, plugins, repeats and what it needs from you, so the app can walk you through the setup. They ship as `cards.json` and one `.sootteam` each. An older Soot ignores them.
+
 **Update Soot first.** The customer chats screen needs the Soot version that serves a team's desk (mini app level 6); an older one shows no tab.
 
 - **live-chat: "Chat của khách" is now where customers are looked after, not only read.** Unfinished customers come first, one row each on whatever channels they write. Label a chat, mark a problem, close it, take work or ask after it; answer, hand work to a person or a team and report the result without leaving the page. Colleagues who work in the team have it too.
