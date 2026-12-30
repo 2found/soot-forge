@@ -2,7 +2,6 @@
 description: Customers to get back to, twice a day - the ones whose next step is due; a day with nobody due costs nothing
 soot:
   repeat: "0 9,14 * * *"
-  product: none
   steps:
     - tool: followups_due
       label: Tìm khách đến hẹn

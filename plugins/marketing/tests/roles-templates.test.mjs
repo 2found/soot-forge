@@ -64,7 +64,7 @@ function front(text) {
   return out;
 }
 
-test('task templates: each has a quoted cron, a product rule, and steps that name real tools with valid input', () => {
+test('task templates: each has a quoted cron and steps that name real tools with valid input', () => {
   const dir = new URL('../commands/', import.meta.url);
   const files = readdirSync(dir).filter(f => f.endsWith('.md')).sort();
   for (const want of ['radar-daily', 'radar-week', 'seo-week', 'seo-refresh', 'blog-week', 'publish-week', 'post-due', 'video-week', 'video-import', 'text-daily', 'replies', 'week-review']) {
@@ -76,9 +76,7 @@ test('task templates: each has a quoted cron, a product rule, and steps that nam
     assert.doesNotMatch(raw, /lohi|2novel|2found|trysoot/i, `${f}: no product of one company in the shared plugin`);
     const t = front(raw);
     assert.ok(t.description && t.body, f);
-    assert.ok(['required', 'optional', 'none'].includes(t.soot.product), `${f}: product`);
     assert.equal(t.soot.repeat.trim().split(/\s+/).length, 5, `${f}: a five-field cron`);
-    if (t.soot.product === 'required') assert.match(t.body, /\$\{product\}/, `${f}: a product template names its product`);
     for (const s of t.steps) {
       if (s.plugin && s.plugin !== 'marketing') continue;
       const tool = tools.get(s.tool);

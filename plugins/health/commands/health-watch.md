@@ -2,7 +2,6 @@
 description: Is the shop online, every 10 minutes - checks the addresses you gave and speaks up only when one goes down or comes back
 soot:
   repeat: "*/10 * * * *"
-  product: none
   steps:
     - tool: check
       label: Kiểm tra trang còn chạy

@@ -2,7 +2,6 @@
 description: Build progress, every 15 minutes - folds what another machine reports about approved work into the Kinh doanh page
 soot:
   repeat: "*/15 * * * *"
-  product: none
   steps:
     - tool: handoff_events_apply
       label: Nhận tiến độ từ xưởng

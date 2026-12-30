@@ -67,14 +67,13 @@ const frontmatter = text => {
   return { head: m[1], body: m[2].trim() };
 };
 
-test('task templates: a quoted repeat, a product rule, steps of this plugin, wake_when only with steps', () => {
+test('task templates: a quoted repeat, steps of this plugin, wake_when only with steps', () => {
   const files = readdirSync(`${root}commands`).sort();
   assert.deepEqual(files, ['close-month.md', 'cycle-review.md', 'friday-checkin.md', 'goals-watch.md', 'handoff-events.md', 'monday-pulse.md', 'niche-recheck.md', 'opportunities-watch.md', 'opportunities-weekly.md', 'receivables-weekly.md', 'restock-weekly.md', 'review-weekly.md', 'scoreboard-weekly.md', 'team-result-weekly.md', 'weekly-commitment.md', 'weekly-digest.md']);
   for (const f of files) {
     const { head, body } = frontmatter(readFileSync(`${root}commands/${f}`, 'utf8'));
     assert.match(head, /^description: .+/m, f);
     assert.match(head, /^ {2}repeat: "[0-9*/, -]+"$/m, f);
-    assert.match(head, /^ {2}product: (required|optional|none)$/m, f);
     const steps = [...head.matchAll(/^ {4}- tool: (\S+)$/gm)].map(m => m[1]);
     for (const s of steps) assert.ok(names.has(s), `${f}: ${s}`);
     assert.equal(/wake_when: \{notify: true\}/.test(head), steps.length > 0, `${f}: wake_when needs steps`);
@@ -82,7 +81,6 @@ test('task templates: a quoted repeat, a product rule, steps of this plugin, wak
   }
   const goalsWatch = readFileSync(`${root}commands/goals-watch.md`, 'utf8');
   assert.match(goalsWatch, /- tool: goals_watch/);
-  assert.match(readFileSync(`${root}commands/scoreboard-weekly.md`, 'utf8'), /product: required/);
 });
 
 test('skills are English and name only tools this plugin has', () => {

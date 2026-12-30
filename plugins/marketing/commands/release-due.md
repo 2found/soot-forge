@@ -2,7 +2,6 @@
 description: Release, every 5 minutes - publish approved bundle posts at their slot (no model)
 soot:
   repeat: "*/5 * * * *"
-  product: none
   steps:
     - tool: release_due
       label: Đăng bài đã duyệt

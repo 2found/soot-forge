@@ -2,7 +2,6 @@
 description: Opportunities card, every 10 minutes - keeps one card current while something waits for the person, no model
 soot:
   repeat: "*/10 7-23 * * *"
-  product: none
   steps:
     - tool: opportunities_card
       label: Giữ thẻ cơ hội

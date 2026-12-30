@@ -2,7 +2,6 @@
 description: Approved work, every 10 minutes - gives the factory the changes the person said yes to
 soot:
   repeat: "*/10 * * * *"
-  product: none
   steps:
     - tool: builds_pull
       label: Giao việc đã duyệt cho xưởng

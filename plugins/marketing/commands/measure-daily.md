@@ -2,7 +2,6 @@
 description: Measure, every morning - Search Console, campaign clicks and video numbers
 soot:
   repeat: "0 6 * * *"
-  product: none
   steps:
     - tool: measure
       label: Đo kết quả

@@ -2,7 +2,6 @@
 description: Builds watch, every 10 minutes - follows the changes the factory builds and shows them on the page, no model
 soot:
   repeat: "*/10 * * * *"
-  product: none
   steps:
     - tool: team_watch
       label: Theo dõi việc ở xưởng

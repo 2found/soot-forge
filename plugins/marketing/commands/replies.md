@@ -2,7 +2,6 @@
 description: Replies, every 2 hours in the day - answer safe replies, raise the rest once
 soot:
   repeat: "0 8-22/2 * * *"
-  product: none
   steps:
     - tool: replies_sync
       label: Đọc bình luận

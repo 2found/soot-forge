@@ -2,7 +2,6 @@
 description: Results review, Monday - measures the decisions whose time has come, no model
 soot:
   repeat: "0 8 * * 1"
-  product: none
   steps:
     - tool: review
       label: Chấm kết quả

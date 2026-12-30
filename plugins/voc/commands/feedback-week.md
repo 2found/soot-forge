@@ -2,7 +2,6 @@
 description: What customers asked for most, Monday - the three things worth fixing or answering this week
 soot:
   repeat: "0 9 * * 1"
-  product: none
   steps:
     - tool: ledger_query
       label: Đọc góp ý tuần qua

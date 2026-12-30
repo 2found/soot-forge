@@ -2,7 +2,6 @@
 description: Tidy the feedback book, every hour - closes what was answered and sends bugs to be fixed (no model)
 soot:
   repeat: "20 * * * *"
-  product: none
   steps:
     - tool: ledger_sweep
       label: Dọn sổ góp ý

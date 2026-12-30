@@ -2,7 +2,6 @@
 description: What customers said today, every evening - questions, complaints and buyers waiting for you; a day with no note costs nothing
 soot:
   repeat: "0 18 * * *"
-  product: none
   steps:
     - tool: ledger_query
       label: Đọc góp ý hôm nay

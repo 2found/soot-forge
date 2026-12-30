@@ -2,7 +2,6 @@
 description: Video, every 10 minutes - follow the videos at the factory; wakes a Soot once for a finished one (no model)
 soot:
   repeat: "*/10 * * * *"
-  product: none
   steps:
     - tool: video_job
       label: Theo dõi video ở xưởng

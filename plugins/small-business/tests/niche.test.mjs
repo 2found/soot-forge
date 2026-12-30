@@ -21,10 +21,9 @@ test('the skill keeps the method and drops bbs', () => {
   assert.match(skill, /Activate a goal/);
 });
 
-test('the re-check template is quarterly, optional product, names its argument', () => {
+test('the re-check template is quarterly, names its argument', () => {
   assert.match(cmd, /argument-hint: "\[report path\]"/);
   assert.match(cmd, /repeat: "0 9 1 \*\/3 \*"/);
-  assert.match(cmd, /product: optional/);
 });
 
 const evidence = Array.from({ length: 12 }, (_, i) => `- E${i + 1} · measured · 2026-12-19 · https://example.com/${i + 1}\n  x`).join('\n');

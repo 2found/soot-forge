@@ -2,7 +2,6 @@
 description: Customers this week, Monday - new, bought, lost and where they stall, in one short message; no message while the book is empty
 soot:
   repeat: "30 8 * * 1"
-  product: none
   steps:
     - tool: pipeline_report
       label: Đếm khách tuần qua

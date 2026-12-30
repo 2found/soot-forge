@@ -84,9 +84,7 @@ Outcomes: `opportunity_found`, `requirement_shipped`.
 Nothing runs by itself: a template in `commands/` becomes a recurring task when the Lead or the
 person creates one `from_template`.
 
-A template marked `product: required` (the scoreboard, the opportunities) is made once for each
-product, with that product set on the recurring task: a run without one does not get a product's own
-settings, so it would not read that product's address or key.
+A run gets the settings of its team, so each template is made once in the team of the product.
 
 | Template | When | Steps |
 | --- | --- | --- |

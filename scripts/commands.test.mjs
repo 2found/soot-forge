@@ -20,7 +20,6 @@ function parse(raw, at) {
     let k;
     if ((k = /^(description|argument-hint): (.+)$/.exec(line))) out[k[1]] = k[2];
     else if ((k = /^ {2}repeat: "(.+)"$/.exec(line))) out.repeat = k[1];
-    else if ((k = /^ {2}product: (required|optional|none)$/.exec(line))) out.product = k[1];
     else if ((k = /^ {2}wake_when: \{(.+)\}$/.exec(line))) out.wake = k[1];
     else if ((k = /^ {4}- (plugin|tool): (.+)$/.exec(line))) out.steps.push({ [k[1]]: k[2] });
     else if ((k = /^ {6}(plugin|tool|label|input_from): (.+)$/.exec(line))) out.steps.at(-1)[k[1]] = k[2];
@@ -35,10 +34,10 @@ const templates = ids.flatMap(id => (existsSync(join(plugins, id, 'commands')) ?
   return { id, file, at: `${id}/${file}`, raw, ...parse(raw, `${id}/${file}`) };
 }));
 
-test('each template has a five-field cron, a product rule and steps that name real tools with valid input', () => {
+test('each template has a five-field cron and steps that name real tools with valid input', () => {
   for (const t of templates) {
     assert.match(t.file, /^[a-z0-9][a-z0-9_-]{0,63}\.md$/, t.at);
-    assert.ok(t.description && t.body && t.product, t.at);
+    assert.ok(t.description && t.body, t.at);
     assert.equal(t.repeat?.split(' ').length, 5, `${t.at}: cron`);
     assert.doesNotMatch(t.raw, /max_output_tokens/, t.at);
     assert.doesNotMatch(t.raw, /lohi|2novel|2found|trysoot/i, `${t.at}: no product of one company in a shared plugin`);

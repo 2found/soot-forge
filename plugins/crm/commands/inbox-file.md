@@ -2,7 +2,6 @@
 description: New customers from other teams, every 15 minutes - files the leads support and marketing hand over, no model unless one needs a decision
 soot:
   repeat: "*/15 * * * *"
-  product: none
   steps:
     - tool: inbox_file
       label: Nhận khách từ đội khác

@@ -2,7 +2,6 @@
 description: Weekly opportunities, Monday - at most five things worth doing, from the numbers, the goals and what customers said
 soot:
   repeat: "30 8 * * 1"
-  product: optional
   steps:
     - tool: scoreboard_sync
       label: Đọc bảng số

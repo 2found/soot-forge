@@ -2,7 +2,6 @@
 description: Scoreboard check-in, Monday - the product's numbers into its goals, no model unless a guardrail broke
 soot:
   repeat: "15 8 * * 1"
-  product: required
   steps:
     - tool: scoreboard_sync
       label: Đọc bảng số

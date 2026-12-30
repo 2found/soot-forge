@@ -2,7 +2,6 @@
 description: Radar, every morning - read the sources and triage the new signals
 soot:
   repeat: "0 7 * * *"
-  product: optional
   steps:
     - tool: radar_read
       label: Đọc nguồn tin

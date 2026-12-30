@@ -2,7 +2,6 @@
 description: Post, every 15 minutes - claim and post what is due in the browser
 soot:
   repeat: "*/15 * * * *"
-  product: none
   steps:
     - tool: due
       label: Bài đến giờ

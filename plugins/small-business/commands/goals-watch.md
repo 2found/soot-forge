@@ -2,7 +2,6 @@
 description: Goals watch, every morning - cards for drafts waiting and for goal changes, no model unless a goal changed
 soot:
   repeat: "0 8 * * *"
-  product: none
   steps:
     - tool: goals_watch
       label: Theo dõi mục tiêu
