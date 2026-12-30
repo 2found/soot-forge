@@ -349,7 +349,7 @@ function checkPresentation(manifest, byName) {
     }
     if (ui.errors !== undefined && !(allowed(ui.errors, Object.keys(ui.errors ?? {})) && Object.entries(ui.errors).every(([code, text]) => /^[a-z][a-z0-9_]{0,63}$/.test(code) && localizedText(text, 400)))) problems.push(`${at}: ui.errors maps lowercase codes to localized text`);
   }
-  // interface.miniapps (soot-pages v2 §1, nest-extensions §3), mirroring the host's
+  // interface.miniapps (soot-pages v2 §1, app-extensions §3), mirroring the host's
   // validateMiniApps: a refused mini app (miniapp_invalid) never reaches an installed plugin.
   if (manifest.interface?.pages !== undefined) problems.push('interface.pages is retired: declare interface.miniapps (soot-pages v2)');
   const miniapps = manifest.interface?.miniapps;

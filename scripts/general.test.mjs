@@ -52,18 +52,18 @@ test('General is the 2agent template, every plugin fetched from Forge and no 2bu
   // 2build's engineering workflows (autopilot, qa, browse via its own CLI) are
   // not General's: 25 skills in every prompt's index, read for the wrong job.
   assert.ok(!preset.install.includes('2build') && !preset.plugins.includes('2build') && !preset.sources['2build']);
-  assert.ok(preset.nest.plugins.includes('machine-lead') && !preset.plugins.includes('machine-lead'));
+  assert.ok(preset.app.plugins.includes('machine-lead') && !preset.plugins.includes('machine-lead'));
   // Image generation needs a local diffusion model many hosts (a server
   // above all) cannot run: installed for an owner to turn on, never selected.
   assert.ok(preset.install.includes('image-gen') && !preset.plugins.includes('image-gen'));
   // The data pool is on by default: both plugins are installed, and the host's data_pool block (not General's plugin list) attaches the read tools.
   // The Lead manages the pool on this machine, so it alone selects the write and manage tools.
   assert.ok(['data-pool', 'data-pool-console'].every(id => preset.install.includes(id) && !preset.plugins.includes(id)));
-  assert.ok(preset.nest.plugins.includes('data-pool') && !preset.nest.plugins.includes('data-pool-console'));
+  assert.ok(preset.app.plugins.includes('data-pool') && !preset.app.plugins.includes('data-pool-console'));
   // A first team that answers customers needs no install: the plugin is there, and no Soot selects it until a team does.
-  assert.ok(preset.install.includes('live-chat') && !preset.plugins.includes('live-chat') && !preset.nest.plugins.includes('live-chat'));
+  assert.ok(preset.install.includes('live-chat') && !preset.plugins.includes('live-chat') && !preset.app.plugins.includes('live-chat'));
   // A new machine can add a Telegram or Discord bot from the app's form; the adapter plugin gives no Soot anything.
-  assert.ok(preset.install.includes('chat-channels') && !preset.plugins.includes('chat-channels') && !preset.nest.plugins.includes('chat-channels'));
+  assert.ok(preset.install.includes('chat-channels') && !preset.plugins.includes('chat-channels') && !preset.app.plugins.includes('chat-channels'));
 });
 
 test('the creation preset must resolve from this repository alone', async () => {
@@ -76,8 +76,8 @@ test('the creation preset must resolve from this repository alone', async () => 
     p => { p.plugins.push('not-installed'); },
     p => { p.plugins.push('Bad Selector'); },
     p => { p.plugins.push('machine-lead'); },
-    p => { p.nest.plugins.push('toolbox:write'); },
-    p => { p.nest.plugins.push('not-installed'); },
+    p => { p.app.plugins.push('toolbox:write'); },
+    p => { p.app.plugins.push('not-installed'); },
     p => { p.version = 2; },
     p => { p.sources.toolbox = null; },
     ...RUNTIME_PLUGINS.map(id => p => { p.install.push(id); p.sources[id] = { github_latest: '2found/soot-forge' }; }),
@@ -92,7 +92,7 @@ test('the creation preset must resolve from this repository alone', async () => 
 test('toolbox, soot, desktop-app and machine-lead are provided by the Soot runtime: General selects them and Forge neither carries nor installs them', async () => {
   const { preset } = await readGeneral(root, catalog);
   assert.ok(preset.plugins.includes('toolbox') && preset.plugins.includes('soot'));
-  assert.deepEqual(preset.nest.plugins, ['desktop-app', 'machine-lead', 'data-pool']);
+  assert.deepEqual(preset.app.plugins, ['desktop-app', 'machine-lead', 'data-pool']);
   for (const id of RUNTIME_PLUGINS) {
     assert.ok(!preset.install.includes(id) && !(id in (preset.sources ?? {})), id);
     assert.ok(!catalog.plugins.some(plugin => plugin.id === id), id);
@@ -110,9 +110,9 @@ test('the release archive is a bounded soot/release-v1 definition with no plugin
   for (const entry of entries) assert.deepEqual([entry.type, entry.mode, entry.uid, entry.gid, entry.mtime], ['0', 0o600, 0, 0, 0], entry.name);
 
   const manifest = JSON.parse(entries[0].content);
-  assert.deepEqual(Object.keys(manifest), ['api_version', 'id', 'version', 'source_version', 'plugins_dir', 'soots', 'nest', 'files']);
+  assert.deepEqual(Object.keys(manifest), ['api_version', 'id', 'version', 'source_version', 'plugins_dir', 'soots', 'app', 'files']);
   assert.deepEqual({ ...manifest, files: undefined }, { api_version: 'soot/release-v1', id: 'general', version: 3000, source_version: '0.3.0',
-    plugins_dir: 'plugins', soots: ['soots/general/soot.json'], nest: preset.nest, files: undefined });
+    plugins_dir: 'plugins', soots: ['soots/general/soot.json'], app: preset.app, files: undefined });
   assert.deepEqual(Object.keys(manifest.files), entries.slice(1).map(entry => entry.name.slice('files/'.length)));
   assert.ok(Object.keys(manifest.files).every(path => path.startsWith('soots/general/')), 'no plugin files');
   for (const entry of entries.slice(1)) {

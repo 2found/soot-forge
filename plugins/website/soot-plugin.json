@@ -133,13 +133,13 @@
                       "enum": [
                         "/download",
                         "/#how-it-works",
-                        "/#nest",
+                        "/#app",
                         "/#showcase",
                         "/blog",
                         "/vi/download",
                         "/vi/blog",
                         "/vi#how-it-works",
-                        "/vi#nest",
+                        "/vi#app",
                         "/vi#showcase"
                       ]
                     }

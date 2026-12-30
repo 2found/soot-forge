@@ -26,7 +26,7 @@ export function createWidgetComposer(container, onSend, onDraft) {
   return {setValue(next){value=next;render();},update(next){props={...props,...next};render();},destroy(){root.unmount();}};
 }
 
-// A question card: the same 2ui AgentQuestion Nest uses, controlled by the frame.
+// A question card: the same 2ui AgentQuestion the Soot app uses, controlled by the frame.
 // The frame owns the selection, the answer request and the receipt (spec §5.3).
 export function createWidgetQuestion(container, initial) {
   const root=createRoot(container);

@@ -25,10 +25,10 @@
             },
             "created_at": "2026-10-28T08:15:02Z",
             "conversation": "chc_4d8e0b6a11",
-            "text": "Hôm nay cả đội dùng **182.400 token**. [Soot CSKH](nest://soot/cskh) dùng nhiều nhất (121.000), còn dưới ngân sách 200.000/ngày.",
+            "text": "Hôm nay cả đội dùng **182.400 token**. [Soot CSKH](soot://soot/cskh) dùng nhiều nhất (121.000), còn dưới ngân sách 200.000/ngày.",
             "links": [
               {
-                "href": "nest://soot/cskh",
+                "href": "soot://soot/cskh",
                 "label": "Soot CSKH",
                 "url": null
               }
@@ -128,7 +128,7 @@
               "title": "Gửi email cho khách “Nguyễn Văn B”",
               "choices": [
                 {
-                  "action": "open_nest_check"
+                  "action": "open_app_check"
                 }
               ],
               "place": "dm",
@@ -152,7 +152,7 @@
             "resolved": {
               "item": "att_apr_0c41",
               "action": "approve",
-              "by": "nest",
+              "by": "app",
               "at": "2026-10-28T08:25:29Z",
               "edit": [
                 {
@@ -176,15 +176,15 @@
               "kind": "dm"
             },
             "created_at": "2026-10-29T01:00:20Z",
-            "text": "**Bản tin sáng 29/10**\n- Xong: 3 bài Facebook đã đăng ([Lịch](nest://schedules/marketing)).\n- Chờ bạn: 1 đề xuất cải thiện cho [Soot CSKH](nest://soot/cskh).\n- Cập nhật: soot-nest 0.6.0 đã tự áp dụng.",
+            "text": "**Bản tin sáng 29/10**\n- Xong: 3 bài Facebook đã đăng ([Lịch](soot://schedules/marketing)).\n- Chờ bạn: 1 đề xuất cải thiện cho [Soot CSKH](soot://soot/cskh).\n- Cập nhật: desktop-app 0.6.0 đã tự áp dụng.",
             "links": [
               {
-                "href": "nest://schedules/marketing",
+                "href": "soot://schedules/marketing",
                 "label": "Lịch chạy của Soot Marketing",
                 "url": null
               },
               {
-                "href": "nest://soot/cskh",
+                "href": "soot://soot/cskh",
                 "label": "Soot CSKH",
                 "url": null
               }
@@ -229,7 +229,7 @@
     }
   },
   {
-    "name": "outbox: a long reply on a host with Nest web, threaded in a guild",
+    "name": "outbox: a long reply on a host with app web, threaded in a guild",
     "schema": {
       "response": "OutboxPage"
     },
@@ -260,7 +260,7 @@
             },
             "text": "Hôm qua đội làm 12 việc. (… văn bản dài hơn giới hạn 2000 ký tự của Discord …)",
             "links": [],
-            "open_url": "https://nest.shop.example/chat/c/9f3a1c7e2b"
+            "open_url": "https://app.shop.example/chat/c/9f3a1c7e2b"
           }
         ]
       }

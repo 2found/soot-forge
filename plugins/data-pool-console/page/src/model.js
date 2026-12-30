@@ -1,6 +1,6 @@
 // @ts-check
 // What the page sends and how it reads the answer. The body of every call is
-// the data-pool interface body {kind, input} (docs/nest-interface.md): the same
+// the data-pool interface body {kind, input} (docs/app-interface.md): the same
 // the app's link sheets and knowledge picker send, so the page and those
 // callers share one contract with the view/action tools.
 

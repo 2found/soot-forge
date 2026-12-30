@@ -16,7 +16,7 @@ test('drafts: one card, the same id on a repeat run, a new one for a new draft, 
   assert.deepEqual([first.raise.length, c.group, first.done, first.notify, first.settle], [1, 'sb:goal-drafts', true, false, undefined], 'drafts wake no model');
   assert.match(c.id, /^[A-Za-z0-9][A-Za-z0-9:._@-]{0,127}$/);
   assert.ok(c.title.length <= 200 && c.why.length <= 1500 && c.options.length <= 6);
-  assert.equal(c.link, 'nest://miniapp/overview');
+  assert.equal(c.link, 'soot://miniapp/overview');
   assert.match(c.why, /\n- A \(mục tiêu chu kỳ\)/, 'one draft per line');
   assert.deepEqual(ids(await w.tool('goals_watch')), ids(first), 'the runtime dedups by id: nothing new');
   await w.tool('goal_propose', cycle('B'));

@@ -56,7 +56,7 @@ async function act(/** @type {string} */ op, rest = {}) {
   });
 }
 
-/** "Nhờ viết bài": the app opens a new task for the writer Soot (nest://new). */
+/** "Nhờ viết bài": the app opens a new task for the writer Soot (soot://new). */
 function askWriter(/** @type {any} */ d) {
   if (!d.writer) return null;
   return button(S.t.askWrite, () => soot.open(M.writeLink(d.writer)), 'btn sm out');
@@ -75,7 +75,7 @@ function doNext(b, d, p) {
     case 'confirm': S.id = p.id; return void run(load);
   }
 }
-/** Sign in on a platform: the app opens the Soot's browser (nest://browser/<soot>); the person signs in there, then turns the channel on. */
+/** Sign in on a platform: the app opens the Soot's browser (soot://browser/<soot>); the person signs in there, then turns the channel on. */
 function signIn(/** @type {any} */ d, /** @type {string} */ id, /** @type {string} */ _label) { soot.open(M.signInLink(d.editor, id)); }
 /** The next-step line of a post or item, and its one button. */
 function nextBlock(/** @type {any} */ d, /** @type {any} */ p, /** @type {any} */ n = p.next, skip = '') {

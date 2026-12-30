@@ -5,7 +5,7 @@
       "request": "MemberMessage",
       "response": "MessageAccepted"
     },
-    "note": "Telegram binding. Work is unavailable (Nest shows work_available=false, credentials_missing). The response does not change; the notice comes through the outbox.",
+    "note": "Telegram binding. Work is unavailable (the app shows work_available=false, credentials_missing). The response does not change; the notice comes through the outbox.",
     "request": {
       "method": "POST",
       "path": "/v1/channel/messages",

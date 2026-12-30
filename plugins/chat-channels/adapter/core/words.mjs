@@ -20,10 +20,10 @@ const WORDS = {
     },
     label: {
       approve: 'Duyệt và chạy', reject: 'Từ chối', deny_grant: 'Từ chối', done: 'Đã xử lý', apply: 'Áp dụng', discard: 'Bỏ',
-      open_nest_check: '→ Mở ứng dụng → Cần bạn để kiểm tra', open_nest_choose: '→ Mở ứng dụng → Cần bạn để chọn',
-      open_nest_grant: '→ Cấp quyền trong ứng dụng', open_nest_take_back: '→ Mở ứng dụng để nhận lại việc',
-      open_nest_handle: '→ Mở ứng dụng để xử lý', open_nest_error: '→ Mở ứng dụng để xem lỗi',
-      open_nest_option: v => `→ ${v} trong ứng dụng`, expired: 'Hết hạn',
+      open_app_check: '→ Mở ứng dụng → Cần bạn để kiểm tra', open_app_choose: '→ Mở ứng dụng → Cần bạn để chọn',
+      open_app_grant: '→ Cấp quyền trong ứng dụng', open_app_take_back: '→ Mở ứng dụng để nhận lại việc',
+      open_app_handle: '→ Mở ứng dụng để xử lý', open_app_error: '→ Mở ứng dụng để xem lỗi',
+      open_app_option: v => `→ ${v} trong ứng dụng`, expired: 'Hết hạn',
     },
     toast: {
       approve: (v, a) => a ? `Đã duyệt. ${a} chạy tiếp.` : 'Đã duyệt.', reject: (v, a) => a ? `Đã từ chối. ${a} sẽ không chạy việc này.` : 'Đã từ chối.',
@@ -40,9 +40,9 @@ const WORDS = {
       not_authorized: 'Bạn không có quyền xử lý việc này.',
     },
     settled: {
-      answered: l => `Đã trả lời · ${l}`, handled: l => `Đã xử lý · ${l}`, inNest: ' (trong ứng dụng)',
-      nestOnly: 'Đã xử lý trong ứng dụng', plain: 'Đã xử lý',
-      already: l => `Mục này đã được xử lý: ${l}.`, alreadyNest: l => l ? `Đã được xử lý trong ứng dụng: ${l}.` : 'Đã được xử lý trong ứng dụng.',
+      answered: l => `Đã trả lời · ${l}`, handled: l => `Đã xử lý · ${l}`, inApp: ' (trong ứng dụng)',
+      appOnly: 'Đã xử lý trong ứng dụng', plain: 'Đã xử lý',
+      already: l => `Mục này đã được xử lý: ${l}.`, alreadyApp: l => l ? `Đã được xử lý trong ứng dụng: ${l}.` : 'Đã được xử lý trong ứng dụng.',
     },
   },
   en: {
@@ -59,10 +59,10 @@ const WORDS = {
     },
     label: {
       approve: 'Approve and run', reject: 'Decline', deny_grant: 'Decline', done: 'Handled', apply: 'Apply', discard: 'Discard',
-      open_nest_check: '→ Check it in the app', open_nest_choose: '→ Choose in the app',
-      open_nest_grant: '→ Grant it in the app', open_nest_take_back: '→ Take it over in the app',
-      open_nest_handle: '→ Handle it in the app', open_nest_error: '→ See the error in the app',
-      open_nest_option: v => `→ ${v} in the app`, expired: 'Expired',
+      open_app_check: '→ Check it in the app', open_app_choose: '→ Choose in the app',
+      open_app_grant: '→ Grant it in the app', open_app_take_back: '→ Take it over in the app',
+      open_app_handle: '→ Handle it in the app', open_app_error: '→ See the error in the app',
+      open_app_option: v => `→ ${v} in the app`, expired: 'Expired',
     },
     toast: {
       approve: (v, a) => a ? `Approved. ${a} goes on.` : 'Approved.', reject: (v, a) => a ? `Declined. ${a} will not run this.` : 'Declined.',
@@ -79,9 +79,9 @@ const WORDS = {
       not_authorized: 'You are not allowed to handle this.',
     },
     settled: {
-      answered: l => `Answered · ${l}`, handled: l => `Handled · ${l}`, inNest: ' (in the app)',
-      nestOnly: 'Handled in the app', plain: 'Handled',
-      already: l => `Already handled: ${l}.`, alreadyNest: l => l ? `Handled in the app: ${l}.` : 'Handled in the app.',
+      answered: l => `Answered · ${l}`, handled: l => `Handled · ${l}`, inApp: ' (in the app)',
+      appOnly: 'Handled in the app', plain: 'Handled',
+      already: l => `Already handled: ${l}.`, alreadyApp: l => l ? `Handled in the app: ${l}.` : 'Handled in the app.',
     },
   },
 };
@@ -120,7 +120,7 @@ export function wordItem(item, session) {
   if (item.kind === 'attention_resolved') {
     const r = item.resolved, chosen = said(w, r);
     let text = (r.kind === 'question' || r.kind === 'decision' ? w.settled.answered : w.settled.handled)(chosen);
-    if (r.by === 'nest') text = chosen ? text + w.settled.inNest : w.settled.nestOnly;
+    if (r.by === 'app') text = chosen ? text + w.settled.inApp : w.settled.appOnly;
     else if (!chosen) text = w.settled.plain;
     if (r.name && r.by === 'channel') text += ` (${cut(r.name, 64)})`;
     return {...item, text: `${text}\n${r.title}`};
@@ -134,7 +134,7 @@ export function wordToast(status, body, session) {
   if (status === 200) return w.toast[body?.action]?.(body.value ?? '', body.actor ?? '') ?? null;
   if (body?.code === 'already_resolved') {
     const l = said(w, body.resolution);
-    return body.resolution.by === 'nest' ? w.settled.alreadyNest(l) : w.settled.already(l);
+    return body.resolution.by === 'app' ? w.settled.alreadyApp(l) : w.settled.already(l);
   }
   return w.refused[body?.reason] ?? w.refused[body?.code] ?? null;
 }

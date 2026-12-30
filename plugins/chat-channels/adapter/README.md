@@ -112,10 +112,10 @@ Retryable trouble is `degraded` with a `reason`: `platform_unreachable` (network
   are deleted where the platform allows (Telegram; not a Discord DM) and warned
   about, never sent. Files, stickers and voice are refused politely.
 - **Rendering.** The Soot's Markdown subset becomes Telegram HTML or Discord
-  markdown; everything else is escaped and Discord pings nobody but a replied-to user. `nest://`
-  links show the host's label (linked when it has a Nest web URL). Messages are
+  markdown; everything else is escaped and Discord pings nobody but a replied-to user. `soot://`
+  links show the host's label (linked when it has an app web URL). Messages are
   never split: over 4096 / 2000 characters they are cut at a paragraph or
-  sentence with the host's "còn tiếp" sentence and the Nest link. Choices become
+  sentence with the host's "còn tiếp" sentence and the app link. Choices become
   buttons (token → callback, url → link) or plain lines; a settled item's
   messages are edited (buttons removed) or the text re-posted.
 

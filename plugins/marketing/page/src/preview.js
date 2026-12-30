@@ -12,7 +12,7 @@ import { frameOf } from './media.js';
 import * as E from './edit.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const KEY = 'nest://settings/setup?key=MARKETING_ROOT';
+const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
 /** Frames with no playable video: the cover dims and the reason sits on it. */
 const OFF = new Set(['failed', 'missing', 'refused', 'big', 'down', 'loading']);
 /** The notes sent back: the most the app's card takes. */
@@ -365,7 +365,7 @@ function noteForm(/** @type {any} */ s, /** @type {any} */ d, /** @type {any} */
     const note = String(ta.value ?? '').trim().slice(0, NOTE_MAX);
     if (!note) { u.toast('Ghi điều cần sửa trước đã.', 'err'); return; }
     if (pend) {
-      u.soot.open(`nest://needs/approve/${d.approval.id}?decision=reject&note=${encodeURIComponent(note)}`);
+      u.soot.open(`soot://needs/approve/${d.approval.id}?decision=reject&note=${encodeURIComponent(note)}`);
       close();
       return;
     }

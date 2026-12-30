@@ -187,7 +187,7 @@ test('no key: every campaign op answers needs_credential with a Vietnamese line 
     const out = await w.call(tool, input, { page: { page: 'campaigns' } });
     assert.deepEqual([out.ok, out.reason_code, out.key], [false, 'needs_credential', 'PRODUCT_MARKETING_KEY'], tool);
     assert.match(out.message, /Kho khóa.*PRODUCT_MARKETING_KEY|PRODUCT_MARKETING_KEY.*Kho khóa/, tool);
-    assert.equal(out.link, 'nest://settings/setup');
+    assert.equal(out.link, 'soot://settings/setup');
     assert.equal(out.error.code, 'needs_credential', 'the page prints this line');
   }
   assert.equal(w.store.data.campaigns.length, 0, 'nothing half-saved');

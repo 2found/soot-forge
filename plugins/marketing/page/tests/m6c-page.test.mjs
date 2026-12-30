@@ -27,7 +27,7 @@ async function desk(w, extra = () => null) {
 const press = async (d, el) => { assert.ok(el, 'element to press'); el.click(); await d.flush(); };
 const sheet = (d) => text(d.app.children[1]);
 const tab = (d, id) => press(d, d.find(`[data-k="tab:${id}"]`));
-const PICK = 'nest://settings/setup?key=MARKETING_ROOT';
+const PICK = 'soot://settings/setup?key=MARKETING_ROOT';
 
 async function tiktokWorld(teamFolder) {
   const w = await world({ hub: false, teamFolder });

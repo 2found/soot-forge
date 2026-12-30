@@ -58,7 +58,7 @@
     "office",
     "ocr"
   ],
-  "nest": {
+  "app": {
     "plugins": [
       "desktop-app",
       "machine-lead",

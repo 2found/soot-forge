@@ -14,7 +14,7 @@ import { PROFILE_RE, profileOf, channels_setup, clearAttention } from './ops.mjs
 import { PLATFORM_HOST, readProfiles, siteState, handleMismatch, setUsage, removeUsage, signInLink, grantLink } from './profiles.mjs';
 
 /** Where Kho khóa's "Dùng cho" line opens: the Marketing desk (its rail mini app). */
-export const DESK_LINK = 'nest://miniapp/desk';
+export const DESK_LINK = 'soot://miniapp/desk';
 const PLATFORM_LABEL = { x: 'X', facebook: 'Facebook', reddit: 'Reddit', tiktok: 'TikTok' };
 const iso = ms => new Date(ms).toISOString();
 const bare = h => String(h ?? '').trim().replace(/^@/, '').toLowerCase();

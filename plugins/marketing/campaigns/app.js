@@ -71,8 +71,8 @@ const hm = at => new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', min
 const shortUrl = url => { const s = url.replace(/^https:\/\/(www\.)?/, ''); return s.length > 48 ? `${s.slice(0, 47)}…` : s; };
 /** @param {number} min */
 const spacing = min => (min >= 60 ? `${Math.round(min / 60)} giờ` : `${min} phút`);
-/** nest://new for the writer Soot, with a draft request. @param {string} soot */
-const writeLink = (soot) => `nest://new?soot=${encodeURIComponent(soot)}&text=${encodeURIComponent('Viết một bài mới cho blog.')}`;
+/** soot://new for the writer Soot, with a draft request. @param {string} soot */
+const writeLink = (soot) => `soot://new?soot=${encodeURIComponent(soot)}&text=${encodeURIComponent('Viết một bài mới cho blog.')}`;
 /** The guard rule a refused post failed, as its badge. @param {string} rule */
 const ruleLabel = rule => ({ facts: 'Giá', personal_data: 'Dữ liệu cá nhân', platform: 'Kênh', duplicate: 'Trùng', tone: 'Giọng văn' })[rule] ?? 'Kiểm tra';
 /** A datetime-local value in Asia/Ho_Chi_Minh (UTC+7, no DST) and back. @param {string} at */
@@ -197,20 +197,20 @@ const tokenLine = (used, budget) => (budget > 0 ? `Token đã dùng: ${num(used)
 
 // ---------- the next step (every post and channel says what happens and when, or what the person does) ----------
 
-/** nest:// link that opens the Soot's browser, where the person signs in. @param {string | null | undefined} editor */
+/** soot:// link that opens the Soot's browser, where the person signs in. @param {string | null | undefined} editor */
 const signInLink = (editor, channel) => {
-  if (!editor) return 'nest://settings/setup';
+  if (!editor) return 'soot://settings/setup';
   const site = String(channel ?? '').split('-')[0];
   const login = LOGIN_PAGE[site];
   // `label` names the site in the sign-in window's title ("Đăng nhập X cho Lohi").
-  return `nest://browser/${encodeURIComponent(editor)}${login ? `?url=${encodeURIComponent(login)}&label=${encodeURIComponent(SITE_LABEL[site] ?? site)}` : ''}`;
+  return `soot://browser/${encodeURIComponent(editor)}${login ? `?url=${encodeURIComponent(login)}&label=${encodeURIComponent(SITE_LABEL[site] ?? site)}` : ''}`;
 };
 const SITE_LABEL = { x: 'X', facebook: 'Facebook', reddit: 'Reddit' };
 /** The page each platform signs in on, so the pane never opens blank. */
 const LOGIN_PAGE = { x: 'https://x.com/i/flow/login', facebook: 'https://www.facebook.com/login', reddit: 'https://www.reddit.com/login' };
-/** nest://new for the writer: revise this post. @param {string | null | undefined} writer @param {any} p */
-const reviseLink = (writer, p) => (writer ? `nest://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(`Sửa bài "${p.title}" (mã ${p.id}): `)}` : null);
-const SETUP_LINK = 'nest://settings/setup';
+/** soot://new for the writer: revise this post. @param {string | null | undefined} writer @param {any} p */
+const reviseLink = (writer, p) => (writer ? `soot://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(`Sửa bài "${p.title}" (mã ${p.id}): `)}` : null);
+const SETUP_LINK = 'soot://settings/setup';
 /** Vietnamese names for the keys a page action may ask for. */
 const KEY_LABEL = { PRODUCT_ADMIN_KEY: 'Khoá quản trị Lohi' };
 
@@ -355,8 +355,8 @@ function limitsAsk(c, body) {
   return `${c.label}: ${parts.join(', ')}. Bài đã xếp lịch giữ nguyên giờ; số mới áp dụng cho các bài xếp từ giờ trở đi.`;
 }
 
-/** nest://new for the writer: write posts for this campaign, using its links. @param {string} writer @param {any} c @param {{label: string, url: string}[]} links */
-const campaignWriteLink = (writer, c, links) => `nest://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(`Viết bài cho chiến dịch "${c.name}" (mã ${c.id}). Dùng liên kết của từng kênh: ${links.map(l => `${l.label} ${l.url}`).join('; ')}.`)}`;
+/** soot://new for the writer: write posts for this campaign, using its links. @param {string} writer @param {any} c @param {{label: string, url: string}[]} links */
+const campaignWriteLink = (writer, c, links) => `soot://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(`Viết bài cho chiến dịch "${c.name}" (mã ${c.id}). Dùng liên kết của từng kênh: ${links.map(l => `${l.label} ${l.url}`).join('; ')}.`)}`;
 
 /** One line for a campaign row: what Soot does next, or what to look at. @param {{phase?: string, starts?: string}} c */
 function campaignNextLine(c) {
@@ -427,7 +427,7 @@ async function act(/** @type {string} */ op, rest = {}) {
   });
 }
 
-/** "Nhờ viết bài": the app opens a new task for the writer Soot (nest://new). */
+/** "Nhờ viết bài": the app opens a new task for the writer Soot (soot://new). */
 function askWriter(/** @type {any} */ d) {
   if (!d.writer) return null;
   return button(S.t.askWrite, () => soot.open(M.writeLink(d.writer)), 'btn sm out');
@@ -446,7 +446,7 @@ function doNext(b, d, p) {
     case 'confirm': S.id = p.id; return void run(load);
   }
 }
-/** Sign in on a platform: the app opens the Soot's browser (nest://browser/<soot>); the person signs in there, then turns the channel on. */
+/** Sign in on a platform: the app opens the Soot's browser (soot://browser/<soot>); the person signs in there, then turns the channel on. */
 function signIn(/** @type {any} */ d, /** @type {string} */ id, /** @type {string} */ _label) { soot.open(M.signInLink(d.editor, id)); }
 /** The next-step line of a post or item, and its one button. */
 function nextBlock(/** @type {any} */ d, /** @type {any} */ p, /** @type {any} */ n = p.next, skip = '') {

@@ -131,7 +131,7 @@ test('AC2.2/AC2.4 due: one Đăng nhập card per profile linking its sign-in; a
   await signedOutX(w);
   let due = await w.call('due', { schedule: true });
   const card = due.raise.find(c => c.group === 'signin:x-lohi');
-  assert.deepEqual([card.title, card.link, card.link_label], ['Đăng nhập X', 'nest://settings/browser?profile=x-lohi&sign_in=x.com', 'Đăng nhập']);
+  assert.deepEqual([card.title, card.link, card.link_label], ['Đăng nhập X', 'soot://settings/browser?profile=x-lohi&sign_in=x.com', 'Đăng nhập']);
   assert.deepEqual(card.options.map(o => [o.id, o.label, o.recommended, o.tool.name, o.tool.input]), [['signed_in', 'Đã đăng nhập X', undefined, 'pause', { channel: 'x-lohi', paused: true, signed_in: true }]]);
   assert.match(card.why, /Bấm Đăng nhập → đăng nhập trên trang vừa mở → bấm Tôi đã đăng nhập \(hồ sơ trình duyệt x-lohi\)\. Trang đăng nhập: https:\/\/x\.com\/i\/flow\/login/);
   assert.ok(due.settle.includes('need:channel:x-lohi:signed_out'), 'a per-channel card from an older version closes');
@@ -181,14 +181,14 @@ test('AC2.4 two channels on one profile are one card; one resuming leaves the ca
   let due = await w.call('due', { schedule: true });
   const cards = due.raise.filter(c => c.group === 'signin:social');
   assert.equal(cards.length, 1);
-  assert.deepEqual([cards[0].title, cards[0].link, cards[0].options.map(o => o.id)], ['Đăng nhập X, Facebook', 'nest://settings/browser?profile=social&sign_in=x.com', ['signed_in_1', 'signed_in_2']]);
+  assert.deepEqual([cards[0].title, cards[0].link, cards[0].options.map(o => o.id)], ['Đăng nhập X, Facebook', 'soot://settings/browser?profile=social&sign_in=x.com', ['signed_in_1', 'signed_in_2']]);
   assert.equal(cards[0].options.some(o => o.recommended), false);
   w.rt.signIn('social', 'x.com', w.now + MIN);
   w.now += 10 * MIN;
   due = await w.call('due', { schedule: true });
   assert.deepEqual(due.resumed, ['x-lohi']);
   const left = due.raise.filter(c => c.group === 'signin:social');
-  assert.deepEqual([left.length, left[0].title, left[0].link], [1, 'Đăng nhập Facebook', 'nest://settings/browser?profile=social&sign_in=facebook.com']);
+  assert.deepEqual([left.length, left[0].title, left[0].link], [1, 'Đăng nhập Facebook', 'soot://settings/browser?profile=social&sign_in=facebook.com']);
   assert.notEqual(left[0].id, cards[0].id, 'a new id, so the card for both is replaced in its group');
   assert.match(left[0].id, /^signin:social@\d+\.[0-9a-f]{8}$/);
   assert.equal(due.settle.includes('signin:social'), false, 'Facebook still needs it');
@@ -227,17 +227,17 @@ test('AC2.1 desk: an account line shows its profile\'s sign-in from the app; wit
     w.rt.signIn('tiktok-lohi', 'tiktok.com', T0 - 60 * MIN);
     const v = await desk(w);
     const line = v.cell.accounts.find(a => a.channel === 'tiktok-lohi');
-    assert.deepEqual([line.state, line.sign_in.state, line.sign_in.at, line.sign_in.href], ['signed_out', 'signed_in', iso(T0 - 60 * MIN), 'nest://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com'],
+    assert.deepEqual([line.state, line.sign_in.state, line.sign_in.at, line.sign_in.href], ['signed_out', 'signed_in', iso(T0 - 60 * MIN), 'soot://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com'],
       'the row waits for its resume; the app says the profile is signed in');
-    assert.equal(v.steps.find(s => s.id === 'sign_in').href, 'nest://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com');
+    assert.equal(v.steps.find(s => s.id === 'sign_in').href, 'soot://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com');
     assert.equal(M.stepText(v.steps[0], { channel: 'tiktok' }).button, 'Đăng nhập');
     assert.deepEqual(M.signInText(line.sign_in, T0), { text: `Đã đăng nhập · ${M.when(iso(T0 - 60 * MIN), T0)}`, tone: 'ok' });
     // Without the grant: no request, "—", why, and the link that grants it.
     const none = world({ token: false });
     const u = (await desk(none)).cell.accounts.find(a => a.channel === 'tiktok-lohi');
-    assert.deepEqual(u.sign_in, { state: null, why: 'no_grant', host: 'tiktok.com', href: 'nest://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com', grant: 'nest://soot/lohi-editor' });
+    assert.deepEqual(u.sign_in, { state: null, why: 'no_grant', host: 'tiktok.com', href: 'soot://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com', grant: 'soot://soot/lohi-editor' });
     assert.equal(none.rt.calls.length, 0);
-    assert.deepEqual(M.signInText(u.sign_in, T0), { text: '—', tone: 'idle', why: 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.', grant: 'nest://soot/lohi-editor' });
+    assert.deepEqual(M.signInText(u.sign_in, T0), { text: '—', tone: 'idle', why: 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.', grant: 'soot://soot/lohi-editor' });
     // A profile the app does not have, an unreachable the app, and the other states.
     const gone = world();
     gone.rt.profiles = [];
@@ -247,7 +247,7 @@ test('AC2.1 desk: an account line shows its profile\'s sign-in from the app; wit
     assert.deepEqual(M.signInText({ state: 'never', at: null }, T0), { text: 'Chưa đăng nhập', tone: 'wait' });
     assert.equal(M.signInText(null, T0), null);
     assert.deepEqual(siteState({ ok: true, profiles: [] }, 'tiktok-lohi', 'tiktok.com'), { state: null, why: 'browser_profile_unknown' });
-    assert.equal(signInLink(null, 'x.com'), 'nest://settings/browser');
+    assert.equal(signInLink(null, 'x.com'), 'soot://settings/browser');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -261,5 +261,5 @@ test('AC2.5 no plugin text points to a place the app does not have, and no sign-
     for (const re of STALE) assert.equal(re.test(text), false, `${f.slice(root.length + 1)} says ${re}`);
   }
   const ops = readFileSync(join(root, 'tools/lib/ops.mjs'), 'utf8');
-  assert.equal(/login_url[^\n]*nest:\/\/browser/.test(ops), false, 'a sign-in need links the profile, not nest://browser/<soot>');
+  assert.equal(/login_url[^\n]*soot:\/\/browser/.test(ops), false, 'a sign-in need links the profile, not soot://browser/<soot>');
 });

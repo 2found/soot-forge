@@ -106,7 +106,7 @@ footer a:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px;
 /* Programmatic dialog focus has no outer browser-blue rectangle. Controls keep their focus rings. */
 #chat:focus { outline:none; }
 
-/* The same 2ui composer used by Nest, inside the existing sandboxed frame. */
+/* The same 2ui composer the Soot app uses, inside the existing sandboxed frame. */
 #composer .ui-agent-composer { color:var(--color-text); }
 #composer .ui-agent-composer-surface { margin:0; background:var(--color-bg); box-shadow:none; }
 #composer .ui-agent-composer-field { display:block; width:100%; background:transparent; min-height:44px; padding:0; border:0; border-radius:0; outline:none; box-shadow:none; }

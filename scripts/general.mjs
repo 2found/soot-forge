@@ -53,11 +53,11 @@ export function validatePreset(preset, catalog) {
     if (!install.includes(id) || !source || typeof source !== 'object' || Object.keys(source).length !== 1) throw new Error(`Invalid General preset source for ${id}`);
   }
   const plugins = list(preset.plugins, 'plugins');
-  const nest = preset.nest;
-  if (!nest || typeof nest !== 'object') throw new Error('Invalid General preset nest');
-  const nestPlugins = list(nest.plugins, 'nest.plugins');
+  const app = preset.app;
+  if (!app || typeof app !== 'object') throw new Error('Invalid General preset app');
+  const appPlugins = list(app.plugins, 'app.plugins');
   // `common` and the runtime-provided plugins (`toolbox`, `soot`, `desktop-app`, `machine-lead`) are not installed; everything else names an installed plugin.
-  for (const [label, team] of [['plugins', plugins], ['nest.plugins', nestPlugins]]) {
+  for (const [label, team] of [['plugins', plugins], ['app.plugins', appPlugins]]) {
     for (const item of team) {
       if (!selector.test(item)) throw new Error(`Invalid General preset ${label} selection: ${item}`);
       const id = item.replace(/:read$/, '');
@@ -105,7 +105,7 @@ function releaseManifest(version, files, preset) {
     [path, { sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length }]));
   return {
     api_version: RELEASE_API, id: 'general', version: deriveVersion(version), source_version: version,
-    plugins_dir: PLUGINS_DIR, soots: [SOOT], nest: { plugins: preset.nest.plugins }, files: sorted,
+    plugins_dir: PLUGINS_DIR, soots: [SOOT], app: { plugins: preset.app.plugins }, files: sorted,
   };
 }
 

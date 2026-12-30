@@ -17,7 +17,7 @@ binding. It needs the operator's `DATA_POOL_UI` credential (`needs.credentials`)
 a token distinct from the Soot's agent token and scoped to
 `data-pool-console_view` and `data-pool-console_action`; see
 [the shared service](../data-pool/docs/shared-service.md) and the
-[interface contract](docs/nest-interface.md). Installing the plugin grants nothing
+[interface contract](docs/app-interface.md). Installing the plugin grants nothing
 and opens no database.
 
 ## The page
@@ -27,7 +27,7 @@ and opens no database.
 (deterministic; the tests fail when `app.js` is stale). The app
 frames it with `sandbox="allow-scripts"` under `connect-src 'none'`, so the page
 never fetches: every read and write goes through the app's kit
-(`_kit/miniapp.js`: `soot.view`, `soot.run`), and its body is the data-pool `{kind, input}` body in [the contract](docs/nest-interface.md).
+(`_kit/miniapp.js`: `soot.view`, `soot.run`), and its body is the data-pool `{kind, input}` body in [the contract](docs/app-interface.md).
 
 - Collections: list, open, create, delete (inline confirm).
 - Documents: paged list, fuzzy search, add text, import a public URL, read in

@@ -142,7 +142,7 @@ test('D4: blocked → nothing sent; a secret in a DM is warned about (Discord ca
   assert.equal(await adapter.stop(), 0);
 });
 
-test('D2: resolved edits drop the buttons; a long reply is cut to 2000 with the Nest link', async t => {
+test('D2: resolved edits drop the buttons; a long reply is cut to 2000 with the app link', async t => {
   const {runtime, discord} = await setup(t);
   const adapter = startAdapter({platform: 'discord', runtime, discord});
   await ready(discord, runtime);
@@ -154,7 +154,7 @@ test('D2: resolved edits drop the buttons; a long reply is cut to 2000 with the 
   assert.deepEqual(edit.body.components, []);
   const long = discord.callsMatching('POST', /^\/channels\/\d+\/messages$/)[0].body.content;
   assert.ok(long.length <= 2000);
-  assert.match(long, /https:\/\/nest\.shop\.example\/chat\/c\/9f3a1c7e2b/);
+  assert.match(long, /https:\/\/app\.shop\.example\/chat\/c\/9f3a1c7e2b/);
   assert.equal(await adapter.stop(), 0);
 });
 

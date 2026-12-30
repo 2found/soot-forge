@@ -7,6 +7,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 **One team per product, with everything it needs. Teams by profession, and the plugin made for them, are gone.**
 
+- **Renamed with Soot: links are `soot://`, the preset key is `app`, and prose says the Soot app or the machine.** Also the chat adapter's `open_app_*`, `open_in_app` and `app_url`, and the setting scope `machine`. No old name is read: the plugins need the Soot version that has these names.
 - **Cards.** `cards/` holds a logo, one line and what each plugin gives you, in Vietnamese and English. The Soot app shows them in the plugin store and before an install.
 - **One team to start from: Đội cho một sản phẩm** (`templates/product.json`). A main assistant with small-business, live-chat, voc, marketing, research, writing and health, and Tiếp khách, which answers customers and holds only what that takes. It ships in `cards.json` and as one `.sootteam`. The factory (Xưởng) is set up once and has no file.
 - **Removed: every team by profession.** `teams.json` and `teams/` (business, finance, support, support-team, team-insight, team-financial), no longer read by any supported Soot, and the templates Chăm sóc khách, Nội dung và blog, Theo khách mua hàng and Canh trang web. The product template does what the four did.

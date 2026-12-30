@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 
-const destinations = new Set(['/download', '/#how-it-works', '/#nest', '/#showcase', '/blog', '/vi/download', '/vi/blog', '/vi#how-it-works', '/vi#nest', '/vi#showcase']);
+const destinations = new Set(['/download', '/#how-it-works', '/#app', '/#showcase', '/blog', '/vi/download', '/vi/blog', '/vi#how-it-works', '/vi#app', '/vi#showcase']);
 export function publicationLanguage(value = 'en') {
   if (value !== 'en' && value !== 'vi') throw new Error('Invalid publication language');
   return value;

@@ -150,9 +150,9 @@ test('a channel row names its state and carries its button; a signed-out channel
   assert.equal(M.channelLine({ ...c, paused: false }, {}).tone, 'ok');
   assert.equal(M.channelLine({ ...c, paused_reason: 'person' }, {}).button.do, 'resume_channel');
   assert.match(M.channelLine({ ...c, paused: false }, { paused_all: true }).text, /dừng mọi kênh/);
-  assert.equal(M.signInLink('lohi-editor'), 'nest://browser/lohi-editor');
-  assert.equal(M.signInLink('lohi-editor', 'x-lohi'), 'nest://browser/lohi-editor?url=' + encodeURIComponent('https://x.com/i/flow/login') + '&label=X');
-  assert.equal(M.signInLink(null), 'nest://settings/setup');
+  assert.equal(M.signInLink('lohi-editor'), 'soot://browser/lohi-editor');
+  assert.equal(M.signInLink('lohi-editor', 'x-lohi'), 'soot://browser/lohi-editor?url=' + encodeURIComponent('https://x.com/i/flow/login') + '&label=X');
+  assert.equal(M.signInLink(null), 'soot://settings/setup');
 });
 
 test('limits: a form body only carries what changed, refuses out-of-range in Vietnamese, and the confirm line says from → to; the body passes set_limits', () => {
@@ -169,13 +169,13 @@ test('limits: a form body only carries what changed, refuses out-of-range in Vie
 });
 
 test('a failing action shows its inline fix: needs_credential becomes a message with the Kho khóa link, not a raw error', () => {
-  const r = { ok: false, reason_code: 'needs_credential', key: 'PRODUCT_ADMIN_KEY', link: 'nest://settings/setup', error: { code: 'needs_credential', message: 'Chiến dịch cần khoá API của Lohi để tạo liên kết. Mở Kho khóa để nhập PRODUCT_ADMIN_KEY (nest://settings/setup).' } };
+  const r = { ok: false, reason_code: 'needs_credential', key: 'PRODUCT_ADMIN_KEY', link: 'soot://settings/setup', error: { code: 'needs_credential', message: 'Chiến dịch cần khoá API của Lohi để tạo liên kết. Mở Kho khóa để nhập PRODUCT_ADMIN_KEY (soot://settings/setup).' } };
   let err; try { M.output(r); } catch (e) { err = e; }
   assert.ok(err, 'throws');
-  assert.equal(err.link, 'nest://settings/setup');
+  assert.equal(err.link, 'soot://settings/setup');
   const text = M.errorText(M.strings('vi'), err);
   assert.match(text, /^Chiến dịch cần khoá API của Lohi để tạo liên kết\. Bấm Mở Kho khóa, điền "Khoá quản trị Lohi" rồi Thử lại\.$/);
-  assert.doesNotMatch(text, /PRODUCT_ADMIN_KEY|nest:\/\//, 'no env key or raw link in the founder text');
+  assert.doesNotMatch(text, /PRODUCT_ADMIN_KEY|soot:\/\//, 'no env key or raw link in the founder text');
 });
 
 test('markdown body: headings, lists, bold and https links become blocks; no HTML survives', () => {

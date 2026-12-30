@@ -140,7 +140,7 @@
       "request": "StatusReport",
       "response": "Ok"
     },
-    "note": "4010, 4012 and 4013 all map to adapter_incompatible: the fix is a newer Nest/adapter, not a setting.",
+    "note": "4010, 4012 and 4013 all map to adapter_incompatible: the fix is a newer runtime/adapter, not a setting.",
     "request": {
       "method": "POST",
       "path": "/v1/channel/status",

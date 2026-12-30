@@ -10,7 +10,7 @@ const plugin = JSON.parse(await readFile(new URL('../soot-plugin.json', import.m
 const lib = (view) => view.sources.find(s => s.id === 'library');
 
 test('rootKind: the host\'s team or Soot folder is "team", any other folder is "chosen", none is null', () => {
-  assert.equal(rootKind({ MARKETING_ROOT: '/Users/an/.soot/nest/data/team-folders/growth/MARKETING_ROOT' }), 'team');
+  assert.equal(rootKind({ MARKETING_ROOT: '/Users/an/.soot/app/data/team-folders/growth/MARKETING_ROOT' }), 'team');
   assert.equal(rootKind({ MARKETING_ROOT: '/srv/soot/data/soot-folders/growth-editor/MARKETING_ROOT/' }), 'team', 'a Soot in no team');
   assert.equal(rootKind({ MARKETING_ROOT: 'C:\\soot\\data\\team-folders\\growth\\MARKETING_ROOT' }), 'team');
   assert.equal(rootKind({ MARKETING_ROOT: '/Users/an/Documents/marketing' }), 'chosen');

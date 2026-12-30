@@ -341,7 +341,7 @@ async function latestCheck(store, p) {
 
 // ---------- the dispatcher's read ----------
 
-const NEST_LINE = /^nest:\/\/\S+$/;
+const LINK_LINE = /^soot:\/\/\S+$/;
 const slug = i => `o${i + 1}`;
 
 /**
@@ -377,7 +377,7 @@ async function needCards(needs, { store, settings, soot, byKey, replies, raised,
       continue;
     }
     const ask = await askFor(n, { store, settings, soot, byKey, replies });
-    const link = ask.missing.split('\n').map(l => l.trim()).find(l => NEST_LINE.test(l));
+    const link = ask.missing.split('\n').map(l => l.trim()).find(l => LINK_LINE.test(l));
     const labels = ask.options;
     raise.push({
       id, group: `need:${n.key}`, title: ask.summary, why: ask.missing.split('\n').filter(l => l.trim() !== link).join('\n'),
@@ -629,7 +629,7 @@ async function askFor(n, { store, settings, soot, byKey, replies }) {
   const ch = byKey[n.channel] ?? {};
   const L = n.channel === 'blog-lohi' ? 'Blog' : (ch.key ? channelLabel(ch) : PLATFORM_LABEL[platformOf(n.channel)]) || n.channel;
   // The Soot's own browser, on the channel's profile when it names one (the page it met stays open there).
-  const browser = soot ? `nest://browser/${soot}${profileOf(ch) ? `?profile=${encodeURIComponent(profileOf(ch))}` : ''}` : null;
+  const browser = soot ? `soot://browser/${soot}${profileOf(ch) ? `?profile=${encodeURIComponent(profileOf(ch))}` : ''}` : null;
   const item = (summary, missing, options, rec) => ({ keys: [n.key], summary, missing: missing.filter(Boolean).join('\n'), options: options.map(label => (label === rec ? { label, recommended: true } : { label })) });
   if (n.kind === 'channel') {
     const held = `Chưa đăng gì. Đăng ${L} đã dừng; bài vẫn ở hàng đợi.`;
@@ -917,7 +917,7 @@ async function gscQuery(site, token, body, fetch) {
   return { rows: (await res.json()).rows ?? [] };
 }
 
-const GSC_NOT_CONNECTED = 'Chưa đăng nhập Google cho Search Console nên chưa có dòng nào (0 dòng). Đăng nhập Google bằng tài khoản là chủ sở hữu thuộc tính Search Console của blog: nest://settings/setup?key=GSC_GOOGLE';
+const GSC_NOT_CONNECTED = 'Chưa đăng nhập Google cho Search Console nên chưa có dòng nào (0 dòng). Đăng nhập Google bằng tài khoản là chủ sở hữu thuộc tính Search Console của blog: soot://settings/setup?key=GSC_GOOGLE';
 const GSC_WHY = {
   no_published_posts: 'Chưa có bài đã đăng nên chưa có gì để đọc từ Search Console.',
   search_console_listed_nothing: 'Search Console chưa liệt kê trang nào trong các ngày vừa rồi: bài còn mới (Google cần vài ngày để lập chỉ mục) hoặc thuộc tính chưa nhận blog.',
@@ -1127,7 +1127,7 @@ export async function channels_setup(input, { store, env, now }) {
     await setSetting(store, 'quiet_hours', { from: q.from, to: q.to, tz: q.tz });
   }
   if (Number.isInteger(input.stale_after_h) && !(await store.one('settings', [eq('key', 'stale_after_h')]))) await setSetting(store, 'stale_after_h', input.stale_after_h);
-  // The Soot that writes, for the pages' "Nhờ viết bài" (nest://new?soot=…).
+  // The Soot that writes, for the pages' "Nhờ viết bài" (soot://new?soot=…).
   if (typeof input.writer === 'string' && /^[a-z0-9][a-z0-9-]{0,62}$/.test(input.writer)) await setSetting(store, 'writer', input.writer);
   return { channels: out, quiet_hours: (await getSettings(store)).quiet_hours ?? settings.quiet_hours };
 }

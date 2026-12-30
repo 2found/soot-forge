@@ -1935,7 +1935,7 @@
       "name": "opportunities_card",
       "stands_alone": true,
       "title": "Thẻ cơ hội chờ bạn chọn",
-      "description": "Tool-only, no model. Keep the one Cần bạn card for the product opportunities still proposed: raise answers it for the runtime to file (id = the waiting set, count current, link nest://miniapp/overview); settle answers it once none is proposed. Đã xem only acknowledges.",
+      "description": "Tool-only, no model. Keep the one Cần bạn card for the product opportunities still proposed: raise answers it for the runtime to file (id = the waiting set, count current, link soot://miniapp/overview); settle answers it once none is proposed. Đã xem only acknowledges.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -2654,7 +2654,7 @@
   "slots": {
     "sheets": {
       "title": "Bảng tính (Google Sheets)",
-      "scope": "nest",
+      "scope": "machine",
       "required": false,
       "accepts": [
         "mcp:google-sheets"
@@ -2662,7 +2662,7 @@
     },
     "mail": {
       "title": "Thư (Gmail)",
-      "scope": "nest",
+      "scope": "machine",
       "required": false,
       "accepts": [
         "mcp:gmail"
@@ -2670,7 +2670,7 @@
     },
     "calendar": {
       "title": "Lịch (Google Calendar)",
-      "scope": "nest",
+      "scope": "machine",
       "required": false,
       "accepts": [
         "mcp:google-calendar"
@@ -2678,7 +2678,7 @@
     },
     "accounting": {
       "title": "Kế toán và hóa đơn điện tử",
-      "scope": "nest",
+      "scope": "machine",
       "required": false,
       "accepts": []
     }

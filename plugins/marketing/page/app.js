@@ -1122,9 +1122,9 @@ const __jobs_ui = (() => {
 // The background jobs that make videos, as the desk draws them: a row in Đang làm (Hôm nay and Nội dung), a job that
 // stopped as a blocker, and the block's own states (loading, could not read, none). Nothing here knows a
 // channel. A video the factory makes says where it stands (phase, from the runtime) and opens the task it was sent as
-// (nest://task/<id>); one that waits for the person shows the question and opens Cần bạn (nest://needs), the only place it can be
+// (soot://task/<id>); one that waits for the person shows the question and opens Cần bạn (soot://needs), the only place it can be
 // answered: a page's word is never the person's. A claude-code one its own
-// conversation (nest://conversation/<id>), where the log is.
+// conversation (soot://conversation/<id>), where the log is.
 // `u` is the desk's small parts (h, ic, btn, row, sq, tag, notice, skRow, soot): this file builds, app.js wires.
 const T = __text;
 
@@ -1138,14 +1138,14 @@ const REASON = {
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/;
 
 /** Open a job's session: its own chat in the app, where the log and the question to the person are. */
-const openJob = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`nest://conversation/${encodeURIComponent(id)}`); };
+const openJob = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`soot://conversation/${encodeURIComponent(id)}`); };
 
 /** Open the task a video was sent to the factory as. */
-const openTask = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`nest://task/${encodeURIComponent(id)}`); };
+const openTask = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`soot://task/${encodeURIComponent(id)}`); };
 /** Open where a video is being made: its task, else its session. */
 const openMaker = (/** @type {any} */ u, /** @type {any} */ j) => (j?.task_id ? openTask(u, j.task_id) : openJob(u, j?.conversation_id));
 /** Where the person answers a question or lets held work go. */
-const openNeeds = (/** @type {any} */ u) => u.soot.open('nest://needs');
+const openNeeds = (/** @type {any} */ u) => u.soot.open('soot://needs');
 /** Why how the factory's work goes is not on the desk, by code. */
 const UNREAD = {
   no_grant: 'Chưa xem được tiến độ: plugin Marketing chưa có quyền theo dõi việc đã gửi (tasks.read). Mở quyền này trong phần plugin của đội.',
@@ -1293,7 +1293,7 @@ const __root_ui = (() => {
 // `u` is the desk's small parts (h, ic, btn, toast, read, soot).
 const T = __text;
 
-const KEY = 'nest://settings/setup?key=MARKETING_ROOT';
+const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
 
 /** The words of a root block: its heading and the one line under it. */
 function rootText(/** @type {any} */ root) {
@@ -1872,7 +1872,7 @@ const { frameOf } = __media;
 const E = __edit;
 
 const SVG = 'http://www.w3.org/2000/svg';
-const KEY = 'nest://settings/setup?key=MARKETING_ROOT';
+const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
 /** Frames with no playable video: the cover dims and the reason sits on it. */
 const OFF = new Set(['failed', 'missing', 'refused', 'big', 'down', 'loading']);
 /** The notes sent back: the most the app's card takes. */
@@ -2225,7 +2225,7 @@ function noteForm(/** @type {any} */ s, /** @type {any} */ d, /** @type {any} */
     const note = String(ta.value ?? '').trim().slice(0, NOTE_MAX);
     if (!note) { u.toast('Ghi điều cần sửa trước đã.', 'err'); return; }
     if (pend) {
-      u.soot.open(`nest://needs/approve/${d.approval.id}?decision=reject&note=${encodeURIComponent(note)}`);
+      u.soot.open(`soot://needs/approve/${d.approval.id}?decision=reject&note=${encodeURIComponent(note)}`);
       close();
       return;
     }
@@ -2375,7 +2375,7 @@ const __app = (() => {
 // soot.view of page_view; every write is a soot.action of page_action from a
 // press; a new piece of work goes to the team's general Soot with soot.ask. Approving is
 // never drawn here: "Duyệt…" opens the app's own approval card
-// (nest://needs/approve/<id>), and a browser sign-in opens Cài đặt › Trình
+// (soot://needs/approve/<id>), and a browser sign-in opens Cài đặt › Trình
 // duyệt. The approvals the mini app's query returns are passed back to every
 // view, so the desk and Cần bạn agree on what waits. DOM is built with
 // soot.el (text stays text); the frame CSP allows no inline script or style.
@@ -2410,7 +2410,7 @@ const S = {
 const ctx = () => ({ now: Date.now(), hubless: S.summary?.mode === 'hubless' || hubSource()?.error === 'not_configured' });
 /** P2: what the team can do, as the desk last learned it (null = not known yet). */
 const ability = (k) => S.summary?.abilities?.[k] ?? null;
-const toLead = (text) => soot.open(`nest://new?text=${encodeURIComponent(text)}`);
+const toLead = (text) => soot.open(`soot://new?text=${encodeURIComponent(text)}`);
 const NOTE_ASKED = 'Đã nhờ đội. Trả lời nằm trong cuộc trò chuyện của màn hình này.';
 const VIEW_OF = { today: 'today', content: 'content', channels: 'channels', library: 'library', numbers: 'numbers' };
 
@@ -2593,7 +2593,7 @@ async function pauseAccount(channel, paused, b) {
 function accountAction(a) {
   const t = M.accountText(a).action;
   if (t.id === 'sign_in') {
-    const sign = btn(t.label, () => soot.open(a.sign_in?.href ?? 'nest://settings/browser'), { icon: 'login', cls: 'primary', k: `acct:signin:${a.channel}` });
+    const sign = btn(t.label, () => soot.open(a.sign_in?.href ?? 'soot://settings/browser'), { icon: 'login', cls: 'primary', k: `acct:signin:${a.channel}` });
     // The app's sign-in resumes the account by itself; when the desk cannot read it, the person says so with Bật lại.
     if (a.sign_in?.state) return sign;
     const b = btn('Bật lại', () => pauseAccount(a.channel, false, b), { cls: 'quiet', icon: 'play', k: `acct:resume:${a.channel}`, title: 'Đã đăng nhập ở ngoài app Soot? Bật lại tài khoản này' });
@@ -2639,7 +2639,7 @@ function head() {
       h('div', { class: 'mk-eyebrow' }, h('span', { class: 'badge' }, 'Marketing'), h('span', null, 'Đội soạn bài, xin bạn duyệt, rồi bài lên kênh')),
       h('h1', null, 'Marketing'),
       st?.text && T.statusShown(S.summary.status.code, S.tab) ? h('div', { class: `mk-status ${st.tone}`, role: 'status' }, ic(st.icon, st.tone === 'ok' ? 's14 ok' : 's14'), h('span', null, st.text),
-        S.summary?.status?.args?.cards ? btn('Mở Cần bạn', () => soot.open('nest://needs'), { cls: 'link', k: 'status:needs' }) : null)
+        S.summary?.status?.args?.cards ? btn('Mở Cần bạn', () => soot.open('soot://needs'), { cls: 'link', k: 'status:needs' }) : null)
         : S.error || st ? null : h('div', { class: 'mk-status' }, h('span', { class: 'mk-sk w320 h14' }))),
     // P2: before the setup the one primary is the setup card's, so the header has none.
     setupMode() ? null : h('div', { class: 'mk-acts' }, btn('Tạo nội dung', () => openSheet('create', null), { cls: 'primary', icon: 'plus', iconCls: '', k: 'create' })));
@@ -2720,7 +2720,7 @@ function setupState() {
       step(3, 'Nơi đăng', 'X, Facebook, TikTok, cộng đồng, bản tin')),
     btn('Bắt đầu marketing', () => openSheet('setup', null), { cls: 'primary', icon: 'right', k: 'setup:start' }),
     h('p', { class: 'mk-fine' }, 'Không có gì được đăng khi bạn chưa duyệt từng bài.'),
-    hub && !hub.ok && hub.error === 'not_configured' ? h('p', { class: 'mk-fine' }, 'Đã có máy chủ đăng bài? ', btn('Nối máy chủ', () => soot.open('nest://settings/setup?key=MARKETING_HUB'), { cls: 'link', icon: 'server', k: 'hub:connect' })) : null));
+    hub && !hub.ok && hub.error === 'not_configured' ? h('p', { class: 'mk-fine' }, 'Đã có máy chủ đăng bài? ', btn('Nối máy chủ', () => soot.open('soot://settings/setup?key=MARKETING_HUB'), { cls: 'link', icon: 'server', k: 'hub:connect' })) : null));
 }
 function failed(e, what) {
   return h('section', { class: 'mk-card' }, h('div', { class: 'mk-emptystate' },
@@ -2867,7 +2867,7 @@ function inputRow(inp) {
   const x = M.inputText(inp.code, { ...inp, now: Date.now() });
   let action = null;
   if (x.fix === 'ask_gsc') action = btn(x.button, () => gscAsk(), { k: `in:${inp.code}` });
-  else if (x.fix === 'needs') action = btn(x.button, () => soot.open('nest://needs'), { icon: 'login', k: `in:${inp.code}` });
+  else if (x.fix === 'needs') action = btn(x.button, () => soot.open('soot://needs'), { icon: 'login', k: `in:${inp.code}` });
   else if (x.fix === 'video_links') action = btn(x.button, () => inp.first ? openSheet('item', inp.first) : go('content', 'scheduled'), { icon: 'link', k: `in:${inp.code}` });
   return h('div', { class: 'mk-row act' }, sq('', inp.code === 'video_links' ? 'link' : 'search'), h('div', { class: 'main' }, h('div', { class: 'ttl wrap' }, x.title), h('div', { class: 'sub wrap' }, h('span', null, x.hint))), action ? h('div', { class: 'end' }, action) : null);
 }
@@ -2969,7 +2969,7 @@ function viewChannels(v) {
   const pb = hubless ? null : btn(paused ? 'Bật lại mọi lượt đăng' : 'Tạm dừng mọi lượt đăng', () => pauseAll(!paused, pb), { icon: paused ? 'play' : 'pause', k: 'pause:all' });
   const top = card('Ai đưa bài lên', pb,
     row({ lead: sq(hl.tone === 'ok' ? 'ok' : hl.tone === 'err' ? 'err' : '', 'server'), title: `Máy chủ đăng bài${pub.hub?.host ? `, ${pub.hub.host}` : ''}`, sub: hl.text, wrap: true,
-      end: hl.fix === 'connect' ? btn('Nối máy chủ', () => soot.open('nest://settings/setup?key=MARKETING_HUB'), { k: 'hub:connect2' }) : hl.fix === 'retry' ? btn('Thử lại', () => load(), { k: 'hub:retry2' }) : undefined }),
+      end: hl.fix === 'connect' ? btn('Nối máy chủ', () => soot.open('soot://settings/setup?key=MARKETING_HUB'), { k: 'hub:connect2' }) : hl.fix === 'retry' ? btn('Thử lại', () => load(), { k: 'hub:retry2' }) : undefined }),
     hubless ? row({ lead: sq('', 'file'), title: 'Thư mục site', sub: 'Duyệt xong, bàn ghi bài blog thành file Markdown. Bạn đưa trang lên như mọi khi.', wrap: true }) : null,
     row({ lead: sq(pl.tone, 'activity'), title: 'Máy đăng bài trên Mac này', sub: hubless ? 'Cần máy chủ đăng bài. Chưa có thì bài X, Facebook do bạn đăng tay rồi dán link.' : pl.text, wrap: true }),
     row({ lead: sq('', 'users'), title: 'Bạn', sub: 'Reddit, Hacker News và gửi bản tin luôn là bạn bấm. Soot soạn sẵn, bạn đăng rồi dán link.', wrap: true }));
@@ -3005,7 +3005,7 @@ function viewLibrary(v) {
       h('span', { class: 'mk-soot', 'aria-hidden': 'true' }),
       h('h2', null, v.why === 'library_not_configured' ? 'Chưa chọn thư mục marketing' : 'Không đọc được thư mục marketing'),
       h('p', null, v.why === 'library_not_configured' ? 'Thư viện là thư mục marketing trên máy: bài viết, kênh video, radar và số liệu. Chọn thư mục ở Kho khóa (MARKETING_ROOT) thì nó hiện ở đây.' : 'Thư mục đã chọn không còn đọc được. Kiểm tra đường dẫn ở Kho khóa (MARKETING_ROOT).'),
-      btn('Mở Kho khóa', () => soot.open('nest://settings/setup?key=MARKETING_ROOT'), { k: 'lib:setup' })));
+      btn('Mở Kho khóa', () => soot.open('soot://settings/setup?key=MARKETING_ROOT'), { k: 'lib:setup' })));
   }
   const tree = h('nav', { class: 'mk-tree', 'aria-label': 'Thư viện' });
   const nodeBtn = (n, sub) => h('button', { type: 'button', class: sub ? 'sub' : '', 'aria-current': String(S.lib.node === n.id), 'data-k': `node:${n.id}`, onclick: () => { S.lib.pane = 'detail'; loadNode(n.id); } },
@@ -3160,7 +3160,7 @@ function viewNumbers(v) {
   if (whys.has('search_console_not_connected')) {
     // P2: the sign-in, once asked, waits in Cần bạn; the row then points there instead of asking again.
     const gsc = S.summary?.gsc;
-    const b = gsc?.state === 'needs_person' ? btn('Mở Cần bạn', () => soot.open('nest://needs'), { icon: 'login', k: 'gap:gsc' }) : btn('Nhờ đội nối', () => gscAsk(), { k: 'gap:gsc' });
+    const b = gsc?.state === 'needs_person' ? btn('Mở Cần bạn', () => soot.open('soot://needs'), { icon: 'login', k: 'gap:gsc' }) : btn('Nhờ đội nối', () => gscAsk(), { k: 'gap:gsc' });
     gaps.push(row({ lead: sq('', 'chart'), title: gsc?.state === 'needs_person' ? 'Search Console chờ bạn đăng nhập Google' : 'Nối Search Console', sub: 'Thấy lượt hiện và lượt bấm của từng bài blog trên Google', wrap: true, end: b }));
   }
   const firstVideo = v.rows.find(r => r.why === 'no_posted_links')?.why_args?.first ?? null;
@@ -3328,7 +3328,7 @@ function pretestBlock(s, d, where) {
     case 'running': return h('div', { class: 'mk-verdict run', role: 'status' }, sq('run', 'flask'), h('div', { class: 'main' }, h('b', null, x.title), h('span', null, x.hint)));
     case 'failed': return h('div', { class: 'mk-verdict', role: 'status' }, sq('wait', 'flask'), h('div', { class: 'main' }, h('b', null, x.title), h('span', null, x.hint)), h('div', { class: 'end' }, run('Thử lại')));
     case 'done': {
-      const report = d.pretest.conversation_id ? btn('Xem cả báo cáo', () => soot.open(`nest://conversation/${encodeURIComponent(d.pretest.conversation_id)}`), { cls: 'link', icon: 'ext', k: 'pretest:report' }) : null;
+      const report = d.pretest.conversation_id ? btn('Xem cả báo cáo', () => soot.open(`soot://conversation/${encodeURIComponent(d.pretest.conversation_id)}`), { cls: 'link', icon: 'ext', k: 'pretest:report' }) : null;
       return h('div', { class: `mk-verdict ${x.tone}` },
         sq(x.tone === 'ok' ? 'ok' : x.tone === 'err' ? 'err' : 'wait', x.tone === 'ok' ? 'check_circle' : x.tone === 'err' ? 'x_circle' : 'pen'),
         h('div', { class: 'main' },
@@ -3385,7 +3385,7 @@ function sendBlock(s, d) {
     // The link needs the team's id; a host that does not name the team gets the words without the link.
     const team = S.summary?.team?.id ?? null;
     out.push(h('p', { class: 'mk-fine' }, 'Bấm Gửi thì app Soot hỏi bạn duyệt lần gửi một lần nữa, vì gửi email là việc ra ngoài. Không muốn hỏi lại: đặt Gửi email là Tự làm trong ',
-      team ? btn('Quyền của đội', () => soot.open(`nest://team/${encodeURIComponent(team)}/perms`), { cls: 'link', k: 'nl:perms' }) : 'Quyền của đội', '.'));
+      team ? btn('Quyền của đội', () => soot.open(`soot://team/${encodeURIComponent(team)}/perms`), { cls: 'link', k: 'nl:perms' }) : 'Quyền của đội', '.'));
   }
   if (n.subscribers === null || n.subscribers === undefined) out.push(subscribersBlock(s, null));
   if (n.export) {
@@ -3451,7 +3451,7 @@ function handSocialBlock(s, d, p) {
 function teamFolder(d) { return ((d?.sources ?? S.summary?.sources ?? []).find(x => x.id === 'library')?.root_kind) === 'team'; }
 const TEAM_FOLDER_WHERE = 'thư mục riêng của đội, một thư mục ẩn trên máy chạy Soot mà Finder không hiện sẵn';
 const TEAM_FOLDER_HOW = 'Chép đường dẫn, rồi ở ô chọn file bấm ⌘⇧G và dán vào.';
-const pickFolderBtn = (k) => btn('Chọn thư mục dễ mở hơn', () => soot.open('nest://settings/setup?key=MARKETING_ROOT'), { cls: 'link', icon: 'folder', k });
+const pickFolderBtn = (k) => btn('Chọn thư mục dễ mở hơn', () => soot.open('soot://settings/setup?key=MARKETING_ROOT'), { cls: 'link', icon: 'folder', k });
 
 /** The TikTok hand-off, in the same steps as X and Facebook: copy the caption, copy the video's path, paste the link. */
 function handTiktokBlock(s, d) {
@@ -3485,7 +3485,7 @@ function sheetItem(s) {
   if (d.state === 'granted') body.push(notice('plain', 'check_circle', 'Bạn đã duyệt', 'Đội đang xếp lịch cho từng bài. Xong thì bài hiện ở Sắp lên.'));
   if (d.state === 'revising') body.push(notice('plain', 'pen', 'Đã gửi lại cho đội', `${d.note ? `Ghi chú của bạn: “${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Bản mới về đây và chờ bạn duyệt lại.`));
   if (d.state === 'stopped') body.push(notice('plain', 'stop', 'Bạn đã dừng bài này', 'Bài không lên kênh nào. Muốn làm tiếp thì nhờ đội mở lại.'));
-  if (d.state === 'waiting') body.push(notice('warn', 'message', 'Đội đang chờ bạn trả lời', `${d.note ? `“${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Câu hỏi nằm trong Cần bạn; bạn trả lời ở đó thì đội làm tiếp.`, btn('Mở Cần bạn', () => soot.open('nest://needs'), { icon: 'right', k: 'wait:needs' })));
+  if (d.state === 'waiting') body.push(notice('warn', 'message', 'Đội đang chờ bạn trả lời', `${d.note ? `“${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Câu hỏi nằm trong Cần bạn; bạn trả lời ở đó thì đội làm tiếp.`, btn('Mở Cần bạn', () => soot.open('soot://needs'), { icon: 'right', k: 'wait:needs' })));
   if (d.state === 'asked') body.push(notice('plain', 'activity', 'Đã giao cho đội', 'Bài về đây khi xong, rồi đội xin bạn duyệt một lần.'));
   if (d.state === 'drafting' && d.note === 'approval_expired') body.push(notice('plain', 'hourglass', 'Thẻ duyệt cũ đã hết hạn', 'Đội gửi lại khi bài sẵn sàng.'));
   if (d.state === 'no_channel') body.push(notice('plain', 'alert', 'Chưa có kênh để đăng', 'Tạo hoặc nối tài khoản thì đội gửi bài đi duyệt. Hoặc dừng bài.'));
@@ -3533,7 +3533,7 @@ function sheetItem(s) {
   if (d.state === 'approval') {
     foot.push(h('span', { class: 'note' }, skipped.length ? `Duyệt thì ${[...new Set(skipped.map(p => M.CH[p.channel]))].join(', ')} không lên.` : 'Mở thẻ duyệt.'));
     if (canStop) foot.push(stopButton(d.ref));
-    foot.push(btn('Duyệt…', () => soot.open(`nest://needs/approve/${d.approval.id}`), { cls: 'primary', disabled: !d.approval?.id, k: 'approve' }));
+    foot.push(btn('Duyệt…', () => soot.open(`soot://needs/approve/${d.approval.id}`), { cls: 'primary', disabled: !d.approval?.id, k: 'approve' }));
   } else if (d.state === 'uncertain') {
     foot.push(h('span', { class: 'note' }, 'Kiểm trên kênh rồi báo, để không đăng hai lần.'), btn('Kiểm tra', () => { S.sheet = { ...s, kind: 'uncertain', form: {} }; renderSheet(true); }, { cls: 'primary', k: 'check' }));
   } else if (d.state === 'handoff' && d.video) {
@@ -3562,7 +3562,7 @@ function sheetItem(s) {
       foot.push(h('span', { class: 'note' }, 'Gửi bằng công cụ của bạn rồi bấm Đã gửi xong.'), exportBtn(d, 'quiet'), sent);
     } else foot.push(h('span', { class: 'note' }, none ? 'Dán danh sách người nhận thì gửi được.' : `Gửi tới ${M.num(n.subscribers)} người.`), email === false ? exportBtn(d, 'primary') : [exportBtn(d), send('primary')]);
   } else if (d.state === 'sending') {
-    foot.push(h('span', { class: 'note' }, 'Chờ bạn duyệt lần gửi trong Cần bạn.'), btn('Mở Cần bạn', () => soot.open('nest://needs'), { cls: 'primary', k: 'nl:needs-foot' }));
+    foot.push(h('span', { class: 'note' }, 'Chờ bạn duyệt lần gửi trong Cần bạn.'), btn('Mở Cần bạn', () => soot.open('soot://needs'), { cls: 'primary', k: 'nl:needs-foot' }));
   } else if (hand) {
     const b = btn('Lưu link', () => confirmPost(s, d, 'posted', hand.channel, hand.lang, b), { cls: 'primary', k: 'save-hand' });
     foot.push(h('span', { class: 'note' }, 'Chưa có máy đăng cho kênh này.'), b);
@@ -3624,7 +3624,7 @@ function profileSelect(id, list, channel, value, onPick, o = {}) {
   return sel;
 }
 /** The app has no browser profile yet: one is made in Kho khóa, never on the desk. */
-const noProfiles = () => notice('plain', 'info', 'Máy chưa có hồ sơ trình duyệt nào', 'Tạo một hồ sơ trong Kho khóa rồi quay lại đây.', btn('Mở Kho khóa', () => soot.open('nest://settings/browser'), { k: 'acct:profiles' }));
+const noProfiles = () => notice('plain', 'info', 'Máy chưa có hồ sơ trình duyệt nào', 'Tạo một hồ sơ trong Kho khóa rồi quay lại đây.', btn('Mở Kho khóa', () => soot.open('soot://settings/browser'), { k: 'acct:profiles' }));
 const closeEditor = (s) => { s.form = {}; renderSheet(); };
 /** After a binding or a new account: the toast, then the sheet and the desk read again. */
 async function bound(s, out, name) {
@@ -3728,8 +3728,8 @@ function sheetChannel(s) {
     body.push(h('div', { class: 'mk-sec' }, h('h3', null, c.state === 'signed_out' && !c.accounts?.length ? 'Làm lại từ đầu tới cuối' : 'Các bước'), h('ol', { class: 'mk-steplist' }, ...steps.map(st => {
       const t = M.stepText(st, c);
       let action = null;
-      if (st.id === 'sign_in') action = btn(t.button, () => soot.open(st.href ?? 'nest://settings/browser'), { icon: 'login', k: 'step:signin' });
-      else if (st.id === 'budget') action = btn(t.button, () => soot.open('nest://needs'), { icon: 'wallet', k: 'step:budget' });
+      if (st.id === 'sign_in') action = btn(t.button, () => soot.open(st.href ?? 'soot://settings/browser'), { icon: 'login', k: 'step:signin' });
+      else if (st.id === 'budget') action = btn(t.button, () => soot.open('soot://needs'), { icon: 'wallet', k: 'step:budget' });
       else if (st.id === 'resume' && t.button) { const b = btn(t.button, () => pauseAccount(st.args.channel, false, b), { icon: 'play', k: 'step:resume' }); action = b; }
       else if (st.id === 'connect') action = btn(t.button, () => ask(`Nối kênh ${M.CH[ch]} vào máy chủ đăng bài${c.account ? ` (tài khoản ${c.account})` : ''} và cho tôi biết cần làm gì.`, NOTE_ASKED).catch(() => {}), { k: 'step:connect' });
       return h('li', { class: st.done ? 'done' : '' }, h('div', { class: 'grow' }, h('b', null, t.title), h('span', null, t.hint), action ? h('div', null, action) : null));
@@ -3905,7 +3905,7 @@ function rootNotice(f) {
   const missing = f.bad === 'root' || (lib && !lib.ok && lib.error === 'not_configured');
   if (!missing) return null;
   return notice('warn', 'folder', 'Chưa chọn thư mục marketing', f.bad === 'root' ? f.badText : 'Bàn ghi phần khai báo và bài vào một thư mục trên máy (MARKETING_ROOT). Chọn thư mục trong Kho khóa trước khi lưu; nhập tiếp ở đây cũng được.',
-    btn('Chọn thư mục', () => soot.open('nest://settings/setup?key=MARKETING_ROOT'), { icon: 'folder', k: 'su:root' }));
+    btn('Chọn thư mục', () => soot.open('soot://settings/setup?key=MARKETING_ROOT'), { icon: 'folder', k: 'su:root' }));
 }
 function sheetSetup(s) {
   const f = s.form;

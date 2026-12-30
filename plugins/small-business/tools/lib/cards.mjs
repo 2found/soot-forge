@@ -5,7 +5,7 @@
 // ref. The words are the owner's; a path or a ticket is on its own "Chi tiết kỹ thuật" line.
 import { callerOf, short } from './base.mjs';
 
-export const PAGE_LINK = 'nest://miniapp/overview';
+export const PAGE_LINK = 'soot://miniapp/overview';
 /** A card id that no goal or opportunity makes unique also names the team: every team of a machine files into one card store. */
 export const teamCard = (ctx, id) => { const { team } = callerOf(ctx); return team ? `${id}:${team}` : id; };
 export const PAGE = { link: PAGE_LINK, link_label: 'Mở Kinh doanh', options: [{ id: 'seen', label: 'Đã xem', recommended: true }] };

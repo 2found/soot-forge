@@ -3893,14 +3893,14 @@
     "MARKETING_HUB": {
       "type": "string",
       "sensitive": true,
-      "scope": "nest",
+      "scope": "machine",
       "title": "Máy chủ đăng bài",
       "description": "Kết nối tới Máy chủ đăng bài của bạn (trang, kênh, quyền đăng). Một giá trị cho cả máy: mọi Soot dùng plugin này đọc cùng một khoá trong Kho khóa. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay."
     },
     "MARKETING_CLAIM_KEY": {
       "type": "string",
       "sensitive": true,
-      "scope": "nest",
+      "scope": "machine",
       "title": "Khoá đăng bài của Máy chủ đăng bài",
       "description": "Khoá do Máy chủ đăng bài cấp cho đội, để mỗi lượt đăng được ký và chỉ bài bạn đã duyệt được đăng. Một giá trị cho cả máy, giữ trong Kho khóa."
     },

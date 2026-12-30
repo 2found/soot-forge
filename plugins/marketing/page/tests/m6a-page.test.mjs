@@ -79,7 +79,7 @@ test('an item the team asked about: Hôm nay shows Chờ bạn trả lời with 
   await press(d, d.all('.mk-row.click').find(r => /Chín bộ tiên hiệp/.test(text(r))));
   assert.match(sheet(d), /Đội đang chờ bạn trả lời/);
   await press(d, d.find('[data-k="wait:needs"]'));
-  assert.equal(d.opened.at(-1), 'nest://needs');
+  assert.equal(d.opened.at(-1), 'soot://needs');
 });
 
 test('setup: the sheet is Sửa phần khai báo once it was filled; a missing marketing folder is said on step 1 with its fix', async () => {
@@ -104,7 +104,7 @@ test('setup: the sheet is Sửa phần khai báo once it was filled; a missing m
   await press(e, e.find('[data-k="setup:start"]'));
   assert.match(sheet(e), /Chưa chọn thư mục marketing/);
   await press(e, e.find('[data-k="su:root"]'));
-  assert.equal(e.opened.at(-1), 'nest://settings/setup?key=MARKETING_ROOT');
+  assert.equal(e.opened.at(-1), 'soot://settings/setup?key=MARKETING_ROOT');
   type(e.find('#su-name'), 'Quà biết nói');
   for (let i = 0; i < 3; i++) await press(e, e.find('[data-k="su:next"]'));
   await press(e, e.find('[data-k="su:save"]'));
@@ -210,7 +210,7 @@ test('the desk reads team_waits, passes the count to page_view and offers Mở C
   assert.ok(d.calls.some(x => x.mode === 'view' && x.input?.cards === 1), 'page_view carries cards');
   assert.match(main(d), /1 việc của đội chờ bạn trong Cần bạn/);
   await press(d, d.find('[data-k="status:needs"]'));
-  assert.ok(d.calls.some(x => x.mode === 'open' && /nest:\/\/needs$/.test(x.input ?? x.url ?? '')) || d.opened?.includes?.('nest://needs'), 'opens Cần bạn');
+  assert.ok(d.calls.some(x => x.mode === 'open' && /soot:\/\/needs$/.test(x.input ?? x.url ?? '')) || d.opened?.includes?.('soot://needs'), 'opens Cần bạn');
   const old = await desk(w, ({ mode, input }) => { if (mode === 'view' && input === 'team_waits') throw Object.assign(new Error('no'), { code: 'invalid_request' }); return null; });
   assert.ok(!old.find('[data-k="status:needs"]'));
   assert.ok(old.calls.some(x => x.mode === 'view' && typeof x.input === 'object' && !('cards' in x.input)));

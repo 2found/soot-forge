@@ -4,7 +4,7 @@
     "schema": {
       "response": "OutboxPage"
     },
-    "note": "Telegram binding. Khoa (unlinked, 7788990011) asked in Shop team (-1001234567890, shared) and Soot CSKH (support) called a tool its config holds for approval. Owner places holding someone Authorize(approve) allows: Nest, Lan's DM (5566778899, approver for [support]) and the owner chat Đội vận hành (-1009876543210), which stands in for the owner's DM (123456789): the owner's DM gets owner work only while the binding has no owner chat. The group gets one contentless pointer, threaded under Khoa's message 5301. A plain member and an approver scoped to another Soot get nothing.",
+    "note": "Telegram binding. Khoa (unlinked, 7788990011) asked in Shop team (-1001234567890, shared) and Soot CSKH (support) called a tool its config holds for approval. Owner places holding someone Authorize(approve) allows: the app, Lan's DM (5566778899, approver for [support]) and the owner chat Đội vận hành (-1009876543210), which stands in for the owner's DM (123456789): the owner's DM gets owner work only while the binding has no owner chat. The group gets one contentless pointer, threaded under Khoa's message 5301. A plain member and an approver scoped to another Soot get nothing.",
     "request": {
       "method": "GET",
       "path": "/v1/channel/outbox?after=301&limit=100"

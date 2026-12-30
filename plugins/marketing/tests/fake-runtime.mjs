@@ -35,7 +35,7 @@ export function fakeRuntime({ profiles = [], scopes = ['read', 'report'], fallba
     const uses = rt.uses[id] ??= [];
     if (m[2] === 'usage' && method === 'PUT' && !m[3]) {
       const b = JSON.parse(init.body);
-      if (!USE_KEY.test(b.key ?? '') || typeof b.label !== 'string' || !b.label || b.label.length > 80 || (b.link && !String(b.link).startsWith('nest://'))) return answer(400, { code: 'usage_invalid', error: 'no' });
+      if (!USE_KEY.test(b.key ?? '') || typeof b.label !== 'string' || !b.label || b.label.length > 80 || (b.link && !String(b.link).startsWith('soot://'))) return answer(400, { code: 'usage_invalid', error: 'no' });
       const i = uses.findIndex(x => x.key === b.key);
       const use = { plugin: 'marketing', key: b.key, label: b.label, ...(b.link ? { link: b.link } : {}), at: new Date(clock()).toISOString() };
       const changed = i < 0 || uses[i].label !== use.label || uses[i].link !== use.link;

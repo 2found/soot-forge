@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {commandFailure,identity,command,validateInput,commandSteps,MAX_STEPS,localReopen,clearCache} from './browser.mjs';
 const call={api_version:'soot/v1',hook:'tool.call',soot:'fixture',operation:'browser-use_view',event:{source:'conversation',subject:'conversation-1'}};
 test('host conversation selects stable isolated profile and daemon',()=>{
- const a=identity(call,'/nest/plugins.d/browser-use');
- assert.deepEqual(a,identity({...call,input:{session:'evil',profile:'/tmp/evil'}},'/nest/plugins.d/browser-use'));
- assert.notEqual(a.session,identity({...call,event:{...call.event,subject:'conversation-2'}},'/nest/plugins.d/browser-use').session);
+ const a=identity(call,'/app/plugins.d/browser-use');
+ assert.deepEqual(a,identity({...call,input:{session:'evil',profile:'/tmp/evil'}},'/app/plugins.d/browser-use'));
+ assert.notEqual(a.session,identity({...call,event:{...call.event,subject:'conversation-2'}},'/app/plugins.d/browser-use').session);
  assert.notEqual(a.session,identity(call,'/another/plugins.d/browser-use').session);
  assert.ok(a.profile.endsWith('/profiles/conversation-1'));
 });
@@ -105,7 +105,7 @@ test('state lives in the host-kept Plugin state directory, not the working direc
 import {persistentSoots} from './browser.mjs';
 import {lock} from './launch.mjs';
 test('a host-listed Soot keeps one profile across its conversations; other Soots stay per conversation (AC-T6-1)',()=>{
- const root='/nest/plugins.d/browser-use', listed=persistentSoots('lohi-editor, ,../x,other_soot');
+ const root='/app/plugins.d/browser-use', listed=persistentSoots('lohi-editor, ,../x,other_soot');
  assert.deepEqual([...listed],['lohi-editor','other_soot']);
  const pub=c=>identity({...call,soot:'lohi-editor',event:{...call.event,subject:c}},root,listed);
  const a=pub('conversation-1'),b=pub('conversation-2');
@@ -233,13 +233,13 @@ test('a named profile opens only when the host grants it now',()=>{
  assert.throws(()=>validateInput({action:'navigate',url:'https://x.com',profile:'/tmp/p'}),/Invalid browser profile/);
 });
 test('a named profile is one shared browser apart from conversation and Soot profiles',()=>{
- const a=identity(call,'/nest/plugins.d/browser-use',new Set(),'social');
- const b=identity({...call,event:{...call.event,subject:'conversation-2'}},'/nest/plugins.d/browser-use',new Set(['fixture']),'social');
+ const a=identity(call,'/app/plugins.d/browser-use',new Set(),'social');
+ const b=identity({...call,event:{...call.event,subject:'conversation-2'}},'/app/plugins.d/browser-use',new Set(['fixture']),'social');
  assert.equal(a.session,b.session);assert.equal(a.profile,b.profile);assert.equal(a.named,'social');
  assert.ok(a.profile.endsWith('/.browser/named-profiles/social'));
- const own=identity(call,'/nest/plugins.d/browser-use'), soot=identity(call,'/nest/plugins.d/browser-use',new Set(['fixture']));
+ const own=identity(call,'/app/plugins.d/browser-use'), soot=identity(call,'/app/plugins.d/browser-use',new Set(['fixture']));
  assert.notEqual(a.session,own.session);assert.notEqual(a.session,soot.session);assert.notEqual(a.profile,soot.profile);
- assert.throws(()=>identity(call,'/nest/plugins.d/browser-use',new Set(),'../evil'));
+ assert.throws(()=>identity(call,'/app/plugins.d/browser-use',new Set(),'../evil'));
  assert.ok(profileLink('/s','conversation-1').endsWith('/.browser/named-links/conversation-1'));
 });
 test('an ungranted profile is refused before any state or browser exists',()=>{

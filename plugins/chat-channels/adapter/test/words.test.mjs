@@ -19,7 +19,7 @@ test('Vietnamese words, item by item', () => {
     [{kind: 'improve_proposal', subject: 'Đề xuất A', why: 'Vì B'}, '**Đề xuất A**\nVì B'],
   ];
   for (const [a, want] of cases) assert.equal(wordItem(attention(a), vi).text, want, a.kind);
-  const choices = [{action: 'approve', token: 'tok00001'}, {action: 'open_nest_option', value: 'Sửa'}, {action: 'answer', value: 'Màu đỏ'}, {action: 'future_code', value: 'Khác'}];
+  const choices = [{action: 'approve', token: 'tok00001'}, {action: 'open_app_option', value: 'Sửa'}, {action: 'answer', value: 'Màu đỏ'}, {action: 'future_code', value: 'Khác'}];
   const worded = wordItem(attention({kind: 'question', subject: 's', choices}), vi).attention.choices.map(c => c.label);
   assert.deepEqual(worded, ['Duyệt và chạy', '→ Sửa trong ứng dụng', 'Màu đỏ', 'Khác']);
 });
@@ -32,8 +32,8 @@ test('English words; an item without a subject; settled items', () => {
   assert.equal(wordItem(settled({action: 'approve', name: 'Lan'}), vi).text, 'Đã xử lý · Duyệt và chạy (Lan)\nGửi email');
   assert.equal(wordItem(settled({action: 'approve', name: 'Lan'}), en).text, 'Handled · Approve and run (Lan)\nGửi email');
   assert.equal(wordItem(settled({kind: 'question', action: 'answer', value: 'Zalo'}), vi).text, 'Đã trả lời · Zalo\nGửi email');
-  assert.equal(wordItem(settled({by: 'nest'}), vi).text, 'Đã xử lý trong ứng dụng\nGửi email');
-  assert.equal(wordItem(settled({by: 'nest', action: 'approve'}), en).text, 'Handled · Approve and run (in the app)\nGửi email');
+  assert.equal(wordItem(settled({by: 'app'}), vi).text, 'Đã xử lý trong ứng dụng\nGửi email');
+  assert.equal(wordItem(settled({by: 'app', action: 'approve'}), en).text, 'Handled · Approve and run (in the app)\nGửi email');
   const notice = {kind: 'notice', text: 'host', notice: {reason: 'dm_pointer'}};
   assert.equal(wordItem(notice, vi), notice, 'a sentence of the host is posted as it is');
 });
@@ -42,7 +42,7 @@ test('what a presser is told: the applied action, the refusal code, or nothing',
   assert.equal(wordToast(200, {result: 'applied', action: 'approve', actor: 'Soot CSKH'}, vi), 'Đã duyệt. Soot CSKH chạy tiếp.');
   assert.equal(wordToast(200, {result: 'applied', action: 'choose', value: 'Hoàn tiền'}, en), 'Chose: Hoàn tiền.');
   assert.equal(wordToast(403, {code: 'not_allowed', reason: 'not_asker'}, en), 'Only the person who asked can answer this.');
-  assert.equal(wordToast(409, {code: 'already_resolved', resolution: {by: 'nest', action: 'approve'}}, vi), 'Đã được xử lý trong ứng dụng: Duyệt và chạy.');
+  assert.equal(wordToast(409, {code: 'already_resolved', resolution: {by: 'app', action: 'approve'}}, vi), 'Đã được xử lý trong ứng dụng: Duyệt và chạy.');
   assert.equal(wordToast(409, {code: 'already_resolved', resolution: {by: 'channel', action: 'answer', value: 'Zalo'}}, vi), 'Mục này đã được xử lý: Zalo.');
   assert.equal(wordToast(403, {code: 'blocked'}, vi), null);
 });

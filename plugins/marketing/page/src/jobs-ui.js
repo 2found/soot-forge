@@ -2,9 +2,9 @@
 // The background jobs that make videos, as the desk draws them: a row in Đang làm (Hôm nay and Nội dung), a job that
 // stopped as a blocker, and the block's own states (loading, could not read, none). Nothing here knows a
 // channel. A video the factory makes says where it stands (phase, from the runtime) and opens the task it was sent as
-// (nest://task/<id>); one that waits for the person shows the question and opens Cần bạn (nest://needs), the only place it can be
+// (soot://task/<id>); one that waits for the person shows the question and opens Cần bạn (soot://needs), the only place it can be
 // answered: a page's word is never the person's. A claude-code one its own
-// conversation (nest://conversation/<id>), where the log is.
+// conversation (soot://conversation/<id>), where the log is.
 // `u` is the desk's small parts (h, ic, btn, row, sq, tag, notice, skRow, soot): this file builds, app.js wires.
 import * as T from './text.js';
 
@@ -18,14 +18,14 @@ const REASON = {
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/;
 
 /** Open a job's session: its own chat in the app, where the log and the question to the person are. */
-export const openJob = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`nest://conversation/${encodeURIComponent(id)}`); };
+export const openJob = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`soot://conversation/${encodeURIComponent(id)}`); };
 
 /** Open the task a video was sent to the factory as. */
-export const openTask = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`nest://task/${encodeURIComponent(id)}`); };
+export const openTask = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`soot://task/${encodeURIComponent(id)}`); };
 /** Open where a video is being made: its task, else its session. */
 export const openMaker = (/** @type {any} */ u, /** @type {any} */ j) => (j?.task_id ? openTask(u, j.task_id) : openJob(u, j?.conversation_id));
 /** Where the person answers a question or lets held work go. */
-const openNeeds = (/** @type {any} */ u) => u.soot.open('nest://needs');
+const openNeeds = (/** @type {any} */ u) => u.soot.open('soot://needs');
 /** Why how the factory's work goes is not on the desk, by code. */
 const UNREAD = {
   no_grant: 'Chưa xem được tiến độ: plugin Marketing chưa có quyền theo dõi việc đã gửi (tasks.read). Mở quyền này trong phần plugin của đội.',

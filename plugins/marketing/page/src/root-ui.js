@@ -5,7 +5,7 @@
 // `u` is the desk's small parts (h, ic, btn, toast, read, soot).
 import * as T from './text.js';
 
-const KEY = 'nest://settings/setup?key=MARKETING_ROOT';
+const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
 
 /** The words of a root block: its heading and the one line under it. */
 export function rootText(/** @type {any} */ root) {

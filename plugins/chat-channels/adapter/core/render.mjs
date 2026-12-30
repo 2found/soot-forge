@@ -47,7 +47,7 @@ export function parseBlocks(markdown) {
 }
 
 const INLINE = /`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|(?<![\p{L}\p{N}_])_(?!\s)(.+?)(?<!\s)_(?![\p{L}\p{N}_])|(?<![*\p{L}\p{N}])\*(?![\s*])(.+?)(?<![\s*])\*(?![*\p{L}\p{N}])/gu;
-const RAW_NEST = /nest:\/\/[^\s)\]]+/g;
+const RAW_LINK = /soot:\/\/[^\s)\]]+/g;
 
 export function renderInline(text, fmt, links = []) {
   let out = '', last = 0;
@@ -63,13 +63,13 @@ export function renderInline(text, fmt, links = []) {
   return out + plain(text.slice(last), fmt, links);
 }
 
-// A raw nest:// never reaches the person: its label if the host gave one, else nothing.
+// A raw soot:// never reaches the person: its label if the host gave one, else nothing.
 function plain(text, fmt, links) {
-  return fmt.text(text.replace(RAW_NEST, href => links.find(entry => entry.href === href)?.label ?? ''));
+  return fmt.text(text.replace(RAW_LINK, href => links.find(entry => entry.href === href)?.label ?? ''));
 }
 
 function link(label, href, fmt, links) {
-  if (href.startsWith('nest://')) {
+  if (href.startsWith('soot://')) {
     const entry = links.find(item => item.href === href);
     if (!entry) return fmt.text(label);
     return entry.url ? fmt.link(entry.label, entry.url) : fmt.text(entry.label);
@@ -157,7 +157,7 @@ export function renderItem(item, {platform, copy = {}}) {
   const full = renderBlocks(blocks, fmt, links);
   if (full.length + tail.length <= limit) return {text: full + tail, buttons};
 
-  const more = item.open_url ? fmt.link(copy.open_in_nest || 'Soot', item.open_url) : fmt.text(copy.open_in_nest || '');
+  const more = item.open_url ? fmt.link(copy.open_in_app || 'Soot', item.open_url) : fmt.text(copy.open_in_app || '');
   const suffix = '\n\n' + fmt.text(copy.truncated || '…') + (more ? '\n' + more : '');
   const budget = limit - suffix.length - tail.length;
   const kept = [];

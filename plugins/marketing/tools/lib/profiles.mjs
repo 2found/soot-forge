@@ -10,12 +10,12 @@ export const PLATFORM_HOST = { x: 'x.com', facebook: 'facebook.com', reddit: 're
 
 /** The app link that opens a profile's sign-in sheet on a host; without a profile, Kho khóa's sign-in list. */
 export function signInLink(profile, host) {
-  if (!profile) return 'nest://settings/browser';
-  return `nest://settings/browser?profile=${encodeURIComponent(profile)}${host ? `&sign_in=${encodeURIComponent(host)}` : ''}`;
+  if (!profile) return 'soot://settings/browser';
+  return `soot://settings/browser?profile=${encodeURIComponent(profile)}${host ? `&sign_in=${encodeURIComponent(host)}` : ''}`;
 }
 
 /** Where a person grants the plugin's runtime scopes: the serving Soot's sheet (its plugins and their grants). */
-export const grantLink = soot => (soot ? `nest://soot/${encodeURIComponent(soot)}` : 'nest://settings/updates');
+export const grantLink = soot => (soot ? `soot://soot/${encodeURIComponent(soot)}` : 'soot://settings/updates');
 
 const TIMEOUT_MS = 5000;
 
@@ -55,7 +55,7 @@ export async function reportSignedOut(env, fetchImpl, profile, host) {
 
 /**
  * Say what this plugin uses `profile` for (display only, keyed by plugin + key; the runtime grants nothing for it):
- * {ok, changed} or {ok: false, why}. `link` is a nest:// address.
+ * {ok, changed} or {ok: false, why}. `link` is a soot:// address.
  */
 export async function setUsage(env, fetchImpl, profile, { key, label, link }) {
   const r = await call(env, fetchImpl, 'PUT', `/v1/runtime/browser-profiles/${encodeURIComponent(profile)}/usage`, { key, label, ...(link ? { link } : {}) });

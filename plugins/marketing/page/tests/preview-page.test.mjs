@@ -154,7 +154,7 @@ test('making and failed: the frame says so and the job opens its own chat; a fai
   assert.match(sheet(d), /Đang dựng.*Claude Code/);
   assert.match(sheet(d), /Đang dựng video.*2 giờ 14 phút · Dựng cảnh 7\/12/);
   await press(d, k(d, 'pv:job'));
-  assert.deepEqual(d.opened, ['nest://conversation/c-1']);
+  assert.deepEqual(d.opened, ['soot://conversation/c-1']);
 
   const f = await desk(w, { view: (input, out) => (out.view === 'today' ? { ...out, jobs: { rows: [{ ...job, state: 'failed', error: 'dừng sau 90 phút', ended_at: iso(Date.now()) }], partial: false } } : out) });
   await tab(f, 'content');
@@ -182,7 +182,7 @@ test('file missing, refused, too big and unreadable: each frame says why and off
   assert.match(sheet(d), /[Mm]áy không mở tệp này.*Tệp nằm ngoài thư mục/);
   assert.match(sheet(d), /Chưa duyệt được.*[Mm]áy không mở được tệp video/);
   await press(d, k(d, 'root:set'));
-  assert.deepEqual(d.opened, ['nest://settings/setup?key=MARKETING_ROOT']);
+  assert.deepEqual(d.opened, ['soot://settings/setup?key=MARKETING_ROOT']);
   // too big: asked of nobody
   d = await desk(w, { view: patchItem(hand, { queue: { pos: 1, total: 1, next: null } }, { ...base, media: { ...MEDIA, size: 1_400_000_000 } }) });
   await open(d, /Ep 1/);
@@ -273,7 +273,7 @@ test('Gửi lại sửa with a card pending opens the app\'s card with the note,
   ta.dispatch('input');
   await press(d, k(d, 'back:send'));
   const url = d.opened.at(-1);
-  assert.match(url, /^nest:\/\/needs\/approve\/AP-7F3E\?decision=reject&note=/);
+  assert.match(url, /^soot:\/\/needs\/approve\/AP-7F3E\?decision=reject&note=/);
   const note = decodeURIComponent(url.split('note=')[1]);
   assert.equal(note.length, 500);
   assert.match(note, /^Cắt 3 giây đầu & đổi câu mở đầu\./);
@@ -320,7 +320,7 @@ test('Hôm nay › Đang làm: a running job with its step, time and Mở phiên
   assert.equal(open.getAttribute('aria-label'), 'Mở phiên của việc Video: đang dựng');
   assert.equal(k(d, 'job:open:job-wait'), null, 'a waiting job has no chat yet');
   await press(d, open);
-  assert.deepEqual(d.opened, ['nest://conversation/c-run']);
+  assert.deepEqual(d.opened, ['soot://conversation/c-run']);
   assert.ok(d.find('.mk-sq.job'), 'the running tile breathes');
   assert.doesNotMatch(m, /null|undefined/);
 });
@@ -357,8 +357,8 @@ test('a failed job is a blocker with its reason and Mở phiên, and never goes 
   const m = main(d);
   assert.match(m, /Vì sao bài chưa lên.*Video dựng lỗi: Video: hỏng.*Dừng sau 90 phút\./);
   await press(d, k(d, 'do:job_failed:job-x'));
-  assert.deepEqual(d.opened, ['nest://conversation/c-fail']);
-  assert.ok(!d.opened.some(l => l.startsWith('nest://needs')), 'Cần bạn is for what needs the founder, not for a failed job');
+  assert.deepEqual(d.opened, ['soot://conversation/c-fail']);
+  assert.ok(!d.opened.some(l => l.startsWith('soot://needs')), 'Cần bạn is for what needs the founder, not for a failed job');
   // The reason code alone still reads plainly.
 });
 
@@ -384,7 +384,7 @@ test('Nơi lưu: the team folder, a chosen folder and an unreadable one; the pat
   assert.ok(d.calls.some(c => c.mode === 'view' && c.input?.view === 'library' && c.input.with_path === true), 'the path is asked for on Chép đường dẫn');
   assert.match(main(d), /\/data\/team\/MARKETING_ROOT/, 'with no clipboard the path is shown to select');
   await press(d, k(d, 'root:set'));
-  assert.deepEqual(d.opened, ['nest://settings/setup?key=MARKETING_ROOT']);
+  assert.deepEqual(d.opened, ['soot://settings/setup?key=MARKETING_ROOT']);
 
   d = await desk(w, { view: rootOf({ ok: true, kind: 'chosen', team: 'growth', label: 'marketing' }) });
   await tab(d, 'library');
@@ -493,7 +493,7 @@ test('Chờ bạn shows the question and its options first, and is answered only
   assert.match(main(d), /Video: hỏi.*Xưởng hỏi: Chọn giọng\. Nam hay nữ\?.*Lựa chọn: Nam · Nữ.*Chờ bạn.*Video: ở xưởng/);
   await press(d, k(d, 'job:needs:job-q'));
   await press(d, k(d, 'job:open:job-q'));
-  assert.deepEqual(d.opened, ['nest://needs', 'nest://task/t-1']);
+  assert.deepEqual(d.opened, ['soot://needs', 'soot://task/t-1']);
   assert.ok(!d.calls.some(c => c.mode === 'action'), 'the page answers nothing itself');
 });
 
@@ -503,5 +503,5 @@ test('a video the factory could not make is a blocker that opens its task', asyn
   const d = await desk(w, { view: today({ rows: [], partial: false }, [failed]) });
   assert.match(main(d), /Thiếu giọng đọc\..*Mở việc/);
   await press(d, k(d, 'do:job_failed:job-z'));
-  assert.deepEqual(d.opened, ['nest://task/t-2']);
+  assert.deepEqual(d.opened, ['soot://task/t-2']);
 });

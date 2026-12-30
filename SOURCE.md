@@ -2,7 +2,7 @@
 
 Initial bundled content was exported from 2found/2agent at `3fcfafa2eb6011f6ce1f71500fc25456d803e512`.
 `health` and `vibe_cf` move here (`server-care` came too and has left the catalog); the runtime no longer owns their source.
-`browser-use` is a committed-source export (`toolbox`, `soot` and `soot-nest` were too; the Soot runtime now provides them and Forge no longer carries them).
+`browser-use` is a committed-source export (`toolbox`, `soot` and the app plugin were too; the Soot runtime now provides them and Forge no longer carries them).
 At the initial export the runtime retained copies for internal tooling; the remaining contrib migration below retires those copies after moving host consumers to explicit snapshots. General creation consumes Forge releases; updates are explicit, never automatic.
 The exported generated plugin schema uses the same revision.
 
@@ -12,7 +12,7 @@ export until the Soot runtime took the `soot` plugin over (0.22.0).
 
 ## Remaining contrib plugins
 
-`f0edc4439521eeeb4972bad032bd8b702952431e` is the source revision for artifacts, casework, data-pool, email, live-chat, live-chat-sheets, website-chat, research, website and writing. `artifacts`, `casework`, `live-chat-sheets` and `website-chat` have since left the catalog. Only tracked plugin files were exported; ignored binaries, data, local bindings and fixtures were not read or copied. All fourteen tracked plugin trees are removed from Soot contrib after consumer migration. The existing Forge browser-use source remains canonical; toolbox, soot and soot-nest now live in the Soot runtime.
+`f0edc4439521eeeb4972bad032bd8b702952431e` is the source revision for artifacts, casework, data-pool, email, live-chat, live-chat-sheets, website-chat, research, website and writing. `artifacts`, `casework`, `live-chat-sheets` and `website-chat` have since left the catalog. Only tracked plugin files were exported; ignored binaries, data, local bindings and fixtures were not read or copied. All fourteen tracked plugin trees are removed from Soot contrib after consumer migration. The existing Forge browser-use source remains canonical; toolbox, soot and the app plugin now live in the Soot runtime.
 
 The email/writing runners include the public soot/v1 wire contract from that revision in their own modules; there is no private npm or sibling dependency. The former Soot contrib host consumers are removed; Soot retains only internal compatibility test fixtures.
 

@@ -8,7 +8,7 @@
 
 `website_inspect {}` remains EN. `{language:"en"}` and `{language:"vi"}` inspect the exact locale. Missing VI returns `content:null`, never EN fallback. The envelope, marketer-only scope, modes, resource, timeouts, credential binding and grants are unchanged.
 
-The CTA allowlist is exactly the five legacy destinations `/download`, `/blog`, `/#how-it-works`, `/#nest`, `/#showcase` and five necessary counterparts `/vi/download`, `/vi/blog`, `/vi#how-it-works`, `/vi#nest`, `/vi#showcase`. No arbitrary URLs, query strings, article paths, encoded aliases or traversal are accepted.
+The CTA allowlist is exactly the five legacy destinations `/download`, `/blog`, `/#how-it-works`, `/#app`, `/#showcase` and five necessary counterparts `/vi/download`, `/vi/blog`, `/vi#how-it-works`, `/vi#app`, `/vi#showcase`. No arbitrary URLs, query strings, article paths, encoded aliases or traversal are accepted.
 
 ## Publication-owned storage transition
 

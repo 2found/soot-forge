@@ -31,7 +31,7 @@ One message, at most 15 lines, in the person's language:
 - **Missing**: an active goal with no check-in in the last 8 days.
   The number is unknown, never guessed.
 - **Waiting for you**: drafts to approve (how many), with the link
-  `nest://miniapp/overview`.
+  `soot://miniapp/overview`.
 - **Decide** (at most three): a goal whose confidence fell two points or more, a
   cycle ending within a week, the cap that blocks a draft. Each one line, with the
   choice to make.

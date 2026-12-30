@@ -7,20 +7,20 @@ import {outboxItems, response} from './helpers.mjs';
 const copy = response('session', 'session: handshake').body.copy;
 const items = Object.fromEntries(outboxItems().map(item => [item.receipt_id, item]));
 
-test('reply: bold and nest:// link become HTML with the object label, never the raw link', () => {
+test('reply: bold and soot:// link become HTML with the object label, never the raw link', () => {
   const {text, buttons} = renderItem(items.ob_7Q2mKx81Ra, {platform: 'telegram', copy});
   assert.equal(text, 'Hôm nay cả đội dùng <b>182.400 token</b>. Soot CSKH dùng nhiều nhất (121.000), còn dưới ngân sách 200.000/ngày.');
   assert.deepEqual(buttons, []);
-  assert.doesNotMatch(renderItem(items.ob_1Mb6Yd90Hg, {platform: 'discord', copy}).text, /nest:\/\//);
+  assert.doesNotMatch(renderItem(items.ob_1Mb6Yd90Hg, {platform: 'discord', copy}).text, /soot:\/\//);
 });
 
-test('a nest:// link with a Nest web url is linked; unknown nest:// link is its label; http stays a link', () => {
-  const item = {kind: 'reply', text: '[A](nest://soot/a) [B](nest://soot/b) [C](https://shop.example/c) nest://soot/a',
-    links: [{href: 'nest://soot/a', label: 'Soot A', url: 'https://nest.example/soot/a'}]};
+test('a soot:// link with an app web url is linked; unknown soot:// link is its label; http stays a link', () => {
+  const item = {kind: 'reply', text: '[A](soot://soot/a) [B](soot://soot/b) [C](https://shop.example/c) soot://soot/a',
+    links: [{href: 'soot://soot/a', label: 'Soot A', url: 'https://app.example/soot/a'}]};
   assert.equal(renderItem(item, {platform: 'telegram', copy}).text,
-    '<a href="https://nest.example/soot/a">Soot A</a> B <a href="https://shop.example/c">C</a> Soot A');
+    '<a href="https://app.example/soot/a">Soot A</a> B <a href="https://shop.example/c">C</a> Soot A');
   assert.equal(renderItem(item, {platform: 'discord', copy}).text,
-    '[Soot A](<https://nest.example/soot/a>) B [C](<https://shop.example/c>) Soot A');
+    '[Soot A](<https://app.example/soot/a>) B [C](<https://shop.example/c>) Soot A');
 });
 
 test('everything outside the subset is escaped', () => {
@@ -40,8 +40,8 @@ test('attention: token → callback button, url → link button, neither → pla
   const improve = renderItem(wordItem(items.ob_2Hn8Pq71Ue, {}), {platform: 'discord', copy});
   assert.deepEqual(improve.buttons.map(button => button.label), ['Áp dụng', 'Bỏ']);
   assert.match(improve.text, /```\n--- skills\/cskh\.md[\s\S]*\n```$/);
-  const link = renderItem({kind: 'attention', text: 'x', attention: {choices: [{label: 'Mở', url: 'https://nest.example/a'}]}}, {platform: 'telegram', copy});
-  assert.deepEqual(link.buttons, [{label: 'Mở', style: undefined, url: 'https://nest.example/a'}]);
+  const link = renderItem({kind: 'attention', text: 'x', attention: {choices: [{label: 'Mở', url: 'https://app.example/a'}]}}, {platform: 'telegram', copy});
+  assert.deepEqual(link.buttons, [{label: 'Mở', style: undefined, url: 'https://app.example/a'}]);
 });
 
 for (const platform of ['telegram', 'discord']) {
@@ -51,13 +51,13 @@ for (const platform of ['telegram', 'discord']) {
     const {text} = renderItem(item, {platform, copy});
     assert.ok(text.length <= LIMITS[platform], `${text.length}`);
     assert.ok(text.includes(copy.truncated));
-    assert.ok(text.includes('https://nest.shop.example/chat/c/9f3a1c7e2b'));
+    assert.ok(text.includes('https://app.shop.example/chat/c/9f3a1c7e2b'));
     assert.match(text.split('\n\n' + (platform === 'telegram' ? '' : '') + copy.truncated)[0], /\.$/);
   });
 }
 
-test('without open_url the suffix is copy.open_in_nest; a single huge word is hard-cut', () => {
+test('without open_url the suffix is copy.open_in_app; a single huge word is hard-cut', () => {
   const {text} = renderItem({kind: 'reply', text: 'x'.repeat(5000), open_url: null}, {platform: 'telegram', copy});
   assert.ok(text.length <= 4096);
-  assert.ok(text.endsWith(`${copy.truncated}\n${copy.open_in_nest}`));
+  assert.ok(text.endsWith(`${copy.truncated}\n${copy.open_in_app}`));
 });

@@ -4,7 +4,7 @@
 // ---- src/model.js ----
 const __model = (() => {
 // What the page sends and how it reads the answer. The body of every call is
-// the data-pool interface body {kind, input} (docs/nest-interface.md): the same
+// the data-pool interface body {kind, input} (docs/app-interface.md): the same
 // the app's link sheets and knowledge picker send, so the page and those
 // callers share one contract with the view/action tools.
 
@@ -308,8 +308,8 @@ return { STRINGS, strings, docTitle, sourceLine, actorLabel, writerLabel, utf8By
 const __app = (() => {
 // Kho tài liệu: the data-pool console as a soot-pages page (D2.1). Plain DOM,
 // no framework, no network: reads and writes go through the app's kit
-// (_kit/miniapp.js, window.soot) to this plugin's view/action tools. Parity: docs/nest-interface.md and 2agent
-// docs/nest-data-pool.md § Human controls.
+// (_kit/miniapp.js, window.soot) to this plugin's view/action tools. Parity: docs/app-interface.md and 2agent
+// docs/app-data-pool.md § Human controls.
 const M = __model;
 const { strings, docTitle, sourceLine, actorLabel, writerLabel, utf8Bytes, overInlineLimit, readerIds, parseTags } = __text;
 

@@ -74,7 +74,7 @@ them: `"runtime_skills": {"coordinator-mail": "0.22.0"}` (each must be one of it
 own skills). Do not change a deprecated copy: change the runtime's. Remove the
 entry and its folder once no supported runtime predates `runtime_provides`, and add
 the id to `RUNTIME_PLUGINS` in `scripts/catalog.mjs` so presets and templates can
-still select it; `soot`, `soot-nest` (now `desktop-app`) and `nest-lead` (now `machine-lead`) went this way (runtime ≥ 0.22.0).
+still select it; the old `soot`, app and lead plugins (now `desktop-app`, `machine-lead`) went this way (runtime ≥ 0.22.0).
 
 ## Cards and team templates
 

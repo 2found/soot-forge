@@ -15,9 +15,9 @@ Three things only the person can do decide whether the team produces anything.
 Check them first and name each one that is open in your report, before the rest
 of the checklist:
 
-1. **Search Console** (`GSC_GOOGLE`, `nest://settings/setup?key=GSC_GOOGLE`):
+1. **Search Console** (`GSC_GOOGLE`, `soot://settings/setup?key=GSC_GOOGLE`):
    without it the SEO week and the refresh have no numbers.
-2. **X sign-in** on the team's browser profile (`nest://settings/browser`):
+2. **X sign-in** on the team's browser profile (`soot://settings/browser`):
    without it no text post goes out.
 3. **TikTok sign-in** for each `tiktok-<handle>` channel's profile: without it
    no video goes out.
@@ -40,7 +40,7 @@ Read what is already set first; give a task only for what is open.
 
 1. **The marketing folder**, only if the person wants one they can open in
    Finder or already has a library: key `MARKETING_ROOT`
-   (`nest://settings/setup?key=MARKETING_ROOT`). Without it the team uses its
+   (`soot://settings/setup?key=MARKETING_ROOT`). Without it the team uses its
    own team folder on the host. The folder is the team's: one choice covers
    every member, so never set it per Soot. The exception is a Soot of another
    team that calls a marketing tool (a video maker in a workshop team): it gets
@@ -49,7 +49,7 @@ Read what is already set first; give a task only for what is open.
 2. **The posting server**: key `MARKETING_HUB`, or say the team runs without one
    (blogs are written to the folder, social posts become hand-offs the person
    posts).
-3. **X and Facebook sign-in** in the browser (`nest://settings/browser`). No
+3. **X and Facebook sign-in** in the browser (`soot://settings/browser`). No
    Soot saves a browser profile; the person signs in. The sign-in runs through
    the Lead's own browser: one press on a profile opens a large sheet in the Soot app on
    the site's login page, in that profile, and the person signs in there (its
@@ -57,7 +57,7 @@ Read what is already set first; give a task only for what is open.
    the profile, but it must select the `browser-use` plugin; the app adds the plugin to
    the Lead when the plugin is installed, so if the sign-in button says the Lead
    has no browser, the person installs the browser plugin
-   (`nest://settings/setup`); never sign in from chat. A member that posts uses
+   (`soot://settings/setup`); never sign in from chat. A member that posts uses
    the signed-in profile only after the person grants it to the team or Soot.
 4. **TikTok** is posted the same way: each account is a channel
    `tiktok-<handle>` with its own profile (`marketing_channels_setup
@@ -73,8 +73,8 @@ Read what is already set first; give a task only for what is open.
    `marketing_channels_probe` (input from previous) → `browser-use_control
    {action: "close"}`. There is no plain `tiktok` channel any more.
 5. **Search Console**: the Google sign-in `GSC_GOOGLE`
-   (`nest://settings/setup?key=GSC_GOOGLE`).
-6. **Which tools ask first**: the team's permissions (`nest://team/<id>/perms`).
+   (`soot://settings/setup?key=GSC_GOOGLE`).
+6. **Which tools ask first**: the team's permissions (`soot://team/<id>/perms`).
 
 ## What the team markets
 

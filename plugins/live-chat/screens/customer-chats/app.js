@@ -232,7 +232,7 @@ function zoom(src, at) {
 // ---- their work, labels and channels
 function matterNode(m, main) {
   const said = (m.quote || "").trim(), { kind, words, note } = wordsOf(m), who = holderName(m.assignee, about, W);
-  return el("div", { class: "matter" }, kind && el("p", { class: "muted" }, kind), button({ class: "title", "data-k": "t:" + m.task, onclick: () => soot.open("nest://task/" + m.task) }, words),
+  return el("div", { class: "matter" }, kind && el("p", { class: "muted" }, kind), button({ class: "title", "data-k": "t:" + m.task, onclick: () => soot.open("soot://task/" + m.task) }, words),
     el("p", { class: "muted" }, who[0].toUpperCase() + who.slice(1), m.due && " · ", dueWord(m.due)),
     (said || note) && el("dl", {}, note && [el("dt", {}, W.note), el("dd", {}, note)], said && [el("dt", {}, W.said), el("dd", {}, said)]),
     about.acts && el("div", { class: "act" },
@@ -248,7 +248,7 @@ function drawInfo() {
     flag && el("div", { class: "flag warn" }, icon("flag"), el("span", {}, flag.by === "host" && flag.reason === "late" ? W.lateFlag : flag.reason || W.flagged), about.acts && button({ class: "quiet", "data-k": "unflag", "aria-label": W.unflag, title: W.unflag, onclick: () => setFlag("") }, icon("x"))),
     el("section", { "aria-label": W.works }, el("h3", {}, W.works, about.acts && button({ class: "quiet", "data-k": "assign", onclick: () => soot.desk.open("work", guest.id) }, W.assign)),
       open.length ? open.map(m => matterNode(m, m === main)) : el("p", { class: "muted" }, W.noWork),
-      ended.length > 0 && el("details", {}, el("summary", {}, W.ended(guest.matters.filter(m => !isOpen(m)).length)), ended.map(m => el("p", { class: "muted" }, button({ class: "link", onclick: () => soot.open("nest://task/" + m.task) }, wordsOf(m).words), m.ended_at && " · " + when(m.ended_at))))),
+      ended.length > 0 && el("details", {}, el("summary", {}, W.ended(guest.matters.filter(m => !isOpen(m)).length)), ended.map(m => el("p", { class: "muted" }, button({ class: "link", onclick: () => soot.open("soot://task/" + m.task) }, wordsOf(m).words), m.ended_at && " · " + when(m.ended_at))))),
     (about.acts || guest.labels.length > 0) && el("section", { "aria-label": W.labels }, el("h3", {}, W.labels), el("div", { class: "chips" },
       guest.labels.map(id => about.acts ? button({ class: "chip", "data-k": "l:" + id, "aria-label": W.unlabel(labelName(id)), title: W.unlabel(labelName(id)), onclick: () => setLabel(id, false) }, labelName(id), icon("x")) : el("span", { class: "chip" }, labelName(id))),
       about.acts && about.labels.length > 0 && guest.labels.length < LABELS_MAX && button({ class: "chip add", "data-k": "addlabel", "aria-haspopup": "menu", "aria-expanded": "false", onclick: ev => menu(ev.currentTarget, about.labels.filter(l => !guest.labels.includes(l.id)).map(l => item(l.name, () => setLabel(l.id, true)))) }, W.addLabel),
@@ -275,7 +275,7 @@ function goOn() {
   leaving = openId; after = order[at + 1] || order[at - 1] || "";
 }
 const finish = m => soot.desk.open("finish", guest.id, { task: m.task });
-const openChat = id => soot.open("nest://conversation/" + id);
+const openChat = id => soot.open("soot://conversation/" + id);
 function setLabel(id, on, g = guest) {
   const chats = on ? g.threads.filter(t => t.id === g.chat) : g.threads.filter(t => t.labels.includes(id));
   shut();

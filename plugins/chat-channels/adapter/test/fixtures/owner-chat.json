@@ -5,7 +5,7 @@
       "request": "PlaceClaim",
       "response": "PlaceClaimResult"
     },
-    "note": "Nest → Cài đặt › Kết nối › Chat và web → telegram → Đặt kênh chủ sở hữu made QRST-UVWX a minute ago. The owner (123456789, linked) mentioned the bot with \"/owner QRST-UVWX\" in Đội vận hành. The host stores member_count 7 on owner_chat.",
+    "note": "App Soot → Cài đặt › Kết nối › Chat và web → telegram → Đặt kênh chủ sở hữu made QRST-UVWX a minute ago. The owner (123456789, linked) mentioned the bot with \"/owner QRST-UVWX\" in Đội vận hành. The host stores member_count 7 on owner_chat.",
     "request": {
       "method": "POST",
       "path": "/v1/channel/places/claim",
@@ -234,7 +234,7 @@
     "schema": {
       "response": "OutboxPage"
     },
-    "note": "Owner chat -1009876543210 (Đội vận hành) is designated. Soot CSKH (support) holds lohi_recover_topup for approval; Soot 2found-hub holds a post for approval; Soot CSKH asks the owner for a grant. Each item also goes to Nest and to the DMs of linked people whose role allows it (fixtures/v1.2-targeting.json); this page shows only the owner chat's items.",
+    "note": "Owner chat -1009876543210 (Đội vận hành) is designated. Soot CSKH (support) holds lohi_recover_topup for approval; Soot 2found-hub holds a post for approval; Soot CSKH asks the owner for a grant. Each item also goes to the app and to the DMs of linked people whose role allows it (fixtures/v1.2-targeting.json); this page shows only the owner chat's items.",
     "request": {
       "method": "GET",
       "path": "/v1/channel/outbox?after=200&limit=100"
@@ -345,7 +345,7 @@
                   "token": "oc3RjTk3Rb8Vd6"
                 },
                 {
-                  "action": "open_nest_grant"
+                  "action": "open_app_grant"
                 }
               ],
               "place": "owner_chat",

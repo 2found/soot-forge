@@ -59,7 +59,7 @@ each other's.
       `cycle-review` and `weekly-digest`; with a scoreboard `scoreboard-weekly`;
       with any numbers `opportunities-weekly`, `opportunities-watch` and
       `review-weekly`; then each task the template lists below.
-6. **Report once** with the links (`nest://team/<id>`, `nest://schedules` for the
+6. **Report once** with the links (`soot://team/<id>`, `soot://schedules` for the
    recurring tasks), what waits in Cần bạn, and any setup gap (a key, a channel).
    Then offer the next step: the person's goals for the first cycle (skill `goals`).
 

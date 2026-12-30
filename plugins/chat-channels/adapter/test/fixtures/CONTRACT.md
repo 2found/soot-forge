@@ -1,7 +1,7 @@
 # Contract fixtures (copy)
 
 Verbatim copies of files in `docs/contracts/channel-adapter/fixtures/` of the
-Soot repository (`2found/2agent`), digest `9bb30ce059f2bc21`. Only the ones the
+Soot repository (`2found/2agent`), digest `e72ce5f383ff4679`. Only the ones the
 Telegram and Discord adapter plays: those named `app-*`, `browser` and
 `binding-*` are for other clients. These tests never read a sibling checkout:
 when the contract changes, copy the files again and put the new digest here.

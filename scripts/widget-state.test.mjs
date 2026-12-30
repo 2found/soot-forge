@@ -134,13 +134,13 @@ test('a send before the loader says hello is kept and sent after it', () => {
 
 test('replies render light markdown as DOM nodes, never as markup or unsafe links', () => {
   const f = open();
-  const text = '**Nest** is the app.\n\n- one [docs](https://trysoot.com/docs)\n- two `soot spawn`\n\n[x](javascript:alert(1)) <img src=x onerror=alert(1)> http://plain.example [u](https://a:b@evil.example/x) [d](data:text/html,x)';
+  const text = '**Soot** is the app.\n\n- one [docs](https://trysoot.com/docs)\n- two `soot spawn`\n\n[x](javascript:alert(1)) <img src=x onerror=alert(1)> http://plain.example [u](https://a:b@evil.example/x) [d](data:text/html,x)';
   f.chat({ messages: [from('agent', 1, text), from('visitor', 2, '**mine** <b>x</b>')] });
   const [reply, mine] = f.log();
   const prose = reply.children[1], [lead, list, tail] = prose.children;
   assert.equal(prose.className, 'prose');
   assert.equal(lead.children[0].tagName, 'strong');
-  assert.equal(lead.children[0].textContent, 'Nest');
+  assert.equal(lead.children[0].textContent, 'Soot');
   assert.equal(list.tagName, 'ul');
   const link = list.children[0].children.find(n => n.tagName === 'a');
   assert.equal(link.href, 'https://trysoot.com/docs');
@@ -165,13 +165,13 @@ test('a fenced command renders verbatim in a copyable block, not as markdown', a
   let copied = '';
   f.context.navigator = { clipboard: { writeText: async text => { copied = text; } } };
   const command = 'soot spawn my-work\nsoot run "**not bold**" <b>x</b>';
-  f.chat({ messages: [from('agent', 1, 'Run:\n```sh\n' + command + '\n```\nThen open Nest.')] });
+  f.chat({ messages: [from('agent', 1, 'Run:\n```sh\n' + command + '\n```\nThen open Soot.')] });
   const [lead, figure, tail] = f.log()[0].children[1].children;
   assert.equal(lead.children.join(''), 'Run:');
   assert.equal(figure.className, 'code-block');
   const [pre, copy] = figure.children;
   assert.equal(pre.children[0].textContent, command);
-  assert.equal(tail.children.join(''), 'Then open Nest.');
+  assert.equal(tail.children.join(''), 'Then open Soot.');
   await copy.onclick();
   assert.equal(copied, command);
   assert.equal(copy.textContent, 'Copied');

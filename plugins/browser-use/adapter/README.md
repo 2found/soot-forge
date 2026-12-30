@@ -5,7 +5,7 @@ Requires Node.js 24+. From the browser-use plugin directory, install with `npm i
 Soot publishes `bundle.mjs` compiled into one executable (`bun build.mjs`, then
 `bun build --compile`) with `agent-browser` beside it: 2build's build of the
 pinned release, named in `agent-browser.json` (why, and how to move to a new
-release: [docs/browser-stealth.md](../../../docs/browser-stealth.md)); `soot browser install` (or Nest's button) downloads that pair, so it
+release: [docs/browser-stealth.md](../../../docs/browser-stealth.md)); `soot browser install` (or the app's button) downloads that pair, so it
 needs neither Node nor this install. `soot-browser prepare` downloads the default
 browser ahead of first use (Chrome for Testing through `agent-browser install`); a host-wide lock keeps it to one download.
 The adapter pins agent-browser as its own dependency; an npm install has the unpatched one, so its stealth is the launch flags alone. Run `npm test` for isolation and

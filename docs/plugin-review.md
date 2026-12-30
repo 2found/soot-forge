@@ -18,8 +18,8 @@ cho đợt review này; các báo cáo media cũ giữ nguyên provenance của 
 | 3 | `vibe_cf` | Sửa thành công giả khi shortlink hết lượt collision, D1/Worker ack sai hoặc thiếu identity; không tạo DB sau lỗi lookup. Phân trang D1/DNS/R2. Chặn redirect credentialed, giới hạn response/metadata/object, kiểm tra TTL trước upload và báo unknown ở lỗi 5xx/408/partial setup. | Go race với HTTP/S3 fixtures: không replay redirect, không POST sau lookup 503, 4 collision không trả link, phân trang giữ cursor và partial deploy không báo succeeded. Chưa ghi Cloudflare thật. |
 | 4 | `toolbox` | Giữ manifest dùng công cụ runtime, quyền theo `toolbox` hoặc `toolbox:read`; không thêm wrapper hay dependency. | Manifest/official installer và review phạm vi file/shell/web. Không mặc định coi shell là sandbox. Về sau plugin này do runtime cung cấp, không còn trong Forge. |
 | 5 | `soot` | Thay vòng lặp Python tạo tuple từng pixel bằng native Pillow; tái sử dụng alpha projection. Byte ảnh giữ nguyên. | 5 test pet: alpha 0–255, gutter/frame order, brief repeat/conflict, traversal/symlink, Codex-status projection. Benchmark bên dưới. Chưa tạo pet mới bằng imagegen trong đợt này. |
-| 6 | `browser-use` | Validate input trước lock/dependency/browser launch. Navigate trực tiếp chỉ HTTP(S)/about:blank, không credentials; bounds cho action, viewport, coordinate và text. | 7 Node test, gồm executable invalid-input không tạo state hoặc mở browser. Chưa chạy native Chromium/Nest flow trong đợt này; browser/eval được cấp vẫn là công cụ mạnh. |
-| 7 | `soot-nest` | Giữ skill về tool area/session/view đúng quyền và vòng đời; không tạo session thứ hai hay iframe URL từ model. | Manifest/installer và review skill. Không thay UI hoặc claim đã kiểm thử Nest UI. |
+| 6 | `browser-use` | Validate input trước lock/dependency/browser launch. Navigate trực tiếp chỉ HTTP(S)/about:blank, không credentials; bounds cho action, viewport, coordinate và text. | 7 Node test, gồm executable invalid-input không tạo state hoặc mở browser. Chưa chạy native Chromium/app flow trong đợt này; browser/eval được cấp vẫn là công cụ mạnh. |
+| 7 | `desktop-app` | Giữ skill về tool area/session/view đúng quyền và vòng đời; không tạo session thứ hai hay iframe URL từ model. | Manifest/installer và review skill. Không thay UI hoặc claim đã kiểm thử UI của app Soot. |
 | 8 | `2build` | Kiểm tra bản external pin `403543cce394020e1f0b9e38c2419f504a188db3`, 26 skill (không tool) và prerequisite `bbs`. Giữ pin hiện tại. | Remote validation + official installer. Không thực thi `bbs` workflows; chọn plugin nạp đủ 26 skill, chi phí context lớn. |
 | 9 | `artifacts` | Preflight ref trước compound delete; kiểm tra cache hash/length, bounded metadata/read, scan directory theo batch và chỉ dọn `exp_<32hex>`. Thêm khoá cross-process dùng chung với writing để create/GC không race. | Go race; busy create/remove không sửa dữ liệu, giết process giữ khoá rồi tạo lại được, xoá ref đầu vẫn giữ object có ref mới. Soot thật + filesystem verification. |
 | 10 | `casework` | Manifest có schema typed/strict và timeout 15s. Runner kiểm tra toàn bộ bounded envelope, operation và unknown input trước khi mở store. | Go race của runner/storage; wrong operation, trailing JSON và owner field không tạo store. Soot thật upsert/read. Human fence và record/event bounds giữ nguyên. |
@@ -117,7 +117,7 @@ Message-ID/server và chứng minh process đã dừng trước khi operator ph�
 Không tự mint action ID mới để vượt một kết quả unknown.
 
 Google credentialed read/write/revoke, DeepSeek-OCR inference accuracy, OmniVoice
-listening/transcript QA, native Chromium/Nest, real Cloudflare/router/channel
+listening/transcript QA, native Chromium/app, real Cloudflare/router/channel
 adapters, Meilisearch opt-in và LibreOffice/HyperFrames render là các lane chưa
 chạy mới trong review này. Kết quả fixture và các lần live cũ không thay thế
 những bằng chứng đó. Không có release/push/deploy hoặc external publication.

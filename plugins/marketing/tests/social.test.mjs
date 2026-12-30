@@ -450,12 +450,12 @@ test('AC5 sign-in: a signed-out need names the login page and the app sign-in li
   const steps = 'Bấm Đăng nhập → đăng nhập trên trang vừa mở → bấm Tôi đã đăng nhập';
   assert.deepEqual(due.sign_in, {
     summary: 'Đăng nhập X, Facebook, Reddit',
-    missing: `X: ${steps}\nFacebook: ${steps}\nReddit: ${steps}\nnest://settings/browser`,
+    missing: `X: ${steps}\nFacebook: ${steps}\nReddit: ${steps}\nsoot://settings/browser`,
     options: [{ label: 'Đã đăng nhập X' }, { label: 'Đã đăng nhập Facebook' }, { label: 'Đã đăng nhập Reddit' }],
   }, 'one ready Cần bạn item, in channel order');
   assert.deepEqual({ ...due.ask, keys: due.ask.keys.sort() }, { keys: due.needs.map(n => n.key).sort(), ...due.sign_in }, 'the sign-in is the item to file first');
   const x = due.needs.find(n => n.channel === 'x-lohi');
-  assert.deepEqual([x.platform_label, x.title, x.login_url, x.host, x.link, x.browser, x.account], ['X', 'Đăng nhập X', 'https://x.com/i/flow/login', 'x.com', 'nest://settings/browser', undefined, 'lohi2com']);
+  assert.deepEqual([x.platform_label, x.title, x.login_url, x.host, x.link, x.browser, x.account], ['X', 'Đăng nhập X', 'https://x.com/i/flow/login', 'x.com', 'soot://settings/browser', undefined, 'lohi2com']);
   assert.equal(x.steps, steps);
   assert.deepEqual(due.needs.map(n => n.login_url).sort(), ['https://www.facebook.com/login', 'https://www.reddit.com/login', 'https://x.com/i/flow/login']);
   await w.call('raised', { keys: due.needs.map(n => n.key) });
@@ -507,7 +507,7 @@ test('Cần bạn one item at a time: due.ask is each comment on its own with it
   await w.call('fail', { intent_id: claim.intent_id, status: 'needs_person', reason: 'layout_changed', platform: 'x' });
   const { ask } = await w.call('due', { }, { soot: 'lohi-editor' });
   assert.deepEqual([ask.summary, ask.missing, ask.options.map(o => o.label)], ['X đổi giao diện: Editor không tìm thấy chỗ đăng bài',
-    'Chưa đăng gì. Đăng X đã dừng; bài vẫn ở hàng đợi.\nXem trang Editor gặp: nest://browser/lohi-editor\nBấm Chạy lại X khi trang đã bình thường.', ['Chạy lại X', 'Để X dừng']]);
+    'Chưa đăng gì. Đăng X đã dừng; bài vẫn ở hàng đợi.\nXem trang Editor gặp: soot://browser/lohi-editor\nBấm Chạy lại X khi trang đã bình thường.', ['Chạy lại X', 'Để X dừng']]);
   assert.deepEqual(ask.options[0], { label: 'Chạy lại X', recommended: true }, 'the prototype\'s primary action');
   await w.call('raised', { keys: ask.keys });
   assert.equal((await w.call('answer', { key: ask.keys[0], option: 'Chạy lại X' })).state, 'resumed');

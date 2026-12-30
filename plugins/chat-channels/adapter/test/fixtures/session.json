@@ -32,7 +32,7 @@
         "soot": {
           "name": "Đầu mối"
         },
-        "nest_url": null,
+        "app_url": null,
         "limits": {
           "text_bytes": 16384,
           "outbox_page": 100,
@@ -46,7 +46,7 @@
           "attachment_refused": "Hiện mình chưa nhận ảnh hay tệp qua đây. Bạn gửi trong ứng dụng, hoặc mô tả bằng chữ nhé.",
           "too_long": "Tin quá dài. Bạn chia nhỏ ra giúp mình nhé.",
           "truncated": "… (còn tiếp)",
-          "open_in_nest": "Mở ứng dụng để xem đầy đủ.",
+          "open_in_app": "Mở ứng dụng để xem đầy đủ.",
           "pair_in_dm": "Gửi mã ghép cặp trong tin nhắn riêng với bot, đừng gửi trong nhóm.",
           "retracted": "Tin nhắn này đã được thu hồi.",
           "approval_waiting": "Mình đang chờ người phụ trách duyệt bước này.",

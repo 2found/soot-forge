@@ -97,7 +97,7 @@ Skills of this layer: `business-setup` (the team, its Soots and the first goals)
 
 ## The Kinh doanh page
 
-The team tab mini app `overview` (link `nest://miniapp/overview`) shows: is the
+The team tab mini app `overview` (link `soot://miniapp/overview`) shows: is the
 business on pace, what only the owner can answer, what is being done, what came of it. Opening
 it reads this plugin's tables only: no scoreboard and no model is called. `overview_view` answers
 

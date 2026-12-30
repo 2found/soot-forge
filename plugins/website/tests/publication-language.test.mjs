@@ -56,8 +56,8 @@ test('default EN canonical bytes and provenance stay unchanged; presence is part
 });
 test('strict enum and only exact necessary VI CTA counterparts',()=>{
   for(const language of ['fr','EN','vi-VN','',null,1,undefined]) assert.throws(()=>validatePublication({...piece(),language}));
-  for(const href of ['/vi/download','/vi/blog','/vi#how-it-works','/vi#nest','/vi#showcase']) assert.equal(validatePublication({...vi(),blocks:[{type:'cta',label:'fixture',href}]}).blocks[0].href,href);
-  for(const href of ['/vi/download/','/vi/#showcase','/vi/../download','/vi/blog/article','/vi/download?next=x','//trysoot.com/vi/blog','https://trysoot.com/vi/blog','/%76i/blog','/vi%23nest']) assert.throws(()=>validatePublication({...vi(),blocks:[{type:'cta',label:'fixture',href}]}));
+  for(const href of ['/vi/download','/vi/blog','/vi#how-it-works','/vi#app','/vi#showcase']) assert.equal(validatePublication({...vi(),blocks:[{type:'cta',label:'fixture',href}]}).blocks[0].href,href);
+  for(const href of ['/vi/download/','/vi/#showcase','/vi/../download','/vi/blog/article','/vi/download?next=x','//trysoot.com/vi/blog','https://trysoot.com/vi/blog','/%76i/blog','/vi%23app']) assert.throws(()=>validatePublication({...vi(),blocks:[{type:'cta',label:'fixture',href}]}));
   assert.throws(()=>readPublication(directory,'fr'),/language/);
 });
 test('exact inspect has no VI fallback; public selection labels actual English without inventing provenance',()=>{

@@ -90,7 +90,7 @@ test('a tool error is thrown with its code; a lost answer keeps the request id; 
 
 test('links: only https leaves the page; a posted link must be the channel\'s own address', () => {
   assert.equal(M.safeLink('https://acme.example/a'), 'https://acme.example/a');
-  for (const bad of ['http://acme.example', 'javascript:alert(1)', 'nest://browser', 'https://', null, 42]) assert.equal(M.safeLink(bad), null, String(bad));
+  for (const bad of ['http://acme.example', 'javascript:alert(1)', 'soot://browser', 'https://', null, 42]) assert.equal(M.safeLink(bad), null, String(bad));
   assert.ok(M.validUrl('x', 'https://x.com/acmehq/status/1234567890'));
   assert.ok(M.validUrl('tiktok', 'https://www.tiktok.com/@acme/video/7707307745841581332'));
   assert.equal(M.validUrl('x', 'https://x.com/acmehq'), false);
@@ -116,7 +116,7 @@ test('the bundle never fetches, sets text only, has no inline script, style attr
     assert.doesNotMatch(t, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|import\s*\(/, name);
     assert.doesNotMatch(t, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new Function/, name);
     assert.doesNotMatch(t, /h\('form'|<form|<a\b|h\('a'|\b(?:window\.)?(?:alert|confirm|prompt)\s*\(|\.style\./, name);
-    assert.doesNotMatch(t, /nest:\/\/browser\b/, `${name}: browser sign-in opens nest://settings/browser`);
+    assert.doesNotMatch(t, /soot:\/\/browser\b/, `${name}: browser sign-in opens soot://settings/browser`);
     assert.doesNotMatch(t, /2found|2novel|lohi|trysoot/i, `${name}: the page is product-neutral`);
   }
   const html = await readFile(new URL('index.html', page), 'utf8');
@@ -127,9 +127,9 @@ test('the bundle never fetches, sets text only, has no inline script, style attr
   const bare = css.replace(/var\(--[\w-]+, #[0-9a-f]{3,8}\)/gi, '').replace(/#000 85%/g, '');
   assert.deepEqual(bare.match(/#[0-9a-f]{3,8}\b/gi), null, 'colours come from tokens; a hex is only a var() fallback (and the #000 of a mask)');
   const srcAll = (await Promise.all((await readdir(new URL('src/', page))).map(n => readFile(new URL(`src/${n}`, page), 'utf8')))).join('\n');
-  const links = new Set([...srcAll.matchAll(/['`](nest:\/\/[^'`$]*)/g)].map(m => m[1]));
+  const links = new Set([...srcAll.matchAll(/['`](soot:\/\/[^'`$]*)/g)].map(m => m[1]));
   // Phase 2 adds the Lead composer (a draft, never sent), the team's Quyền sheet and a pre-test's report.
-  assert.deepEqual([...links].sort(), ['nest://conversation/', 'nest://needs', 'nest://needs/approve/', 'nest://new?text=', 'nest://settings/browser', 'nest://settings/setup?key=MARKETING_HUB', 'nest://settings/setup?key=MARKETING_ROOT', 'nest://task/', 'nest://team/'].sort());
+  assert.deepEqual([...links].sort(), ['soot://conversation/', 'soot://needs', 'soot://needs/approve/', 'soot://new?text=', 'soot://settings/browser', 'soot://settings/setup?key=MARKETING_HUB', 'soot://settings/setup?key=MARKETING_ROOT', 'soot://task/', 'soot://team/'].sort());
 });
 
 test('the shipped app.js is the current build of src/ and parses as a classic script', async () => {
@@ -205,7 +205,7 @@ test('a hubless desk with nothing made yet: empty state, no notice (hubless is a
   assert.match(main(d), /Máy chủ đăng bài/);
   assert.equal(d.find('[data-k="pause:all"]'), null, 'nothing posts by itself, so nothing to pause');
   await press(d, d.find('[data-k="hub:connect2"]'));
-  assert.deepEqual(d.opened, ['nest://settings/setup?key=MARKETING_HUB']);
+  assert.deepEqual(d.opened, ['soot://settings/setup?key=MARKETING_HUB']);
 });
 
 test('an item waiting for approval: Chờ duyệt everywhere, Duyệt… opens the app\'s approval card, the desk never approves', async () => {
@@ -227,7 +227,7 @@ test('an item waiting for approval: Chờ duyệt everywhere, Duyệt… opens t
   assert.match(sheet(d), /Đây là nguyên văn sẽ lên/);
   assert.doesNotMatch(sheet(d), BAD_TEXT, sheet(d).match(BAD_TEXT)?.[0]);
   await press(d, d.find('[data-k="approve"]'));
-  assert.deepEqual(d.opened, ['nest://needs/approve/ap-7']);
+  assert.deepEqual(d.opened, ['soot://needs/approve/ap-7']);
   assert.equal(d.calls.filter(c => c.mode === 'action').length, 0, 'approving is the app\'s card, not a desk action');
   assert.equal(w.publishes(), 0);
 });
@@ -457,13 +457,13 @@ test('a TikTok cell draws one line per account with its own state; the sheet pau
   assert.equal(d.find('[data-k="ch:pause"]'), null, 'TikTok pauses per account, not with the desk pause');
   // The signed-out line signs in; the running one pauses.
   await press(d, d.find('[data-k="acct:signin:tiktok-acme"]'));
-  assert.deepEqual(d.opened, ['nest://settings/browser?profile=tiktok-acme&sign_in=tiktok.com'], 'the profile\'s sign-in on its site');
+  assert.deepEqual(d.opened, ['soot://settings/browser?profile=tiktok-acme&sign_in=tiktok.com'], 'the profile\'s sign-in on its site');
   // No runtime grant here: the profile's sign-in is "—" with why and the link that grants it, never a guess.
   assert.match(sheet(d), /Hồ sơ tiktok-acme: —/);
   assert.match(sheet(d), /Marketing chưa được cấp quyền đọc hồ sơ trình duyệt/);
   assert.equal(sheet(d).match(/Cấp quyền/g).length, 1, 'said once for the sheet, not per account');
   await press(d, d.find('[data-k="ch:grant"]'));
-  assert.match(d.opened.at(-1), /^nest:\/\/(soot\/|settings\/updates)/);
+  assert.match(d.opened.at(-1), /^soot:\/\/(soot\/|settings\/updates)/);
   // Each account line owns its sign-in and Bật lại: the steps never repeat them (one Đăng nhập per signed-out account).
   assert.equal(d.find('[data-k="step:signin"]'), null);
   assert.equal(d.find('[data-k="step:resume"]'), null);
@@ -565,7 +565,7 @@ test('the account line picks its browser profile: profiles marked by who may ope
   const sent = d.calls.filter(c => c.mode === 'action').map(c => c.input);
   assert.deepEqual(sent.map(i => [i.op, i.channel, i.browser_profile]), [['set_limits', 'tiktok-acme', 'tt-acme']]);
   assert.equal((await channelRow(w, 'tiktok-acme')).rules.profile, 'tt-acme');
-  assert.deepEqual(w.rt.uses['tt-acme'].map(u => [u.label, u.link]), [['TikTok @acme', 'nest://miniapp/desk']]);
+  assert.deepEqual(w.rt.uses['tt-acme'].map(u => [u.label, u.link]), [['TikTok @acme', 'soot://miniapp/desk']]);
   assert.match(toastText(d), /Đã đổi sang hồ sơ TikTok Acme\. Đăng nhập TikTok trên hồ sơ này để tài khoản chạy\./);
   assert.match(sheet(d), /@acme.*Đổi hồ sơ.*Hồ sơ TikTok Acme: Chưa đăng nhập/);
   assert.doesNotMatch(sheet(d), BAD_TEXT, sheet(d).match(BAD_TEXT)?.[0]);
@@ -629,7 +629,7 @@ test('Thêm tài khoản TikTok: handle and profile, checked in place; the new a
   assert.match(sheet(d), /@acme\.two.*Đã đăng xuất.*Hồ sơ TikTok hai: Chưa đăng nhập/);
   assert.ok(d.find('[data-k="acct:signin:tiktok-acme-two"]'), 'its one action is its sign-in');
   await press(d, d.find('[data-k="acct:signin:tiktok-acme-two"]'));
-  assert.equal(d.opened.at(-1), 'nest://settings/browser?profile=tt-two&sign_in=tiktok.com');
+  assert.equal(d.opened.at(-1), 'soot://settings/browser?profile=tt-two&sign_in=tiktok.com');
   assert.match(text(d.find('[data-k="cell:acct:tiktok-acme-two"]')), /@acme\.two/, 'the Kênh đăng cell lists it too');
 });
 
@@ -643,7 +643,7 @@ test('a TikTok cell with no account offers Thêm tài khoản; with no profile i
   assert.match(sheet(d), /[Mm]áy chưa có hồ sơ trình duyệt nào/);
   assert.equal(d.find('[data-k="acct:create"]'), null, 'nothing to add an account on');
   await press(d, d.find('[data-k="acct:profiles"]'));
-  assert.equal(d.opened.at(-1), 'nest://settings/browser');
+  assert.equal(d.opened.at(-1), 'soot://settings/browser');
 });
 
 test('without browser.profiles.read the TikTok cell picks nothing and says "—" with why, once', async () => {

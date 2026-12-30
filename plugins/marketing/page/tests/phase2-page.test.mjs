@@ -85,7 +85,7 @@ test('blockers and cells of phase 2: community target, an approved newsletter, h
 /** Every string and template literal with a space in it: the words a person can read. */
 function copyOf(src) {
   const bare = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
-  return [...bare.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map(m => m[1] ?? m[2]).filter(s => / /.test(s) && !/^nest:|^https?:/.test(s));
+  return [...bare.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map(m => m[1] ?? m[2]).filter(s => / /.test(s) && !/^soot:|^https?:/.test(s));
 }
 test('glossary: no internal name (Hub, Poster, Writer, Editor, Builder) in any copy the page shows', async () => {
   const INTERNAL = /\b(?:Hub|hub|Poster|Writer|Editor|Builder)\b/;

@@ -8,7 +8,7 @@ skill, never from this plugin. Installing it grants nothing.
 
 Needs Soot 0.13.14 or later (storage version 4 declares table `description`s; Soot 0.13.13 refuses them).
 
-**Needs Soot ≥ the next core release** (the one after 0.25.x that ships the approval query source and `nest://needs/approve/<id>`): the Marketing desk declares `data.queries.approvals {source: "approval"}`, which an older runtime refuses with the whole plugin (strict decoding).
+**Needs Soot ≥ the next core release** (the one after 0.25.x that ships the approval query source and `soot://needs/approve/<id>`): the Marketing desk declares `data.queries.approvals {source: "approval"}`, which an older runtime refuses with the whole plugin (strict decoding).
 
 | skill | for | tools |
 | --- | --- | --- |
@@ -130,7 +130,7 @@ rules?}]`), `changelog` (a path in the folder), `langs` and `newsletter`.
 `preflight: true`) asks the founder once for one source and everything made
 from it. Its preflight refuses a revision or a text that moved since the
 Writer saved, so no card shows a stale post. The desk never approves: its
-**Duyệt…** opens the app's own card (`nest://needs/approve/<id>`), and it reads the
+**Duyệt…** opens the app's own card (`soot://needs/approve/<id>`), and it reads the
 cards through the mini app's approval query (operator only), which it passes back
 to every `page_view` so the desk and **Cần bạn** agree. After Duyệt the tool
 only records the approved set. The tool-only schedule publishes it:
@@ -229,7 +229,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   `setup.json` is not written). The picker lists the profiles from
   `browser.profiles.read`, marked by who may open them; one profile signs in
   one account per platform (`profile_in_use`). Each binding is written to the
-  profile as a use (`TikTok @handle`, linking `nest://miniapp/desk`),
+  profile as a use (`TikTok @handle`, linking `soot://miniapp/desk`),
   which Kho khóa shows as "Dùng cho". The field is `browser_profile`, never
   `profile`: the host checks a top-level `profile` against the calling Soot's
   grants because it names a profile that call opens; a binding opens nothing,
@@ -367,7 +367,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   paused `signed_out` once its profile has that site signed in after the pause
   (`resumed`), and the card settles. A sign-in card is one per profile (group
   `signin:<profile>`) whose Đăng nhập link is
-  `nest://settings/browser?profile=<id>&sign_in=<host>`; "Đã đăng nhập …" stays
+  `soot://settings/browser?profile=<id>&sign_in=<host>`; "Đã đăng nhập …" stays
   as an option, never the recommended one. The desk shows each account's
   sign-in from the app ("Đã đăng nhập · …", "Đã đăng xuất · …"); without the
   grant it shows "—" with why and a Cấp quyền link (the Soot's sheet), and
@@ -456,7 +456,7 @@ campaign. When the api cannot be read the page keeps the Soot-side numbers
 
 ## Added in friction round 2
 
-`due {channel, skip}` and `claim` answer `{done:true}` when a chain should stop quietly; `record` accepts the publisher's `ok` and `status`. `channels_probe` is the tool-only sign-in probe (start phase returns `{action:"navigate", url, profile?}`; a phase with `result` decides; end the chain with `browser-use_control {action:"close"}`). `report` builds the Editor's daily report (six lines or fewer). `plan` also reports `social` work and ranks topics by `insight`. `page_action set_limits` edits a channel's `cap_per_day`, `spacing_min` and `reply_cap_per_day`, and binds its `browser_profile`. Tools that need an optional credential answer `{ok:true, skipped:true, reason_code:'optional_credential', key}` when it is unset; campaign operations answer `needs_credential` (`link: nest://settings/setup`). `ready` and `due` and a signed-in probe set `resolves_need:true`.
+`due {channel, skip}` and `claim` answer `{done:true}` when a chain should stop quietly; `record` accepts the publisher's `ok` and `status`. `channels_probe` is the tool-only sign-in probe (start phase returns `{action:"navigate", url, profile?}`; a phase with `result` decides; end the chain with `browser-use_control {action:"close"}`). `report` builds the Editor's daily report (six lines or fewer). `plan` also reports `social` work and ranks topics by `insight`. `page_action set_limits` edits a channel's `cap_per_day`, `spacing_min` and `reply_cap_per_day`, and binds its `browser_profile`. Tools that need an optional credential answer `{ok:true, skipped:true, reason_code:'optional_credential', key}` when it is unset; campaign operations answer `needs_credential` (`link: soot://settings/setup`). `ready` and `due` and a signed-in probe set `resolves_need:true`.
 
 ## Radar, comments and restarts
 

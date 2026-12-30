@@ -165,7 +165,7 @@ test('without browser.profiles.read nothing is bound and the cell says why, with
   assert.equal(w.row('tiktok-acme').rules.profile, undefined);
   assert.equal(w.row('tiktok-acme2'), undefined);
   const v = await w.cell();
-  assert.deepEqual(v.profiles, { ok: false, why: 'no_grant', grant: 'nest://soot/editor' });
+  assert.deepEqual(v.profiles, { ok: false, why: 'no_grant', grant: 'soot://soot/editor' });
   // A token without the read scope is a missing grant too.
   const scoped = await desk({ scopes: ['report'] });
   assert.equal((await scoped.cell()).profiles.why, 'no_grant');
@@ -188,7 +188,7 @@ test('the TikTok cell lists every profile with who may open it, its TikTok sign-
   assert.equal(by['tt-beta'].bound, null);
   assert.deepEqual([by['tt-beta'].sign_in.state, by.spare.sign_in.state], ['signed_in', 'never']);
   assert.equal(by.spare.name, 'Dự phòng');
-  assert.match(by.spare.href, /^nest:\/\/settings\/browser\?profile=spare&sign_in=tiktok\.com$/);
+  assert.match(by.spare.href, /^soot:\/\/settings\/browser\?profile=spare&sign_in=tiktok\.com$/);
   // Another platform's cell offers none: the desk binds TikTok accounts.
   assert.equal((await w.cell('x')).profiles, undefined);
 });

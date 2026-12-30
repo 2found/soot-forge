@@ -1,11 +1,11 @@
 <body><nav><a href="/">Menu</a></nav><main><article><header><p>08 / undefined</p>
 <h1>Sản phẩm, đội, việc</h1>
 <p>Phần cố định (Soot, đội, sản phẩm) và phần mềm dẻo (việc, lịch, kết quả); đổi hoạt động của đội bằng cách đổi việc.</p>
-</header><div><p>Chạy việc bằng Soot cần hai thứ khác nhau. Thứ nhất ít đổi: ai làm (Soot, đội), làm cho sản phẩm nào, chạy ở Nest nào. Thứ hai đổi hằng ngày: việc gì, ai nhận, lặp lại lúc nào. Phần ít đổi là config; việc là dữ liệu mà host tự đưa vào lượt chạy kế tiếp. Muốn đổi hoạt động của một đội thì đổi việc của đội, không sửa system prompt của Soot.</p>
+</header><div><p>Chạy việc bằng Soot cần hai thứ khác nhau. Thứ nhất ít đổi: ai làm (Soot, đội), làm cho sản phẩm nào, chạy ở máy nào. Thứ hai đổi hằng ngày: việc gì, ai nhận, lặp lại lúc nào. Phần ít đổi là config; việc là dữ liệu mà host tự đưa vào lượt chạy kế tiếp. Muốn đổi hoạt động của một đội thì đổi việc của đội, không sửa system prompt của Soot.</p>
 <h2>Mô hình</h2>
 <div><div><span>Văn bản mẫu · không phải lệnh</span><button><span><svg></svg></span>Sao chép</button></div><pre><code>CỐ ĐỊNH (config trong deployment.json, đổi ít, qua settings action)
   Workspace ─ Sản phẩm (workspace.projects[]) ─ Đội (team, kèm bảng chia sẻ với đội khác) ─ Soot
-              Nest chứa Soot và đội
+              Máy chứa Soot và đội
 
 MỀM DẺO (dữ liệu trong workspace store, đổi bất cứ lúc nào)
   Việc                  task              task.link trỏ tới một dòng trong bảng của plugin, hoặc trống
