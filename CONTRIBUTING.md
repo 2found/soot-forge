@@ -90,7 +90,8 @@ What the Soot app shows before a person installs anything. Both are words and dr
   file holds. A team is one product with every plugin it needs: a template never stands for one kind of job (support,
   sales, finance). Write a blank such as `(tên sản phẩm)` where the person's own words go.
 
-`node scripts/validate.mjs` checks both. A release turns them into `cards.json` and one `<id>_<version>.sootteam` each.
+`node scripts/plugin-table.mjs` writes the table of plugins in README.md from the cards and manifests.
+`node scripts/validate.mjs` checks all three. A release turns them into `cards.json` and one `<id>_<version>.sootteam` each.
 
 ## Review and checks
 

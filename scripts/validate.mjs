@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { readCatalog, materialize, run, checkRetiredTarget, checkRuntimeSkills, missingTemplates } from './catalog.mjs';
 import { archivePlugin } from './archive.mjs';
 import { readCards } from './cards.mjs';
+import { readmeWithTable } from './plugin-table.mjs';
 import { readFileSync } from 'node:fs';
 import { readGeneral, deriveVersion } from './general.mjs';
 
@@ -18,6 +19,8 @@ const root = resolve(import.meta.dirname, '..');
 const catalog = await readCatalog(root);
 const cards = await readCards(root, catalog);
 await readGeneral(root, catalog);
+const { readme, next } = await readmeWithTable(root);
+if (readme !== next) throw new Error('README.md: the plugin table is stale; run node scripts/plugin-table.mjs');
 // The release tag is cut before the build runs, so a version General cannot derive must fail here.
 deriveVersion(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
 const work = await mkdtemp(join(tmpdir(), 'soot-forge-validate-'));
