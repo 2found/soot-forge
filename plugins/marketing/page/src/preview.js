@@ -87,7 +87,7 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
     if (['making', 'failed', 'missing', 'refused'].includes(m)) return '';
     return [T.span(dur), ref()?.size ? T.bytes(ref().size) : ''].filter(Boolean).join(' · ');
   };
-  const openJob = () => J.openJob(u, f.job?.conversation_id);
+  const jobBtn = (/** @type {string} */ k) => (f.job?.task_id || f.job?.conversation_id ? btn(f.job.task_id ? 'Mở việc' : 'Mở phiên', () => J.openMaker(u, f.job), { k }) : null);
 
   const controls = () => {
     timeEl = h('span', { class: 't num' }, `0:00 / ${T.clock(dur)}`);
@@ -108,8 +108,8 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
     const img = cover ? h('img', { src: cover, alt: m === 'idle' ? 'Ảnh bìa video' : '' }) : null;
     timeEl = seekEl = cueEl = togEl = bigEl = val = pctEl = null;
     switch (m) {
-      case 'making': return [h('div', { class: 'stripe' }), why(ic('clapper'), 'Đang dựng video', [T.elapsed(f.job?.minutes), f.job?.step].filter(Boolean).join(' · '), f.job?.conversation_id ? btn('Mở phiên', openJob, { k: 'pv:job' }) : null)];
-      case 'failed': return [why(ic('x_circle'), 'Dựng video lỗi', f.job?.error || 'Phiên báo lỗi.', f.job?.conversation_id ? btn('Mở phiên', openJob, { k: 'pv:jobfail' }) : null)];
+      case 'making': return [h('div', { class: 'stripe' }), why(ic('clapper'), 'Đang dựng video', [T.elapsed(f.job?.minutes), f.job?.unread ? J.UNREAD : f.job?.step].filter(Boolean).join(' · '), jobBtn('pv:job'))];
+      case 'failed': return [why(ic('x_circle'), 'Dựng video lỗi', f.job?.error || 'Phiên báo lỗi.', jobBtn('pv:jobfail'))];
       case 'missing': return [img, why(ic('file_x'), 'Không thấy tệp video', `${base(ref()?.path ?? f.d.video?.tiktok?.file) || 'Tệp video'} không còn trong ${place()}.${f.kind === 'approval' ? ' Chưa duyệt được bài này.' : ''}`)];
       case 'refused': return [img, why(ic('ban'), 'Máy không mở tệp này', `Tệp nằm ngoài ${place()}. Máy chỉ mở video trong thư mục đó.`, btn('Đổi thư mục ở Kho khóa', () => u.soot.open(KEY), { k: 'root:set' }))];
       case 'big': return [img, why(ic('video'), 'Video quá lớn để xem trong app Soot', `${T.bytes(ref()?.size)}, máy xem trước tối đa 1 GB. Mở tệp bằng trình xem của máy.`, f.d.video?.tiktok?.path ? u.copyBtn(f.d.video.tiktok.path, 'Chép đường dẫn', 'pv:copy') : null)];
@@ -215,7 +215,7 @@ function stateLine(/** @type {any} */ d, /** @type {any} */ f, /** @type {any} *
   const kind = f.kind;
   /** @type {[string, string, string, string]} */
   let [tone, icon, head, rest] = [st.tone === 'run' || st.tone === 'idle' ? '' : st.tone, st.icon, st.tag, ''];
-  if (kind === 'making') [tone, icon, head, rest] = ['', 'clapper', 'Đang dựng', 'Claude Code trên máy này'];
+  if (kind === 'making') [tone, icon, head, rest] = ['', 'clapper', 'Đang dựng', f.job?.maker === 'factory' ? 'ở xưởng' : 'Claude Code trên máy này'];
   else if (kind === 'failed') [tone, icon, head, rest] = ['err', 'x_circle', 'Dựng lỗi', `${f.job?.ended_at ? `lúc ${M.hm(f.job.ended_at)}, ` : ''}bài chưa có video`];
   else if (kind === 'weak') [tone, icon, head, rest] = ['wait', 'alert', 'Vẫn là nháp', 'câu mở đầu chưa qua vòng thử'];
   else if (kind === 'approval' && !f.problem && f.d.video?.media) [tone, icon, head, rest] = ['wait', 'hourglass', 'Chờ bạn duyệt', d.approval?.created_at ? `Đội gửi ${M.when(d.approval.created_at, now)}` : ''];

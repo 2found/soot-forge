@@ -1,13 +1,16 @@
-// `video_brief` (tool only, no model): the next video to make, as exactly the input of the claude-code plugin's start tool
-// ({key, title, dir, prompt}) so a schedule chains it: video_brief → claude-code_start → (watch) → marketing_video_import.
+// `video_brief` (no model): the next video to make, as work for the factory (brief-factory.mjs): {key, request_id, project,
+// title, detail}, which the Soot sends to the factory team with `task` op send. With `maker: "claude-code"`, for a machine
+// that runs videos through the claude-code plugin, it answers exactly that plugin's start input ({key, title, dir, prompt})
+// so a schedule chains it: video_brief → claude-code_start → (watch) → marketing_video_import. Both share one memo and one
+// ledger: a source that is with one maker is never briefed to the other.
 // It picks the next source of a product with no video yet on the target channels (brief-sources.mjs: plan items, graded
 // signals, live hub posts, then published articles), at most one brief per
 // `every_days` for each product and video channel, and remembers what it briefed in settings.video_brief so a rerun the
 // same day answers {done: true, reason}. With `channels` left out it covers every live TikTok account of the product:
-// each fire briefs the account whose turn is next (one brief per fire). It answers exactly that start input or
-// {done: true, reason}; what stops it (no root, no skill, an unknown product, a missing folder) is a thrown refusal
-// (`not_configured`, `not_found`), so a chain fails loudly instead of handing `start` half an input. It never reads the
-// post's page, runs nothing and writes only that one setting.
+// each fire briefs the account whose turn is next (one brief per fire). It answers that brief or
+// {done: true, reason}; what stops it (no root, no skill for claude-code, an unknown product, a missing folder) is a thrown refusal
+// (`not_configured`, `not_found`), so a chain fails loudly instead of handing on half an input. It never reads the
+// post's page, runs nothing and writes only that setting and, for the factory, the ledger.
 import { stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fail, eq, MarketingError } from './store.mjs';
@@ -17,7 +20,8 @@ import { VIDEO_PLATFORMS } from './video.mjs';
 import { libraryRoot, readText, exists } from './root.mjs';
 import { loadProducts, tiktokChannelId, SLUG } from './library.mjs';
 import { runningTiktok, localDay } from './campaign.mjs';
-import { requestIdOf } from './video-jobs.mjs';
+import { requestIdOf, noteBrief, openSources, MAKERS } from './video-jobs.mjs';
+import { factoryBrief } from './brief-factory.mjs';
 import { videoSources, MAX_FAILS } from './brief-sources.mjs';
 
 /** A path as one shell word (quoted only when it needs it: a team folder can sit under a name with spaces). */
@@ -87,16 +91,20 @@ export async function video_brief(input, { store, now, env }) {
   const sourceState = input.source_state ?? 'published';
   if (!['published', 'scheduled', 'ready'].includes(sourceState)) fail('invalid_request', 'source_state is published, scheduled or ready.');
 
+  const maker = input.maker ?? 'factory';
+  if (!MAKERS.includes(maker)) fail('invalid_request', 'maker is factory or claude-code.');
+
   const lr = await libraryRoot(env ?? {});
   if (!lr.ok) fail('not_configured', `MARKETING_ROOT is ${lr.error === 'not_configured' ? 'not set' : lr.error}: the video is made in the team's marketing folder (MARKETING_ROOT).`);
   const root = lr.root;
-  const skill = await skillPath(env, dirname(root));
+  // The factory has its own skills; only a Claude Code session is pointed at one.
+  const skill = maker === 'claude-code' ? await skillPath(env, dirname(root)) : {};
   if (skill.error) fail('not_configured', skill.error);
   const prod = (await loadProducts({ root })).find(p => p.id === product);
   if (!prod) fail('not_found', `${product} is not in products.json.`);
 
   const memo = (await store.one('settings', [eq('key', 'video_brief')]))?.value ?? {};
-  const ctx = { store, now, root, skill, prod, every, sourceState, memo };
+  const ctx = { store, now, root, skill, prod, every, sourceState, memo, maker, open: await openSources(store, now) };
   if (given) return briefFor(channels, ctx);
   // Every TikTok account of the product, one brief per fire: the account whose turn is next, then the others in turn
   // when it has nothing to brief. The memo is per product and video channel folder, so an account briefed today waits.
@@ -122,7 +130,7 @@ export async function video_brief(input, { store, now, env }) {
 }
 
 /** The brief for one set of channels (at most one TikTok account), or {done: true, reason}. */
-async function briefFor(channels, { store, now, root, skill, prod, every, sourceState, memo }) {
+async function briefFor(channels, { store, now, root, skill, prod, every, sourceState, memo, maker, open }) {
   const product = prod.id, dir = root;
   const tiktok = channels.filter(c => platformOf(c) === 'tiktok');
   // The video channel folder: the TikTok account's own, else the product's first.
@@ -145,16 +153,18 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
   const made = new Set((await store.query('posts', [eq('kind', 'video')], { order: 'updated_at', limit: 500 }))
     .filter(v => v.parent && channels.includes(v.channel) && v.state !== 'removed').map(v => v.parent));
   const briefed = memo.parents ?? {};
-  const source = sources.find(p => !made.has(p.ref) && !(now - Date.parse(briefed[`${p.ref}|${vc}`] ?? '') < RETRY_MS) && (memo.failed?.[`${p.ref}|${vc}`] ?? 0) < MAX_FAILS);
+  const source = sources.find(p => !made.has(p.ref) && !open.has(`${p.ref}|${vc}`) && !(now - Date.parse(briefed[`${p.ref}|${vc}`] ?? '') < RETRY_MS) && (memo.failed?.[`${p.ref}|${vc}`] ?? 0) < MAX_FAILS);
   if (!source) return { done: true, reason: sources.length ? 'all_sources_have_videos' : 'no_source' };
 
   const title = String(source.brief?.title ?? source.title ?? source.ref).replace(/\s+/g, ' ').trim();
-  const slug = `${slugOf(title, 40) || 'video'}-${mmdd(today)}`;
+  // The factory's second try is new work: the same id would answer with the task that failed.
+  const again = maker === 'factory' && memo.failed?.[`${source.ref}|${vc}`] ? `-r${memo.failed[`${source.ref}|${vc}`] + 1}` : '';
+  const slug = `${slugOf(title, 40) || 'video'}-${mmdd(today)}${again}`;
   // Each account's folder has its own key (a second account's job is never "already running" as the first's); the
   // product's first folder keeps the plain key.
   const tag = vc === prod.video_channels[0] ? '' : `-${slugOf(vc, 20)}`;
   const base = `video-${product}${tag}-`;
-  const key = (tag ? `${base}${slugOf(title, Math.max(8, KEY_MAX - base.length - 5)) || 'video'}-${mmdd(today)}` : `${base}${slug}`).slice(0, KEY_MAX).replace(/[-._]+$/, '');
+  const key = (tag ? `${base}${slugOf(title, Math.max(8, KEY_MAX - base.length - 5 - again.length)) || 'video'}-${mmdd(today)}${again}` : `${base}${slug}`).slice(0, KEY_MAX).replace(/[-._]+$/, '');
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(key)) fail('invalid_request', `Could not make a valid key from "${title}".`);
   const request_id = requestIdOf(key);
   const about = await aboutOf(root, product);
@@ -165,9 +175,7 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
   const platforms = [...new Set(channels.map(c => PLATFORM_NAME[platformOf(c)]))];
   const excerpt = String(source.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 1500);
 
-  const prompt = [
-    `Make ONE short vertical Vietnamese video (9x16) for ${prod.name} from the source below, with the 2build marketing-video skill. Run unattended: nobody answers questions, so decide from this brief and the channel's own docs. The video itself is in Vietnamese.`,
-    '',
+  const sourceText = [
     'SOURCE (a published post of the product, a market signal Radar graded for video, or a video the plan asked for)',
     `- Title: ${title}`,
     ...(source.url ? [`- URL: ${source.url}`] : []),
@@ -179,6 +187,11 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
     ...(excerpt ? [`- Start of the post: ${excerpt}`] : []),
     ...(about.brand ? ['', `BRAND PAGE (${product}/brand.md, start):`, about.brand] : []),
     ...(running ? ['', `RUNNING CAMPAIGN: "${running.campaign.name}". The TikTok caption (caption.txt) carries NO link, because a link in a TikTok caption does not click. Keep it out of the caption; the Poster pins this link as a comment after posting: ${running.link}`] : []),
+  ];
+  const prompt = maker === 'factory' ? null : [
+    `Make ONE short vertical Vietnamese video (9x16) for ${prod.name} from the source below, with the 2build marketing-video skill. Run unattended: nobody answers questions, so decide from this brief and the channel's own docs. The video itself is in Vietnamese.`,
+    '',
+    ...sourceText,
     '',
     'HOW TO RUN',
     `1. Read the skill first, by this absolute path, and follow its stages: ${skill.path}`,
@@ -201,5 +214,8 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
   const cut = now - KEEP_MS;
   const parents = Object.fromEntries(Object.entries({ ...briefed, [`${source.ref}|${vc}`]: new Date(now).toISOString() }).filter(([, at]) => Date.parse(at) >= cut));
   await setSetting(store, 'video_brief', { ...(memo.failed ? { failed: memo.failed } : {}), last: { ...last, [slot]: { day: today, at: new Date(now).toISOString(), parent: source.ref, key, channel: channels[0] } }, parents });
-  return { key, title: `Video: ${title}`.slice(0, 120), dir, prompt };
+  if (maker === 'claude-code') return { key, title: `Video: ${title}`.slice(0, 120), dir, prompt };
+  const brief = await factoryBrief({ root, prod, vc, slug, where, platforms, source: sourceText, title, key, request_id });
+  await noteBrief(store, now, { key, title: brief.title, product, request_id, channels, parent: source.ref, folder: vc, campaign: where });
+  return brief;
 }

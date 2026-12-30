@@ -406,7 +406,7 @@ function blockerRow(b) {
   const x = J.blockerText(b) ?? M.blockerText(b, ctx());
   const press = () => {
     if (b.do?.sheet) openSheet(b.do.sheet.kind, b.do.sheet.key);
-    else if (b.title_code === 'job_failed') J.openJob(U, b.do?.conversation_id);
+    else if (b.title_code === 'job_failed') J.openMaker(U, b.do);
     else if (b.do?.action?.name === 'resume') pauseAll(false, button);
   };
   const button = btn(x.label, press, { k: `do:${b.id}` }), stale = T.staleHandoff(b, Date.now());

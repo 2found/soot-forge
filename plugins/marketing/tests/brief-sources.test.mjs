@@ -37,14 +37,14 @@ test('a plan item the Editor asked the Producer for is briefed before a publishe
   try {
     await article(w);
     await planItem(w);
-    const out = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    const out = await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] });
     assert.match(out.title, /Một phút về Acme/);
     assert.ok(out.prompt.includes('Source ref (parent): MK-AB12CD'));
     assert.match(out.prompt, /"parent": "MK-AB12CD"/);
     assert.match(out.prompt, /weekly plan/);
     // The next fire (after the day) takes the article: the plan item is briefed already.
     w.now += 2 * DAY;
-    const next = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    const next = await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] });
     assert.ok(next.prompt.includes('Source ref (parent): P-00000000A1'));
   } finally { w.cleanup(); }
 });
@@ -56,7 +56,7 @@ test('only an asked video item for the producer counts: a blog item, an item for
     await planItem(w, { ref: 'MK-000002', to: 'writer' });
     await planItem(w, { ref: 'MK-000003', state: 'live' });
     await w.store.insert('library', { path: 'content/beta/x/meta.json', kind: 'item', ref: 'MK-000004', product: 'beta', title: 'x', meta: { ref: 'MK-000004', product: 'beta', format: 'video', to: 'producer', state: 'asked', title: 'x' } });
-    assert.deepEqual(await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] }), { done: true, reason: 'no_source' });
+    assert.deepEqual(await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] }), { done: true, reason: 'no_source' });
   } finally { w.cleanup(); }
 });
 
@@ -64,7 +64,7 @@ test('prompt rules: no caption link, ai_disclosure is the owner\'s call, one ret
   const w = setup();
   try {
     await article(w);
-    const out = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    const out = await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] });
     assert.doesNotMatch(out.prompt, /audio stor|LISTEN/i);
     assert.match(out.prompt, /ai_disclosure.*owner's call.*never turn it on/s);
     assert.match(out.prompt, /Retry a failed stage ONCE/);
@@ -76,18 +76,18 @@ test('a failed job is briefed again once at the next fire; the second failure le
   const w = setup();
   try {
     await planItem(w);
-    const first = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
-    assert.equal((await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] })).reason, 'already_briefed');
+    const first = await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] });
+    assert.equal((await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] })).reason, 'already_briefed');
     const fail1 = await recordEnd(w.store, w.now, { job: { key: first.key, id: 'job-1' }, state: 'failed', error: 'FAIL: render' });
     assert.equal(fail1.retry, true);
-    const retry = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    const retry = await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] });
     assert.equal(retry.key, first.key, 'the same video again, the same day');
     const fail2 = await recordEnd(w.store, w.now, { job: { key: retry.key, id: 'job-2' }, state: 'failed', error: 'FAIL: render' });
     assert.equal(fail2.gave_up, true);
-    assert.equal((await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] })).reason, 'already_briefed', 'the slot is not freed a second time');
+    assert.equal((await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] })).reason, 'already_briefed', 'the slot is not freed a second time');
     for (const days of [2, 5]) {
       w.now += days * DAY;
-      assert.deepEqual(await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] }), { done: true, reason: 'all_sources_have_videos' }, 'not offered again, not even after the retry time');
+      assert.deepEqual(await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] }), { done: true, reason: 'all_sources_have_videos' }, 'not offered again, not even after the retry time');
     }
   } finally { w.cleanup(); }
 });
@@ -104,18 +104,18 @@ test('with every article already made into a video, a kept signal graded for vid
     await w.store.insert('signals', { ref: 'RS-0000000D', product: 'beta', state: 'kept', action: 'video', score: 3, title: 'beta', found_at: '2026-12-01T00:00:00Z' });
     await w.store.insert('signals', { ref: 'RS-0000000E', product: 'acme', state: 'kept', action: 'video', score: 3, title: 'Trend tuần này', summary: 'Một xu hướng đọc truyện mới.', url: 'https://news.test/t', found_at: '2026-12-01T00:00:00Z' });
     await w.store.insert('releases', { key: 'autopublish:acme:hot', bundle: 'autopublish', ref: 'MK-HOT001', product: 'acme', channel: 'blog', site: 'acme', slug: 'hot', title: 'Truyện hot', slot_at: '2026-12-01T00:00:00Z', state: 'posted', url: 'https://acme.test/blog/hot' });
-    const first = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    const first = await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] });
     assert.ok(first.prompt.includes('Source ref (parent): RS-0000000E'));
     assert.match(first.prompt, /market signal .*never claim/s);
     assert.ok(first.prompt.includes('URL: https://news.test/t'));
     w.now += 2 * DAY;
-    const second = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    const second = await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] });
     assert.ok(second.prompt.includes('Source ref (parent): MK-HOT001'));
     assert.ok(second.prompt.includes('URL: https://acme.test/blog/hot'));
     // Once both videos came back, nothing is left.
     for (const [i, parent] of ['RS-0000000E', 'MK-HOT001'].entries()) await w.store.insert('posts', { ref: `P-00000000C${i}`, kind: 'video', channel: 'tiktok-acme', parent, title: 'v', state: 'draft', revision: 1 });
     w.now += 2 * DAY;
-    assert.deepEqual(await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] }), { done: true, reason: 'all_sources_have_videos' });
+    assert.deepEqual(await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] }), { done: true, reason: 'all_sources_have_videos' });
   } finally { w.cleanup(); }
 });
 
@@ -129,7 +129,7 @@ test('an episode saved with item_save is an ask to the Producer: video_brief tak
     await w.call('item_save', ep);
     const meta = (await w.store.query('library', [], { limit: 10 })).find(r => r.ref === s.ref).meta;
     assert.deepEqual([meta.state, meta.to, meta.topic], ['asked', 'producer', ep.topic]);
-    const out = await w.call('video_brief', { product: 'acme', channels: ['tiktok-acme'] });
+    const out = await w.call('video_brief', { product: 'acme', maker: 'claude-code', channels: ['tiktok-acme'] });
     assert.ok(out.prompt.includes(`Source ref (parent): ${s.ref}`));
     assert.ok(out.prompt.includes('Cảnh mở đầu chương 1'));
     await assert.rejects(w.call('item_save', { product: 'acme', slug: 'bai-viet', topic: 'x', langs: [{ lang: 'vi', title: 'T', body: 'b' }] }), e => e.code === 'invalid_request' && /topic/.test(e.message));

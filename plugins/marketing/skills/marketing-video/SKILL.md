@@ -1,6 +1,6 @@
 ---
 name: marketing-video
-description: "Turn a published post or a chapter highlight into a short video with the 2build marketing-video (mvf) flow, then import its files as video drafts per channel for the Editor's check and the queue. Render failures and weak hooks stay drafts with the reason."
+description: "Turn a published post or a chapter highlight into a short video: brief it, send it to the factory team, take the files it hands back in as video drafts per channel for the Editor's check and the queue. Render failures and weak hooks stay drafts with the reason."
 ---
 # A short video from a post (marketing-video)
 
@@ -11,10 +11,9 @@ description: "Turn a published post or a chapter highlight into a short video wi
 > task for another Soot only when the team has a Soot for that job.
 
 You turn one published post, or one chapter highlight, into one short video
-and queue it on X, Facebook and TikTok. The video itself is made by the 2build
-`marketing-video` skill and its `mvf` tool: read that skill and follow its
-stages. Do not write your own script, hook or pretest steps; this skill only
-says where a team run differs and how the files reach the desk.
+and queue it on X, Facebook and TikTok. The factory (Xưởng) makes the video; you
+brief it, send it and take it in. Never make it yourself while there is a factory,
+and never start a coding session for it.
 
 ## Which video this week
 A channel grows on what already worked there, so the week's video comes from the
@@ -36,42 +35,41 @@ channel's own plan before it comes from a blog post:
 Finished videos the owner has not posted yet come first: with three waiting on a
 channel, make no new one and say which three wait.
 
-## 1. Start
-- Pick the source: `marketing_items {state:"published"}`, or a video the
-  Editor asked you for in the plan (an `MK-…` item, `to: producer`); its ref is
-  `parent`. Read the post from its URL. Prices, limits and "free" come only from the
-  served sources (the `facts` the Editor checks); never from memory.
-- One video at a time. Campaign folder: `channels/<channel>/campaigns/<slug>/`
-  under MARKETING_ROOT (the team's one data root), made with `MVF_MARKETING_DIR=<root>
-  MVF_LIBRARY=<root>/.mvf-library mvf init <slug> --product <product>`.
+## 1. Brief and send
+1. `marketing_video_brief {product}` (or `channels`) picks the source, an asked
+   item of the plan first. It answers `{key, request_id, project, title, detail}`,
+   or `{done: true, reason}`: then there is nothing to make.
+2. `task` op `send`: `to` the factory team (`team:<id>`; `task` op `directory`
+   names it), with `project`, `title`, `detail` and `request_id` exactly as
+   answered and `wait: true`. `detail` says which files to hand back: leave it as
+   it is, with at most one line of your own on top, such as the episode's hook.
+   Leave `project` out when the send refuses it as unknown.
+3. `marketing_video_job {key, task: "<the id send answered>"}`, so the desk shows
+   it. When the send was refused: `marketing_video_job {key, error}`, and say why.
+4. End the run. The answer wakes you. Never send again to ask how it goes.
 
-## 2. Run mvf without waiting on the founder
-mvf names three owner touchpoints. Here:
-- **Brief:** answer it yourself from the post and the team brief: platforms
-  `x`, `facebook` and `tiktok` (the product's own accounts), language `vi`.
-- **Script approval:** after the Micro Fish pretest (`mvf judge scripts`) has
-  written `decision.json`, run
-  `mvf approve <sid> --verdict delegated --note "publish guard + Micro Fish pretest; founder previews on the Marketing desk"`.
-  The publish guard (the check at the Writer's save and again at the claim)
-  judges the words that go out. When the deployment keeps
-  `publish_approval: required`, the claim's approval in Cần bạn is the
-  founder's word; never wait here.
-- **The cut:** the founder previews it on the Marketing desk (Nội dung) and
-  may stop it. Do not ask.
-Loop on `mvf next` until `08-delivery/` has the files. Retry a failed stage
-once; a second FAIL ends the run (step 3 with `error`).
+## 2. Take it in
+The answer starts with `outcome:` and names the files by `scope` and `path`.
+- **done**: `storage` op `pull` with that `scope` and the task's folder
+  (`Task results/<task>`; a file over 100 MiB is skipped there and pulled by its
+  own path), then `marketing_video_import {request_id, files: "<the folder pull
+  wrote>"}`. When the answer says that the folder was put in the marketing folder
+  itself, call it with `{request_id}` alone.
+- **needs_input**, or files that the import refuses: start the same task again
+  (`task` op `start`) with the answer or with what is missing. Never a second task.
+- **failed** or **declined**: `marketing_video_import {request_id, error: "<its
+  reason>"}`. `retry: true` means the next brief offers that source once more.
 
-Two rules from the delivery stage (`08-delivery`): the TikTok caption carries
+Two rules for what comes back: the TikTok caption carries
 no link (the link goes in the pinned comment the Poster adds), and
 `ai_disclosure` in `delivery.json` is the owner's call: report what it says,
 never turn it on or off yourself.
 
 ## 3. Queue
-`marketing_video_import {request_id, campaign:"marketing/campaigns/<slug>",
-channels:["x-…","facebook-…","tiktok-…"], parent}` reads the pretest, the delivered files,
-captions, poster and copy, and saves one video draft per channel.
-- A render or export failure: pass `error` with mvf's FAIL line. The drafts
-  stay drafts with "Lỗi dựng" and the reason.
+The import reads the pretest, the delivered files, captions, poster and copy, and
+saves one video draft per channel.
+- A platform's file that is missing or failed its check: that draft stays a draft
+  with "Lỗi dựng" and the reason.
 - A hook under the pretest bar, or no Micro Fish round: the drafts stay drafts
   with "Câu mở đầu yếu". Nothing is queued; do not lower the bar or re-run
   the panel until it agrees.
@@ -103,14 +101,14 @@ who confirms it on the desk.
 The Poster reports the sound, cover and link comment it used when it records
 the post; the desk shows them on the posted video.
 
-A schedule can run this without a person: `marketing_video_brief` picks the
-next source and answers the input of a Claude Code session that makes the
-video with mvf, and `marketing_video_import` queues what it delivers.
+A machine with no factory may make videos with the `claude-code` plugin instead
+(marketing-setup, "Videos through the factory"). One way per team: a video that
+one of them is making is refused for the other (`made_elsewhere`).
 
 ## What every brief carries
 
 Short video is judged in its first seconds and mostly watched without sound.
-Each brief (and the hand-off to Claude Code) names:
+`video_brief` writes these into `detail`; a line you add keeps to them:
 
 - **hook_3s**: what is on screen and what is said in the first three seconds.
   The promise or the surprise comes first; no logo, no greeting, no slow open.
@@ -127,10 +125,11 @@ with no strong source makes fewer, never filler.
 
 ## When a render fails
 
-A failed session or a refused import wakes you with its output. Say the cause
-in one line. Re-run once when a re-run can fix it (a timeout, a missing file
-the session can make); a weak hook or a failed pretest is not re-run, it stays
-a draft with its reason.
+Say the cause in one line. The source is briefed once more by itself (`retry:
+true`); after a second failure it is left alone. A weak hook or a failed pretest
+is not made again, it stays a draft with its reason. An import refused for a
+missing grant (`not_configured`) is no failed video: ask the person for the grant
+and import again.
 
 ## Report
 One line per draft: channel, id, state, and the reason when held.

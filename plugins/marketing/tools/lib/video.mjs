@@ -10,7 +10,8 @@ import { fail, eq, isNull } from './store.mjs';
 import { platformOf } from './guard.mjs';
 import { postChannel, getSettings, hashOf, postAssets, STATE_LABEL } from './ops.mjs';
 import { runningTiktok } from './campaign.mjs';
-import { recordEnd } from './video-jobs.mjs';
+import { recordEnd, factoryJob } from './video-jobs.mjs';
+import { takeCampaign } from './video-take.mjs';
 import { readCovers } from './video-covers.mjs';
 import { clean, rootReader, campaignIn, deliveries, pickDelivery } from './video-root.mjs';
 
@@ -121,14 +122,20 @@ export function srtCues(text, max = 40) {
 const IMPORT_KEYS = ['request_id', 'campaign', 'script', 'hook', 'canvas', 'channels', 'parent', 'title', 'error'];
 
 /**
- * `video_import`: the mvf result as drafts, and the Claude Code ledger's end of the job (video-jobs.mjs). It takes the
+ * `video_import`: the finished video as drafts, and the ledger's end of the job (video-jobs.mjs). For a video the factory
+ * made it takes {request_id, files} or {request_id, error} (importHanded). For claude-code it takes the
  * session's result itself (claude-code_watch emit "result", or a Soot's call) or watch's emit "job" answer: {job, result}
  * on success, {job, notify} when the job failed. A failed job is recorded with its reason and the session's last words,
  * then answered {ok: false, notify: true, error: "job_failed: …"} so the chain fails loudly and wakes the Soot.
  */
 export async function video_import(input, deps) {
   const { store, now } = deps;
-  if (input.job === undefined) return importOrRecord(input, deps, null);
+  if (input.job === undefined) {
+    const sent = await factoryJob(store, now, input.request_id);
+    if (sent) return importHanded(input, deps, sent);
+    if (input.files !== undefined) fail('not_found', `Không có video nào gửi xưởng mang request_id ${String(input.request_id ?? '').slice(0, 31)}: lấy đúng request_id video_brief đã trả.`);
+    return importOrRecord(input, deps, null);
+  }
   const job = input.job;
   if (!job || typeof job !== 'object' || Array.isArray(job)) fail('invalid_request', 'job is the job claude-code_watch answered.');
   const extra = Object.keys(input).filter(k => !['job', 'result', 'notify'].includes(k));
@@ -146,6 +153,26 @@ export async function video_import(input, deps) {
     fail('invalid_request', `The job's result has fields video_import does not take: ${unknown.join(', ')}.`);
   }
   return importOrRecord(input.result, deps, job);
+}
+
+/**
+ * A video the factory made: `files` is the folder `storage` pull answered, copied to the brief's own campaign folder; with
+ * no `files` the factory left it there itself. Channels and source are the brief's. `error` is the factory's word that
+ * there is no video. A refusal here (nothing pulled, a wrong folder, no grant) records no end: the video may well exist.
+ */
+async function importHanded(input, deps, sent) {
+  const { store, now, env } = deps;
+  let error = typeof input.error === 'string' && input.error.trim() ? input.error.trim() : null;
+  if (!error && input.files !== undefined) error = (await takeCampaign({ env, files: input.files, to: sent.campaign, request_id: sent.request_id })).error ?? null;
+  if (error) {
+    const end = await recordEnd(store, now, { request_id: sent.request_id, state: 'failed', error });
+    return { ok: true, state: 'failed', key: sent.key, error: end.error, retry: !!end.retry, next: end.retry ? 'video_brief sẽ đưa lại nguồn này thành đề bài mới, một lần.' : 'Không dựng lại nguồn này nữa.' };
+  }
+  if (input.files === undefined && !(await (await rootReader(env)).stat(`${sent.campaign}/campaign.json`))) fail('not_found', `Chưa có video ở ${sent.campaign}: lấy tệp trong câu trả lời của xưởng về bằng storage op pull, rồi truyền thư mục đó vào files.`);
+  const { script, hook, canvas, title } = input;
+  const out = await importVideo({ request_id: sent.request_id, campaign: sent.campaign, channels: input.channels ?? sent.channels, parent: sent.parent, script, hook, canvas, title }, deps);
+  await recordEnd(store, now, { request_id: sent.request_id, state: 'done', posts: out.posts.map(p => p.id) });
+  return out;
 }
 
 /** The import, with the ledger's end: done (the drafts it made), or failed when mvf's FAIL line came back or it refused. */

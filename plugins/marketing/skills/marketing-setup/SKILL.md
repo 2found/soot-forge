@@ -1,6 +1,6 @@
 ---
 name: marketing-setup
-description: "Finish setting up a marketing team built from the plugin (or by hand): give the person one task per open setup item with its link (library folder, posting server, browser sign-ins, TikTok accounts, Search Console, approvals), wire the Claude Code video repeats and the posting repeat, and add any missing desk repeat. Load it when the team is new, when the Lead asks you to check the setup, or when the desk stops moving."
+description: "Finish setting up a marketing team built from the plugin (or by hand): give the person one task per open setup item with its link (library folder, posting server, browser sign-ins, TikTok accounts, Search Console, approvals), wire the video work sent to the factory and the posting repeat, and add any missing desk repeat. Load it when the team is new, when the Lead asks you to check the setup, or when the desk stops moving."
 ---
 # Set up a marketing team
 
@@ -118,25 +118,35 @@ editor's repeats (`task` `list` with `repeating: true`), add each missing one as
 `task` `create` with `repeat` and `how.tool` (no model call, so it runs at once),
 and never add a second copy.
 
-## Videos through Claude Code
+## Videos through the factory
 
-Videos are made by Claude Code, not by a Soot's model, when the host has the
-`claude-code` plugin. The video Soot needs `claude-code` and
-`marketing:tools=video_brief,video_job,video_import` (a plugin change is the
-Lead's or the person's: ask the Lead in one mail), `CLAUDE_CODE_DIRS` holding
-the folder MARKETING_ROOT resolves to, the team folder by default (a task for the person), and two tool-only
-repeats on it:
+Videos are made by the factory (Xưởng), the team that works with a coding agent,
+and not by a Soot of this team: it has no `claude-code` plugin. Needed:
 
-- a few times a day `marketing_video_brief {product}` (no `channels`: it covers
-  every TikTok account in turn), then `claude-code_start`, then
-  `marketing_video_job`, each `input_from: "previous"`;
-- every 10 minutes `claude-code_watch {key_prefix: "video-", emit: "job"}`, then
-  `marketing_video_import` with `wake_when {notify: true}`.
+- a factory team on this machine (`task` op `directory` lists the teams). None:
+  one task for the person;
+- the video Soot with `marketing:tools=video_brief,video_job,video_import` (a
+  plugin change is the Lead's or the person's: ask the Lead in one mail);
+- the host's grant of `WORK_FILES` to this plugin, the run's work folder, so that
+  the import reads what the factory handed back. `video_import` says when it is
+  missing;
+- the repeats `video-week` (briefs and sends) and `video-import` (once a day, no
+  model: wakes you only for a video sent over a day ago and not taken in).
 
-The desk's content tab shows each Claude Code job; a failed session reaches
-Needs you and wakes the Soot. A chain step whose input does not fit its tool is
-refused as `chain_input_invalid`: fix the repeat, never the tool. The posting
-Soot needs `marketing:tools=due,claim,record,fail` and one
+How one video goes is in the marketing-video skill. The desk shows each video
+sent and opens its task; it cannot show the step, since Soot lets no plugin read
+a sent task.
+
+Only on a machine with no factory and with the `claude-code` plugin: a chain a
+few times a day `marketing_video_brief {product, maker: "claude-code"}`,
+`claude-code_start`, `marketing_video_job` (each `input_from: "previous"`), and
+every 10 minutes `claude-code_watch {key_prefix: "video-", emit: "job"}`, then
+`marketing_video_import` with `wake_when {notify: true}`; `CLAUDE_CODE_DIRS`
+holds the MARKETING_ROOT folder. Set up one of the two ways, never both. A chain
+step whose input does not fit its tool is refused as `chain_input_invalid`: fix
+the repeat, never the tool.
+
+The posting Soot needs `marketing:tools=due,claim,record,fail` and one
 `marketing_due {schedule: true, platform: "tiktok"}` repeat (every TikTok
 account) with `wake_when {path: "action", equals: "publish"}`: with `platform`
 or `channel` the answer is `{id, action}` or `{done: true}` and never carries

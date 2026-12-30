@@ -129,7 +129,7 @@ test('the bundle never fetches, sets text only, has no inline script, style attr
   const srcAll = (await Promise.all((await readdir(new URL('src/', page))).map(n => readFile(new URL(`src/${n}`, page), 'utf8')))).join('\n');
   const links = new Set([...srcAll.matchAll(/['`](nest:\/\/[^'`$]*)/g)].map(m => m[1]));
   // Phase 2 adds the Lead composer (a draft, never sent), the team's Quyền sheet and a pre-test's report.
-  assert.deepEqual([...links].sort(), ['nest://conversation/', 'nest://needs', 'nest://needs/approve/', 'nest://new?text=', 'nest://settings/browser', 'nest://settings/setup?key=MARKETING_HUB', 'nest://settings/setup?key=MARKETING_ROOT', 'nest://team/'].sort());
+  assert.deepEqual([...links].sort(), ['nest://conversation/', 'nest://needs', 'nest://needs/approve/', 'nest://new?text=', 'nest://settings/browser', 'nest://settings/setup?key=MARKETING_HUB', 'nest://settings/setup?key=MARKETING_ROOT', 'nest://task/', 'nest://team/'].sort());
 });
 
 test('the shipped app.js is the current build of src/ and parses as a classic script', async () => {

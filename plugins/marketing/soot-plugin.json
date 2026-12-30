@@ -2842,14 +2842,15 @@
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Nhận video đã dựng",
-      "description": "Read a finished 2build marketing-video (mvf) campaign folder under MARKETING_ROOT, the team's one data root (pretest decision: Micro Fish judge numbers or an agent-panel round; 08-delivery/<script>-<canvas>/ files, QA, captions, poster, platform copy; older 08-delivery layouts too) and save one kind \"video\" draft per channel (X, Facebook, TikTok: the 9x16 cut with the platform's own caption; a TikTok draft carries the running campaign's TikTok link) with its assets. A render failure or a hook under the pretest bar stays a draft with the reason. Re-import updates the same drafts. Never publishes. Takes the session's result {request_id, campaign, channels, ...} (claude-code_watch emit \"result\"), or watch's emit \"job\" answer {job, result} / {job, notify} and records the job's end in the Claude Code ledger (settings.video_jobs, the desk's Nội dung): done with its drafts, or failed with the reason and the session's last words, answered {ok: false, notify: true, error: \"job_failed: ...\"}.",
+      "description": "Take a finished video in as drafts. For a video the factory made: {request_id, files}, where files is the folder storage op pull answered for the task's result files; they are copied into MARKETING_ROOT and the brief's channels and source are used. {request_id} alone when the factory's answer says it left the folder in the marketing folder itself; {request_id, error} when the factory made no video (one retry of that source, then it is left alone). Read a finished 2build marketing-video (mvf) campaign folder under MARKETING_ROOT, the team's one data root (pretest decision: Micro Fish judge numbers or an agent-panel round; 08-delivery/<script>-<canvas>/ files, QA, captions, poster, platform copy; older 08-delivery layouts too) and save one kind \"video\" draft per channel (X, Facebook, TikTok: the 9x16 cut with the platform's own caption; a TikTok draft carries the running campaign's TikTok link) with its assets. A render failure or a hook under the pretest bar stays a draft with the reason. Re-import updates the same drafts. Never publishes. For the claude-code plugin it takes the session's result {request_id, campaign, channels, ...} (claude-code_watch emit \"result\"), or watch's emit \"job\" answer {job, result} / {job, notify}. Records the end in the ledger the desk shows: done with its drafts, or failed with the reason (a failed job is answered {ok: false, notify: true, error: \"job_failed: ...\"}).",
       "parameters": {
         "type": "object",
         "properties": {
           "request_id": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 31
+            "maxLength": 31,
+            "description": "The request_id video_brief answered."
           },
           "campaign": {
             "type": "string",
@@ -2894,7 +2895,7 @@
           "error": {
             "type": "string",
             "maxLength": 1000,
-            "description": "mvf's FAIL line when the render or export failed."
+            "description": "Why there is no video: the factory's reason, or mvf's FAIL line."
           },
           "job": {
             "type": "object",
@@ -2907,6 +2908,11 @@
           "notify": {
             "type": "boolean",
             "description": "Set by claude-code_watch on a failed job; ignored."
+          },
+          "files": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "The factory's video: the folder in this run's work folder that storage op pull wrote, e.g. storage/team/xuong/Task results/<task>."
           }
         },
         "required": [],
@@ -2923,7 +2929,8 @@
         "timeout": "2m",
         "max_output_bytes": 65536,
         "secret_env": {
-          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}",
+          "WORK_FILES": "{{cred:WORK_FILES}}"
         }
       }
     },
@@ -2931,7 +2938,7 @@
       "name": "video_brief",
       "effects": ["inside"],
       "title": "Chọn bài để dựng video",
-      "description": "Tool-only, no model. Picks the next source for a video that has none yet on these channels: an asked plan item, then a signal Radar kept and graded for video (score 2+), then a blog post that went live through the hub, then a published article, at most one brief per every_days for each product and video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the product, one brief per fire: the account whose turn is next. With work it answers exactly the input of claude-code_start: {key: \"video-<product>-<slug>\", title, dir (MARKETING_ROOT itself, where mvf runs), prompt}. The prompt tells Claude Code to read the 2build marketing-video skill (MVF_SKILL), run every mvf command with MVF_MARKETING_DIR=<root> MVF_LIBRARY=<root>/.mvf-library (so the video's files and mvf's reusable library stay under the root), make ONE short Vietnamese vertical video unattended (brief answered from the source, script approved as delegated after the pretest, nothing posted or committed) and write the result file {request_id, campaign (relative to MARKETING_ROOT), channels, parent}, which chains into marketing_video_import; on failure {ok: false, error}. Nothing to do: {done: true, reason}. A missing MARKETING_ROOT or skill is refused as not_configured; an unknown product, a missing video channel folder or a product with no TikTok account as not_found.",
+      "description": "No model. Picks the next source for a video that has none yet on these channels: an asked plan item, then a signal Radar kept and graded for video (score 2+), then a blog post that went live through the hub, then a published article, at most one brief per every_days for each product and video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the product, one brief per call: the account whose turn is next. Answers the work to send to the factory team: {key, request_id, project, title, detail}. Send it with task op send (to the factory, project, title, detail and request_id as given, wait: true), then call video_job {key, task}. detail holds the source, the channel's rules and exactly which files to hand back for video_import. A source already being made by anybody is not briefed again. On a machine that makes videos with the claude-code plugin instead, maker \"claude-code\" answers exactly claude-code_start's input {key, title, dir (MARKETING_ROOT), prompt} (needs the 2build marketing-video skill, MVF_SKILL). Nothing to do: {done: true, reason}. A missing MARKETING_ROOT is refused as not_configured; an unknown product, a missing video channel folder or a product with no TikTok account as not_found.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2966,6 +2973,14 @@
               "ready"
             ],
             "description": "The state a source article is in; default published."
+          },
+          "maker": {
+            "type": "string",
+            "enum": [
+              "factory",
+              "claude-code"
+            ],
+            "description": "Who makes the video; default factory. claude-code only in a schedule that chains into claude-code_start."
           }
         },
         "required": [
@@ -2991,8 +3006,8 @@
     {
       "name": "video_job",
       "effects": ["inside"],
-      "title": "Ghi việc Claude Code",
-      "description": "Tool-only, chained after claude-code_start with input_from previous: records the start's answer in the Claude Code ledger (settings.video_jobs) the desk's Nội dung shows. A started or already running job is running {id, key, title, started_at, log}; a busy answer (waiting: \"busy\") started nothing, so the entry is waiting and the brief's slot and source are freed for the next fire. Answers {ok: true, state, key}.",
+      "title": "Ghi video đang dựng",
+      "description": "Records who is making a video, for the desk. After video_brief's work was sent to the factory: {key, task: the id task op send answered}. When it could not be sent: {key, error}, which frees the brief. {overdue: true} answers {notify, jobs: [{key, request_id, title, task, sent, hours}]}: videos with the factory for over a day and not taken in. On a machine with the claude-code plugin it is chained after claude-code_start with input_from previous and records the start's answer: running {id, key, title, started_at, log}; a busy answer (waiting: \"busy\") started nothing, so the brief is freed for the next fire. A video one of the two is making is refused for the other (made_elsewhere). Answers {ok: true, state, key}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3055,11 +3070,23 @@
             "items": {
               "type": "object"
             }
+          },
+          "task": {
+            "type": "string",
+            "maxLength": 101,
+            "description": "The id of the task the brief was sent to the factory as."
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the brief could not be sent to the factory."
+          },
+          "overdue": {
+            "type": "boolean",
+            "description": "true: only list the factory's videos that are over a day old and not taken in."
           }
         },
-        "required": [
-          "key"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "run": {
@@ -3893,6 +3920,12 @@
         "from": "operator",
         "optional": true,
         "default": "team_folder"
+      },
+      "WORK_FILES": {
+        "title": "Thư mục làm việc",
+        "description": "Thư mục làm việc của lượt chạy, máy cấp tự động. Chỉ dùng để nhận video đội xưởng trả về: công cụ đọc tệp ở đây rồi chép vào thư mục marketing.",
+        "from": "workspace",
+        "optional": true
       }
     }
   },

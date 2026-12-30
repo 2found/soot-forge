@@ -1,9 +1,10 @@
-// The background jobs on the desk's Hôm nay: the Claude Code ledger (video-jobs.mjs, the plugin's own record) read together
+// The videos being made on the desk's Hôm nay. One the factory makes is a sent task, which a plugin cannot read: its row is
+// the ledger's, with the task to open. For the claude-code plugin's, the ledger (video-jobs.mjs, the plugin's own record) read together
 // with the runtime's record of each job (`GET /v1/runtime/jobs/{id}`, scope jobs.read), which knows the chat that started it
 // and the step it is on. The ledger is the truth for what a job made; the runtime only adds `conversation_id`, `step` and
 // a state that is fresher than the ledger's. A runtime that is down, an old one or a missing grant leaves the ledger row
 // as it is and marks the answer `partial` (with the first reason), so the desk never loses a job because a read failed.
-import { readJobs, jobsView } from './video-jobs.mjs';
+import { readJobs, jobsView, makerOf } from './video-jobs.mjs';
 import { call } from './profiles.mjs';
 
 const DAY = 86_400_000;
@@ -38,7 +39,7 @@ function rowOf(j, rt, now) {
   const ended = ms(runtime?.ended_at) ?? ms(j.ended_at);
   const live = state === 'running' || state === 'waiting';
   return {
-    key: j.key, title: j.title, product: j.product ?? null, state, runtime_state: runtime?.state ?? null,
+    key: j.key, title: j.title, product: j.product ?? null, ...makerOf(j), state, runtime_state: runtime?.state ?? null,
     conversation_id: runtime?.conversation_id ?? j.runtime_job?.conversation_id ?? null,
     step: runtime ? stepOf(runtime) : null,
     started_at: j.started_at ?? runtime?.started_at ?? null, ended_at: runtime?.ended_at ?? j.ended_at ?? null,
@@ -72,7 +73,7 @@ export function jobBlockers(jobs, now) {
   return (jobs?.rows ?? []).filter(r => r.state === 'failed' && now - (ms(r.ended_at) ?? now) < FAILED_BLOCKS_MS).map(r => ({
     id: `job_failed:${r.key}`, kind: 'job_failed', tone: 'err', product: r.product, at: r.ended_at, title_code: 'job_failed', title_args: { title: r.title },
     meta_code: 'job_failed_why', meta_args: { reason: r.reason ?? null, error: r.error ?? null },
-    do: { label_code: 'open_job', ...(r.conversation_id ? { conversation_id: r.conversation_id } : {}) },
+    do: { label_code: 'open_job', ...(r.conversation_id ? { conversation_id: r.conversation_id } : {}), ...(r.task_id ? { task_id: r.task_id } : {}) },
   }));
 }
 
@@ -84,7 +85,7 @@ export async function withJobs(view, W, input, deps) {
 }
 
 /**
- * Nội dung's Claude Code section: the ledger's view (jobsView) with what the runtime knows of each running job laid over
+ * Nội dung's videos being made: the ledger's view (jobsView) with what the runtime knows of each running job laid over
  * it, the same way as Hôm nay, so the two tabs never disagree on a job that went quiet. A read that fails keeps the row.
  */
 export async function contentJobs(deps, now, product = null) {

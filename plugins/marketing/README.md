@@ -232,42 +232,70 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   `profile`: the host checks a top-level `profile` against the calling Soot's
   grants because it names a profile that call opens; a binding opens nothing,
   and the Publisher's own browser call is the one checked.
-- **Videos with Claude Code.** `video_brief` (tool only) picks the next source
-  for a video and answers the exact input of the claude-code plugin's
-  `claude-code_start`; left without `channels` it covers every TikTok account
-  of the product, the account whose turn is next, one brief per fire. A
-  missing `MARKETING_ROOT` or skill is a thrown `not_configured`, an unknown
-  product or folder `not_found`, so the chain fails loudly; nothing to do is
-  `{done: true, reason}`. Set `MVF_SKILL` to the 2build marketing-video
-  `SKILL.md` when it is not at `2build/skills/marketing-video/SKILL.md` beside the
-  marketing folder. The brief's `dir` is `MARKETING_ROOT` itself, the team's one data
-  root (the team folder unless the operator chose another in Kho khóa; there is no
-  second FILE_ROOT): mvf runs with `MVF_MARKETING_DIR=<root> MVF_LIBRARY=<root>/.mvf-library`,
-  the campaign lands in `channels/<channel>/campaigns/<slug>/`, and `marketing_video_import`
-  reads `campaign` relative to the root and mvf's `08-delivery/<script>-<canvas>/delivery.json`
-  (older `08-delivery/<script>/<canvas>/` layouts too). `claude-code`'s CLAUDE_CODE_DIRS must
-  hold the root.
-  The two chains, run by the video Soot (`claude-code` and
-  `marketing:tools=video_brief,video_job,video_import`):
-  - a few times a day `marketing_video_brief {product}` → `claude-code_start`
-    → `marketing_video_job` (each `input_from: "previous"`). `video_job`
-    keeps the `runtime_job` (`{id, conversation_id}`) start answered, so Hôm nay
-    can read the job through the runtime (`jobs.read`: step, chat to open; a
-    failed job is a blocker; an unreachable runtime leaves the ledger row and
-    sets `partial: true`), and
-    writes the Claude Code ledger (`settings.video_jobs`): running with its id,
-    log and start time; a busy machine (`waiting: "busy"`) is waiting and frees
-    the brief's slot so the next fire briefs again;
-  - every 10 minutes `claude-code_watch {key_prefix: "video-", emit: "job"}` →
-    `marketing_video_import` with `wake_when: "notify"`. The import records the
-    end: done with its drafts, or failed with the reason and the session's
-    last words, answered `{ok: false, notify: true, error: "job_failed: …"}`
-    so the failure reaches the owner. The older `emit: "result"` recipe still
-    imports and records the end by request id.
+- **Videos are made by the factory.** The marketing team has no `claude-code`
+  plugin: a video is work it sends to the factory (Xưởng), the team that works
+  with a coding agent, and takes back as files.
+  1. `marketing_video_brief {product}` picks the next source and answers
+     `{key, request_id, project, title, detail}`; without `channels` it covers
+     every TikTok account of the product, one brief per call. `detail` is the
+     whole brief: source, brand page, the video channel's rules, and which files
+     to hand back (at most 20, in mvf's layout). Nothing to do is
+     `{done: true, reason}`; a missing `MARKETING_ROOT` is `not_configured`, an
+     unknown product or folder `not_found`.
+  2. `task` op `send` to the factory team with those fields as they are and
+     `wait: true`, then `marketing_video_job {key, task}`. The `request_id` makes
+     a second send the same task. A send that is refused is
+     `marketing_video_job {key, error}`, which frees the brief.
+  3. The factory's answer names its result files by `scope` and `path`.
+     `storage` op `pull` copies the task's folder into the run's work folder, and
+     `marketing_video_import {request_id, files: "<that folder>"}` copies the video
+     to `channels/<channel>/campaigns/<slug>/` under `MARKETING_ROOT` and saves
+     the drafts, with the brief's own channels and source. No video:
+     `{request_id, error}`; the source is briefed once more as new work, then
+     left alone.
 
-  The desk's Nội dung has a Claude Code card from the ledger (running, waiting,
-  done, failed with its reason). A running job's log is read only when it ends.
-  The desk's TikTok cell has one line per account with its own state and one
+  What it needs: the video Soot holds
+  `marketing:tools=video_brief,video_job,video_import` and its own `task` and
+  `storage` tools, and the host grants `WORK_FILES` (`from: workspace`, the run's
+  work folder; `soot grant marketing`). Both teams are on one machine: Soot does
+  not carry result files to another one yet. When the product's place at the
+  factory is a git repository, its uncommitted files are not handed back, so the
+  brief has the factory put the folder under `MARKETING_ROOT` itself; the import
+  is then `{request_id}` alone.
+
+  The desk shows each video from the ledger (`settings.video_jobs`): briefed and
+  not sent, being made (with **Mở việc**), failed with its reason. It does not
+  show the step the factory is on: Soot has no `needs.runtime` scope with which a
+  plugin reads a task it sent (`jobs.read` reads background jobs only), and the
+  row says so. The `video-import` template looks once a day for a video that is
+  over a day old and not taken in (`video_job {overdue: true}`).
+- **Videos with the claude-code plugin, on a machine that has it.** The second
+  way, for a host with no factory. `video_brief {product, maker: "claude-code"}`
+  answers the exact input of `claude-code_start`; a schedule made before the
+  factory way needs that `maker` added. Set `MVF_SKILL` to the 2build
+  marketing-video `SKILL.md` when it is not at
+  `2build/skills/marketing-video/SKILL.md` beside the marketing folder. The
+  brief's `dir` is `MARKETING_ROOT` itself, the team's one data root: mvf runs
+  with `MVF_MARKETING_DIR=<root> MVF_LIBRARY=<root>/.mvf-library`, and
+  `claude-code`'s CLAUDE_CODE_DIRS must hold the root. Two chains:
+  - a few times a day `marketing_video_brief` → `claude-code_start` →
+    `marketing_video_job` (each `input_from: "previous"`). `video_job` keeps the
+    `runtime_job` start answered, so the desk reads the job through the runtime
+    (`jobs.read`: step, chat to open; an unreachable runtime leaves the ledger
+    row and sets `partial: true`); a busy machine (`waiting: "busy"`) frees the
+    brief;
+  - every 10 minutes `claude-code_watch {key_prefix: "video-", emit: "job"}` →
+    `marketing_video_import` with `wake_when: "notify"`: done with its drafts, or
+    `{ok: false, notify: true, error: "job_failed: …"}`. The older
+    `emit: "result"` recipe still imports.
+
+  The two never make one video: they share the brief's memo and the ledger, a
+  source somebody is making is not briefed again, and `video_job` refuses a video
+  the other one holds (`made_elsewhere`).
+- **Where a video is read.** `marketing_video_import` reads `campaign` relative to
+  the root and mvf's `08-delivery/<script>-<canvas>/delivery.json` (older
+  `08-delivery/<script>/<canvas>/` layouts too).
+- **TikTok accounts on the desk.** The TikTok cell has one line per account with its own state and one
   action (Đăng nhập, Bật lại, Tạm dừng); pause and resume act on the account's
   channel row (`page_action {op: pause|resume, scope: "account", channel:
   "tiktok-<handle>"}`), the row `due` and `claim` read. A signed-out account

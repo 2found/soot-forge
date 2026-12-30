@@ -1160,7 +1160,8 @@ return { VIDEO_CAP, frameOf, createMedia };
 const __jobs_ui = (() => {
 // The background jobs that make videos, as the desk draws them: a row in Đang làm (Hôm nay and Nội dung), a job that
 // stopped as a blocker, and the block's own states (loading, could not read, none). Nothing here knows a product or a
-// channel; a row opens the job's own conversation in Nest (nest://conversation/<id>), where the log is.
+// channel. A video the factory makes opens the task it was sent as (nest://task/<id>); a claude-code one its own
+// conversation (nest://conversation/<id>), where the log is.
 // `u` is the desk's small parts (h, ic, btn, row, sq, pm, tag, notice, skRow, soot): this file builds, app.js wires.
 const T = __text;
 
@@ -1176,17 +1177,32 @@ const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/;
 /** Open a job's session: its own chat in Nest, where the log and the question to the person are. */
 const openJob = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`nest://conversation/${encodeURIComponent(id)}`); };
 
+/** Open the task a video was sent to the factory as. */
+const openTask = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`nest://task/${encodeURIComponent(id)}`); };
+/** Open where a video is being made: its task, else its session. */
+const openMaker = (/** @type {any} */ u, /** @type {any} */ j) => (j?.task_id ? openTask(u, j.task_id) : openJob(u, j?.conversation_id));
+/** Why the factory's step is not on the desk. */
+const UNREAD = 'Chưa xem được từng bước ở đây: Soot chưa cho plugin đọc việc đã gửi.';
+
 /** The words of a failed-job blocker (kind job_failed): a title, what the runtime said, and the one press. Null for any other blocker. */
 function blockerText(/** @type {any} */ b) {
   if (b?.title_code !== 'job_failed') return null;
   const why = b.meta_args?.error || REASON[b.meta_args?.reason] || REASON.failed;
-  return { tone: 'err', icon: 'clapper', title: `Video dựng lỗi: ${T.plainTitle(b.title_args?.title) || ''}`.trim(), meta: why, label: 'Mở phiên', conversation_id: b.do?.conversation_id ?? null };
+  return { tone: 'err', icon: 'clapper', title: `Video dựng lỗi: ${T.plainTitle(b.title_args?.title) || ''}`.trim(), meta: why, label: b.do?.task_id ? 'Mở việc' : 'Mở phiên', conversation_id: b.do?.conversation_id ?? null };
 }
 
 /** One running or waiting job. `stale` is the runtime saying it has heard nothing from the job for a while. */
 function jobRow(/** @type {any} */ j, /** @type {any} */ u) {
   const { h, ic, btn, row, pm, tag } = u;
   const title = T.plainTitle(j.title) || j.key;
+  if (j.maker === 'factory') {
+    if (j.state === 'waiting') return row({ lead: u.sq('', 'clapper'), title, wrap: true, sub: [pm(j.product), h('span', null, 'Đã có đề bài, đội chưa gửi cho xưởng')], end: tag('Chưa gửi xưởng', 'idle') });
+    return row({
+      lead: h('span', { class: 'mk-sq job', title: 'Xưởng đang dựng' }, ic('clapper', 's14')), title, wrap: true,
+      sub: [pm(j.product), h('span', null, j.unread ? `Xưởng đang dựng. ${UNREAD}` : j.step || 'Xưởng đang dựng')],
+      end: h('span', { class: 'mk-jobend' }, h('span', { class: 'el' }, T.elapsed(j.minutes)), j.task_id ? btn('Mở việc', () => openTask(u, j.task_id), { cls: 'quiet', aria: `Mở việc ${title}`, k: `job:open:${j.key}` }) : null),
+    });
+  }
   if (j.state === 'waiting') {
     return row({ lead: u.sq('', 'clapper'), title, wrap: true, sub: [pm(j.product), h('span', null, j.step || 'Chờ máy rảnh: mỗi lần dựng một video')], end: tag('Chờ máy rảnh', 'idle') });
   }
@@ -1215,7 +1231,7 @@ function todayRows(/** @type {any} */ v, /** @type {any} */ u, /** @type {{loadi
   if (o.loading) return [skRow(), skRow()];
   if (v?.partial || v?.jobs?.partial) {
     return [h('div', { class: 'mk-row' }, h('div', { class: 'mk-partial grow', role: 'alert' }, ic('x_circle'),
-      h('div', { class: 'grow' }, h('b', null, 'Chưa đọc được việc Claude Code'), h('span', null, 'Bàn vẫn hiện bài đang viết; video đang dựng sẽ hiện khi đọc lại được.')),
+      h('div', { class: 'grow' }, h('b', null, 'Chưa đọc được việc dựng video'), h('span', null, 'Bàn vẫn hiện bài đang viết; video đang dựng sẽ hiện khi đọc lại được.')),
       btn('Thử lại', o.retry, { k: 'jobs:retry' })))];
   }
   return live(v?.jobs?.rows).map(j => jobRow(j, u));
@@ -1228,7 +1244,7 @@ function jobsCard(/** @type {any} */ cc, /** @type {any} */ u) {
   const rows = contentRows(cc, u);
   return rows.length ? u.card('Đang làm', null, ...rows) : null;
 }
-return { openJob, blockerText, jobRow, live, todayRows, contentRows, jobsCard };
+return { openJob, openTask, openMaker, UNREAD, blockerText, jobRow, live, todayRows, contentRows, jobsCard };
 })();
 
 // ---- src/root-ui.js ----
@@ -1893,7 +1909,7 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
     if (['making', 'failed', 'missing', 'refused'].includes(m)) return '';
     return [T.span(dur), ref()?.size ? T.bytes(ref().size) : ''].filter(Boolean).join(' · ');
   };
-  const openJob = () => J.openJob(u, f.job?.conversation_id);
+  const jobBtn = (/** @type {string} */ k) => (f.job?.task_id || f.job?.conversation_id ? btn(f.job.task_id ? 'Mở việc' : 'Mở phiên', () => J.openMaker(u, f.job), { k }) : null);
 
   const controls = () => {
     timeEl = h('span', { class: 't num' }, `0:00 / ${T.clock(dur)}`);
@@ -1914,8 +1930,8 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
     const img = cover ? h('img', { src: cover, alt: m === 'idle' ? 'Ảnh bìa video' : '' }) : null;
     timeEl = seekEl = cueEl = togEl = bigEl = val = pctEl = null;
     switch (m) {
-      case 'making': return [h('div', { class: 'stripe' }), why(ic('clapper'), 'Đang dựng video', [T.elapsed(f.job?.minutes), f.job?.step].filter(Boolean).join(' · '), f.job?.conversation_id ? btn('Mở phiên', openJob, { k: 'pv:job' }) : null)];
-      case 'failed': return [why(ic('x_circle'), 'Dựng video lỗi', f.job?.error || 'Phiên báo lỗi.', f.job?.conversation_id ? btn('Mở phiên', openJob, { k: 'pv:jobfail' }) : null)];
+      case 'making': return [h('div', { class: 'stripe' }), why(ic('clapper'), 'Đang dựng video', [T.elapsed(f.job?.minutes), f.job?.unread ? J.UNREAD : f.job?.step].filter(Boolean).join(' · '), jobBtn('pv:job'))];
+      case 'failed': return [why(ic('x_circle'), 'Dựng video lỗi', f.job?.error || 'Phiên báo lỗi.', jobBtn('pv:jobfail'))];
       case 'missing': return [img, why(ic('file_x'), 'Không thấy tệp video', `${base(ref()?.path ?? f.d.video?.tiktok?.file) || 'Tệp video'} không còn trong ${place()}.${f.kind === 'approval' ? ' Chưa duyệt được bài này.' : ''}`)];
       case 'refused': return [img, why(ic('ban'), 'Máy không mở tệp này', `Tệp nằm ngoài ${place()}. Máy chỉ mở video trong thư mục đó.`, btn('Đổi thư mục ở Kho khóa', () => u.soot.open(KEY), { k: 'root:set' }))];
       case 'big': return [img, why(ic('video'), 'Video quá lớn để xem trong app Soot', `${T.bytes(ref()?.size)}, máy xem trước tối đa 1 GB. Mở tệp bằng trình xem của máy.`, f.d.video?.tiktok?.path ? u.copyBtn(f.d.video.tiktok.path, 'Chép đường dẫn', 'pv:copy') : null)];
@@ -2021,7 +2037,7 @@ function stateLine(/** @type {any} */ d, /** @type {any} */ f, /** @type {any} *
   const kind = f.kind;
   /** @type {[string, string, string, string]} */
   let [tone, icon, head, rest] = [st.tone === 'run' || st.tone === 'idle' ? '' : st.tone, st.icon, st.tag, ''];
-  if (kind === 'making') [tone, icon, head, rest] = ['', 'clapper', 'Đang dựng', 'Claude Code trên máy này'];
+  if (kind === 'making') [tone, icon, head, rest] = ['', 'clapper', 'Đang dựng', f.job?.maker === 'factory' ? 'ở xưởng' : 'Claude Code trên máy này'];
   else if (kind === 'failed') [tone, icon, head, rest] = ['err', 'x_circle', 'Dựng lỗi', `${f.job?.ended_at ? `lúc ${M.hm(f.job.ended_at)}, ` : ''}bài chưa có video`];
   else if (kind === 'weak') [tone, icon, head, rest] = ['wait', 'alert', 'Vẫn là nháp', 'câu mở đầu chưa qua vòng thử'];
   else if (kind === 'approval' && !f.problem && f.d.video?.media) [tone, icon, head, rest] = ['wait', 'hourglass', 'Chờ bạn duyệt', d.approval?.created_at ? `Đội gửi ${M.when(d.approval.created_at, now)}` : ''];
@@ -2724,7 +2740,7 @@ function blockerRow(b) {
   const x = J.blockerText(b) ?? M.blockerText(b, ctx());
   const press = () => {
     if (b.do?.sheet) openSheet(b.do.sheet.kind, b.do.sheet.key);
-    else if (b.title_code === 'job_failed') J.openJob(U, b.do?.conversation_id);
+    else if (b.title_code === 'job_failed') J.openMaker(U, b.do);
     else if (b.do?.action?.name === 'resume') pauseAll(false, button);
   };
   const button = btn(x.label, press, { k: `do:${b.id}` }), stale = T.staleHandoff(b, Date.now());

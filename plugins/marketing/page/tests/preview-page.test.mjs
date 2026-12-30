@@ -340,11 +340,11 @@ test('jobs that could not be read: a partial line with Thử lại that reads ag
   const { w } = await setup();
   let healthy = false;
   const d = await desk(w, { view: (input, out) => (out.view === 'today' ? today(healthy ? { rows: [jobs.run], partial: false } : { rows: [], partial: true, why: 'unreachable' })(input, out) : out) });
-  assert.match(main(d), /Chưa đọc được việc Claude Code.*Thử lại/);
+  assert.match(main(d), /Chưa đọc được việc dựng video.*Thử lại/);
   assert.match(main(d), /Bàn vẫn hiện bài đang viết/);
   healthy = true;
   await press(d, k(d, 'jobs:retry'));
-  assert.doesNotMatch(main(d), /Chưa đọc được việc Claude Code/);
+  assert.doesNotMatch(main(d), /Chưa đọc được việc dựng video/);
   assert.match(main(d), /Video: đang dựng/);
   const none = await desk(w, { view: today(null) });
   assert.doesNotMatch(main(none), /Claude Code|Mở phiên/);
@@ -456,4 +456,21 @@ test('the page and the tools it was given are product-neutral and inside the siz
   assert.ok((await lines('model.js')) <= 844, 'model.js does not grow');
   for (const n of ['media.js', 'preview.js', 'jobs-ui.js', 'root-ui.js', 'text.js']) assert.ok((await lines(n)) <= 800, n);
   assert.ok((await readFile(new URL('../desk.css', import.meta.url), 'utf8')).split('\n').length <= 800);
+});
+
+test('a video at the factory: its row opens the task and says why the step is missing; one not sent says so; a failed one opens its task', async () => {
+  const { w } = await setup();
+  const sent = { key: 'job-x', title: 'Video: ở xưởng', product: 'acme', maker: 'factory', task_id: 't-1', unread: 'no_task_read', state: 'running', runtime_state: null, conversation_id: null, step: null, minutes: 134, posts: [] };
+  const unsent = { ...sent, key: 'job-y', title: 'Video: chưa gửi', state: 'waiting', task_id: null, unread: undefined };
+  const failed = { id: 'job_failed:job-z', kind: 'job_failed', tone: 'err', product: 'acme', at: iso(Date.now()), title_code: 'job_failed', title_args: { title: 'Video: hỏng' }, meta_code: 'job_failed_why', meta_args: { reason: null, error: 'Thiếu giọng đọc.' }, do: { label_code: 'open_job', task_id: 't-2' } };
+  const d = await desk(w, { view: today({ rows: [sent, unsent], partial: false }, [failed]) });
+  const m = main(d);
+  assert.match(m, /Video: ở xưởng.*Xưởng đang dựng\. Chưa xem được từng bước ở đây: Soot chưa cho plugin đọc việc đã gửi.*2 giờ 14 phút.*Mở việc/);
+  assert.match(m, /Video: chưa gửi.*Chưa gửi xưởng/);
+  assert.doesNotMatch(m, /Claude Code|null|undefined/);
+  await press(d, k(d, 'job:open:job-x'));
+  assert.deepEqual(d.opened, ['nest://task/t-1']);
+  assert.match(m, /Thiếu giọng đọc\..*Mở việc/);
+  await press(d, k(d, 'do:job_failed:job-z'));
+  assert.equal(d.opened.at(-1), 'nest://task/t-2');
 });
