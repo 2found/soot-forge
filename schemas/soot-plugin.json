@@ -56,7 +56,7 @@
                 ]
               },
               "ui": {
-                "description": "ui describes the binding form Nest shows for the platform.",
+                "description": "ui describes the binding form the app shows for the platform.",
                 "type": "object"
               }
             },
@@ -77,7 +77,7 @@
       ]
     },
     "description": {
-      "description": "This is the plugin-manifest-ui LocalizedText: a plain string, or {vi, en?}. A plain string is the Vietnamese text. Nest shows vi, then en.",
+      "description": "This is the plugin-manifest-ui LocalizedText: a plain string, or {vi, en?}. A plain string is the Vietnamese text. The app shows vi, then en.",
       "oneOf": [
         {
           "minLength": 1,
@@ -120,7 +120,7 @@
       "description": "This is presentation metadata, never a capability grant. A plugin declares its tool areas in tool_areas (or one in the legacy tool_area), its mini apps and its renderers.",
       "properties": {
         "miniapps": {
-          "description": "Mini apps are the screens the plugin adds to Nest.",
+          "description": "Mini apps are the screens the plugin adds to the app.",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -513,7 +513,7 @@
               ]
             },
             "kind": {
-              "description": "kind names the renderer. It is open: Nest draws a built-in kind or the plugin's own renderer, and the host never branches on it.",
+              "description": "kind names the renderer. It is open: the app draws a built-in kind or the plugin's own renderer, and the host never branches on it.",
               "type": [
                 "string",
                 "null"
@@ -650,7 +650,7 @@
                 ]
               },
               "kind": {
-                "description": "kind names the renderer. It is open: Nest draws a built-in kind or the plugin's own renderer, and the host never branches on it.",
+                "description": "kind names the renderer. It is open: the app draws a built-in kind or the plugin's own renderer, and the host never branches on it.",
                 "type": [
                   "string",
                   "null"
@@ -843,7 +843,7 @@
             "additionalProperties": false,
             "properties": {
               "check": {
-                "description": "check names a read-only tool of the same plugin that tries the stored value against its service and answers {state, ok, message}. Nest offers a check button on the key only when the plugin declares one.",
+                "description": "check names a read-only tool of the same plugin that tries the stored value against its service and answers {state, ok, message}. The app offers a check button on the key only when the plugin declares one.",
                 "type": [
                   "string",
                   "null"
@@ -868,7 +868,7 @@
               },
               "oauth": {
                 "additionalProperties": false,
-                "description": "oauth makes the operator's value a sign-in instead of a typed secret: Nest shows \"Sign in with Google\" and the runtime stores the result of an authorization-code + PKCE flow as this credential. Only with from \"operator\".",
+                "description": "oauth makes the operator's value a sign-in instead of a typed secret: The app shows \"Sign in with Google\" and the runtime stores the result of an authorization-code + PKCE flow as this credential. Only with from \"operator\".",
                 "properties": {
                   "provider": {
                     "description": "provider is the identity provider: \"google\", or an id the plugin declares in oauth_providers.",
@@ -914,7 +914,7 @@
               "null"
             ]
           },
-          "description": "credentials maps each {{cred:NAME}} the plugin's tools use to where its value comes from and how Nest explains it.",
+          "description": "credentials maps each {{cred:NAME}} the plugin's tools use to where its value comes from and how the app explains it.",
           "type": [
             "object",
             "null"
@@ -1373,7 +1373,7 @@
             ]
           },
           "scope": {
-            "description": "scope is nest (the default) or team. A team value never falls back to the Nest value or another team's.",
+            "description": "scope is machine (the default) or team. A team value never falls back to the runtime value or another team's.",
             "type": [
               "string",
               "null"
@@ -1457,7 +1457,7 @@
             ]
           },
           "scope": {
-            "description": "scope is nest (the default) or team.",
+            "description": "scope is machine (the default) or team.",
             "type": [
               "string",
               "null"
@@ -1526,7 +1526,7 @@
             ]
           },
           "label": {
-            "description": "label is the present-tense step Nest shows while a chat or schedule runs the tool (\"Checking the post\"): one short line of plain words.",
+            "description": "label is the present-tense step the app shows while a chat or schedule runs the tool (\"Checking the post\"): one short line of plain words.",
             "type": [
               "string",
               "null"
@@ -1669,7 +1669,7 @@
                 ]
               },
               "label": {
-                "description": "label is the step Nest shows while the tool runs (\"Checking the post\").",
+                "description": "label is the step the app shows while the tool runs (\"Checking the post\").",
                 "type": [
                   "string",
                   "null"

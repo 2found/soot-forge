@@ -23,11 +23,9 @@
   },
   "tools": [
     {
-      "title": "Tìm trên web",
       "name": "web_search"
     },
     {
-      "title": "Đọc trang web",
       "name": "web_fetch"
     }
   ]
