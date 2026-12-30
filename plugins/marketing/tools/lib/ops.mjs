@@ -435,7 +435,8 @@ const PLATFORM_LABEL = { x: 'X', facebook: 'Facebook', reddit: 'Reddit', tiktok:
 /** A platform's name; TikTok has one channel per account, so its name carries the account ("TikTok @lohi"). */
 const channelLabel = (c, platform = c?.platform ?? platformOf(c?.key)) => (platform === 'tiktok' ? `TikTok ${c.account ?? String(c.key).replace(/^tiktok-?/, '') ?? ''}`.trim() : PLATFORM_LABEL[platform] ?? platform);
 export const SIGN_IN_STEPS = 'Bấm Đăng nhập → đăng nhập trên trang vừa mở → bấm Tôi đã đăng nhập';
-const needKey = n => `${n.kind}:${n.id}:${n.reason}`;
+/** A need's key names its card, and a card id takes a code only: a reason somebody wrote as a sentence is `other`. */
+export const needKey = n => `${n.kind}:${n.id}:${/^[a-z0-9_]{1,40}$/.test(n.reason ?? '') ? n.reason : 'other'}`;
 
 export async function clearAttention(store, kind, ref) {
   await store.remove('attention', [eq('kind', kind), eq('ref', ref)]);
