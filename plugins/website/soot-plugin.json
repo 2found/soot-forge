@@ -24,6 +24,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Đăng lên website",
       "name": "publish",
       "effects": ["outside"],
       "description": "Publish one locale of your bounded marketing region. IDs are globally unique; replay only identical content including language presence/omission.",
@@ -180,6 +181,7 @@
       }
     },
     {
+      "title": "Xem phần đang đăng trên website",
       "name": "inspect",
       "description": "Read the exact locale's published marketing snapshot. Missing VI is null; omission means English.",
       "parameters": {
@@ -212,6 +214,7 @@
       }
     },
     {
+      "title": "Lưu hoặc đăng bài viết",
       "name": "cms_save",
       "effects": ["outside"],
       "description": "Save a CMS draft, publish or archive with revision checking. Never automatically retry an uncertain write; retain requestId and identical payload.",
@@ -290,6 +293,7 @@
       }
     },
     {
+      "title": "Xem bài viết trên website",
       "name": "cms_inspect",
       "description": "Inspect the authenticated latest CMS revision and Markdown for a slug; missing post returns post:null.",
       "parameters": {

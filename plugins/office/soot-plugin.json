@@ -26,6 +26,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Đọc tệp Office",
       "name": "inspect",
       "description": "Read bounded paragraphs, worksheet cells, slide text/notes or PDF pages/forms. Indexes are zero-based except Excel coordinates.",
       "parameters": {
@@ -85,6 +86,7 @@
       }
     },
     {
+      "title": "Tạo tệp Office",
       "name": "compose",
       "effects": ["inside"],
       "description": "Create a new docx/xlsx/pptx/pdf from a workspace JSON spec. See skill for spec contract. Large content belongs in spec files.",
@@ -136,6 +138,7 @@
       }
     },
     {
+      "title": "Sửa bản sao tệp Office",
       "name": "edit",
       "effects": ["inside"],
       "description": "Edit a copy: DOCX/PPTX style-preserving replacements, or XLSX cell updates. Source remains unchanged.",
@@ -184,6 +187,7 @@
       }
     },
     {
+      "title": "Ghép và sửa PDF",
       "name": "pdf_modify",
       "effects": ["inside"],
       "description": "Merge/select/rotate PDF pages or fill existing form fields. Page indexes are zero-based; output is not flattened.",
@@ -257,6 +261,7 @@
       }
     },
     {
+      "title": "Chụp trang PDF",
       "name": "render",
       "effects": ["inside"],
       "description": "Render one zero-based PDF page to PNG through PDFium. Check glyphs/layout before delivery.",
@@ -308,6 +313,7 @@
       }
     },
     {
+      "title": "Đổi định dạng tệp Office",
       "name": "convert",
       "effects": ["inside"],
       "description": "Convert legacy/modern Office input through separately installed, host-bound LibreOffice. Conversion is optional and may change layout.",

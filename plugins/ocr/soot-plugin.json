@@ -24,6 +24,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Xem tài liệu cần nhận chữ",
       "name": "assess",
       "description": "Assess a bounded image/PDF page set without sending it to a model. A text layer is not proof of visual completeness.",
       "parameters": {
@@ -67,6 +68,7 @@
       }
     },
     {
+      "title": "Nhận chữ từ ảnh và PDF",
       "name": "recognize",
       "effects": ["inside"],
       "description": "Write page-attributed Markdown. Native PDF text is reused unless force=true; scans use host OCR_BINDING OpenAI-compatible DeepSeek OCR endpoint.",

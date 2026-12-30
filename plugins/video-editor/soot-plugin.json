@@ -24,6 +24,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Xem thông tin video",
       "name": "probe",
       "description": "Inspect real codecs, canvas, audio streams and duration with host-bound FFprobe.",
       "parameters": {
@@ -58,6 +59,7 @@
       }
     },
     {
+      "title": "Kiểm tra bản dựng video",
       "name": "validate",
       "description": "Validate timeline JSON, measured asset ranges, caption timing and safe-area glyph bounds before rendering.",
       "parameters": {
@@ -92,6 +94,7 @@
       }
     },
     {
+      "title": "Xuất video",
       "name": "render",
       "effects": ["inside"],
       "description": "Render a JSON timeline to H.264 MP4; image zooms, trims, fades, explicit audio mix and Vietnamese-safe captions. Source clip audio requires explicit audio track.",
@@ -134,6 +137,7 @@
       }
     },
     {
+      "title": "Chụp các cảnh của video",
       "name": "contact_sheet",
       "effects": ["inside"],
       "description": "Decode 1..12 selected frames of a final video into a PNG contact sheet. Zero decoded samples is a failure.",
@@ -187,6 +191,7 @@
       }
     },
     {
+      "title": "Dựng video bằng HyperFrames",
       "name": "hyperframes",
       "effects": ["inside"],
       "description": "Run fixed actions of a separately installed pinned HyperFrames CLI on an authored project. No arbitrary argv, package installs, publish or cloud actions.",

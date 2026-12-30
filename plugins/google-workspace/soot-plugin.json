@@ -26,6 +26,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Xem danh sách Google Docs",
       "name": "docs_list",
       "description": "List visible Google Docs with Drive pagination. No sharing or full-drive read scope implied.",
       "parameters": {
@@ -63,6 +64,7 @@
       }
     },
     {
+      "title": "Đọc Google Docs",
       "name": "docs_read",
       "description": "Read selected tab content and current revision. API indexes are UTF-16 code units.",
       "parameters": {
@@ -113,6 +115,7 @@
       }
     },
     {
+      "title": "Tạo Google Docs",
       "name": "docs_create",
       "effects": ["outside"],
       "description": "Create one private Google Doc with stable action_id. Duplicate successful actions return the stored receipt; pending actions require reconciliation.",
@@ -155,6 +158,7 @@
       }
     },
     {
+      "title": "Sửa Google Docs",
       "name": "docs_batch_update",
       "effects": ["outside"],
       "description": "Apply 1..100 Docs text/style/table requests from a JSON spec, with requiredRevisionId and explicit tab targeting. Never retries unknown outcomes.",
@@ -211,6 +215,7 @@
       }
     },
     {
+      "title": "Tải Google Docs về",
       "name": "docs_export",
       "effects": ["inside"],
       "description": "Download one Drive export up to 10 MiB to a new local file.",
@@ -262,6 +267,7 @@
       }
     },
     {
+      "title": "Xem thông tin Google Sheets",
       "name": "sheets_info",
       "description": "Get spreadsheet title, URL and tab/grid metadata without cell data.",
       "parameters": {
@@ -296,6 +302,7 @@
       }
     },
     {
+      "title": "Đọc Google Sheets",
       "name": "sheets_read",
       "description": "Read a bounded A1 rectangle; FORMULA reads return a snapshot for preflight-guarded writes.",
       "parameters": {
@@ -345,6 +352,7 @@
       }
     },
     {
+      "title": "Tạo Google Sheets",
       "name": "sheets_create",
       "effects": ["outside"],
       "description": "Create spreadsheet with 1..20 named tabs. Stable action receipt prevents local duplicate creation.",
@@ -399,6 +407,7 @@
       }
     },
     {
+      "title": "Sửa Google Sheets",
       "name": "sheets_update",
       "effects": ["outside"],
       "description": "Update an exact A1 rectangle from values JSON after checking the FORMULA snapshot. Preflight is non-atomic; no server revision lock is claimed.",
@@ -460,6 +469,7 @@
       }
     },
     {
+      "title": "Thêm dòng vào Google Sheets",
       "name": "sheets_append",
       "effects": ["outside"],
       "description": "Append bounded rows to the logical table detected in the A1 range using INSERT_ROWS. RAW by default; unknown append outcomes never replay.",
@@ -516,6 +526,7 @@
       }
     },
     {
+      "title": "Xem tệp trên Drive",
       "name": "drive_list",
       "description": "List accessible Drive files with pagination and optional exact parent/type filters; not fuzzy name search.",
       "parameters": {
@@ -569,6 +580,7 @@
       }
     },
     {
+      "title": "Xem thông tin tệp Drive",
       "name": "drive_get",
       "description": "Read actual file MIME, size, parents, version and download capability.",
       "parameters": {
@@ -603,6 +615,7 @@
       }
     },
     {
+      "title": "Tải tệp từ Drive",
       "name": "drive_download",
       "effects": ["inside"],
       "description": "Download binary file up to 64 MiB; verify actual length and advertised checksum. Google-native files need export.",
@@ -645,6 +658,7 @@
       }
     },
     {
+      "title": "Xuất tệp Drive",
       "name": "drive_export",
       "effects": ["inside"],
       "description": "Export Docs/Sheets/Slides to supported PDF/Office/text formats up to 10 MiB. CSV contains first sheet only.",
@@ -699,6 +713,7 @@
       }
     },
     {
+      "title": "Tạo thư mục Drive",
       "name": "drive_folder",
       "effects": ["outside"],
       "description": "Create folder with optional parent. No sharing changes requested; parent permissions may be inherited.",
@@ -747,6 +762,7 @@
       }
     },
     {
+      "title": "Tải tệp lên Drive",
       "name": "drive_upload",
       "effects": ["outside"],
       "description": "Upload new local Office/PDF/text/image/audio/video file up to 5 MiB using multipart upload. No conversion or overwrite.",
@@ -801,6 +817,7 @@
       }
     },
     {
+      "title": "Đổi tên hoặc chuyển tệp Drive",
       "name": "drive_update",
       "effects": ["outside"],
       "description": "Rename or move an existing file after checking its read version. Check is non-atomic; moving may inherit parent permissions.",

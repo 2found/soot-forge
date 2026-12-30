@@ -24,6 +24,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Xuất bản nháp",
       "name": "export",
       "effects": ["inside"],
       "description": "Export a draft (artifact ref or inline text) as a validated Markdown or sanitized HTML artifact. Returns an artifact ref.",

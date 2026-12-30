@@ -24,6 +24,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Xem kho tài liệu",
       "name": "view",
       "description": "Kho tài liệu page view (operator only): body {kind: overview|pools|query|activity|status, input}. Requires the host interface marker; unavailable to model calls.",
       "parameters": {
@@ -69,6 +70,7 @@
       }
     },
     {
+      "title": "Sửa kho tài liệu",
       "name": "action",
       "effects": ["outside"],
       "description": "Kho tài liệu page action (operator only): body {kind: write|manage, input} with request_id, revision and generation guards. Requires the host interface marker; unavailable to model calls.",

@@ -24,6 +24,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Xem các kho tài liệu",
       "name": "pools",
       "description": "Discover accessible collections and subcollections in this workspace. Returns paths and paginated results. Existing pool IDs are collection IDs.",
       "parameters": {
@@ -72,6 +73,7 @@
       }
     },
     {
+      "title": "Tìm trong kho tài liệu",
       "name": "query",
       "description": "Read/search collection documents, or inspect bounded conversation/run references. Permissions are always rechecked.",
       "parameters": {
@@ -168,6 +170,7 @@
       }
     },
     {
+      "title": "Xem trạng thái ghi",
       "name": "status",
       "description": "Inspect a saved request receipt without resubmitting it. A pool manager can specify the original owner to inspect an interrupted or revoked writer.",
       "parameters": {
@@ -209,6 +212,7 @@
       }
     },
     {
+      "title": "Ghi tài liệu",
       "name": "write",
       "effects": ["outside"],
       "description": "Write one document. Every call names pool. append adds an independent entry: send pool, title, content (duplicate content allowed, omit id). upsert creates or replaces a stable document: send pool, id, title and the whole content (or url to import a page). remove: pool and id. A request_id identifies one intent; retry with the same ID. PostgreSQL enforces grants, revisions and per-document serialization.",
@@ -311,6 +315,7 @@
       }
     },
     {
+      "title": "Quản lý kho tài liệu",
       "name": "manage",
       "effects": ["outside"],
       "description": "Manage collections: create, rename/move, set inheritance, make a collection public or private, grant/revoke a bound Soot, team or the whole workspace (team \"@workspace\"). Removing a collection with children is rejected.",

@@ -24,6 +24,7 @@
   "tools": [
     {
       "description": "File ONE row of customer feedback in the voice-of-customer table: its kind and a one-line summary of the THEME in your own words. Other teams may be given this table, so the row must carry no customer identity: no name, email, phone, handle, user or conversation id, and no quoted message. Call it once per note.",
+      "title": "Ghi ý kiến khách",
       "name": "voc_record",
       "effects": ["inside"],
       "parameters": {
@@ -61,6 +62,7 @@
       }
     },
     {
+      "title": "Ghi vào sổ phản hồi",
       "name": "ledger_file",
       "effects": ["inside"],
       "description": "File ONE feedback note (FB-…) in the desk's private ledger and close or route it by fixed rules: a re-sent note updates its row, never a second one. The tool writes the note's identity-free voc row itself (from theme) the first time. Routing is code: only a money, account or policy decision (or a lead who left a contact) becomes a founder need; a technical bug goes to the engineering backlog (its voc bug row) and never becomes a founder need; a note the customer already got the full answer to closes at once. same_as names the original row of the same issue: the repeat closes onto it. Answers status, route and whether this ref belongs in the run's one report_blocker (founder_need).",
@@ -169,6 +171,7 @@
       }
     },
     {
+      "title": "Sửa sổ phản hồi",
       "name": "ledger_update",
       "effects": ["inside"],
       "description": "Change ONE ledger row by ref: status done when what we owed is settled (or open to reopen it), add a dated note line, tags, the severity, what the customer heard (answered) or the founder decision (none clears it). A changed decision or answer re-routes the row by the same rules, and a row the rules close closes.",
@@ -239,6 +242,7 @@
       }
     },
     {
+      "title": "Gộp phản hồi trùng",
       "name": "ledger_merge",
       "effects": ["inside"],
       "description": "Close ledger rows that are ALREADY filed onto the oldest row of the same issue, in one call: each repeat closes as a duplicate, and the original counts them and keeps one line for each. Use it when several open rows are one problem; a new note uses same_as in ledger_file instead. All refs are checked first: a refused call changes nothing. A row that waits for the founder merges only onto a row that also does.",
@@ -285,6 +289,7 @@
       }
     },
     {
+      "title": "Đọc sổ phản hồi",
       "name": "ledger_query",
       "description": "Read the desk's ledger: rows newest first (brief; full: true adds contact and detail) and counts by kind, route and status of every matching row (up to 500). Filters: ref, status, route (founder, engineering, digest), kind, severity, day (YYYY-MM-DD or today, in VOC_TIMEZONE), day_from/day_to, since_days.",
       "parameters": {
@@ -368,6 +373,7 @@
       }
     },
     {
+      "title": "Dọn sổ phản hồi",
       "name": "ledger_sweep",
       "effects": ["inside"],
       "stands_alone": true,
@@ -390,6 +396,7 @@
       }
     },
     {
+      "title": "Chép sổ phản hồi cũ",
       "name": "ledger_import",
       "effects": ["inside"],
       "description": "One-time, tool-only: copies the rows of an old soot-level support table (the table a desk kept with the data tool before this ledger) into the ledger, from inline rows (what operator/ledger-export --stdout prints), or from the file voc/ledger-import.json in the Files where the runtime gives this plugin the files.write scope; skips refs already there, then routes and closes them by the rules. Safe to run again.",

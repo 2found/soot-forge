@@ -24,6 +24,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Tạo link tải tạm",
       "name": "r2_share",
       "effects": ["outside"],
       "description": "Copy an artifact (or existing key) into R2 and return a presigned public GET URL with TTL<=24h.",
@@ -59,6 +60,7 @@
       }
     },
     {
+      "title": "Tải tệp lên R2",
       "name": "r2_upload",
       "effects": ["outside"],
       "description": "Upload an artifact ref to R2 under a stable object key.",
@@ -95,6 +97,7 @@
       }
     },
     {
+      "title": "Xóa tệp trên R2",
       "name": "r2_unshare",
       "effects": ["outside"],
       "description": "Delete an R2 object — every presigned URL to it dies.",
@@ -124,6 +127,7 @@
       }
     },
     {
+      "title": "Xem tệp trên R2",
       "name": "r2_list",
       "description": "List objects in the bound R2 bucket. Follow next_cursor while truncated; never assume the first page is complete.",
       "parameters": {
@@ -160,6 +164,7 @@
       }
     },
     {
+      "title": "Đưa Worker lên mạng",
       "name": "worker_deploy",
       "effects": ["outside"],
       "description": "Deploy a single-file Worker script (ES module) and enable its workers.dev route.",
@@ -195,6 +200,7 @@
       }
     },
     {
+      "title": "Xóa Worker",
       "name": "worker_delete",
       "effects": ["outside"],
       "description": "Delete a deployed Worker by name.",
@@ -224,6 +230,7 @@
       }
     },
     {
+      "title": "Xem các Worker",
       "name": "worker_list",
       "description": "List deployed Workers.",
       "parameters": {
@@ -244,6 +251,7 @@
       }
     },
     {
+      "title": "Tạo cơ sở dữ liệu D1",
       "name": "d1_create",
       "effects": ["outside"],
       "description": "Create a D1 database; returns its uuid.",
@@ -274,6 +282,7 @@
       }
     },
     {
+      "title": "Chạy lệnh trên D1",
       "name": "d1_exec",
       "effects": ["outside"],
       "description": "Run one SQL statement (<=8KiB) against a D1 database (uuid or name); returns JSON rows.",
@@ -312,6 +321,7 @@
       }
     },
     {
+      "title": "Xem các cơ sở dữ liệu D1",
       "name": "d1_list",
       "description": "List D1 databases in the bound account. Bounded page; follow pagination.next_page until 0.",
       "parameters": {
@@ -345,6 +355,7 @@
       }
     },
     {
+      "title": "Thêm bản ghi DNS",
       "name": "dns_create",
       "effects": ["outside"],
       "description": "Create an A/AAAA/CNAME/TXT record in the bound zone.",
@@ -396,6 +407,7 @@
       }
     },
     {
+      "title": "Xóa bản ghi DNS",
       "name": "dns_delete",
       "effects": ["outside"],
       "description": "Delete a DNS record by id in the bound zone.",
@@ -426,6 +438,7 @@
       }
     },
     {
+      "title": "Xem bản ghi DNS",
       "name": "dns_list",
       "description": "List DNS records in the bound zone. Bounded page; follow pagination.next_page until 0.",
       "parameters": {
@@ -459,6 +472,7 @@
       }
     },
     {
+      "title": "Dựng dịch vụ link ngắn",
       "name": "shortlink_setup",
       "effects": ["outside"],
       "description": "Provision a shortlink service: D1 '<worker>-links' db + links table + redirect worker on workers.dev. Idempotent.",
@@ -489,6 +503,7 @@
       }
     },
     {
+      "title": "Tạo link ngắn",
       "name": "shortlink_mint",
       "effects": ["outside"],
       "description": "Mint a short link {worker}.{sub}.workers.dev/<code> redirecting to an https url, or to an artifact ref shared via R2 first.",
@@ -533,6 +548,7 @@
       }
     },
     {
+      "title": "Xóa link ngắn",
       "name": "shortlink_revoke",
       "effects": ["outside"],
       "description": "Delete a short link by code.",
@@ -567,6 +583,7 @@
       }
     },
     {
+      "title": "Xem các link ngắn",
       "name": "shortlink_list",
       "description": "List links for a shortlink service (most recent 100).",
       "parameters": {

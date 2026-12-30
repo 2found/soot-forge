@@ -24,6 +24,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Kiểm tra tệp giọng đọc",
       "name": "inspect",
       "description": "Measure PCM WAV from samples; reject truncated audio. Does not claim acoustic word alignment or listening quality.",
       "parameters": {
@@ -57,6 +58,7 @@
       }
     },
     {
+      "title": "Xem các giọng đọc",
       "name": "voices",
       "description": "List voice references served by the bound OmniVoice service.",
       "parameters": {
@@ -82,6 +84,7 @@
       }
     },
     {
+      "title": "Tạo giọng đọc",
       "name": "synthesize",
       "effects": ["inside"],
       "description": "Synthesize exact text with OmniVoice, validate WAV, publish a new file and return duration/transcript/hash. No voice fallback.",

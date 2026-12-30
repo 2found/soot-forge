@@ -24,6 +24,7 @@
   "sandbox": "host",
   "tools": [
     {
+      "title": "Xem kích thước ảnh",
       "name": "inspect",
       "description": "Inspect actual PNG dimensions and alpha; does not judge prompt fidelity.",
       "parameters": {
@@ -56,6 +57,7 @@
       }
     },
     {
+      "title": "Tạo ảnh",
       "name": "generate",
       "effects": ["inside"],
       "description": "Generate or edit one PNG with pinned Qwen Image 2.1 Turbo Q4_K_M. Pass the attached image path as reference for edits.",
