@@ -32,7 +32,7 @@ export function persistentSoots(value = process.env.SOOT_BROWSER_PERSISTENT_SOOT
   return new Set(String(value ?? '').split(',').map(s => s.trim()).filter(s => SAFE_ID.test(s)));
 }
 // Named profiles (contract browser-profiles): a person signs a profile in once
-// and grants it to teams or Soots in Nest. The host passes the ids the calling
+// and grants it to teams or Soots in the app. The host passes the ids the calling
 // Soot may open in SOOT_BROWSER_PROFILES on every call; a host that predates
 // profiles passes nothing, and then no profile opens.
 export const PROFILE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -40,7 +40,7 @@ export function grantedProfiles(value = process.env.SOOT_BROWSER_PROFILES) {
   return new Set(String(value ?? '').split(',').map(s => s.trim()).filter(s => PROFILE_ID.test(s)));
 }
 // A conversation that asked for a profile keeps working in it: its later
-// calls, its live view and a person's input in Nest follow this link.
+// calls, its live view and a person's input in the app follow this link.
 export function profileLink(pluginRoot, conversation) { return join(pluginRoot,'.browser','named-links',conversation); }
 export async function linkedProfile(pluginRoot, conversation) {
   try { const v=(await readFile(profileLink(pluginRoot,conversation),'utf8')).trim(); return PROFILE_ID.test(v)?v:''; } catch { return ''; }
