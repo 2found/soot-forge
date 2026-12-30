@@ -26,8 +26,8 @@
       "id": "brand-style",
       "verdict": "covered",
       "wave": null,
-      "target": "core project profile (workspace.project.save) and the record output field",
-      "reason": "A brand voice already reaches every run of the product.",
+      "target": "the team profile (team.about.save) and the record output field",
+      "reason": "A brand voice already reaches every run of the team.",
       "sha256": "b06134f27075d5c53200ac37fb2ef8035ada671cf72c3dcac62b9b7afe9ed5ff"
     },
     {

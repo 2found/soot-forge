@@ -1,7 +1,7 @@
-// The business record: one row per project, the operating facts of a small business that job skills read on
+// The business record: the team's one row, the operating facts of a small business that job skills read on
 // demand (business_get) and that must never reach a writer's prompt: legal form, payday, payroll, personal
 // transfer rules, the places its numbers come from. The customer-safe half (what it sells, to whom, the voice)
-// is the Nest's project profile, not this table. Every save keeps the previous revision in business_history, so
+// is the team's profile, not this table. Every save keeps the previous revision in business_history, so
 // the page can show it and restore it.
 //
 // What is never stored: citizen ID numbers, bank account numbers, other people's phone numbers or addresses.
@@ -10,7 +10,6 @@
 // accountant packet and is never returned: reads say `tax_code_set`.
 import { eq, fail, callerOf, short } from './base.mjs';
 
-const PROJECT = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const TEAM = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const LEGAL_FORMS = ['ho-kinh-doanh', 'cong-ty', 'chua-dang-ky', 'unknown'];
 export const TAX_FILING = ['tu-khai', 'ke-toan', 'unknown'];
@@ -176,7 +175,7 @@ const FIELD_SET = new Set(FIELDS);
 /** The record as the tools return it: no tax code, only whether one is set. */
 export function recordOf(r) {
   if (!r) return null;
-  const out = { project: r.project };
+  const out = {};
   for (const k of FIELDS) {
     if (k === 'tax_code') continue;
     if (r[k] !== null && r[k] !== undefined) out[k] = r[k];
@@ -189,63 +188,48 @@ export function recordOf(r) {
 }
 const snapshot = r => Object.fromEntries(FIELDS.filter(k => r[k] !== null && r[k] !== undefined).map(k => [k, r[k]]));
 
-async function resolveProject(input, deps, { write }) {
-  const raw = input.project ?? deps.project;
-  if (raw !== undefined && raw !== null && raw !== '') {
-    if (typeof raw !== 'string' || !PROJECT.test(raw)) fail('invalid_request', 'project is a project id.');
-    return raw;
-  }
-  if (write) fail('needs_product', 'Name the business\'s project (project): the record belongs to one project.');
-  const rows = await deps.store.query('business', [], { limit: 3 });
-  if (rows.length === 0) return null;
-  if (rows.length === 1) return rows[0].project;
-  fail('needs_product', `There is more than one business record (${rows.map(r => r.project).join(', ')}); name one with project.`);
-  return null;
-}
-
-async function load(store, project) { return project ? store.one('business', [eq('project', project)]) : null; }
+const load = async store => (await store.query('business', [], { limit: 1 }))[0] ?? null;
 
 export async function business_get(input, deps) {
-  const project = await resolveProject(input, deps, { write: false });
-  const row = await load(deps.store, project);
-  return row ? { exists: true, business: recordOf(row) } : { exists: false, project, business: null };
+  const row = await load(deps.store);
+  return { exists: !!row, business: recordOf(row) };
 }
 
-async function writeRecord(deps, project, patch, { expect, by, replace = false }) {
-  const current = await load(deps.store, project);
+async function writeRecord(deps, patch, { expect, by, replace = false }) {
+  const current = await load(deps.store);
   const now = new Date(deps.now).toISOString();
   if (!current) {
     if (expect !== undefined && expect !== 0) fail('stale', 'The record does not exist yet.');
     if (!patch.name) fail('invalid_request', 'A first save needs a name.');
-    const row = { project, ...asRow(patch, {}, replace), revision: 1, onboarded_at: now };
+    // `revision` is unique, so of two first saves at once the second is refused: a team has one record.
+    const row = { ...asRow(patch, {}, replace), revision: 1, onboarded_at: now };
     try { await deps.store.insert('business', row); } catch (e) { if (e.code === 'conflict') fail('stale', 'The record was just created by another call; read it again.'); throw e; }
     return { created: true, row: { ...row }, changed: Object.keys(patch) };
   }
   if (expect !== undefined && Number(expect) !== current.revision) fail('stale', 'The record changed since it was read; read it again.');
   const set = { ...asRow(patch, current, replace), revision: current.revision + 1 };
   const changed = Object.keys(patch).filter(k => k === 'sources' || JSON.stringify((k === 'owners' ? set.owners : patch[k]) ?? null) !== JSON.stringify(current[k] ?? null));
-  const hit = await deps.store.update('business', [eq('project', project), eq('revision', current.revision)], set);
+  const hit = await deps.store.update('business', [eq('revision', current.revision)], set);
   if (!hit) fail('stale', 'The record changed since it was read; read it again.');
-  await deps.store.insert('business_history', { project, revision: current.revision, data: snapshot(current), by: String(by ?? ''), at: now });
+  await deps.store.insert('business_history', { revision: current.revision, data: snapshot(current), by: String(by ?? ''), at: now });
   return { created: false, row: { ...current, ...set }, changed };
 }
 
 export async function business_save(input, deps) {
-  const project = await resolveProject(input, deps, { write: true });
   const who = callerOf(deps.ctx);
   let patch;
-  if (input.restore !== undefined) patch = await restorePatch(deps, project, input.restore);
+  if (input.restore !== undefined) patch = await restorePatch(deps, input.restore);
   else patch = checkPatch(input.patch);
   if (!Object.keys(patch).length) fail('invalid_request', 'Nothing to save: patch is empty.');
   if (input.restore === undefined) refusePersonal(patch);
-  const out = await writeRecord(deps, project, patch, { expect: input.expect_revision, by: who.by, replace: input.restore !== undefined });
+  const out = await writeRecord(deps, patch, { expect: input.expect_revision, by: who.by, replace: input.restore !== undefined });
   return { saved: true, created: out.created, changed: out.changed, business: recordOf(out.row) };
 }
 
 /** A past revision as a patch: every field of the snapshot, and null for what the snapshot did not have. */
-async function restorePatch(deps, project, revision) {
+async function restorePatch(deps, revision) {
   if (!Number.isInteger(revision) || revision < 1) fail('invalid_request', 'restore is a revision number.');
-  const past = await deps.store.one('business_history', [eq('project', project), eq('revision', revision)]);
+  const past = await deps.store.one('business_history', [eq('revision', revision)]);
   if (!past) fail('not_found', `There is no saved revision ${revision}.`);
   const data = past.data ?? {};
   const patch = {};
@@ -261,33 +245,31 @@ async function restorePatch(deps, project, revision) {
 export const SAMPLES = ['Tuần này bán sao?', 'Tháng này có đủ tiền trả lương không?', 'Ai còn nợ tiền mình?', 'Khách đang giận, giúp mình trả lời'];
 
 export async function business_view(input, deps) {
-  const project = await resolveProject(input, deps, { write: false }).catch(e => { if (e.code === 'needs_product') return null; throw e; });
-  const row = await load(deps.store, project);
+  const row = await load(deps.store);
   const who = callerOf(deps.ctx);
-  const revisions = project ? (await deps.store.query('business_history', [eq('project', project)], { order: 'revision', desc: true, limit: 20 }))
-    .map(h => ({ revision: h.revision, at: h.at, by: h.by })) : [];
-  return { project, exists: !!row, can_act: who.onPage, samples: SAMPLES, business: recordOf(row), revisions };
+  const revisions = (await deps.store.query('business_history', [], { order: 'revision', desc: true, limit: 20 }))
+    .map(h => ({ revision: h.revision, at: h.at, by: h.by }));
+  return { exists: !!row, can_act: who.onPage, samples: SAMPLES, business: recordOf(row), revisions };
 }
 
 export async function business_action(input, deps) {
   const who = callerOf(deps.ctx);
   if (!who.onPage) fail('forbidden', 'Only the person, on the Hồ sơ page, acts here.');
-  const project = await resolveProject(input, deps, { write: true });
   if (input.revision !== undefined && input.op !== 'restore') {
-    const current = await load(deps.store, project);
+    const current = await load(deps.store);
     if (!current || Number(input.revision) !== current.revision) fail('stale', 'The record changed since the page read it.');
   }
   switch (input.op) {
     case 'restore': {
-      const patch = await restorePatch(deps, project, input.revision);
-      const out = await writeRecord(deps, project, patch, { by: 'person', replace: true });
+      const patch = await restorePatch(deps, input.revision);
+      const out = await writeRecord(deps, patch, { by: 'person', replace: true });
       return { saved: true, changed: out.changed, business: recordOf(out.row) };
     }
     case 'edit': {
       const patch = checkPatch(input.patch);
       refusePersonal(patch);
       if (!Object.keys(patch).length) fail('invalid_request', 'Nothing to save: patch is empty.');
-      const out = await writeRecord(deps, project, patch, { by: 'person' });
+      const out = await writeRecord(deps, patch, { by: 'person' });
       return { saved: true, changed: out.changed, business: recordOf(out.row) };
     }
     default: return fail('invalid_request', 'op is restore or edit.');

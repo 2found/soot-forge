@@ -1,7 +1,7 @@
 // Hồ sơ (small-business). The kit (_kit/miniapp.js) carries the bridge: soot.view reads business_view, soot.action
 // runs business_action. Text is set only as text (soot.el); no inline style. The view model carries codes and
-// values; the words are here. This is the half of the profile only the back office knows (the Nest's project
-// profile, which every assistant reads, is not shown here and holds no money, tax or payroll).
+// values; the words are here. This is the half of the profile only the back office knows (the team's
+// profile, which every assistant of the team reads, is not shown here and holds no money, tax or payroll).
 'use strict';
 (() => {
 const $ = id => document.getElementById(id);
@@ -57,7 +57,6 @@ function revisionsBlock(rev) {
 function draw(out) {
   S.data = out;
   const b = out.business;
-  $('scope').textContent = out.project ? `Sản phẩm ${out.project}` : 'Chưa chọn sản phẩm';
   const start = $('start');
   if (!out.exists) {
     start.hidden = false;
@@ -97,7 +96,7 @@ const REFUSED = {
 async function run(body, done) {
   if (S.busy) return;
   S.busy = true; say('Đang lưu…');
-  try { await soot.run('act', { ...(S.data?.project ? { project: S.data.project } : {}), ...body }); say(done, 'muted'); S.editing = null; }
+  try { await soot.run('act', body); say(done, 'muted'); S.editing = null; }
   catch (err) { say(REFUSED[err.code] ?? `Chưa lưu được: ${err.message}`, 'error'); }
   finally { S.busy = false; await load(); }
 }
@@ -105,15 +104,13 @@ const saveField = (key, raw) => { const v = EDIT[key][2](raw); return run({ op: 
 const restore = (button, revision) => { button.disabled = true; return run({ op: 'restore', revision }, `Đã khôi phục bản ${revision}.`); };
 
 async function load() {
-  const project = soot.project?.id;
-  try { draw(await soot.view('view', { args: project ? { project } : {} })); if (!S.busy) say(''); }
+  try { draw(await soot.view('view')); if (!S.busy) say(''); }
   catch (err) { say(`Chưa đọc được hồ sơ: ${err.message}`, 'error'); }
 }
 
 soot.ready(() => {
-  const kept = soot.cached('view', { args: soot.project?.id ? { project: soot.project.id } : {} });
+  const kept = soot.cached('view');
   if (kept) draw(kept);
-  soot.on('context', load);
   soot.live(load);
 });
 })();

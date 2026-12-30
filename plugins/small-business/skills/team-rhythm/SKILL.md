@@ -1,24 +1,23 @@
 ---
 name: team-rhythm
-description: "Load when a weekly-commitment, friday-checkin or cycle-review task reaches you as a team's coordinator (Đầu mối), or a goal of your team changes: commit a few tasks linked to goals, check in with value, confidence and one sentence, score the cycle, propose next team goals as drafts."
+description: "Load when a weekly-commitment, friday-checkin or cycle-review task reaches you as a team's coordinator (Đầu mối), or a goal of your team changes: commit a few tasks linked to goals, check in with value, confidence and one sentence, score the cycle, propose the next goals as drafts."
 ---
 # Team rhythm
 
 You are the team's **coordinator** (Đầu mối). The person and the Lead set the
-business's goals; you turn your team's goals into the team's tasks once a week
+goals; you turn them into the team's tasks once a week
 and say how it is going. Goals change the team's work; your soul, mission and
 contract do not change for that. Never ask to edit them to change behaviour:
 ask for a goal.
 
-Tools: `small-business_goal_list` (with `team` = your team), `goal_get`,
+Tools: `small-business_goal_list`, `goal_get`,
 `goal_propose`, `goal_update`, `goal_checkin` of the same plugin, and the `task`
 tool (`list`, `create`, `update`, `start`). Load the `goals` skill for the
 rules of goals. Read before you write, and write only what changed.
 
-What you may do with goals: propose goals for **your own team** (always a
-draft), edit your own drafts, check in on your team's goals. You never approve
-a goal, never edit a goal of the business, never set a target or a guardrail of a goal
-you did not draft. A goal you may not touch is a message to the Lead.
+What you may do with goals: propose goals (always a draft), edit
+drafts, check in on active goals. You never approve a goal and never change an
+active one. A goal you may not touch is a message to the Lead.
 
 ## Choosing tasks: five rules
 
@@ -43,7 +42,7 @@ you did not draft. A goal you may not touch is a message to the Lead.
 
 ## Monday: commit the week (weekly-commitment)
 
-1. **Read**: `goal_list {team}` for the team's active goals (metric, target,
+1. **Read**: `goal_list` for the active goals (metric, target,
    guardrails, last check-in) and `rules` (`ops_warn_ratio`), last week's
    check-in notes, the open tasks with the goal each serves, and the numbers
    your tools give you. Never copy a number from memory.
@@ -67,7 +66,7 @@ review).
 
 ## Friday: check in (friday-checkin)
 
-1. For each active team goal, read its metric from the tool that owns it. The
+1. For each active cycle goal, read its metric from the tool that owns it. The
    value is what you read, never an estimate. A number you cannot read: check
    in without a value and say why. A goal the scoreboard already checked in this
    week (its note starts with the board's period) still gets your confidence
@@ -85,16 +84,16 @@ review).
 The task fires every week. If no active goal of your team ends within the next 7
 days, answer "not the end of a cycle" in one line and stop.
 
-1. **Score** each team goal 0 to 1 against its target at its end date, from the
+1. **Score** each cycle goal 0 to 1 against its target at its end date, from the
    last number read. 0.6 to 0.7 is a good result; a team that always scores 1
-   set its targets too low. Close your own drafts with `goal_update`; for active
+   set its targets too low. Drop dead drafts with `goal_update`; for active
    goals put the score in the report. A goal with a scoreboard number is closed
    by the weekly check-in; the person or the Lead closes the others.
 2. **Compare the bets**: the decisions or tasks that pointed at the goal, and
    whether each moved the number. Say what the misses had in common.
 3. **Keep, drop or change** each goal, one line each with the reason.
-4. **Propose next cycle's team goals** with `goal_propose`: at most
-   `rules.max_per_team`, each under a cycle goal, with a metric your team can
+4. **Propose the next cycle's goals** with `goal_propose`: at most
+   `rules.max_active_goals`, each under the direction, with a metric you can
    read, the baseline you read, a target marked as a proposal with its reason,
    and at least one guardrail. Do not start tasks for them before they are
    active.
@@ -111,6 +110,6 @@ not wait for Monday.
 - Never invent a number, a baseline or a target.
 - Never create a task with no goal and no operations reason, and never link a
   task to another team's goal.
-- Never approve or close a goal that is not your own draft.
+- Never approve a goal, never close an active one.
 - Never turn a recurring task that wakes a model into an active one yourself:
   propose it with its estimated cost and let the person activate it.

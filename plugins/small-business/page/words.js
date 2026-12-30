@@ -29,20 +29,13 @@ const words = (() => {
   }
 
   const day = s => { const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T12:00:00` : s); return Number.isNaN(+d) ? '' : `${d.getDate()}/${d.getMonth() + 1}`; };
-  /** The one week every product's numbers are of, or null: products are read apart, so one can be a day ahead. */
-  const sharedPeriod = products => { const all = products.map(p => p.period).filter(Boolean); return all.every(p => p.from === all[0].from && p.to === all[0].to) ? all[0] ?? null : null; };
   const period = p => (p ? `Số tuần ${day(p.from)} – ${day(p.to)}` : '');
 
   const GOAL = { reached: ['Đã đạt', 'success'], on_track: ['Đúng nhịp', 'success'], behind: ['Đang chậm', 'warning'], unknown: ['Chưa có số', ''], upcoming: ['Sắp chạy', ''], ended: ['Hết hạn', 'warning'] };
   const STAGE = { queued: 'Chờ đến lượt', building: 'Đang dựng', answered: 'Đang dựng', measuring: 'Đang đo' };
   const VERDICT = { hit: ['Trúng', 'success'], miss: ['Trượt', 'error'], unmeasured: ['Không đo được', ''] };
   const DECISION = { go: 'Làm', later: 'Để sau', drop: 'Bỏ' };
-  const LEVEL = { direction: 'Hướng đi', cycle: 'Mục tiêu chu kỳ', team: 'Mục tiêu đội' };
-  // A team's shown name from its id; the page is given ids only.
-  const team = id => (id === 'business' ? 'Kinh doanh' : id ? id[0].toUpperCase() + id.slice(1).replace(/[-_]+/g, ' ') : '');
-  /** A title without the product name in front of it: the row already says the product. */
-  const bare = (title, name) => (name && title.toLowerCase().startsWith(`${name.toLowerCase()}:`) ? cap(title.slice(name.length + 1).trim()) : title);
-  const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
+  const LEVEL = { direction: 'Hướng đi', cycle: 'Mục tiêu chu kỳ' };
   const EFFORT = { S: 'việc nhỏ', M: 'việc vừa', L: 'việc lớn', XL: 'việc rất lớn' };
   const SOURCE = {
     forbidden: 'Khoá đọc bảng số bị từ chối. Nhập lại khoá trong Cài đặt của plugin.',
@@ -52,13 +45,12 @@ const words = (() => {
     failed: 'Bảng số báo lỗi. Số dưới đây là lần đọc gần nhất.',
   };
   const REFUSED = {
-    goal_cap_project: 'Sản phẩm đã đủ số mục tiêu đang chạy. Đóng một mục tiêu trước.',
-    goal_cap_team: 'Đội đã đủ số mục tiêu đang chạy. Đóng một mục tiêu trước.',
-    goal_direction_exists: 'Sản phẩm đã có một hướng đi đang chạy. Đóng hướng đi cũ trước.',
+    goal_cap: 'Đã đủ số mục tiêu đang chạy. Đóng một mục tiêu trước.',
+    goal_direction_exists: 'Đã có một hướng đi đang chạy. Đóng hướng đi cũ trước.',
     goal_guardrail_required: 'Mục tiêu này cần ít nhất một ngưỡng an toàn. Nhờ Lead thêm rồi duyệt lại.',
     stale: 'Mục này vừa đổi. Trang đã đọc lại, bạn xem rồi bấm lại nếu vẫn muốn.',
     forbidden: 'Chỉ người chủ mới bấm được ở trang này.',
   };
-  return { known, num, signed, change, day, period, sharedPeriod, team, bare, GOAL, STAGE, VERDICT, DECISION, LEVEL, EFFORT, SOURCE, REFUSED };
+  return { known, num, signed, change, day, period, GOAL, STAGE, VERDICT, DECISION, LEVEL, EFFORT, SOURCE, REFUSED };
 })();
 if (typeof module !== 'undefined') module.exports = words;

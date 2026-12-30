@@ -1,4 +1,4 @@
-// Kinh doanh (small-business): what waits for the owner, each product's goals against its numbers, what is being
+// Kinh doanh (small-business): what waits for the owner, the goals against their numbers, what is being
 // built, and which bets worked. The kit (_kit/miniapp.js) carries the bridge: soot.view reads overview_view,
 // soot.action runs overview_action. Text is set only as text (soot.el); no inline style. Words are in words.js.
 'use strict';
@@ -7,15 +7,12 @@ const W = words;
 const $ = id => document.getElementById(id);
 const el = (...a) => soot.el(...a);
 const SHOWN = 3;
-const S = { data: null, product: null, busy: false, all: false, history: null, open: new Set(), form: null };
+const S = { data: null, busy: false, all: false, history: null, open: new Set(), form: null };
 
 const say = (text, error = false) => { $('state').textContent = text; $('state').className = error ? 'error' : 'muted'; };
 const show = (id, ...kids) => { const n = $(id), list = kids.flat().filter(Boolean); n.hidden = !list.length; n.replaceChildren(...list); };
 const badge = ([label, tone]) => el('span', { class: `badge ${tone}` }, label);
 const button = (label, cls, run) => el('button', { type: 'button', class: cls, onclick: run, ...(S.busy ? { disabled: true } : {}) }, label);
-const several = () => (S.data?.products.length ?? 0) > 1;
-const nameOf = id => S.data?.products.find(p => p.id === id)?.name ?? id;
-const mine = x => !S.product || x.product === S.product;
 
 /** A details element that stays open across a redraw. */
 function fold(key, cls, summary, ...body) {
@@ -34,7 +31,7 @@ function aim(w) {
     // The title mostly carries the target already: the line under it adds only what is missing, then who and when.
     const said = W.known(w.target) && w.title.includes(W.num(w.target, w.unit));
     return [name && W.known(w.target) && !said ? `${name}: ${W.known(w.baseline) ? `${W.num(w.baseline, w.unit)} → ` : ''}${W.num(w.target, w.unit)}` : '',
-      w.team ? `Đội ${W.team(w.team)}` : W.LEVEL[w.level] ?? '', w.start || w.end ? `${W.day(w.start ?? '') || '…'} – ${W.day(w.end ?? '') || '…'}` : ''].filter(Boolean).join(' · ');
+      W.LEVEL[w.level] ?? '', w.start || w.end ? `${W.day(w.start ?? '') || '…'} – ${W.day(w.end ?? '') || '…'}` : ''].filter(Boolean).join(' · ');
   }
   if (!name || !W.known(w.expected)) return '';
   return `Kỳ vọng: ${name} ${W.signed(w.expected, w.unit)} sau ${w.check_after_days} ngày`;
@@ -74,8 +71,8 @@ function ask(w, i) {
   const extra = [w.pain ? el('p', { class: 'small' }, `Khách gặp: ${w.pain}`) : null,
     w.kind === 'question' && w.raw && w.raw !== w.text ? el('div', { class: 'raw' }, w.raw) : null].filter(Boolean);
   const words = el('div', { class: 'what' },
-    el('span', { class: 'kind' }, [KIND[w.kind] ?? '', several() && !S.product ? nameOf(w.product) : ''].filter(Boolean).join(' · ')),
-    el('h3', {}, W.bare(w.title, nameOf(w.product))),
+    el('span', { class: 'kind' }, KIND[w.kind] ?? ''),
+    el('h3', {}, w.title),
     ...(body ? [el('p', {}, body)] : []),
     ...(meta ? [el('p', { class: 'small muted' }, meta)] : []),
     ...(extra.length ? [fold(`ask:${w.id}`, 'small', el('summary', {}, w.kind === 'question' ? 'Nguyên văn câu hỏi' : 'Vì sao'), ...extra)] : []));
@@ -83,7 +80,7 @@ function ask(w, i) {
 }
 
 function waiting() {
-  const list = S.data.waiting.filter(mine);
+  const list = S.data.waiting;
   if (!list.length) return show('waiting');
   const shown = S.all ? list : list.slice(0, SHOWN);
   show('waiting', el('h2', {}, `Chờ bạn (${list.length})`), el('ul', { class: 'rows' }, ...shown.map(ask)),
@@ -107,7 +104,7 @@ function delta(x) {
   return c ? el('span', { class: `small ${c.tone}` }, c.text) : null;
 }
 
-function goalRow(g, name) {
+function goalRow(g) {
   const act2 = S.data.can_act && g.state !== 'upcoming';
   const buttons = act2 ? el('div', { class: 'row' },
     button('Xong mục tiêu này', '', () => act({ op: 'goal_done', id: g.id, revision: g.revision }, 'Đã đóng mục tiêu.')),
@@ -119,7 +116,6 @@ function goalRow(g, name) {
     el('p', {}, g.title),
     dates ? el('p', { class: 'small muted' }, dates) : null,
     g.guardrails.length ? el('ul', { class: 'small' }, ...g.guardrails.map(rail)) : null,
-    g.teams.length ? el('ul', { class: 'small' }, ...g.teams.map(t => el('li', {}, `${W.team(t.team)}: ${W.bare(t.title, name)} (${W.GOAL[t.state]?.[0] ?? ''})`))) : null,
     buttons,
   ].filter(Boolean));
   const state = g.guardrails.some(r => r.breached) ? ['Vượt ngưỡng', 'error'] : W.known(g.value) && !W.known(g.target) ? ['Chưa đặt đích', ''] : W.GOAL[g.state] ?? ['', ''];
@@ -141,34 +137,32 @@ function sure(btn, label, run) {
   btn.dataset.sure = '1'; btn.textContent = label;
 }
 
-function product(p) {
-  const now = p.goals.filter(g => g.state !== 'upcoming'), next = p.goals.filter(g => g.state === 'upcoming');
+function goals() {
+  const p = S.data, now = p.goals.filter(g => g.state !== 'upcoming'), next = p.goals.filter(g => g.state === 'upcoming');
   const note = p.source_error ? W.SOURCE[p.source_error] ?? W.SOURCE.failed : p.stale ? `Số mới nhất là ${W.day(p.period?.to ?? '')}, đã cũ hơn một tuần.` : !p.period ? (p.has_source ? 'Bảng số chưa đọc lần nào. Lượt đọc đầu tiên chạy theo lịch tuần.' : 'Chưa nối bảng số. Nói với Lead số nào bạn đang theo dõi để nối.') : '';
-  return el('div', { class: 'product' },
-    ...(several() && !S.product ? [el('h2', {}, p.name)] : [el('h2', {}, 'Mục tiêu')]),
-    ...(p.direction ? [el('p', { class: 'lead' }, p.direction.title)] : []),
-    ...(p.period && !S.week ? [el('p', { class: 'small muted' }, W.period(p.period))] : []),
-    ...(note ? [el('p', { class: 'notice small' }, note)] : []),
-    ...(now.length ? [el('ul', { class: 'rows' }, ...now.map(g => goalRow(g, p.name)))] : p.numbers.length || (p.direction && p.has_source) ? [el('p', { class: 'muted small' }, 'Chưa có mục tiêu đang chạy. Nhờ Lead đề xuất một mục tiêu cho sản phẩm này.')] : []),
-    ...(next.length ? [fold(`next:${p.id}`, 'small', el('summary', { class: 'muted' }, `Chu kỳ sau: ${next.length} mục tiêu`), el('ul', { class: 'rows' }, ...next.map(g => goalRow(g, p.name))))] : []),
-    ...(p.ended?.length ? [fold(`ended:${p.id}`, 'small', el('summary', { class: 'muted' }, `Kỳ vừa xong: ${p.ended.length} mục tiêu`), el('ul', { class: 'rows' }, ...p.ended.map(endedRow)))] : []),
-    ...(p.numbers.length ? [el('dl', { class: 'numbers' }, ...p.numbers.map(n => el('div', {}, el('dt', {}, n.label), el('dd', {}, W.num(n.value, n.unit)), delta(n) ?? '')))] : []));
+  show('goals', el('h2', {}, 'Mục tiêu'),
+    p.direction ? el('p', { class: 'lead' }, p.direction.title) : null,
+    note ? el('p', { class: 'notice small' }, note) : null,
+    now.length ? el('ul', { class: 'rows' }, ...now.map(goalRow)) : p.numbers.length || (p.direction && p.has_source) ? el('p', { class: 'muted small' }, 'Chưa có mục tiêu đang chạy. Nhờ Lead đề xuất một mục tiêu.') : null,
+    next.length ? fold('next', 'small', el('summary', { class: 'muted' }, `Chu kỳ sau: ${next.length} mục tiêu`), el('ul', { class: 'rows' }, ...next.map(goalRow))) : null,
+    p.ended.length ? fold('ended', 'small', el('summary', { class: 'muted' }, `Kỳ vừa xong: ${p.ended.length} mục tiêu`), el('ul', { class: 'rows' }, ...p.ended.map(endedRow))) : null,
+    p.numbers.length ? el('dl', { class: 'numbers' }, ...p.numbers.map(n => el('div', {}, el('dt', {}, n.label), el('dd', {}, W.num(n.value, n.unit)), delta(n) ?? ''))) : null);
 }
 
 // ---------- being done, and what came of it ----------
 const stageOf = x => (x.stage !== 'measuring' || !x.check_at ? W.STAGE[x.stage] ?? '' : Date.parse(x.check_at) > Date.now() ? `Đo đến ${W.day(x.check_at)}` : 'Đến hạn chấm');
 
 function running() {
-  const list = S.data.running.filter(mine), t = S.data.topics;
-  const topics = !S.product && t.queued + t.handed > 0 ? el('p', { class: 'small muted' }, `${t.queued + t.handed} chủ đề bài viết đang ở chỗ đội Marketing.`) : null;
+  const list = S.data.running, t = S.data.topics;
+  const topics = t.queued + t.handed > 0 ? el('p', { class: 'small muted' }, `${t.queued + t.handed} chủ đề bài viết đang ở chỗ đội Marketing.`) : null;
   if (!list.length && !topics) return show('running');
   show('running', el('h2', {}, 'Đang làm'), list.length ? el('ul', { class: 'rows' }, ...list.map(x => el('li', { class: 'line' },
     el('span', { class: 'grow' }, x.title),
-    el('span', { class: 'aside small muted' }, [several() && !S.product ? nameOf(x.product) : '', stageOf(x)].filter(Boolean).join(' · '))))) : null, topics);
+    el('span', { class: 'aside small muted' }, stageOf(x))))) : null, topics);
 }
 
 function results() {
-  const r = S.data.results, list = r.items.filter(mine);
+  const r = S.data.results, list = r.items;
   const more = button(S.history ? 'Ẩn đã quyết' : 'Xem mọi việc đã quyết', 'link after', toggleHistory);
   if (!list.length) {
     if (!S.data.running.length && !r.next_check_at) return show('results');
@@ -181,7 +175,7 @@ function results() {
 
 function history() {
   if (!S.history) return show('history');
-  const list = S.history.filter(mine);
+  const list = S.history;
   show('history', el('h2', {}, 'Đã quyết'), list.length ? el('ul', { class: 'rows' }, ...list.map(x => el('li', { class: 'line' },
     el('div', { class: 'grow' }, el('div', {}, x.title), el('div', { class: 'small muted' }, [W.day(x.at), W.DECISION[x.decision], x.by === 'soot' ? 'Soot tự chọn' : ''].filter(Boolean).join(' · '))),
     S.data.can_act && x.reopen ? button('Mở lại', 'quiet', () => act({ op: 'reopen', id: x.id }, 'Đã đưa về Chờ bạn.')) : null))) : el('p', { class: 'small muted' }, 'Chưa có quyết định nào.'));
@@ -190,44 +184,25 @@ function history() {
 async function toggleHistory() {
   if (S.history) { S.history = null; return draw(); }
   say('Đang đọc…');
-  try { S.history = (await soot.view('view', { args: { ...input(), history: true } })).history ?? []; say(''); } catch (e) { say(`Chưa đọc được: ${e.message}`, true); }
+  try { S.history = (await soot.view('view', { args: { history: true } })).history ?? []; say(''); } catch (e) { say(`Chưa đọc được: ${e.message}`, true); }
   draw();
 }
 
 // ---------- the page ----------
-function picker() {
-  const host = $('switch'), list = S.data.products;
-  host.hidden = !!soot.project?.id || list.length < 2;
-  if (host.hidden) return;
-  host.replaceChildren(...[{ id: null, name: 'Tất cả' }, ...list].map(p => el('button', { type: 'button', 'aria-pressed': String(S.product === p.id), onclick: () => { S.product = p.id; S.all = false; draw(); } }, p.name)));
-}
-
 function draw() {
-  const d = S.data;
-  if (!d) return;
-  const products = d.products.filter(p => !S.product || p.id === S.product);
-  picker();
-  S.week = W.sharedPeriod(products);
-  $('period').textContent = W.period(S.week);
-  waiting();
-  // What needs a look first: goals behind, then any goal, then numbers, a bare product last. The switch keeps its order.
-  const rank = p => (p.goals.some(g => g.state === 'behind') ? 0 : p.goals.length ? 1 : p.period ? 2 : 3);
-  $('products').replaceChildren(...[...products].sort((a, b) => rank(a) - rank(b)).map(product));
-  if (!products.length) $('products').replaceChildren(el('p', { class: 'empty' }, 'Chưa có sản phẩm nào. Nói với Lead bạn đang bán gì để bắt đầu.'));
-  running(); results(); history();
+  if (!S.data) return;
+  $('period').textContent = W.period(S.data.period);
+  waiting(); goals(); running(); results(); history();
 }
-
-const input = () => ({ ...(soot.project?.id ? { project: soot.project.id } : {}), ...(soot.projects?.length ? { projects: soot.projects.map(p => ({ id: p.id, name: p.name })) } : {}) });
 
 function take(out) {
   S.data = out;
-  if (S.product && !out.products.some(p => p.id === S.product)) S.product = null;
   // Never redraw under an answer the owner is typing.
   if (S.form && $('note')?.value) return;
   draw();
 }
 async function load() {
-  try { const out = await soot.view('view', { args: input() }); take(out); if (!S.busy && $('state').textContent === 'Đang đọc…') say(''); }
+  try { const out = await soot.view('view'); take(out); if (!S.busy && $('state').textContent === 'Đang đọc…') say(''); }
   catch (e) {
     say(`Chưa đọc được trang: ${e.message} `, true);
     $('state').append(button('Thử lại', '', () => { say('Đang đọc…'); load(); }));
@@ -242,7 +217,7 @@ async function act(payload, done) {
   try {
     await soot.run('act', payload);
     S.form = null;
-    if (S.history) S.history = (await soot.view('view', { args: { ...input(), history: true } })).history ?? [];
+    if (S.history) S.history = (await soot.view('view', { args: { history: true } })).history ?? [];
     say(done);
   } catch (e) { say(W.REFUSED[e.code] ?? `Chưa lưu được: ${e.message}`, true); }
   S.busy = false;
@@ -251,9 +226,8 @@ async function act(payload, done) {
 }
 
 soot.ready(() => {
-  const kept = soot.cached('view', { args: input() });
+  const kept = soot.cached('view');
   if (kept) { take(kept); say(''); }
-  soot.on('context', () => { S.product = null; load(); });
   soot.live(load);
 });
 })();

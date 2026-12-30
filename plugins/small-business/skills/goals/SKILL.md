@@ -1,10 +1,10 @@
 ---
 name: goals
-description: "Load before you propose, change, approve or check in on a goal, or when a goal change reaches you: the three goal levels, metric and guardrails, caps, drafts and who approves them, linking tasks, and what to do with tasks and recurring tasks when a goal changes."
+description: "Load before you propose, change, approve or check in on a goal, or when a goal change reaches you: the two goal levels, metric and guardrails, caps, drafts and who approves them, linking tasks, and what to do with tasks and recurring tasks when a goal changes."
 ---
 # Goals
 
-A workspace says what it is trying to achieve with **goals**, and its work is
+A team says what it is trying to achieve with **goals**, and its work is
 **tasks** that serve them. The small-business plugin keeps the goals in its own
 tables and enforces their rules; you work with them only through its tools:
 
@@ -22,19 +22,16 @@ to change what a team does.
 
 ## Levels
 
-- **Direction**: what the project is for over months. One **active** direction
-  per project. It has no parent.
-- **Cycle goal**: what the project pushes in one cycle (`rules.cycle_weeks`
+- **Direction**: what the team is for over months. One **active** direction
+  at a time. It has no parent.
+- **Cycle goal**: what the team pushes in one cycle (`rules.cycle_weeks`
   weeks; a goal proposed with a start and no end lasts one cycle). It may hang
-  under the project's direction. It needs at least one **guardrail**. At most
-  `rules.max_per_project` cycle goals are active at the same time in a project.
-- **Team goal**: what one team pushes this cycle toward a cycle goal. It names
-  its `team` and its `parent`: an active or draft cycle goal of the same
-  project. At most `rules.max_per_team` active goals per team and project at
-  the same time.
+  under the direction. It needs at least one **guardrail**. At most
+  `rules.max_active_goals` cycle goals are active at the same time.
 
-`project` empty means the whole workspace. Dates are `YYYY-MM-DD`; an empty date
-is open on that side, and the caps count only goals whose dates overlap.
+What one Soot does toward a cycle goal is a **task** linked to it, not a goal of
+its own. Dates are `YYYY-MM-DD`; an empty date is open on that side, and the cap
+counts only goals whose dates overlap.
 
 ## Metric and guardrails
 
@@ -42,7 +39,7 @@ is open on that side, and the caps count only goals whose dates overlap.
   `down`), `baseline`, `target`, `unit`. Read it from the tool that owns it (a
   scoreboard, a report). The baseline is what you read; the target is a
   **proposal** with your reasoning, said as a proposal. A scoreboard number is
-  referenced as `<product>:<key>` so the weekly scoreboard check-in fills it.
+  referenced as `small-business:<key>` so the weekly scoreboard check-in fills it.
 - **Guardrail**: a number that must not get worse while the goal is pushed:
   `ref`, `good`, `limit` (`up`: stays at or above the limit; `down`: at or
   below). A breached guardrail comes before the goal itself.
@@ -54,23 +51,17 @@ is open on that side, and the caps count only goals whose dates overlap.
 Every proposed goal is a **draft**; it does nothing until it is approved.
 Call it a draft until the tool shows `active`.
 
-- Direction and cycle goals: the person approves, always. You draft them from
-  the person's words and show them in **one** message (title, metric from →
+- The person approves, always. You draft from the person's words, or at the end
+  of a cycle, and show them in **one** message (title, metric from →
   to, guardrail, why) with one decision to make. When the person asks for more
   goals than the cap, ask which to drop.
-- Team goals come from the team's coordinator (Đầu mối), against a cycle goal.
-  Do not write another team's goals: ask the team to propose them (a mail to
-  the team). By default the person approves team goals too. When
-  `rules.approve_team_goals` is `lead` and the person let goal approval run
-  unasked for team goals, the Lead approves them and says so in one line.
-- `goal_approve` re-checks the caps and the one-direction rule at the moment of
-  approval. A refusal names the rule (`goal_cap_project`, `goal_cap_team`,
+- `goal_approve` re-checks the cap and the one-direction rule at the moment of
+  approval. A refusal names the rule (`goal_cap`,
   `goal_direction_exists`): say which goal would have to close first.
 
-Who may write: a team's run proposes team goals for its own team, edits its own
-drafts (keeping them drafts or dropping them) and checks in on its own team
-goals. Everything else is the person's or the Lead's. A refusal (`forbidden`)
-is a message to the Lead, never a workaround.
+Who may write: a run of the team proposes goals, edits or drops drafts and
+checks in on active goals. Changing or closing an active goal is the person's or
+the Lead's. A refusal (`forbidden`) is a message to the Lead, never a workaround.
 
 ## Linking tasks to goals
 
@@ -82,7 +73,7 @@ goal and no operations reason is not a task this week.
 ## When a goal changes
 
 A goal changes when it is dropped or done, its end date moves or its target
-changes. The goals-watch task raises a card for the person and wakes the loop
+changes. The goals-watch task raises a card for the person and wakes the
 team with the change list. Then:
 
 1. `goal_get` the goal, and list the open tasks that serve it (`task` `list`,
@@ -91,18 +82,15 @@ team with the change list. Then:
    goal, or, if the work still matters as operations, remove the goal from them
    and say so. **Pause** its recurring tasks (`task` `update`); nothing pauses
    them for you. A task that is an independent request from the person stays.
-3. A target that went up: ask the team for more tasks. A target that went down
-   or an end that moved: ask the team to re-check its tasks against the date.
-4. Ask each affected team to re-propose, one mail per team.
-5. Look for **orphans**: a team goal whose cycle goal is closed, a cycle goal
-   whose direction is closed. Propose the fix (close or re-parent it) to the
-   person.
-6. Report once: what was cancelled or paused, who was asked, what waits for the
+3. A target that went up: more tasks. A target that went down or an end that
+   moved: re-check the tasks against the date.
+4. Look for **orphans**: a cycle goal whose direction is closed. Propose the fix
+   (close or re-parent it) to the person.
+5. Report once: what was cancelled or paused, what waits for the
    person.
 
 ## Never
 
-- Never approve a direction or cycle goal, and never approve a team goal unless
-  the business lets the Lead do it.
+- Never approve a goal: only the person does.
 - Never activate a goal with `goal_update`; only approval does.
-- Never put a goal of one team on another team's tasks.
+- Never put another team's goal on a task.

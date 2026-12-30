@@ -3,9 +3,11 @@
 // that could not be filed is filed on the next tick. handoff_events_apply raises them where the Kinh doanh page is, from
 // what the plugin that builds (product-loop) reported. `h` is {key, repo, ticket, detail, asked}: `key` is the opportunity
 // ref. The words are the owner's; a path or a ticket is on its own "Chi tiết kỹ thuật" line.
-import { short } from './base.mjs';
+import { callerOf, short } from './base.mjs';
 
 export const PAGE_LINK = 'nest://miniapp/overview';
+/** A card id that no goal or opportunity makes unique also names the team: every team of a machine files into one card store. */
+export const teamCard = (ctx, id) => { const { team } = callerOf(ctx); return team ? `${id}:${team}` : id; };
 export const PAGE = { link: PAGE_LINK, link_label: 'Mở Kinh doanh', options: [{ id: 'seen', label: 'Đã xem', recommended: true }] };
 
 /** A build session opens a question with this mark; what follows, up to `Chi tiết:`, is for the owner to read. */

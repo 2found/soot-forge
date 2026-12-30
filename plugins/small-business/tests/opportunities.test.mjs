@@ -12,7 +12,7 @@ after(() => api.close());
 
 /** A world with a scoreboard already read. */
 async function ready() {
-  const w = world({ boards: { shop: { url: api.url, key: KEY } } });
+  const w = world({ board: { url: api.url, key: KEY } });
   await w.call('scoreboard_sync');
   return { w };
 }
@@ -102,7 +102,7 @@ test('a product Go is an approved handoff that carries an agent-drafted requirem
   await w.call('digest_save', { opportunities: [ITEM.product] });
   const ref = refOf(w, 'product');
   const out = await w.call('overview_action', { op: 'go', id: ref }, PAGE), h = w.rows('handoffs')[0], text = h.requirement;
-  assert.deepEqual([out.handoff.state, h.opportunity, h.product, h.target_outcome, h.expected_delta, h.repo, h.ticket ?? null], ['approved', ref, 'shop', 'support_handoffs', -3, null, null]);
+  assert.deepEqual([out.handoff.state, h.opportunity, h.target_outcome, h.expected_delta, h.repo, h.ticket ?? null], ['approved', ref, 'support_handoffs', -3, null, null]);
   assert.match(h.note, /Nếu bạn không có máy dựng.*đánh dấu đã xong/);
   assert.doesNotMatch(h.note, /[A-Z]+_[A-Z]+/, 'no environment name in a note a person reads');
   assert.match(text, new RegExp(`^# REQ-${ref}: `));
@@ -328,7 +328,7 @@ test('a product decision is measured from its release, not from the Go', async (
   await w.call('digest_save', { opportunities: [ITEM.product] });
   const ref = refOf(w, 'product');
   await w.call('decide', { id: ref, decision: 'go' });
-  await w.store.insert('handoff_events', { handoff: ref, state: 'handover', product: 'shop', at: new Date(w.now).toISOString() });
+  await w.store.insert('handoff_events', { handoff: ref, state: 'handover', at: new Date(w.now).toISOString() });
   await w.call('handoff_events_apply');
   w.now += 40 * DAY; // past 30 days, but nothing shipped yet
   assert.equal((await w.call('review')).waiting, 1);
@@ -357,7 +357,7 @@ test('opportunities_card: closes itself when none is proposed, the count follows
 // ---------- goal ref (L19) ----------
 test('goal is optional on an opportunity, is carried to its decision and survives review', async () => {
   const { w } = await ready();
-  const goalId = await w.store.insert('goals', { level: 'cycle', status: 'active', project: 'shop', title: 'Nhiều khách mua lần đầu hơn', revision: 1 });
+  const goalId = await w.store.insert('goals', { level: 'cycle', status: 'active', title: 'Nhiều khách mua lần đầu hơn', revision: 1 });
   await w.call('digest_save', { opportunities: [{ ...ITEM.product, goal: goalId }, { ...ITEM.content, title: 'Không gắn mục tiêu nào' }] });
   const [withGoal, without] = [w.rows('opportunities').find(o => o.kind === 'product'), w.rows('opportunities').find(o => o.kind === 'content')];
   assert.equal(withGoal.goal, goalId);
@@ -384,15 +384,14 @@ test('a goal that is not a string id is refused with the field named, and nothin
   assert.equal(w.rows('decisions').length, 0);
 });
 
-test('a goal must be an open goal of this plugin and of the same product', async () => {
+test('a goal must be an open goal of this plugin', async () => {
   const { w } = await ready();
-  const goal = (over) => w.store.insert('goals', { level: 'cycle', status: 'active', project: 'shop', title: 'G', revision: 1, ...over });
+  const goal = (over) => w.store.insert('goals', { level: 'cycle', status: 'active', title: 'G', revision: 1, ...over });
   const save = id => w.call('digest_save', { opportunities: [{ ...ITEM.product, goal: id }] });
   await assert.rejects(save('r_404'), /#1 goal r_404 không có/);
   await assert.rejects(save(await goal({ status: 'done' })), /đã đóng/);
-  await assert.rejects(save(await goal({ project: 'studio' })), /thuộc sản phẩm studio/);
   assert.equal(w.rows('opportunities').length, 0);
-  assert.equal((await save(await goal({ project: '' }))).saved.length, 1, 'a goal of the whole workspace fits any product');
+  assert.equal((await save(await goal())).saved.length, 1);
 });
 
 test('reopen: a later or dropped opportunity returns to the owner; one already chosen does not', async () => {

@@ -252,10 +252,10 @@ sentence the person can say back: "Gửi mình: 'kiểm tra kỹ ngách <niche>'
 
 ## Bridges to the goals (drafts only)
 
-Only for a person who has a business record or a project, and only with the person's
+Only for a person who has a business record or a team for it, and only with the person's
 words behind it. Nothing is approved here.
 
-1. **GO becomes a direction draft.** First `small-business_goal_list` for the project.
+1. **GO becomes a direction draft.** First `small-business_goal_list`.
    With no active direction: `small-business_goal_propose {level: "direction", title: <the
    identity sentence from step 5>, why: "niche-audit <date>: GO. E3 (...), E7 (...), E12
    (...). Report: niche-audit/<path>/report.md"}`; `why` names the report and at least

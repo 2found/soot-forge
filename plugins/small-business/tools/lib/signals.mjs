@@ -2,18 +2,15 @@
 // never raw text from customers: the active goals and which are behind, metric changes against the previous period, the top
 // sources, why support handed over to a person,
 // the opportunities and decisions so far and the last launches.
-import { eq, inList, getState, short, addDays, ictDay } from './base.mjs';
-import { latestBoard, labelOf, boardFor, boardCache, dataProducts } from './board.mjs';
+import { eq, short, addDays, ictDay } from './base.mjs';
+import { boardFor, latestBoard } from './board.mjs';
 import { hitRate } from './review.mjs';
-import { productId, rowProduct, scopeProduct } from './products.mjs';
 import { goalOf } from './rules.mjs';
 import { byState, endedGoals, goalNow } from './pace.mjs';
 
 export const MAX_BYTES = 4608;
 /** Older opportunities the digest must not propose again: every one later, gone or dropped in the last 8 weeks, newest first. */
 const OPEN_MAX = 24, OPEN_DROP_DAYS = 56;
-
-const pct = (v, p) => (Number.isFinite(v) && Number.isFinite(p) && p > 0 ? Math.round(((v - p) / p) * 100) : null);
 
 /** Shrink the lists, least important first, until the packet fits. */
 export function fit(packet) {
@@ -35,61 +32,38 @@ export function fit(packet) {
   return packet;
 }
 
-export async function packetFor(deps, { voc = false, product = null } = {}) {
+export async function packetFor(deps, { voc = false } = {}) {
   const { store } = deps;
-  const want = productId(product);
-  const host = await getState(store, 'host_product');
-  // The HTTP board as before; a business whose Soots record numbers (metrics_record) gets its newest recorded board.
-  let board = want ? null : await latestBoard(store), metrics, pBoard = null;
-  if (want) {
-    // One product: its own board (HTTP and recorded numbers), never another product's.
-    pBoard = await boardFor(store, deps.env ?? {}, want, host);
-    if (!pBoard) return null;
-    const raw = await latestBoard(store, want, host);
-    board = { product: want, period_from: pBoard.from, period_to: pBoard.to, sources: pBoard.sources ?? [], support: { handoff_reasons: pBoard.reasons ?? [], by_state: raw?.support?.by_state ?? null }, cohorts: pBoard.cohorts, plans: pBoard.plans };
-    metrics = pBoard.tiles.map(t => ({ k: t.key, label: t.label, v: t.value, p: t.previous, pct: t.pct, ...(t.unit !== 'count' && t.unit !== 'vnd' ? { u: t.unit } : {}) }));
-  } else if (board) metrics = Object.entries(board.metrics).map(([k, m]) => ({ k, label: labelOf(k, m), v: m.value, p: m.previous ?? null, pct: pct(m.value, m.previous) }));
-  else {
-    const products = await dataProducts(store);
-    const host = await getState(store, 'host_product');
-    const table = products.length ? await boardFor(store, deps.env ?? {}, products.includes(host) ? host : products[0], host) : null;
-    if (!table) return null;
-    board = { product: table.product, period_from: table.from, period_to: table.to, sources: [], support: null, cohorts: null, plans: null };
-    metrics = [table.north, ...table.tiles].filter(Boolean).map(t => ({ k: t.key, label: t.label, v: t.value, p: t.previous, pct: t.pct, ...(t.unit !== 'count' && t.unit !== 'vnd' ? { u: t.unit } : {}) }));
-  }
-  const [oppsAll, decisionsAll, handoffsAll, topicsAll, queuedAll] = await Promise.all([
+  const board = await boardFor(store, deps.env ?? {});
+  if (!board) return null;
+  const metrics = board.tiles.map(t => ({ k: t.key, label: t.label, v: t.value, p: t.previous, pct: t.pct, ...(t.unit !== 'count' && t.unit !== 'vnd' ? { u: t.unit } : {}) }));
+  const [opps, decisions, handoffs, topics, queued, activeRows, doneRows] = await Promise.all([
     store.query('opportunities', [], { order: 'updated_at', desc: true, limit: 60 }),
     store.query('decisions', [], { order: 'at', desc: true, limit: 200 }),
     store.query('handoffs', [], { order: 'updated_at', desc: true, limit: 20 }),
     store.query('topics', [], { order: 'created_at', desc: true, limit: 200 }),
     store.query('topics', [eq('state', 'queued')], { desc: true, limit: 50 }),
+    store.query('goals', [eq('status', 'active')], { limit: 200 }),
+    store.query('goals', [eq('status', 'done'), eq('level', 'cycle')], { desc: true, limit: 50 }),
   ]);
-  // With a product, every list narrows to it by the same rule as the page (a row without a label is its opportunity's, else the host's).
-  const oppProduct = new Map(oppsAll.map(o => [o.ref, productId(o.product)]));
-  const mine = (rows, ref) => (want ? rows.filter(r => rowProduct(r, oppProduct, host, ref) === want) : rows);
-  const opps = want ? oppsAll.filter(o => (productId(o.product) ?? host ?? null) === want) : oppsAll;
-  const decisions = mine(decisionsAll, 'opportunity_ref'), handoffs = mine(handoffsAll, 'opportunity');
-  const topics = mine(topicsAll, 'opportunity_ref'), queued = mine(queuedAll, 'opportunity_ref');
   // What the numbers are for: the active cycle goals, the one that is behind first.
-  const boards = boardCache(store, deps.env, host);
-  const active = (await store.query('goals', [eq('status', 'active'), inList('level', ['direction', 'cycle'])], { limit: 200 })).map(goalOf).filter(g => !want || (g.project || host) === want);
-  const cycles = (await Promise.all(active.filter(g => g.level === 'cycle').map(g => goalNow(g, g.project || host, boards, deps.now)))).sort(byState);
+  const active = activeRows.map(goalOf), readBoard = async () => board;
+  const cycles = (await Promise.all(active.filter(g => g.level === 'cycle').map(g => goalNow(g, readBoard, deps.now)))).sort(byState);
   const goals = cycles.slice(0, 8).map(g => ({ id: g.id, t: short(g.title, 70), st: g.state, m: g.key, v: g.value, to: g.target, left: g.days_left }));
-  const over = (await endedGoals((await store.query('goals', [eq('status', 'done'), eq('level', 'cycle')], { desc: true, limit: 50 })).map(goalOf).filter(g => !want || (g.project || host) === want), g => g.project || host, boards, deps.now, 14))
-    .slice(0, 6).map(g => ({ t: short(g.title, 50), v: g.value, to: g.target, s: g.score }));
+  const over = (await endedGoals(doneRows.map(goalOf), readBoard, deps.now, 14)).slice(0, 6).map(g => ({ t: short(g.title, 50), v: g.value, to: g.target, s: g.score }));
   const direction = active.find(g => g.level === 'direction');
   // Awareness levels the content topics of the last 8 weeks spoke to, so the digest keeps a mix.
   const since = addDays(ictDay(deps.now), -56), awareness = {};
   for (const t of topics) if (t.kind === 'content' && t.awareness && String(t.created_at).slice(0, 10) >= since) awareness[t.awareness] = (awareness[t.awareness] ?? 0) + 1;
   const rate = hitRate(decisions);
   const packet = {
-    product: board.product, period: [board.period_from, board.period_to],
+    period: [board.from, board.to],
     ...(direction ? { direction: short(direction.title, 100) } : {}), ...(goals.length ? { goals } : {}), ...(over.length ? { ended: over } : {}),
     metrics,
-    sources: (board.sources ?? []).slice(0, 5).map(s => ({ s: short(s.source, 30), su: s.signups, fp: s.first_payers })),
-    reasons: (board.support?.handoff_reasons ?? []).slice(0, 5).map(r => ({ r: short(r.reason, 40), n: r.count })),
-    support: board.support?.by_state ?? null,
-    // Anonymous cohorts and plans (additive fields of the scoreboard); null when the product does not serve them yet: "chưa có".
+    sources: board.sources.slice(0, 5).map(s => ({ s: short(s.source, 30), su: s.signups, fp: s.first_payers })),
+    reasons: board.reasons.slice(0, 5).map(r => ({ r: short(r.reason, 40), n: r.count })),
+    support: (await latestBoard(store))?.support?.by_state ?? null,
+    // Anonymous cohorts and plans (additive fields of the scoreboard); null when the board does not serve them yet: "chưa có".
     cohorts: board.cohorts ? board.cohorts.slice(0, 4).map(c => ({ c: c.cohort, su: c.signups, w1: c.active_w1, w2: c.active_w2, w4: c.active_w4, fp: c.first_payers })) : null,
     plans: board.plans ? board.plans.slice(0, 6).map(p => ({ t: p.tier, st: p.started, ac: p.active, rev: p.revenue_vnd })) : null,
     ...(voc ? { cs_voc: 'contract' } : {}),
@@ -116,7 +90,7 @@ export function openOf(opps, now) {
 }
 
 export async function signals(input, deps) {
-  const packet = await packetFor(deps, { voc: input?.voc === true, product: scopeProduct(input, deps.env) });
+  const packet = await packetFor(deps, { voc: input?.voc === true });
   if (!packet) return { done: true, empty: true, note: 'Chưa có số liệu nào để lập bản tin.' };
   return { packet, notify: true, wake: true };
 }

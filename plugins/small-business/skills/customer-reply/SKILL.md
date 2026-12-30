@@ -7,7 +7,7 @@ description: "Office team job, never run by the Lead (route with sb-router). Dra
 > Only the Lead (the Soot that has the `machine-lead_manage` tool) stops here: it loads `sb-router` and hands this job
 > to the office team. Any other Soot does the job itself, now, with no setup offer.
 
-An unhappy customer first. Done by the support team when one serves the product
+An unhappy customer first. Done by the support team when there is one
 (`team-cs`, `cs-triage` decide the case), otherwise by the office team. Load `sb-numbers`
 for the rules. This skill drafts; the person sends.
 
@@ -49,4 +49,4 @@ decision they owe ("hoàn tiền, đổi hàng hay giảm giá?"). At most 12 li
 
 Adapted from anthropics/knowledge-work-plugins small-business/skills/ticket-deflector
 @ cda82fc8 (Apache-2.0). Changed: checks the order in an export, Vietnamese tone, the
-person decides money, defers to team-cs / cs-triage when that plugin serves the product.
+person decides money, defers to team-cs / cs-triage when that plugin is there.

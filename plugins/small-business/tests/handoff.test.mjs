@@ -13,7 +13,7 @@ async function ready(items = [ITEM.product]) {
   const page = (op, extra = {}, ref = refs[0]) => w.call('overview_action', { op, id: ref, ...extra }, PAGE);
   /** One event of the machine that builds, then the fold. */
   const told = async (state, more = {}, ref = refs[0]) => {
-    await w.store.insert('handoff_events', { handoff: ref, state, product: 'shop', ticket: T1, at: new Date(w.now).toISOString(), ...more });
+    await w.store.insert('handoff_events', { handoff: ref, state, ticket: T1, at: new Date(w.now).toISOString(), ...more });
     return w.call('handoff_events_apply');
   };
   return { w, ref: refs[0], refs, h, page, told, view: () => w.call('overview_view', {}, PAGE) };

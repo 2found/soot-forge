@@ -1,6 +1,6 @@
 // Reading an insert-only queue once: the rows after the cursor, oldest first. The cursor is the created_at of the last row
 // read plus the ids already read at that instant, kept in `state`, so two rows of one instant are never lost or read twice.
-import { eq, getState, gte, setState } from './base.mjs';
+import { getState, gte, setState } from './base.mjs';
 
 /** State keys per queue; handoff_events keeps the names it always had. */
 const KEYS = { handoff_events: ['events_cursor', 'events_done'], topic_events: ['topic_events_cursor', 'topic_events_done'] };
@@ -16,12 +16,4 @@ export async function readQueue(store, table) {
     await setState(store, doneKey, rows.filter(r => r.created_at === last).map(r => r.id));
   };
   return { rows: rows.filter(r => !seen.has(r.id)), done };
-}
-
-/** Start after everything in the queue now (its rows were already applied elsewhere); a cursor that exists is kept. */
-export async function skipQueue(store, table) {
-  const [cursorKey, doneKey] = KEYS[table], last = (await store.query(table, [], { order: 'created_at', desc: true, limit: 1 }))[0];
-  if (!last || await getState(store, cursorKey)) return;
-  await setState(store, cursorKey, last.created_at);
-  await setState(store, doneKey, (await store.query(table, [eq('created_at', last.created_at)], { limit: 200 })).map(r => r.id));
 }

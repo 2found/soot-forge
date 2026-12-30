@@ -8,7 +8,7 @@ import { startBoardApi, KEY } from './loop-fixtures.mjs';
 const api = await startBoardApi();
 after(() => api.close());
 const ready = async () => {
-  const w = world({ boards: { shop: { url: api.url, key: KEY } } });
+  const w = world({ board: { url: api.url, key: KEY } });
   await w.call('scoreboard_sync');
   return { w };
 };
@@ -26,7 +26,7 @@ test('overview_action without the page context (a model call) can neither Go, an
   assert.equal(w.rows('decisions').filter(d => d.decision === 'go').length, 0);
   // Once a session asks, only the page (a person's tap) may answer it or say the change shipped.
   await w.call('overview_action', { op: 'go', id: ref}, PAGE);
-  await w.store.insert('handoff_events', { handoff: ref, state: 'asking', ticket: 'bs-tkt00001', asked: 'x', note: 'Confirm the spec', product: 'shop', at: '2026-11-09T02:00:00Z' });
+  await w.store.insert('handoff_events', { handoff: ref, state: 'asking', ticket: 'bs-tkt00001', asked: 'x', note: 'Confirm the spec', at: '2026-11-09T02:00:00Z' });
   await w.call('handoff_events_apply');
   for (const op of [{ op: 'answer', action: 'approve' }, { op: 'shipped' }]) await assert.rejects(w.call('overview_action', { ...op, id: ref}), /Soot không tự quyết/);
   assert.equal(w.rows('handoffs')[0].state, 'asking');
@@ -39,7 +39,7 @@ test('a metric whose value is null is part of the contract: the board is kept an
     w.now += 86_400_000;
     const out = await w.call('scoreboard_sync');
     assert.equal(out.done, true, JSON.stringify(out));
-    const { numbers } = (await w.call('overview_view', {}, PAGE)).products[0];
+    const { numbers } = await w.call('overview_view', {}, PAGE);
     assert.deepEqual(numbers.map(t => [t.key, t.value, t.pct]), [['signups', 5, null]], 'an unknown number is left out, never 0');
     const sig = await w.call('signals');
     assert.ok(sig.packet.metrics.every(m => m.pct === null));
@@ -53,7 +53,7 @@ test('a redirect from the scoreboard address is a failure, never followed with t
   const hop = createServer((req, res) => { res.writeHead(302, { Location: `http://127.0.0.1:${target.address().port}/x` }); res.end(); });
   await new Promise(r => hop.listen(0, '127.0.0.1', r));
   try {
-    const w = world({ boards: { shop: { url: `http://127.0.0.1:${hop.address().port}/s`, key: KEY } } });
+    const w = world({ board: { url: `http://127.0.0.1:${hop.address().port}/s`, key: KEY } });
     const out = await w.call('scoreboard_sync');
     assert.equal(out.ok, false);
     assert.deepEqual(seen, []);

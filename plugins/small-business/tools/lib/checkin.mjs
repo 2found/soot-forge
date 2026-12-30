@@ -1,14 +1,13 @@
 // goals_checkin: the weekly scoreboard -> check-in step. It reads the stored board (scoreboard_sync writes it from the
-// product's address, metrics_record from a Soot), so one chain, scoreboard_sync then goals_checkin, serves every kind of
-// source. Every active goal whose metric ref names a board number gets its reading once per period. A ref is
-// `<product>:<key>` or `small-business:<key>` (the goal's own product; `company-loop:<key>` is the older spelling).
+// address in the settings, metrics_record from a Soot), so one chain, scoreboard_sync then goals_checkin, serves every kind of
+// source. Every active goal whose metric ref names a board number (`small-business:<key>`) gets its reading once per period.
 // Guardrail refs are read, never recorded: a breached one wakes the team once for its period. The team finds the cause
 // and asks the owner only for what the owner decides: a number past its limit is nothing they can press, so it is no card. A goal whose last day the numbers now cover is closed here with its score: nobody has
 // to remember it, and it no longer stands beside the goal that follows it. board_read is the same board for a Soot that answers a question.
 import { createHash } from 'node:crypto';
 import { eq, fail, getState, ictDay, iso, lastSevenDays, setState, short, validDate } from './base.mjs';
-import { boardCache, fetchBoard, isStale, resolveRef, tileOf } from './board.mjs';
-import { hostProduct, keyFor, ownSource, scopeProduct, syncKey } from './products.mjs';
+import { boardFor, fetchBoard, isStale, resolveRef, tileOf } from './board.mjs';
+import { SYNC } from './board-sync.mjs';
 import { breaks, goalOf } from './rules.mjs';
 import { paceOf } from './pace.mjs';
 
@@ -21,58 +20,55 @@ const groupOf = (g, r) => { const plain = `sb:guardrail:${g.id}:${r.ref}`; retur
 
 export async function goals_checkin(input, deps) {
   const { store, now, env } = deps;
-  const want = scopeProduct(input, env), host = await hostProduct(store, null);
-  const boards = boardCache(store, env, host);
-  const goals = (await store.query('goals', [eq('status', 'active'), ...(want ? [eq('project', want)] : [])], { limit: 500 })).map(goalOf);
-  /** A ref as {ref, tile, board} or {why}. A ref that names a product with no numbers is not this scoreboard's. */
-  const read = async (ref, own) => {
-    const at = resolveRef(ref, own);
-    if (!at) return { why: 'not_scoreboard_ref' };
-    const board = await boards(at.product);
-    if (!board) return { why: at.product === own ? 'no_numbers_for_product' : 'not_scoreboard_ref' };
-    const tile = tileOf(board, at.key);
-    return Number.isFinite(tile?.value) ? { board, tile, product: at.product } : { why: 'metric_not_in_board' };
+  const board = await boardFor(store, env), period = board && `${board.from}..${board.to}`;
+  const goals = (await store.query('goals', [eq('status', 'active')], { limit: 500 })).map(goalOf);
+  /** A ref as {tile} or {why}. */
+  const read = ref => {
+    const key = resolveRef(ref);
+    if (!key) return { why: 'not_scoreboard_ref' };
+    if (!board) return { why: 'no_numbers' };
+    const tile = tileOf(board, key);
+    return Number.isFinite(tile?.value) ? { tile } : { why: 'metric_not_in_board' };
   };
   const checked = [], skipped = [], guardrails = [], settle = [], closed = [];
   let woke = false;
   /** Its last day is past and the board reaches it: the goal is done, scored by how far it came from baseline to target. */
-  const closeEnded = async (g, tile, board) => {
+  const closeEnded = async (g, tile) => {
     if (input.dry_run || g.level === 'direction' || !g.end || g.end >= ictDay(now) || board.to < g.end) return;
     const score = paceOf(g, tile.value, ictDay(now)).progress;
     if (await store.update('goals', [eq('id', g.id), eq('revision', g.revision)], { status: 'done', score, revision: g.revision + 1 }) > 0) closed.push({ goal: g.id, title: g.title, value: tile.value, score });
   };
   for (const g of goals) {
-    const own = g.project || host;
     for (const r of g.guardrails) {
-      const { board, tile } = await read(r.ref, own);
+      const { tile } = read(r.ref);
       if (!tile) continue;
       const breached = breaks(r, tile.value);
       guardrails.push({ goal: g.id, ref: r.ref, value: tile.value, limit: r.limit, breached });
       if (input.dry_run) continue;
-      const group = groupOf(g, r), period = `${board.from}..${board.to}`;
+      const group = groupOf(g, r);
       settle.push(group); // a card of before this version closes
       if (!breached) continue;
       if (await getState(store, group) !== period) { await setState(store, group, period); woke = true; }
     }
-    const { board, tile, product, why } = await read(g.metric?.ref, own);
+    const { tile, why } = read(g.metric?.ref);
     if (why) { skipped.push({ goal: g.id, ...(why === 'not_scoreboard_ref' ? {} : { ref: g.metric.ref }), why }); continue; }
-    const ref = g.metric.ref, period = `${board.from}..${board.to}`, mark = `bảng số ${product} ${period}`;
+    const ref = g.metric.ref, mark = `bảng số ${period}`;
     if (g.start && board.to < g.start) { skipped.push({ goal: g.id, ref, why: 'period_before_start' }); continue; }
     if (isStale(board.to, now)) { skipped.push({ goal: g.id, ref, why: 'board_stale', period }); continue; }
-    if (typeof g.last_checkin?.note === 'string' && g.last_checkin.note.startsWith(mark)) { skipped.push({ goal: g.id, ref, why: 'already_checked_in' }); await closeEnded(g, tile, board); continue; }
+    if (typeof g.last_checkin?.note === 'string' && g.last_checkin.note.startsWith(mark)) { skipped.push({ goal: g.id, ref, why: 'already_checked_in' }); await closeEnded(g, tile); continue; }
     if (input.dry_run) { checked.push({ goal: g.id, ref, value: tile.value, period, dry_run: true }); continue; }
     const note = short(`${mark}: ${fmt(tile.value)}${Number.isFinite(tile.previous) ? ` (kỳ trước ${fmt(tile.previous)})` : ''}`, 300), at = iso(now);
     await store.insert('checkins', { goal: g.id, value: tile.value, confidence: AUTO_CONFIDENCE, note, author: 'scoreboard', at });
     await store.update('goals', g.id, { last_checkin: { at, value: tile.value, confidence: AUTO_CONFIDENCE, note, by: 'scoreboard' } });
     checked.push({ goal: g.id, ref, value: tile.value, period });
-    await closeEnded(g, tile, board);
+    await closeEnded(g, tile);
   }
   const why = {};
   for (const x of skipped) why[x.why] = (why[x.why] ?? 0) + 1;
   const summary = [`ghi số ${checked.length} mục tiêu`, ...(closed.length ? [`chốt ${closed.length} mục tiêu hết hạn`] : []), ...(skipped.length ? [`bỏ qua ${skipped.length} (${Object.entries(why).map(([k, n]) => `${k} ${n}`).join(', ')})`] : [])].join('; ');
   const cards = settle.length ? { settle } : {};
   // Nothing could be read at all: a skip with its reason, never a quiet "already checked in".
-  const missing = skipped.find(x => ['no_numbers_for_product', 'metric_not_in_board', 'board_stale'].includes(x.why));
+  const missing = skipped.find(x => ['no_numbers', 'metric_not_in_board', 'board_stale'].includes(x.why));
   if (!woke && !checked.length && missing) return { ok: true, skipped: true, reason_code: missing.why, summary, at: iso(now), checked, skipped_goals: skipped, guardrails, ...cards, notify: false, wake: false };
   return { ...(woke ? {} : { done: true }), summary, at: iso(now), checked, ...(closed.length ? { closed } : {}), skipped, guardrails, ...cards, notify: woke, wake: woke };
 }
@@ -87,17 +83,14 @@ function periodOf({ from, to }) {
 }
 
 const num = v => (Number.isFinite(v) ? v : null);
-/** board_read: one product's numbers for one period, read only: from its own address when it has one, else the stored
+/** board_read: the numbers of one period, read only: from the address when there is one, else the stored
  * board. The first source of a sales answer for a business that has a scoreboard; aggregates, never a person. */
 export async function board_read(input, deps) {
   const { store, env, now } = deps;
-  const product = scopeProduct(input, env);
-  if (!product) fail('needs_product', 'board_read reads one product\'s scoreboard: run it for a product.');
   const period = periodOf(input);
-  const source = ownSource(deps, product);
   let refused = null;
-  if (source) {
-    const got = await fetchBoard(deps, source, keyFor(env), period ?? lastSevenDays(now));
+  if (deps.settings.scoreboard_url) {
+    const got = await fetchBoard(deps, period ?? lastSevenDays(now));
     if (got.board) {
       const metrics = {};
       for (const [key, m] of Object.entries(got.board.metrics)) {
@@ -105,19 +98,18 @@ export async function board_read(input, deps) {
         metrics[key] = { value: num(m.value), previous: num(m.previous), ...(m.label ? { label: short(m.label, 80) } : {}), ...(m.unit ? { unit: short(m.unit, 16) } : {}), ...(m.good ? { good: m.good === 'down' ? 'down' : 'up' } : {}) };
       }
       const { from, to } = got.board.range;
-      return { available: true, product, from, to, ...(isStale(to, now) ? { stale: true } : {}), metrics, source: 'scoreboard' };
+      return { available: true, from, to, ...(isStale(to, now) ? { stale: true } : {}), metrics, source: 'scoreboard' };
     }
     refused = got.error.code;
   }
-  const host = await hostProduct(store, null);
-  const board = await boardCache(store, env, host)(product);
+  const board = await boardFor(store, env);
   // The stored board is one period: it answers for the newest week, or for exactly the days asked.
   if (board && (!period || (period.from === board.from && period.to === board.to))) {
     const metrics = Object.fromEntries(board.tiles.map(t => [t.key, { value: t.value, previous: t.previous, label: t.label, unit: t.unit, good: t.good }]));
-    return { available: true, product, from: board.from, to: board.to, ...(isStale(board.to, now) ? { stale: true } : {}), ...(refused ? { live_error: refused } : {}), metrics, source: 'stored' };
+    return { available: true, from: board.from, to: board.to, ...(isStale(board.to, now) ? { stale: true } : {}), ...(refused ? { live_error: refused } : {}), metrics, source: 'stored' };
   }
-  if (refused) return { available: false, product, reason_code: `board_${refused}`, summary: `không đọc được bảng số ${product}: ${refused}` };
-  if (board) return { available: false, product, reason_code: 'period_not_stored', stored: { from: board.from, to: board.to }, summary: `chỉ có số kỳ ${board.from} đến ${board.to}` };
-  const sync = await getState(store, syncKey(product));
-  return { available: false, product, reason_code: sync?.ok === false ? `board_${sync.code}` : 'optional_setting', key: 'SCOREBOARD_URL', summary: 'sản phẩm này chưa có bảng số: dùng file xuất hoặc số người chủ đưa' };
+  if (refused) return { available: false, reason_code: `board_${refused}`, summary: `không đọc được bảng số: ${refused}` };
+  if (board) return { available: false, reason_code: 'period_not_stored', stored: { from: board.from, to: board.to }, summary: `chỉ có số kỳ ${board.from} đến ${board.to}` };
+  const sync = await getState(store, SYNC);
+  return { available: false, reason_code: sync?.ok === false ? `board_${sync.code}` : 'optional_setting', key: 'SCOREBOARD_URL', summary: 'chưa có bảng số: dùng file xuất hoặc số người chủ đưa' };
 }

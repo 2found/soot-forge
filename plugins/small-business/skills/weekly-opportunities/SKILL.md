@@ -9,15 +9,9 @@ and woke you with `small-business_signals`. You write the list once; nobody
 answers a question mid-run. Cost is one short run: no browsing, no research, no
 sub-agents, no other tool than the ones named here.
 
-0. **Which product.** When your run has a product (the task or schedule names
-   it), the tools already work on it: call `small-business_signals` and
-   `small-business_digest_save` with no `product`, and every item is that product's.
-   When it has none and the business has several products, name one product per
-   digest (`signals {product}`, `digest_save {product}`) and never mix products
-   in one save.
 1. Read what customers asked for: `data {op: "query", scope: "team:<support team>", table: "voc", limit: 60}`
-   (the team that shares its `voc` table with yours; when your mission does not
-   name it, `workspace {op: "directory"}` does). Each row has `kind`, `summary`
+   (your own team when it answers customers; else the team that shares its `voc`
+   table with yours, which your mission or `workspace {op: "directory"}` names). Each row has `kind`, `summary`
    and `created`, already free of personal detail. Count the rows of the last 14 days by `kind` and note
    the themes that repeat; that is your customer feedback. If the call is refused,
    fails or the team is unreachable, you have no voc: say so in one clause and go
@@ -39,7 +33,7 @@ sub-agents, no other tool than the ones named here.
    `hit_rate`, `launched`, `topics_queued`, `cohorts` (signup weeks: `su` signups,
    `w1`/`w2`/`w4` still active after 1/2/4 weeks, `fp` first payers) and `plans`
    (`t` tier, `st` started, `ac` active, `rev` revenue). `cohorts` or `plans`
-   `null` means the product does not serve it yet: say "chưa có", never guess a
+   `null` means the scoreboard does not serve it yet: say "chưa có", never guess a
    retention or plan number. A cohort whose `w1` falls week over week is evidence
    like any falling metric.
    `awareness` counts the content topics of the last 8 weeks by level.
@@ -82,7 +76,7 @@ sub-agents, no other tool than the ones named here.
      taken from customer evidence ("khách mới: không biết chọn gói nào để bắt đầu").
      No pain from a customer, no product item.
    - `goal` (optional): the `id` of the goal this bet moves, copied from `goals`.
-     It must be an open goal of the same product, or the call is refused. Leave it
+     It must be an open goal, or the call is refused. Leave it
      out when no goal fits; never invent an id.
    Each opportunity is one of two kinds:
    - `content`: a search phrase customers type, written for the Writer. Needs no

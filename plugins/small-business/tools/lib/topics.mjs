@@ -2,7 +2,6 @@
 // over one at a time (topic_next) and reconciled with the posts marketing wrote (topic_sync). When marketing runs on
 // another machine it reads the same queue with product-loop's topics_pull and topic_report (topic-events.mjs folds what it says).
 import { eq, fold, short } from './base.mjs';
-import { hostProduct, productId, scopeProduct } from './products.mjs';
 
 const wordsOf = q => new Set(fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
 /** Two phrases a search engine would answer with the same page: at least four fifths of their words are shared. */
@@ -14,16 +13,16 @@ export function samePhrase(a, b) {
 }
 /** How long a written phrase keeps its post: a refresh of that post, not a second one, is the work until then. */
 const SAME_FOR_MS = 180 * 86_400_000;
-/** The product's topic that already covers this phrase (dropped ones do not count), or null. Two posts on one phrase compete with each other. */
-export async function coveredBy(store, product, query, now) {
+/** The topic that already covers this phrase (dropped ones do not count), or null. Two posts on one phrase compete with each other. */
+export async function coveredBy(store, query, now) {
   const rows = await store.query('topics', [], { order: 'created_at', desc: true, limit: 300 });
-  return rows.find(t => t.state !== 'dropped' && (t.product ?? null) === (product ?? null) && !(now - Date.parse(t.created_at) > SAME_FOR_MS) && samePhrase(t.query, query)) ?? null;
+  return rows.find(t => t.state !== 'dropped' && !(now - Date.parse(t.created_at) > SAME_FOR_MS) && samePhrase(t.query, query)) ?? null;
 }
 
 export async function queueTopic(store, opp, kind, reason, query) {
   const q = short(query || opp.query || opp.title, 120);
   if (await store.one('topics', [eq('opportunity_ref', opp.ref), eq('kind', kind)])) return false;
-  await store.insert('topics', { query: q, reason: short(reason, 200), opportunity_ref: opp.ref, product: opp.product ?? null, awareness: opp.awareness ?? null, kind, state: 'queued' });
+  await store.insert('topics', { query: q, reason: short(reason, 200), opportunity_ref: opp.ref, awareness: opp.awareness ?? null, kind, state: 'queued' });
   return true;
 }
 
@@ -42,20 +41,16 @@ export const CLOSED = ['covered', 'dropped'];
 /** The oldest queued topic, marked handed. In a chain (`chain: true`) it is only the query, one at a time and at most one a day. */
 export async function topic_next(input, deps) {
   const { store, now } = deps;
-  // One product (input, else the run's own) takes only its own topics (an unlabeled one reads as the host's); none takes any.
-  const want = scopeProduct(input, deps.env);
-  const host = want ? await hostProduct(store, null) : null;
-  const mine = t => !want || (productId(t.product) ?? host) === want;
   if (input.chain) {
     // Marketing keeps one handed topic at a time, so a second would be lost: wait until it is written or the hold ends.
     for (const st of HANDED) {
-      const held = (await store.query('topics', [eq('state', st)], { order: 'updated_at', desc: true, limit: 50 })).find(mine);
+      const [held] = await store.query('topics', [eq('state', st)], { order: 'updated_at', desc: true, limit: 1 });
       if (held && now - Date.parse(held.updated_at) < HOLD_MS) return {};
     }
-    const last = (await store.query('topics', [eq('state', 'written')], { order: 'updated_at', desc: true, limit: 50 })).find(mine);
+    const [last] = await store.query('topics', [eq('state', 'written')], { order: 'updated_at', desc: true, limit: 1 });
     if (last && now - Date.parse(last.updated_at) < 20 * HOUR) return {};
   }
-  const next = (await store.query('topics', [eq('state', 'queued')], { order: 'created_at', desc: false, limit: want ? 100 : 1 })).find(mine);
+  const [next] = await store.query('topics', [eq('state', 'queued')], { order: 'created_at', desc: false, limit: 1 });
   if (!next) return {};
   await store.update('topics', next.id, { state: 'handed' });
   // The awareness level rides with the topic (only when it has one) so marketing writes the post for that reader.

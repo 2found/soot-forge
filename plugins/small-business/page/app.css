@@ -10,17 +10,10 @@ header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 #state:empty { display: none; }
 #state { margin: -12px 0; }
 #state.error { color: var(--destructive, var(--error, CanvasText)); }
-section, .product { display: flex; flex-direction: column; gap: 10px; }
-#products { display: flex; flex-direction: column; gap: 28px; }
-#products:empty { display: none; }
+section { display: flex; flex-direction: column; gap: 10px; }
 .small { font-size: 12px; }
 .lead { color: var(--muted-foreground, GrayText); max-width: 70ch; }
 [hidden] { display: none !important; }
-
-/* product switch */
-#switch { display: inline-flex; gap: 2px; padding: 2px; background: var(--muted, Canvas); border-radius: var(--radius, 0); }
-#switch button { background: transparent; border-color: transparent; color: var(--muted-foreground, GrayText); }
-#switch button[aria-pressed="true"] { background: var(--card, Canvas); color: var(--foreground, CanvasText); border-color: var(--border, GrayText); }
 
 /* a list of rows in one card */
 .rows { list-style: none; margin: 0; padding: 0; background: var(--card, Canvas); border: 1px solid var(--border, GrayText); border-radius: var(--radius, 0); }

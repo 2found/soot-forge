@@ -19,7 +19,7 @@ export function requirementText(rawOpp, { baseline, at }) {
   const half = Number.isFinite(opp.expected_delta) ? Math.round((opp.expected_delta / 2) * 100) / 100 : null;
   return `# REQ-${opp.ref}: ${opp.title}
 
-Source: opportunity ${opp.ref} (product ${opp.product}), approved by the owner at ${at}.
+Source: opportunity ${opp.ref}, approved by the owner at ${at}.
 Status: draft written by Soot. The owner approved the idea, not this spec: confirm the spec with them once before planning.
 
 ## Outcome
@@ -30,7 +30,7 @@ Target outcome: \`${opp.target_outcome}\`, expected change ${opp.expected_delta}
 
 ## Audience
 
-People who use ${opp.product} and produced the signals under Evidence.
+People who use the product and produced the signals under Evidence.
 
 ## Scope
 
@@ -58,7 +58,7 @@ The owner reads your questions on a page, not in a terminal, and is not an engin
 
 ## Measured after release
 
-- \`${opp.target_outcome}\` moves by at least ${half} (half of ${opp.expected_delta}) within ${opp.check_after_days} days of release${baseline != null ? `, from ${baseline}` : ''}. Soot reads it on the product scoreboard; it is not a QA criterion.
+- \`${opp.target_outcome}\` moves by at least ${half} (half of ${opp.expected_delta}) within ${opp.check_after_days} days of release${baseline != null ? `, from ${baseline}` : ''}. Soot reads it on the scoreboard; it is not a QA criterion.
 
 ## Evidence
 
@@ -73,12 +73,12 @@ None recorded; decide Mechanical and Taste questions as assumptions and list the
 async function upsert(store, opp, set) {
   const row = await store.one('handoffs', [eq('opportunity', opp.ref)]);
   if (row) { await store.update('handoffs', row.id, set); return { ...row, ...set }; }
-  await store.insert('handoffs', { opportunity: opp.ref, product: opp.product ?? null, ...set });
-  return { opportunity: opp.ref, product: opp.product ?? null, ...set };
+  await store.insert('handoffs', { opportunity: opp.ref, ...set });
+  return { opportunity: opp.ref, ...set };
 }
 
 /**
- * The owner's yes: `approved`, with the requirement, the product and the outcome it is measured by, for the machine that
+ * The owner's yes: `approved`, with the requirement and the outcome it is measured by, for the machine that
  * builds. The time in the requirement is new with each yes: it is how the plugin that builds knows "Thử lại" from a repeat. `person` makes it a task no machine takes.
  */
 export async function startHandoff(opp, { store, now }, { baseline = null, person = false } = {}) {
@@ -87,7 +87,7 @@ export async function startHandoff(opp, { store, now }, { baseline = null, perso
   return upsert(store, opp, { ...clear, state: 'approved', note: TASK_NOTE, requirement: requirementText(opp, { baseline, at: iso(now) }), target_outcome: opp.target_outcome ?? null, expected_delta: Number.isFinite(opp.expected_delta) ? opp.expected_delta : null });
 }
 
-export const TASK_NOTE = 'Đã ghi quyết định và yêu cầu. Máy dựng của sản phẩm (nếu có) sẽ nhận yêu cầu này. Nếu bạn không có máy dựng, bạn hoặc người trong nhóm làm, xong thì đánh dấu đã xong để Soot đo kết quả từ ngày đó.';
+export const TASK_NOTE = 'Đã ghi quyết định và yêu cầu. Máy dựng (nếu có) sẽ nhận yêu cầu này. Nếu bạn không có máy dựng, bạn hoặc người trong nhóm làm, xong thì đánh dấu đã xong để Soot đo kết quả từ ngày đó.';
 export const PERSON_PREFIX = 'Đã ghi quyết định và một việc cho người làm.';
 export const PERSON_NOTE = PERSON_PREFIX + ' Bạn chọn giao việc này cho người: xong thì đánh dấu đã xong để Soot đo kết quả từ ngày đó, hoặc bấm Thử lại để Soot nhận lại.';
 /** A handoff waiting for a person or for a build runtime: `approved`, the older `task`, or `no_repo` written before tasks existed with no repo set. */

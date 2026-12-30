@@ -8,7 +8,7 @@ import { MAX_BYTES, fit } from '../tools/lib/signals.mjs';
 
 const api = await startBoardApi();
 after(() => api.close());
-const mk = (key = KEY) => world({ boards: { shop: { url: api.url, key } } });
+const mk = (key = KEY) => world({ board: { url: api.url, key } });
 const view = (w) => w.call('overview_view', {}, PAGE);
 
 test('signals without any scoreboard is a quiet stop, not a wake', async () => {
@@ -50,16 +50,16 @@ test('the packet stays under 3 KiB however long the history and the titles are',
   assert.ok(Buffer.byteLength(JSON.stringify(out.packet)) <= MAX_BYTES);
 });
 
-test('overview_view: a refused key is a code on its product; the read tool holds no credential and shows none', async () => {
+test('overview_view: a refused key is a code; the read tool holds no credential and shows none', async () => {
   const w = mk('wrong-key');
   const out = await w.call('scoreboard_sync');
   assert.equal(out.ok, false);
   assert.match(out.note ?? out.message ?? JSON.stringify(out), /Khoá bảng số/);
-  assert.equal((await w.call('overview_view', { project: 'shop' }, PAGE)).products[0].source_error, 'forbidden');
+  assert.equal((await view(w)).source_error, 'forbidden');
   const good = mk();
   await good.call('scoreboard_sync');
   const v = await view(good);
-  assert.deepEqual([v.products[0].source_error, v.products[0].has_source], [null, true]);
+  assert.deepEqual([v.source_error, v.has_source], [null, true]);
   assert.ok(!JSON.stringify(v).includes(KEY));
 });
 
@@ -82,10 +82,10 @@ test('declared outcomes, needs and tools match what the code emits and reads', (
   assert.deepEqual(plugin.outcomes.map(o => o.id).sort(), ['opportunity_found', 'requirement_shipped']);
   assert.equal(plugin.needs, undefined, 'a shop owner is asked for no permission, so the Lead can make the Văn phòng team by itself');
   const names = plugin.tools.map(t => t.name);
-  for (const t of ['decide', 'digest_save', 'handoff_events_apply', 'history_import', 'metrics_record', 'opportunities_card', 'overview_action', 'overview_view', 'review', 'scoreboard_sync', 'signals', 'topic_next', 'topic_sync']) assert.ok(names.includes(t), t);
+  for (const t of ['decide', 'digest_save', 'handoff_events_apply', 'metrics_record', 'opportunities_card', 'overview_action', 'overview_view', 'review', 'scoreboard_sync', 'signals', 'topic_next', 'topic_sync']) assert.ok(names.includes(t), t);
   for (const t of ['builds_pull', 'team_watch', 'topics_pull', 'topic_report', 'parts_set', 'health_sync', 'page_view', 'page_action', 'goal_page_view', 'goal_page_action']) assert.ok(!names.includes(t), t);
   const tables = Object.fromEntries(plugin.storage.tables.map(t => [t.name, t]));
-  for (const t of ['scoreboard', 'opportunities', 'decisions', 'handoffs', 'topics', 'metrics', 'handoff_events', 'builds', 'state']) assert.ok(t in tables, t);
+  for (const t of ['scoreboard', 'opportunities', 'decisions', 'handoffs', 'topics', 'metrics', 'handoff_events', 'state']) assert.ok(t in tables, t);
   assert.ok(!('parts' in tables));
   for (const t of ['opportunities', 'decisions']) assert.ok(!tables[t].columns.some(c => ['part', 'moat'].includes(c.name)), t);
 });

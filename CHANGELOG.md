@@ -10,6 +10,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 - **Cards.** `cards/` holds a logo, one line and what each plugin gives you, in Vietnamese and English. The Soot app shows them in the plugin store and before an install.
 - **Team templates.** Chăm sóc khách, Nội dung và blog, Theo khách mua hàng, Canh trang web: each names its assistants, plugins, repeats and what it needs from you, so the app can walk you through the setup. They ship as `cards.json` and one `.sootteam` each. An older Soot ignores them.
 
+- **small-business: one team, one business, and nothing asks which.** The product filter, the `product` and `project` inputs and columns, team goals, `LOOP_TEAM`, `APPROVE_TEAM_GOALS` and the two import tools are gone. Goals are a direction and cycle goals, at most `MAX_ACTIVE_GOALS` (3) at once; what a Soot does toward one is a task. The headline number and the page where customers are answered are set in each team. Its tables change shape (version 7), so an installed copy is moved, not updated in place. Update product-loop with it.
 - **A plugin's product is the team it runs in** (`SOOT_TEAM`). crm, voc, marketing, product-loop and small-business no longer read `SOOT_PROJECT`, and marketing's standing rule names `team` and `site`.
 - **Task templates name no product.** `product:` is gone from every template, and `${product}` is `${team}`. This needs the Soot version that has one team per product.
 

@@ -1,13 +1,10 @@
 // small-business tools: `node tools/sb.mjs <name> [KEY=value ...]` reads the ToolContext on stdin and writes one
 // JSON output. The KEY=value arguments are the plugin settings the runtime fills in from ${user_config.KEY};
 // storage is this plugin's own tables.
-import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { storage, SbError, fail, settingsOf } from './lib/base.mjs';
 import { goal_list, goal_get, goal_propose, goal_update, goal_checkin, goal_approve } from './lib/goals.mjs';
 import { goals_watch } from './lib/watch.mjs';
-import { goals_import } from './lib/import.mjs';
-import { history_import } from './lib/history.mjs';
 import { scoreboard_sync, metrics_record } from './lib/board-sync.mjs';
 import { goals_checkin, board_read } from './lib/checkin.mjs';
 import { signals } from './lib/signals.mjs';
@@ -20,7 +17,7 @@ import { overview_action } from './lib/overview-action.mjs';
 import { business_get, business_save, business_view, business_action } from './lib/business.mjs';
 
 export const TOOLS = {
-  goal_list, goal_get, goal_propose, goal_update, goal_checkin, goal_approve, goals_watch, goals_import, history_import,
+  goal_list, goal_get, goal_propose, goal_update, goal_checkin, goal_approve, goals_watch,
   scoreboard_sync, metrics_record, goals_checkin, board_read, signals, digest_save, opportunities_card,
   // Through an approval card or MCP: the operator who approves is the decider.
   decide: (input, deps) => decide(input, deps, { by: 'operator' }),
@@ -28,19 +25,16 @@ export const TOOLS = {
   business_get, business_save, business_view, business_action,
 };
 
-const PROJECT = /^[a-z0-9][a-z0-9_-]{0,63}$/;
-
-export async function run(name, ctx, { args = [], env = process.env, store, now = Date.now(), fetchImpl = fetch, apiTimeoutMs, home = homedir() } = {}) {
+export async function run(name, ctx, { args = [], env = process.env, store, now = Date.now(), fetchImpl = fetch, apiTimeoutMs } = {}) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : null;
   if (!tool) fail('invalid_request', `Unknown tool ${name}.`);
   const input = ctx?.input && typeof ctx.input === 'object' ? ctx.input : {};
-  const said = String(env.SOOT_TEAM ?? ''), project = PROJECT.test(said) ? said : null;
   const settings = settingsOf(args);
   return tool(input, {
     // `env` is what a tool may know of its run, and nothing of the machine: the plugin asks for no environment variable.
-    // The team is the product it runs; the key is the team's own setting.
-    env: { SOOT_TEAM: project ?? undefined, SCOREBOARD_KEY: env.SCOREBOARD_KEY, NORTH_STAR: settings.north_star },
-    store: store ?? storage(env, fetchImpl), now, fetch: fetchImpl, apiTimeoutMs, ctx: ctx ?? {}, soot: ctx?.soot ?? null, settings, project, home,
+    // The tables, the settings and the key are the team's own: the host answers them for the team of the run.
+    env: { SCOREBOARD_KEY: env.SCOREBOARD_KEY, NORTH_STAR: settings.north_star },
+    store: store ?? storage(env, fetchImpl), now, fetch: fetchImpl, apiTimeoutMs, ctx: ctx ?? {}, soot: ctx?.soot ?? null, settings,
   });
 }
 

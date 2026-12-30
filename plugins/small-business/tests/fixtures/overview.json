@@ -1,268 +1,226 @@
 {
   "at": "2026-12-21T02:00:00.000Z",
   "can_act": true,
-  "products": [
+  "period": {
+    "from": "2026-12-14",
+    "to": "2026-12-20"
+  },
+  "stale": false,
+  "has_source": true,
+  "source_error": null,
+  "direction": {
+    "id": "r_10",
+    "title": "Khách mua đôi thứ hai trong ba tháng",
+    "why": "Khách quay lại tốn ít tiền quảng cáo hơn khách mới.",
+    "revision": 2
+  },
+  "goals": [
     {
-      "id": "giay-em",
-      "name": "Giày Êm Chân",
-      "period": {
-        "from": "2026-12-14",
-        "to": "2026-12-20"
-      },
-      "stale": false,
-      "has_source": true,
-      "source_error": null,
-      "direction": {
-        "id": "r_12",
-        "title": "Khách mua đôi thứ hai trong ba tháng",
-        "why": "Khách quay lại tốn ít tiền quảng cáo hơn khách mới.",
-        "revision": 2
-      },
-      "goals": [
+      "id": "r_11",
+      "title": "Đơn mua lại đạt 30 mỗi tuần",
+      "revision": 2,
+      "key": "repeat_orders",
+      "label": "Đơn mua lại",
+      "unit": "count",
+      "good": "up",
+      "baseline": 8,
+      "value": 9,
+      "previous": 11,
+      "target": 30,
+      "start": "2026-12-01",
+      "end": "2027-01-11",
+      "state": "behind",
+      "progress": 0.045,
+      "days_left": 21,
+      "guardrails": [
         {
-          "id": "r_13",
-          "title": "Đơn mua lại đạt 30 mỗi tuần",
-          "revision": 2,
-          "key": "repeat_orders",
-          "label": "Đơn mua lại",
-          "unit": "count",
-          "good": "up",
-          "baseline": 8,
-          "value": 9,
-          "previous": 11,
-          "target": 30,
-          "start": "2026-12-01",
-          "end": "2027-01-11",
-          "state": "behind",
-          "progress": 0.045,
-          "days_left": 21,
-          "guardrails": [
-            {
-              "label": "Tỉ lệ hoàn hàng",
-              "unit": "percent",
-              "good": "down",
-              "limit": 3,
-              "value": 3.2,
-              "breached": true
-            },
-            {
-              "label": "Doanh thu",
-              "unit": "vnd",
-              "good": "up",
-              "limit": 40000000,
-              "value": 48600000,
-              "breached": false
-            }
-          ],
-          "teams": [
-            {
-              "id": "r_14",
-              "title": "Gửi lời mời mua lại cho khách cũ",
-              "team": "marketing",
-              "state": "behind",
-              "revision": 2
-            }
-          ]
-        },
-        {
-          "id": "r_15",
-          "title": "Khách mua lần đầu đạt 45 mỗi tuần",
-          "revision": 2,
-          "key": "first_payers",
-          "label": "Khách trả tiền lần đầu",
-          "unit": "count",
-          "good": "up",
-          "baseline": 20,
-          "value": 31,
-          "previous": 24,
-          "target": 45,
-          "start": "2026-12-01",
-          "end": "2027-01-11",
-          "state": "on_track",
-          "progress": 0.44,
-          "days_left": 21,
-          "guardrails": [],
-          "teams": []
-        },
-        {
-          "id": "r_16",
-          "title": "Dưới 8 cuộc mỗi tuần phải chuyển người",
-          "revision": 2,
-          "key": "support_handoffs",
-          "label": "Chuyển người",
-          "unit": "count",
-          "good": "down",
-          "baseline": 14,
-          "value": 7,
-          "previous": 12,
-          "target": 8,
-          "start": "2026-12-01",
-          "end": "2027-01-11",
-          "state": "reached",
-          "progress": 1,
-          "days_left": 21,
-          "guardrails": [],
-          "teams": []
-        },
-        {
-          "id": "r_17",
-          "title": "Khách biết chính sách đổi cỡ",
-          "revision": 2,
-          "key": "size_policy_views",
-          "label": null,
-          "unit": "lượt xem",
-          "good": "up",
-          "baseline": 0,
-          "value": null,
-          "previous": null,
-          "target": 200,
-          "start": "2026-12-01",
-          "end": "2027-01-11",
-          "state": "unknown",
-          "progress": null,
-          "days_left": 21,
-          "guardrails": [],
-          "teams": []
-        }
-      ],
-      "ended": [],
-      "numbers": [
-        {
-          "key": "revenue_vnd",
-          "label": "Doanh thu",
-          "unit": "vnd",
-          "good": "up",
-          "value": 48600000,
-          "previous": 51200000,
-          "pct": -5
-        },
-        {
-          "key": "signups",
-          "label": "Đăng ký mới",
-          "unit": "count",
-          "good": "up",
-          "value": 142,
-          "previous": 118,
-          "pct": 20
-        },
-        {
-          "key": "refund_pct",
           "label": "Tỉ lệ hoàn hàng",
           "unit": "percent",
           "good": "down",
+          "limit": 3,
           "value": 3.2,
-          "previous": 2.4,
-          "pct": 33
+          "breached": true
+        },
+        {
+          "label": "Doanh thu",
+          "unit": "vnd",
+          "good": "up",
+          "limit": 40000000,
+          "value": 48600000,
+          "breached": false
         }
       ]
     },
     {
-      "id": "lop-ve",
-      "name": "Lớp Vẽ Nhỏ",
-      "period": {
-        "from": "2026-11-30",
-        "to": "2026-12-06"
-      },
-      "stale": true,
-      "has_source": true,
-      "source_error": "forbidden",
-      "direction": null,
-      "goals": [
-        {
-          "id": "r_18",
-          "title": "Mở lớp cuối tuần",
-          "revision": 2,
-          "key": "trial_students",
-          "label": "Học viên học thử",
-          "unit": "count",
-          "good": "up",
-          "baseline": 18,
-          "value": 18,
-          "previous": 20,
-          "target": 40,
-          "start": "2027-01-04",
-          "end": "2027-02-14",
-          "state": "upcoming",
-          "progress": null,
-          "days_left": 55,
-          "guardrails": [],
-          "teams": []
-        },
-        {
-          "id": "r_19",
-          "title": "Doanh thu tuần đạt 15 triệu",
-          "revision": 2,
-          "key": "revenue_vnd",
-          "label": "Doanh thu",
-          "unit": "vnd",
-          "good": "up",
-          "baseline": 10000000,
-          "value": 12400000,
-          "previous": 11900000,
-          "target": 15000000,
-          "start": "2026-10-26",
-          "end": "2026-12-06",
-          "state": "ended",
-          "progress": 0.48,
-          "days_left": 0,
-          "guardrails": [],
-          "teams": []
-        }
-      ],
-      "ended": [],
-      "numbers": []
+      "id": "r_12",
+      "title": "Khách mua lần đầu đạt 45 mỗi tuần",
+      "revision": 2,
+      "key": "first_payers",
+      "label": "Khách trả tiền lần đầu",
+      "unit": "count",
+      "good": "up",
+      "baseline": 20,
+      "value": 31,
+      "previous": 24,
+      "target": 45,
+      "start": "2026-12-01",
+      "end": "2027-01-11",
+      "state": "on_track",
+      "progress": 0.44,
+      "days_left": 21,
+      "guardrails": []
+    },
+    {
+      "id": "r_13",
+      "title": "Dưới 8 cuộc mỗi tuần phải chuyển người",
+      "revision": 2,
+      "key": "support_handoffs",
+      "label": "Chuyển người",
+      "unit": "count",
+      "good": "down",
+      "baseline": 14,
+      "value": 7,
+      "previous": 12,
+      "target": 8,
+      "start": "2026-12-01",
+      "end": "2027-01-11",
+      "state": "reached",
+      "progress": 1,
+      "days_left": 21,
+      "guardrails": []
+    },
+    {
+      "id": "r_14",
+      "title": "Khách biết chính sách đổi cỡ",
+      "revision": 2,
+      "key": "size_policy_views",
+      "label": null,
+      "unit": "lượt xem",
+      "good": "up",
+      "baseline": 0,
+      "value": null,
+      "previous": null,
+      "target": 200,
+      "start": "2026-12-01",
+      "end": "2027-01-11",
+      "state": "unknown",
+      "progress": null,
+      "days_left": 21,
+      "guardrails": []
+    },
+    {
+      "id": "r_15",
+      "title": "Khách tới thử giày cuối tuần",
+      "revision": 2,
+      "key": "fitting_visits",
+      "label": "Khách tới thử giày",
+      "unit": "count",
+      "good": "up",
+      "baseline": 18,
+      "value": 18,
+      "previous": 20,
+      "target": 40,
+      "start": "2027-01-04",
+      "end": "2027-02-14",
+      "state": "upcoming",
+      "progress": null,
+      "days_left": 55,
+      "guardrails": []
+    },
+    {
+      "id": "r_16",
+      "title": "Đơn qua trang web đạt 60 mỗi tuần",
+      "revision": 2,
+      "key": "web_orders",
+      "label": "Đơn qua trang web",
+      "unit": "count",
+      "good": "up",
+      "baseline": 35,
+      "value": 52,
+      "previous": 49,
+      "target": 60,
+      "start": "2026-10-26",
+      "end": "2026-12-06",
+      "state": "ended",
+      "progress": 0.68,
+      "days_left": 0,
+      "guardrails": []
+    }
+  ],
+  "ended": [],
+  "numbers": [
+    {
+      "key": "revenue_vnd",
+      "label": "Doanh thu",
+      "unit": "vnd",
+      "good": "up",
+      "value": 48600000,
+      "previous": 51200000,
+      "pct": -5
+    },
+    {
+      "key": "signups",
+      "label": "Đăng ký mới",
+      "unit": "count",
+      "good": "up",
+      "value": 142,
+      "previous": 118,
+      "pct": 20
+    },
+    {
+      "key": "refund_pct",
+      "label": "Tỉ lệ hoàn hàng",
+      "unit": "percent",
+      "good": "down",
+      "value": 3.2,
+      "previous": 2.4,
+      "pct": 33
     }
   ],
   "waiting": [
     {
       "kind": "question",
       "id": "OP-00000001",
-      "product": "giay-em",
       "title": "Khách tự đổi cỡ giày trong trang đơn hàng",
       "text": "Khách được đổi cỡ miễn phí mấy lần cho một đơn? Đề xuất: một lần.",
       "raw": "Hỏi chủ: Khách được đổi cỡ miễn phí mấy lần cho một đơn? Đề xuất: một lần.\nChi tiết: ExchangePolicy.max_free chưa có trong orders/policy.ts; cần giá trị mặc định.",
       "in_needs": true,
-      "at": "2026-12-21T02:00:00.023Z"
+      "at": "2026-12-21T02:00:00.020Z"
     },
     {
       "kind": "question",
       "id": "OP-00000002",
-      "product": "lop-ve",
-      "title": "Nhắc lịch học thử trước một ngày",
+      "title": "Nhắc lịch thử giày trước một ngày",
       "text": null,
       "raw": "Confirm the spec: reminders/cron.ts sends at 09:00, retry 3x. AC-4 unclear.",
-      "at": "2026-12-21T02:00:00.026Z"
+      "at": "2026-12-21T02:00:00.023Z"
     },
     {
       "kind": "release",
       "id": "OP-00000003",
-      "product": "giay-em",
       "title": "Lưu cỡ chân của khách cho lần sau",
       "url": "https://example.com/xem-thu",
       "note": "Đã kiểm trên bản thử, chưa phát hành.",
-      "at": "2026-12-21T02:00:00.029Z"
+      "at": "2026-12-21T02:00:00.026Z"
     },
     {
       "kind": "goal_draft",
-      "id": "r_20",
-      "product": "lop-ve",
-      "title": "Ít nhất 30 học viên học thử mỗi tuần",
+      "id": "r_17",
+      "title": "Ít nhất 30 khách tới thử giày mỗi tuần",
       "level": "cycle",
-      "team": null,
-      "why": "Học thử là bước trước khi đóng học phí.",
-      "label": "Học viên học thử",
+      "why": "Khách thử giày rồi thường mua ngay.",
+      "label": "Khách tới thử giày",
       "unit": "count",
       "baseline": 18,
       "target": 30,
       "start": "2026-12-21",
       "end": "2027-01-31",
       "revision": 1,
-      "at": "2026-12-21T02:00:00.019Z"
+      "at": "2026-12-21T02:00:00.016Z"
     },
     {
       "kind": "opportunity",
       "id": "OP-00000006",
-      "product": "giay-em",
       "title": "Thẻ khách quen giảm phí giao hàng",
       "summary": "Khách mua từ đôi thứ hai được miễn phí giao hàng, tự áp dụng khi đặt.",
       "pain": "Khách cũ: phí giao hàng làm họ chần chừ khi mua đôi thứ hai",
@@ -273,69 +231,62 @@
       "check_after_days": 30,
       "goal_title": "Đơn mua lại đạt 30 mỗi tuần",
       "can_build": true,
-      "at": "2026-12-21T02:00:00.036Z"
+      "at": "2026-12-21T02:00:00.033Z"
     },
     {
       "kind": "opportunity",
       "id": "OP-00000007",
-      "product": "lop-ve",
-      "title": "Đặt chỗ học thử bằng một nút",
-      "summary": "Phụ huynh chọn buổi và để lại số điện thoại trên cùng một trang.",
-      "pain": "Phụ huynh: phải nhắn tin qua lại nhiều lần mới có lịch",
+      "title": "Đặt lịch thử giày bằng một nút",
+      "summary": "Khách chọn giờ và để lại số điện thoại trên cùng một trang.",
+      "pain": "Khách mới: phải nhắn tin qua lại nhiều lần mới có lịch thử",
       "effort": "L",
-      "label": "Học viên học thử",
+      "label": "Khách tới thử giày",
       "unit": "count",
       "expected": 8,
       "check_after_days": 30,
       "goal_title": null,
       "can_build": true,
-      "at": "2026-12-21T02:00:00.037Z"
+      "at": "2026-12-21T02:00:00.034Z"
     },
     {
       "kind": "stuck",
       "id": "OP-00000004",
-      "product": "giay-em",
       "title": "Báo khi cỡ hết hàng có lại",
       "note": "Phiên dựng dừng giữa chừng, chưa làm xong.",
-      "at": "2026-12-21T02:00:00.032Z"
+      "at": "2026-12-21T02:00:00.029Z"
     },
     {
       "kind": "task",
       "id": "OP-00000005",
-      "product": "lop-ve",
-      "title": "Chụp lại bộ ảnh lớp học",
-      "summary": "Ảnh hiện tại chụp từ lớp cũ, phụ huynh hỏi lại nhiều.",
-      "at": "2026-12-21T02:00:00.035Z"
+      "title": "Chụp lại bộ ảnh cửa hàng",
+      "summary": "Ảnh hiện tại chụp từ mùa trước, khách hỏi lại nhiều.",
+      "at": "2026-12-21T02:00:00.032Z"
     }
   ],
   "running": [
     {
       "id": "OP-00000009",
-      "product": "giay-em",
       "title": "Ảnh khách đi thật trên trang giày",
       "stage": "building",
-      "since": "2026-12-21T02:00:00.043Z",
-      "check_at": null
-    },
-    {
-      "id": "OP-0000000A",
-      "product": "lop-ve",
-      "title": "Gửi tranh của bé cho phụ huynh mỗi tháng",
-      "stage": "answered",
-      "since": "2026-12-21T02:00:00.046Z",
-      "check_at": null
-    },
-    {
-      "id": "OP-00000008",
-      "product": "giay-em",
-      "title": "So sánh hai mẫu giày cạnh nhau",
-      "stage": "queued",
       "since": "2026-12-21T02:00:00.040Z",
       "check_at": null
     },
     {
+      "id": "OP-0000000A",
+      "title": "Gửi cách chăm giày cho khách mỗi tháng",
+      "stage": "answered",
+      "since": "2026-12-21T02:00:00.043Z",
+      "check_at": null
+    },
+    {
+      "id": "OP-00000008",
+      "title": "So sánh hai mẫu giày cạnh nhau",
+      "stage": "queued",
+      "since": "2026-12-21T02:00:00.037Z",
+      "check_at": null
+    },
+    {
       "id": "OP-0000000B",
-      "product": "giay-em",
       "title": "Cách chọn giày chạy bộ cho người mới",
       "stage": "measuring",
       "since": "2026-12-19T02:00:00.000Z",
@@ -353,7 +304,6 @@
     "items": [
       {
         "id": "OP-0000000E",
-        "product": "giay-em",
         "title": "Trang đơn hàng xem được trên điện thoại",
         "verdict": "hit",
         "label": "Khách trả tiền lần đầu",
@@ -364,7 +314,6 @@
       },
       {
         "id": "OP-0000000F",
-        "product": "giay-em",
         "title": "Giảm giá theo giờ vàng",
         "verdict": "miss",
         "label": "Khách trả tiền lần đầu",
@@ -375,8 +324,7 @@
       },
       {
         "id": "OP-00000010",
-        "product": "lop-ve",
-        "title": "Màu nước hay màu sáp cho bé",
+        "title": "Giày lưới hay giày da cho bé",
         "verdict": "unmeasured",
         "label": "Khách trả tiền lần đầu",
         "unit": "count",
@@ -390,8 +338,7 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-0000000D",
-      "product": "lop-ve",
-      "title": "Bé mấy tuổi thì học vẽ được",
+      "title": "Bé mấy tuổi thì đi giày cứng được",
       "decision": "go",
       "by": "soot",
       "note": null,
@@ -401,7 +348,6 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-0000000C",
-      "product": "giay-em",
       "title": "Giặt giày vải không bị ố",
       "decision": "go",
       "by": "soot",
@@ -412,7 +358,6 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-0000000B",
-      "product": "giay-em",
       "title": "Cách chọn giày chạy bộ cho người mới",
       "decision": "go",
       "by": "soot",
@@ -423,8 +368,7 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-0000000A",
-      "product": "lop-ve",
-      "title": "Gửi tranh của bé cho phụ huynh mỗi tháng",
+      "title": "Gửi cách chăm giày cho khách mỗi tháng",
       "decision": "go",
       "by": "person",
       "note": null,
@@ -434,7 +378,6 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-00000009",
-      "product": "giay-em",
       "title": "Ảnh khách đi thật trên trang giày",
       "decision": "go",
       "by": "person",
@@ -445,7 +388,6 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-00000008",
-      "product": "giay-em",
       "title": "So sánh hai mẫu giày cạnh nhau",
       "decision": "go",
       "by": "person",
@@ -456,8 +398,7 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-00000005",
-      "product": "lop-ve",
-      "title": "Chụp lại bộ ảnh lớp học",
+      "title": "Chụp lại bộ ảnh cửa hàng",
       "decision": "go",
       "by": "person",
       "note": null,
@@ -467,7 +408,6 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-00000004",
-      "product": "giay-em",
       "title": "Báo khi cỡ hết hàng có lại",
       "decision": "go",
       "by": "person",
@@ -478,7 +418,6 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-00000003",
-      "product": "giay-em",
       "title": "Lưu cỡ chân của khách cho lần sau",
       "decision": "go",
       "by": "person",
@@ -489,8 +428,7 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-00000002",
-      "product": "lop-ve",
-      "title": "Nhắc lịch học thử trước một ngày",
+      "title": "Nhắc lịch thử giày trước một ngày",
       "decision": "go",
       "by": "person",
       "note": null,
@@ -500,7 +438,6 @@
     {
       "at": "2026-12-18T02:00:00.000Z",
       "id": "OP-00000001",
-      "product": "giay-em",
       "title": "Khách tự đổi cỡ giày trong trang đơn hàng",
       "decision": "go",
       "by": "person",
@@ -511,7 +448,6 @@
     {
       "at": "2026-12-15T02:00:00.000Z",
       "id": "OP-00000011",
-      "product": "giay-em",
       "title": "Bán thêm tất và lót giày",
       "decision": "later",
       "by": "person",
@@ -522,8 +458,7 @@
     {
       "at": "2026-12-13T02:00:00.000Z",
       "id": "OP-00000012",
-      "product": "lop-ve",
-      "title": "Lớp vẽ trực tuyến",
+      "title": "Tư vấn cỡ giày qua video",
       "decision": "drop",
       "by": "person",
       "note": null,
@@ -533,8 +468,7 @@
     {
       "at": "2026-12-01T02:00:00.000Z",
       "id": "OP-00000012",
-      "product": "lop-ve",
-      "title": "Lớp vẽ trực tuyến",
+      "title": "Tư vấn cỡ giày qua video",
       "decision": "later",
       "by": "person",
       "note": null,
@@ -544,7 +478,6 @@
     {
       "at": "2026-11-11T02:00:00.000Z",
       "id": "OP-0000000E",
-      "product": "giay-em",
       "title": "Trang đơn hàng xem được trên điện thoại",
       "decision": "go",
       "by": "person",
@@ -555,7 +488,6 @@
     {
       "at": "2026-11-10T02:00:00.000Z",
       "id": "OP-0000000F",
-      "product": "giay-em",
       "title": "Giảm giá theo giờ vàng",
       "decision": "go",
       "by": "person",
@@ -566,8 +498,7 @@
     {
       "at": "2026-11-09T02:00:00.000Z",
       "id": "OP-00000010",
-      "product": "lop-ve",
-      "title": "Màu nước hay màu sáp cho bé",
+      "title": "Giày lưới hay giày da cho bé",
       "decision": "go",
       "by": "soot",
       "note": null,

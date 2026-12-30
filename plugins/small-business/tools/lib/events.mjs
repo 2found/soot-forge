@@ -7,7 +7,6 @@
 import { eq, inList, iso, short } from './base.mjs';
 import { readQueue } from './queue.mjs';
 import { HOLDING } from './handoff.mjs';
-import { productId, scopeProduct } from './products.mjs';
 import { queueTopic } from './topics.mjs';
 import { applyTopicEvents } from './topic-events.mjs';
 import { CARD, CARD_OF, askGroup, inNeeds } from './cards.mjs';
@@ -36,7 +35,6 @@ export async function shipped(store, ref) {
  */
 export async function handoff_events_apply(input, deps) {
   const { store, now } = deps;
-  const want = scopeProduct(input, deps.env);
   const events = await readQueue(store, 'handoff_events');
   const changed = [], outcomes = [], skipped = [], raise = [], settle = [];
   const cardOf = h => ({ ...h, key: h.opportunity });
@@ -44,8 +42,6 @@ export async function handoff_events_apply(input, deps) {
     const mapped = HANDOFF_OF[ev.state];
     const h = typeof ev.handoff === 'string' ? await store.one('handoffs', [eq('opportunity', ev.handoff)]) : null;
     if (!mapped || !h) { skipped.push({ handoff: ev.handoff ?? null, why: !mapped ? 'bad_state' : 'unknown_handoff' }); continue; }
-    if (ev.product && h.product && ev.product !== h.product) { skipped.push({ handoff: h.opportunity, why: 'other_product' }); continue; }
-    if (want && productId(h.product) !== want) continue;
     // Closed, or marked shipped by the owner and about to close: the build runtime's events no longer move it.
     if (CLOSED.includes(h.state) || h.released_at) continue;
     const asked = mapped === 'asking' ? String(ev.asked ?? '') : null;
@@ -63,10 +59,10 @@ export async function handoff_events_apply(input, deps) {
   }
   await events.done();
   // What Marketing on another machine did with the topics comes the same way, on its own queue.
-  const topics = await applyTopicEvents(deps, want);
+  const topics = await applyTopicEvents(deps);
   changed.push(...topics.changed); skipped.push(...topics.skipped);
   // The owner's side of every open build.
-  const open = (await store.query('handoffs', [inList('state', [...HOLDING, 'queued'])], { order: 'updated_at', desc: true, limit: 100 })).filter(h => !want || productId(h.product) === want);
+  const open = await store.query('handoffs', [inList('state', [...HOLDING, 'queued'])], { order: 'updated_at', desc: true, limit: 100 });
   for (const h of open) {
     if (h.released_at) {
       await store.update('handoffs', h.id, { state: 'released', detail: 'Đã phát hành.' });

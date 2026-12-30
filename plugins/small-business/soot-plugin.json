@@ -4,8 +4,8 @@
     "en": "Small business"
   },
   "description": {
-    "vi": "Vận hành một doanh nghiệp nhỏ bằng các đội Soot: mục tiêu theo hướng đi, chu kỳ và đội; trang Kinh doanh cho biết đúng nhịp không, việc nào chờ bạn, đang làm gì, kết quả ra sao; cơ hội mỗi tuần từ số thật; hồ sơ, đội Văn phòng và việc hằng tuần của shop.",
-    "en": "Run a small business with Soot teams: direction, cycle and team goals; one Business page with the pace, what waits for you, what is being done and what came of it; weekly opportunities from real numbers; a guided start and a small shop's weekly jobs."
+    "vi": "Vận hành một doanh nghiệp nhỏ bằng các đội Soot: mục tiêu theo hướng đi và chu kỳ; trang Kinh doanh cho biết đúng nhịp không, việc nào chờ bạn, đang làm gì, kết quả ra sao; cơ hội mỗi tuần từ số thật; hồ sơ, đội Văn phòng và việc hằng tuần của shop.",
+    "en": "Run a small business with Soot teams: direction and cycle goals; one Business page with the pace, what waits for you, what is being done and what came of it; weekly opportunities from real numbers; a guided start and a small shop's weekly jobs."
   },
   "keywords": {
     "vi": [
@@ -38,23 +38,15 @@
     "CYCLE_WEEKS": {
       "type": "number",
       "title": "Số tuần một chu kỳ",
-      "description": "Một chu kỳ mục tiêu dài bao nhiêu tuần. Mục tiêu chu kỳ và mục tiêu đội có ngày bắt đầu mà chưa có ngày kết thúc thì kéo dài đúng một chu kỳ.",
+      "description": "Một chu kỳ mục tiêu dài bao nhiêu tuần. Mục tiêu chu kỳ có ngày bắt đầu mà chưa có ngày kết thúc thì kéo dài đúng một chu kỳ.",
       "default": 6,
       "min": 1,
       "max": 26
     },
-    "MAX_PER_PROJECT": {
+    "MAX_ACTIVE_GOALS": {
       "type": "number",
-      "title": "Tối đa mục tiêu chu kỳ mỗi sản phẩm",
-      "description": "Số mục tiêu chu kỳ đang chạy cùng lúc của một sản phẩm. Ít mục tiêu thì đội tập trung.",
-      "default": 3,
-      "min": 1,
-      "max": 20
-    },
-    "MAX_PER_TEAM": {
-      "type": "number",
-      "title": "Tối đa mục tiêu mỗi đội",
-      "description": "Số mục tiêu đội đang chạy cùng lúc của một đội trong một sản phẩm.",
+      "title": "Tối đa mục tiêu chạy cùng lúc",
+      "description": "Số mục tiêu chu kỳ đang chạy cùng lúc. Ít mục tiêu thì đội tập trung.",
       "default": 3,
       "min": 1,
       "max": 20
@@ -67,41 +59,28 @@
       "min": 0,
       "max": 1
     },
-    "APPROVE_TEAM_GOALS": {
-      "type": "string",
-      "title": "Ai duyệt mục tiêu đội",
-      "description": "person: bạn duyệt mọi mục tiêu trong Cần bạn. lead: Lead được duyệt mục tiêu đội khi bạn cho công cụ Duyệt mục tiêu chạy không cần hỏi với mục tiêu đội. Mục tiêu hướng đi và chu kỳ luôn do bạn duyệt.",
-      "default": "person",
-      "options": [
-        "person",
-        "lead"
-      ]
-    },
-    "LOOP_TEAM": {
-      "type": "string",
-      "title": "Đội giữ nhịp",
-      "description": "Mã đội chạy các việc định kỳ của plugin: đọc bảng số, theo dõi mục tiêu, tìm cơ hội, tổng kết tuần. Trống thì đội đầu tiên được chọn khi dựng doanh nghiệp."
-    },
     "SCOREBOARD_URL": {
       "type": "string",
       "scope": "team",
       "title": "Địa chỉ bảng số",
-      "description": "Địa chỉ https bảng số của sản phẩm (hợp đồng phiên bản 1: GET ?from&to trả về các chỉ số tuần). Mỗi đội một địa chỉ. Trống thì dùng số Soot ghi."
+      "description": "Địa chỉ https của bảng số (hợp đồng phiên bản 1: GET ?from&to trả về các chỉ số tuần). Trống thì dùng số Soot ghi."
     },
     "SCOREBOARD_KEY": {
       "type": "string",
       "scope": "team",
       "sensitive": true,
       "title": "Khoá bảng số",
-      "description": "Khoá API chỉ để đọc bảng số tổng hợp của sản phẩm, gửi trong header X-API-Key tới đúng địa chỉ bảng số. Giữ trong Kho khóa."
+      "description": "Khoá API chỉ để đọc bảng số tổng hợp, gửi trong header X-API-Key tới đúng địa chỉ bảng số. Giữ trong Kho khóa."
     },
     "NORTH_STAR": {
       "type": "string",
+      "scope": "team",
       "title": "Con số chính",
-      "description": "Mã chỉ số đứng đầu trang Kinh doanh, ví dụ revenue_vnd. Nhiều sản phẩm thì ghi từng dòng sản-phẩm=mã, cách nhau bằng dấu phẩy. Trống thì dùng doanh thu, hoặc chỉ số đầu tiên."
+      "description": "Mã chỉ số đứng đầu trang Kinh doanh, ví dụ revenue_vnd. Trống thì dùng doanh thu, hoặc chỉ số đầu tiên."
     },
     "SUPPORT_QUEUE_URL": {
       "type": "string",
+      "scope": "team",
       "title": "Trang trả lời khách",
       "description": "Địa chỉ https nơi người thật trả lời khách đang chờ. Có thì thẻ báo nhiều khách chờ có nút mở thẳng trang đó."
     }
@@ -121,11 +100,8 @@
       ],
       "settings": [
         "CYCLE_WEEKS",
-        "MAX_PER_PROJECT",
-        "MAX_PER_TEAM",
+        "MAX_ACTIVE_GOALS",
         "OPS_WARN_RATIO",
-        "APPROVE_TEAM_GOALS",
-        "LOOP_TEAM",
         "SCOREBOARD_URL",
         "SCOREBOARD_KEY",
         "NORTH_STAR",
@@ -154,11 +130,8 @@
       ],
       "settings": [
         "CYCLE_WEEKS",
-        "MAX_PER_PROJECT",
-        "MAX_PER_TEAM",
+        "MAX_ACTIVE_GOALS",
         "OPS_WARN_RATIO",
-        "APPROVE_TEAM_GOALS",
-        "LOOP_TEAM",
         "SCOREBOARD_URL",
         "SCOREBOARD_KEY",
         "NORTH_STAR",
@@ -180,11 +153,8 @@
       ],
       "settings": [
         "CYCLE_WEEKS",
-        "MAX_PER_PROJECT",
-        "MAX_PER_TEAM",
+        "MAX_ACTIVE_GOALS",
         "OPS_WARN_RATIO",
-        "APPROVE_TEAM_GOALS",
-        "LOOP_TEAM",
         "SCOREBOARD_URL",
         "SCOREBOARD_KEY",
         "NORTH_STAR",
@@ -211,17 +181,12 @@
     }
   ],
   "storage": {
-    "version": 6,
+    "version": 7,
     "tables": [
       {
         "name": "goals",
-        "description": "Mục tiêu: hướng đi, chu kỳ, đội.",
+        "description": "Mục tiêu: hướng đi và chu kỳ.",
         "columns": [
-          {
-            "name": "old_id",
-            "type": "text",
-            "unique": true
-          },
           {
             "name": "level",
             "type": "text",
@@ -229,8 +194,7 @@
             "index": true,
             "enum": [
               "direction",
-              "cycle",
-              "team"
+              "cycle"
             ]
           },
           {
@@ -244,16 +208,6 @@
               "done",
               "dropped"
             ]
-          },
-          {
-            "name": "project",
-            "type": "text",
-            "index": true
-          },
-          {
-            "name": "team",
-            "type": "text",
-            "index": true
           },
           {
             "name": "parent",
@@ -393,15 +347,6 @@
             "required": true
           },
           {
-            "name": "project",
-            "type": "text",
-            "index": true
-          },
-          {
-            "name": "team",
-            "type": "text"
-          },
-          {
             "name": "title",
             "type": "text"
           },
@@ -443,14 +388,8 @@
       },
       {
         "name": "business",
-        "description": "Hồ sơ vận hành của doanh nghiệp, mỗi sản phẩm một dòng: pháp lý, ngày trả lương, nguồn số liệu. Không chứa số CCCD, số tài khoản hay số điện thoại.",
+        "description": "Hồ sơ vận hành của doanh nghiệp, một dòng: pháp lý, ngày trả lương, nguồn số liệu. Không chứa số CCCD, số tài khoản hay số điện thoại.",
         "columns": [
-          {
-            "name": "project",
-            "type": "text",
-            "required": true,
-            "unique": true
-          },
           {
             "name": "name",
             "type": "text",
@@ -560,7 +499,8 @@
           {
             "name": "revision",
             "type": "integer",
-            "required": true
+            "required": true,
+            "unique": true
           }
         ]
       },
@@ -568,12 +508,6 @@
         "name": "business_history",
         "description": "Các bản trước của hồ sơ doanh nghiệp, để xem lại và khôi phục.",
         "columns": [
-          {
-            "name": "project",
-            "type": "text",
-            "required": true,
-            "index": true
-          },
           {
             "name": "revision",
             "type": "integer",
@@ -597,7 +531,7 @@
       },
       {
         "name": "scoreboard",
-        "description": "Bảng số của sản phẩm: một dòng cho mỗi kỳ 7 ngày, kèm so sánh kỳ trước.",
+        "description": "Bảng số: một dòng cho mỗi kỳ 7 ngày, kèm so sánh kỳ trước.",
         "columns": [
           {
             "name": "key",
@@ -614,10 +548,6 @@
             "name": "period_to",
             "type": "text",
             "index": true
-          },
-          {
-            "name": "product",
-            "type": "text"
           },
           {
             "name": "metrics",
@@ -663,10 +593,6 @@
             "name": "title",
             "type": "text",
             "search": true
-          },
-          {
-            "name": "product",
-            "type": "text"
           },
           {
             "name": "kind",
@@ -796,11 +722,6 @@
             "type": "timestamp"
           },
           {
-            "name": "product",
-            "type": "text",
-            "index": true
-          },
-          {
             "name": "goal",
             "type": "text"
           }
@@ -852,11 +773,6 @@
           {
             "name": "released_at",
             "type": "timestamp"
-          },
-          {
-            "name": "product",
-            "type": "text",
-            "index": true
           },
           {
             "name": "requirement",
@@ -945,11 +861,6 @@
             "type": "number"
           },
           {
-            "name": "product",
-            "type": "text",
-            "index": true
-          },
-          {
             "name": "awareness",
             "type": "text"
           }
@@ -997,29 +908,18 @@
           {
             "name": "at",
             "type": "timestamp"
-          },
-          {
-            "name": "product",
-            "type": "text",
-            "index": true
           }
         ]
       },
       {
         "name": "metrics",
-        "description": "Số liệu do Soot ghi (không cần địa chỉ bảng số): một dòng cho mỗi sản phẩm, kỳ và chỉ số.",
+        "description": "Số liệu do Soot ghi (không cần địa chỉ bảng số): một dòng cho mỗi kỳ và chỉ số.",
         "columns": [
           {
             "name": "key",
             "type": "text",
             "required": true,
             "unique": true
-          },
-          {
-            "name": "product",
-            "type": "text",
-            "required": true,
-            "index": true
           },
           {
             "name": "period_from",
@@ -1110,94 +1010,11 @@
             "type": "timestamp"
           },
           {
-            "name": "product",
-            "type": "text",
-            "index": true
-          },
-          {
             "name": "ticket",
             "type": "text"
           },
           {
             "name": "asked",
-            "type": "text"
-          }
-        ]
-      },
-      {
-        "name": "builds",
-        "description": "Việc dựng trên máy có kho mã: một dòng cho mỗi bàn giao đã nhận (handoff = mã cơ hội), ticket và trạng thái phiên dựng, câu hỏi đang chờ (asked), và sự kiện đã báo cho đội Kinh doanh.",
-        "columns": [
-          {
-            "name": "handoff",
-            "type": "text",
-            "required": true,
-            "unique": true
-          },
-          {
-            "name": "product",
-            "type": "text",
-            "index": true
-          },
-          {
-            "name": "title",
-            "type": "text"
-          },
-          {
-            "name": "repo",
-            "type": "text"
-          },
-          {
-            "name": "requirement_path",
-            "type": "text"
-          },
-          {
-            "name": "team_id",
-            "type": "text"
-          },
-          {
-            "name": "ticket",
-            "type": "text"
-          },
-          {
-            "name": "state",
-            "type": "text",
-            "index": true
-          },
-          {
-            "name": "command",
-            "type": "text"
-          },
-          {
-            "name": "note",
-            "type": "text"
-          },
-          {
-            "name": "detail",
-            "type": "text"
-          },
-          {
-            "name": "url",
-            "type": "text"
-          },
-          {
-            "name": "released_at",
-            "type": "timestamp"
-          },
-          {
-            "name": "pushed",
-            "type": "text"
-          },
-          {
-            "name": "pushed_detail",
-            "type": "text"
-          },
-          {
-            "name": "asked",
-            "type": "text"
-          },
-          {
-            "name": "checkout",
             "type": "text"
           }
         ]
@@ -1209,30 +1026,16 @@
     {
       "name": "goal_list",
       "title": "Xem mục tiêu",
-      "description": "List the goals: direction (months), cycle (one cycle of CYCLE_WEEKS weeks) and team goals, draft and active by default, with metric, guardrails, dates and last check-in. Filters: project (default the run's project, else every project; all_projects ignores it), level, team, status, include_closed. Also answers the goal rules in force (cycle_weeks, caps, ops_warn_ratio, approve_team_goals, loop_team).",
+      "description": "List the goals: direction (months) and cycle (one cycle of CYCLE_WEEKS weeks), draft and active by default, with metric, guardrails, dates and last check-in. Filters: level, status, include_closed. Also answers the goal rules in force (cycle_weeks, max_active_goals, ops_warn_ratio).",
       "parameters": {
         "type": "object",
         "properties": {
-          "project": {
-            "type": "string",
-            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
-            "description": "The project (product) id; empty is the whole workspace. Omitted: the run's own project."
-          },
-          "all_projects": {
-            "type": "boolean"
-          },
           "level": {
             "type": "string",
             "enum": [
               "direction",
-              "cycle",
-              "team"
+              "cycle"
             ]
-          },
-          "team": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "The team id of a team goal."
           },
           "status": {
             "type": "string",
@@ -1261,11 +1064,8 @@
           "tools/sb.mjs",
           "goal_list",
           "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
-          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
-          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
-          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
-          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
-          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+          "MAX_ACTIVE_GOALS=${user_config.MAX_ACTIVE_GOALS}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}"
         ],
         "stdin": "context",
         "mode": "read",
@@ -1303,11 +1103,8 @@
           "tools/sb.mjs",
           "goal_get",
           "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
-          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
-          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
-          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
-          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
-          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+          "MAX_ACTIVE_GOALS=${user_config.MAX_ACTIVE_GOALS}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}"
         ],
         "stdin": "context",
         "mode": "read",
@@ -1319,7 +1116,7 @@
       "name": "goal_propose",
       "effects": ["inside"],
       "title": "Đề xuất mục tiêu",
-      "description": "Propose a goal as a draft; it runs only once approved (goal_approve). A team's run proposes team goals for its own team only. A cycle goal needs at least one guardrail; a team goal names its team and hangs under an active or draft cycle goal of the same project; a direction has no parent. With a start and no end, a cycle or team goal lasts one cycle. Never invent a baseline or a target: read the number, or leave it out and say so.",
+      "description": "Propose a goal as a draft; it runs only once approved (goal_approve). A cycle goal needs at least one guardrail; it may hang under a direction (parent), which has no parent itself. With a start and no end, a cycle goal lasts one cycle. Never invent a baseline or a target: read the number, or leave it out and say so.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1327,8 +1124,7 @@
             "type": "string",
             "enum": [
               "direction",
-              "cycle",
-              "team"
+              "cycle"
             ]
           },
           "title": {
@@ -1347,27 +1143,17 @@
             "maxLength": 64,
             "description": "Optional free tag, a word of your own (for example marketing or delivery)."
           },
-          "project": {
-            "type": "string",
-            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
-            "description": "The project (product) id; empty is the whole workspace. Omitted: the run's own project."
-          },
           "parent": {
             "type": "string",
             "maxLength": 96,
-            "description": "The goal above it: a direction for a cycle goal, a cycle goal for a team goal."
-          },
-          "team": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "The team id of a team goal."
+            "description": "The direction a cycle goal hangs under, if any."
           },
           "metric": {
             "type": [
               "object",
               "null"
             ],
-            "description": "The number that proves the goal, read from the tool that owns it. ref is <product>:<key> for a scoreboard number.",
+            "description": "The number that proves the goal, read from the tool that owns it. ref is small-business:<key> for a scoreboard number.",
             "properties": {
               "ref": {
                 "type": "string",
@@ -1458,11 +1244,8 @@
           "tools/sb.mjs",
           "goal_propose",
           "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
-          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
-          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
-          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
-          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
-          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+          "MAX_ACTIVE_GOALS=${user_config.MAX_ACTIVE_GOALS}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -1474,7 +1257,7 @@
       "name": "goal_update",
       "effects": ["inside"],
       "title": "Sửa mục tiêu",
-      "description": "Change a goal: title, why, area, dates, metric, guardrails, parent, score (0 to 1) or status done or dropped. Never activates a draft (goal_approve does) and never changes the level. A team's run changes only its own drafts, keeping them a draft or dropping them. A change of status, end date or target of an active goal is a material change: goals_watch tells the person and the loop team. Pass expect_revision from goal_get to refuse a stale write.",
+      "description": "Change a goal: title, why, area, dates, metric, guardrails, parent, score (0 to 1) or status done or dropped. Never activates a draft (goal_approve does) and never changes the level. A team's run changes only drafts, keeping them a draft or dropping them. A change of status, end date or target of an active goal is a material change: goals_watch tells the person and wakes the team. Pass expect_revision from goal_get to refuse a stale write.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1492,8 +1275,7 @@
             "type": "string",
             "enum": [
               "direction",
-              "cycle",
-              "team"
+              "cycle"
             ]
           },
           "title": {
@@ -1512,27 +1294,17 @@
             "maxLength": 64,
             "description": "Optional free tag, a word of your own (for example marketing or delivery)."
           },
-          "project": {
-            "type": "string",
-            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
-            "description": "The project (product) id; empty is the whole workspace. Omitted: the run's own project."
-          },
           "parent": {
             "type": "string",
             "maxLength": 96,
-            "description": "The goal above it: a direction for a cycle goal, a cycle goal for a team goal."
-          },
-          "team": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "The team id of a team goal."
+            "description": "The direction a cycle goal hangs under, if any."
           },
           "metric": {
             "type": [
               "object",
               "null"
             ],
-            "description": "The number that proves the goal, read from the tool that owns it. ref is <product>:<key> for a scoreboard number.",
+            "description": "The number that proves the goal, read from the tool that owns it. ref is small-business:<key> for a scoreboard number.",
             "properties": {
               "ref": {
                 "type": "string",
@@ -1640,11 +1412,8 @@
           "tools/sb.mjs",
           "goal_update",
           "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
-          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
-          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
-          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
-          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
-          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+          "MAX_ACTIVE_GOALS=${user_config.MAX_ACTIVE_GOALS}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -1656,7 +1425,7 @@
       "name": "goal_checkin",
       "effects": ["inside"],
       "title": "Báo tiến độ mục tiêu",
-      "description": "Check in on an active goal: value (the number read for its metric, omitted when it cannot be read), confidence 0 to 10 (how sure the target is met by the end date) and one sentence (note). A team's run checks in on its own team goals only.",
+      "description": "Check in on an active goal: value (the number read for its metric, omitted when it cannot be read), confidence 0 to 10 (how sure the target is met by the end date) and one sentence (note).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1694,11 +1463,8 @@
           "tools/sb.mjs",
           "goal_checkin",
           "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
-          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
-          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
-          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
-          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
-          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+          "MAX_ACTIVE_GOALS=${user_config.MAX_ACTIVE_GOALS}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -1711,7 +1477,7 @@
       "effects": ["inside"],
       "title": "Duyệt mục tiêu",
       "default": "ask",
-      "description": "Make a draft goal active. Every call waits for a person in Cần bạn by default. The caps (MAX_PER_PROJECT active cycle goals per project, MAX_PER_TEAM active goals per team and project, in overlapping dates) and one active direction per project are checked here. When APPROVE_TEAM_GOALS is lead and the person let this tool run unasked for team goals (a standing rule on level team), the Lead approves team goals itself; nothing else is approved without a person.",
+      "description": "Make a draft goal active. Every call waits for a person in Cần bạn; no goal is approved without one. The cap of active cycle goals in overlapping dates (MAX_ACTIVE_GOALS) and the one active direction are checked here.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1720,15 +1486,6 @@
             "minLength": 1,
             "maxLength": 96,
             "description": "The goal id."
-          },
-          "level": {
-            "type": "string",
-            "enum": [
-              "direction",
-              "cycle",
-              "team"
-            ],
-            "description": "The goal's level, so a standing rule can allow team goals only. Must match the goal."
           }
         },
         "required": [
@@ -1742,11 +1499,8 @@
           "tools/sb.mjs",
           "goal_approve",
           "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
-          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
-          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
-          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
-          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
-          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+          "MAX_ACTIVE_GOALS=${user_config.MAX_ACTIVE_GOALS}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -1759,7 +1513,7 @@
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Theo dõi mục tiêu",
-      "description": "Tool-only daily step: raises one Cần bạn card per project while drafts wait for approval (settled when none waits), and one card per material change of an active goal made by a Soot (status, end date, target). The card ids are stable, so a repeat run raises nothing new. Answers notify true only when a change is newer than the last run (wake_when notify wakes the loop team to re-plan linked tasks); otherwise done.",
+      "description": "Tool-only daily step: raises one Cần bạn card while drafts wait for approval (settled when none waits), and one card per material change of an active goal made by a Soot (status, end date, target). The card ids are stable, so a repeat run raises nothing new. Answers notify true only when a change is newer than the last run (wake_when notify wakes the team to re-plan linked tasks); otherwise done.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1783,181 +1537,16 @@
       }
     },
     {
-      "name": "goals_import",
-      "effects": ["inside"],
-      "title": "Chuyển mục tiêu cũ sang",
-      "default": "ask",
-      "description": "One-time move of the workspace goals into this plugin: pass the JSON `soot goals list --json --limit 200` prints (one call per page) (or its goals list) and, optionally, checkins [{goal, at, value, confidence, note, by}]. Parents first, parent links rewritten to the new ids; answers the map old id → new id. A goal already imported is only mapped, so a repeat changes nothing. Statuses are kept; each goal's shape is checked and a refused goal is listed with its code. dry_run checks without writing. Waits for a person.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "goals": {
-            "type": "array",
-            "maxItems": 500,
-            "items": {
-              "type": "object"
-            }
-          },
-          "export": {
-            "type": "object",
-            "description": "The whole printed JSON ({goals, total})."
-          },
-          "checkins": {
-            "type": "array",
-            "maxItems": 5000,
-            "items": {
-              "type": "object"
-            }
-          },
-          "dry_run": {
-            "type": "boolean"
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "run": {
-        "program": "node",
-        "args": [
-          "tools/sb.mjs",
-          "goals_import",
-          "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
-          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
-          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
-          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
-          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
-          "LOOP_TEAM=${user_config.LOOP_TEAM}"
-        ],
-        "stdin": "context",
-        "mode": "write",
-        "timeout": "120s",
-        "max_output_bytes": 262144
-      }
-    },
-    {
-      "name": "history_import",
-      "effects": ["inside"],
-      "title": "Chuyển lịch sử cũ sang",
-      "default": "ask",
-      "description": "One-time move of the retired company-loop plugin's tables into this one. With export_file true it reads workspace.json of a soot export the operator put at ~/soot-import/ and moves the goals, their check-ins and every table in this one call. Otherwise pass tables: {opportunities: [...], decisions: [...], handoffs: [...], topics: [...], scoreboard: [...], metrics: [...], handoff_events: [...], builds: [...], state: [...]}, each the rows soot data query --json prints; send a large history in several calls (at most 5000 rows each). Run goals_import first: goal ids are mapped through it, and one it never saw is left empty and listed in goals_unmapped. Retired columns and the parts table are left out. A row already here is kept, so a repeat changes nothing. Answers counts per table and the refused rows. dry_run counts without writing. Waits for a person.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "export_file": {
-            "type": "boolean",
-            "description": "Read ~/soot-import/workspace.json on the machine of this Nest: goals first, then the tables."
-          },
-          "tables": {
-            "type": "object",
-            "properties": {
-              "opportunities": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              },
-              "decisions": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              },
-              "handoffs": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              },
-              "topics": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              },
-              "scoreboard": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              },
-              "metrics": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              },
-              "handoff_events": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              },
-              "builds": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              },
-              "state": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              },
-              "parts": {
-                "type": "array",
-                "maxItems": 5000,
-                "items": {
-                  "type": "object"
-                }
-              }
-            },
-            "additionalProperties": false
-          },
-          "dry_run": {
-            "type": "boolean"
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "run": {
-        "program": "node",
-        "args": [
-          "tools/sb.mjs",
-          "history_import"
-        ],
-        "stdin": "context",
-        "mode": "write",
-        "timeout": "120s",
-        "max_output_bytes": 262144
-      }
-    },
-    {
       "name": "goals_checkin",
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Ghi bảng số vào mục tiêu",
-      "description": "Weekly, tool-only, the step after scoreboard_sync {for_digest: true} in the same chain (or after metrics_record): reads the stored scoreboard and checks in every active goal whose metric ref is <product>:<key> or small-business:<key> (company-loop:<key>, the older spelling, is still read), once per period, confidence 5 and a plain note. Guardrail refs are read, never recorded: a breach raises one card per period and answers notify once; back inside the limit, the card settles. One product (input, else the run's own), else every product. No stored number, or a board older than 8 days: a skip with its reason. dry_run reads and reports.",
+      "description": "Weekly, tool-only, the step after scoreboard_sync {for_digest: true} in the same chain (or after metrics_record): reads the stored scoreboard and checks in every active goal whose metric ref is small-business:<key>, once per period, confidence 5 and a plain note. Guardrail refs are read, never recorded: a breach raises one card per period and answers notify once; back inside the limit, the card settles. No stored number, or a board older than 8 days: a skip with its reason. dry_run reads and reports.",
       "parameters": {
         "type": "object",
         "properties": {
           "dry_run": {
             "type": "boolean"
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
           }
         },
         "required": [],
@@ -1977,8 +1566,8 @@
     },
     {
       "name": "board_read",
-      "title": "Đọc bảng số của sản phẩm",
-      "description": "Read only: one product's scoreboard for one period, the last 7 full days unless from and to are given, with each number's value and the previous period's. Read live from the plugin settings SCOREBOARD_URL and SCOREBOARD_KEY when the product has them, else the stored board (scoreboard_sync or metrics_record), which holds its newest week only. The first source of a sales or revenue answer for a business that has a scoreboard; numbers are aggregates, never a person. Answers available false with a reason when there is none: then use an export or the person's numbers.",
+      "title": "Đọc bảng số",
+      "description": "Read only: the scoreboard for one period, the last 7 full days unless from and to are given, with each number's value and the previous period's. Read live from the plugin settings SCOREBOARD_URL and SCOREBOARD_KEY when they are set, else the stored board (scoreboard_sync or metrics_record), which holds its newest week only. The first source of a sales or revenue answer for a business that has a scoreboard; numbers are aggregates, never a person. Answers available false with a reason when there is none: then use an export or the person's numbers.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1991,11 +1580,6 @@
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "description": "Last day, YYYY-MM-DD, at most 92 days after from."
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "Only when the run has no product."
           }
         },
         "required": [],
@@ -2021,18 +1605,13 @@
       "name": "scoreboard_sync",
       "effects": ["inside"],
       "stands_alone": true,
-      "title": "Đọc bảng số sản phẩm",
-      "description": "Read a product's scoreboard (contract version 1) for the last 7 full days and keep one row per period. The address and its key are the product's own settings SCOREBOARD_URL and SCOREBOARD_KEY; without them the numbers metrics_record stored are the board and this answers a quiet skipped (a product that used to be read gets one card saying its address is missing). A refused key is one plain line and one card. When 5 or more people wait for a human answer it answers one card request (raise) per count bucket (5, 10, 20, 50), settled once fewer than 5 wait. Answers {done: true}; as the first step of a chain pass for_digest true: it answers {ok, synced, ...} so the next step (goals_checkin, signals) runs on the stored numbers. It reads one product (input, else the run's own).",
+      "title": "Cập nhật bảng số",
+      "description": "Read the scoreboard (contract version 1) for the last 7 full days and keep one row per period. The address and its key are the settings SCOREBOARD_URL and SCOREBOARD_KEY; without them the numbers metrics_record stored are the board and this answers a quiet skipped (a scoreboard that used to be read gets one card saying its address is missing). A refused key is one plain line and one card. When 5 or more people wait for a human answer it answers one card request (raise) per count bucket (5, 10, 20, 50), settled once fewer than 5 wait. Answers {done: true}; as the first step of a chain pass for_digest true: it answers {ok, synced, ...} so the next step (goals_checkin, signals) runs on the stored numbers.",
       "parameters": {
         "type": "object",
         "properties": {
           "for_digest": {
             "type": "boolean"
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
           }
         },
         "required": [],
@@ -2059,15 +1638,10 @@
       "name": "metrics_record",
       "effects": ["inside"],
       "title": "Ghi số liệu",
-      "description": "Record a product's numbers for one period in this plugin's own metrics table, for a business with no scoreboard address: a Soot that reads the numbers elsewhere (a sheet, a payment dashboard, a data table) writes them here, and goals_checkin, signals and the Kinh doanh page read them with their own labels, units and targets. Always give a label a person understands. One row per product, period and metric; writing again replaces it. Aggregate numbers only, never a person. Answers {ok, saved, period}. product defaults to the run's own.",
+      "description": "Record the numbers of one period in this plugin's own metrics table, for a business with no scoreboard address: a Soot that reads the numbers elsewhere (a sheet, a payment dashboard, a data table) writes them here, and goals_checkin, signals and the Kinh doanh page read them with their own labels, units and targets. Always give a label a person understands. One row per period and metric; writing again replaces it. Aggregate numbers only, never a person. Answers {ok, saved, period}.",
       "parameters": {
         "type": "object",
         "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "The product id the numbers belong to."
-          },
           "period": {
             "type": "object",
             "properties": {
@@ -2161,18 +1735,13 @@
     {
       "name": "signals",
       "title": "Gói tín hiệu của tuần",
-      "description": "The compact packet (at most 4.5 KiB) the weekly opportunities are chosen from: the direction and the active cycle goals with where each stands (goals [{id, t title, st behind|on_track|reached|unknown|upcoming|ended, m metric, v value, to target, left days}], the ones behind first), metric changes against the previous period, top sources, why support handed over, opportunities and decisions with actual_delta, last launches and awareness (content topics by reader awareness over 8 weeks). Customer feedback is read first, from the support team's voc table with the data tool; say so with voc: true. Wakes the Soot in a chain. Optional product narrows everything to one product.",
+      "description": "The compact packet (at most 4.5 KiB) the weekly opportunities are chosen from: the direction and the active cycle goals with where each stands (goals [{id, t title, st behind|on_track|reached|unknown|upcoming|ended, m metric, v value, to target, left days}], the ones behind first), metric changes against the previous period, top sources, why support handed over, opportunities and decisions with actual_delta, last launches and awareness (content topics by reader awareness over 8 weeks). Customer feedback is read first, from the support team's voc table with the data tool; say so with voc: true. Wakes the Soot in a chain.",
       "parameters": {
         "type": "object",
         "properties": {
           "voc": {
             "type": "boolean",
             "description": "true when cs.voc answered with rows (the feedback is already read); false or omitted when it was refused, unreachable or not granted: the feedback desk is read instead."
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id: its own board, goals, opportunities, decisions, handoffs and topics only. Omitted: the run's own product, else every product."
           }
         },
         "required": [],
@@ -2195,7 +1764,7 @@
       "name": "digest_save",
       "effects": ["inside"],
       "title": "Lưu cơ hội của tuần",
-      "description": "Save up to 5 ranked opportunities (all or none): title, product, kind content|product, evidence_refs, signal_count, est_effort, est_value, confidence, target_outcome, expected_delta, check_after_days, and goal when it moves a goal of this plugin (an open goal of the same product, checked). Content needs a search query and awareness (unaware|problem|choosing); product needs a summary and pain (10-200 chars: who suffers from what). An item without target_outcome is refused; the error names what is missing. Content goes straight to a marketing topic (logged by soot); product waits as proposed for the owner on the Kinh doanh page; opportunities_card keeps the card for it. A content item whose query a topic of the last 180 days already covers is skipped. more_evidence records new signals on opportunities that are already open instead of filing them again: one the owner put off comes back to them when its signals doubled. product is the product of the whole list (or the run's own): items may omit theirs; one of another product is refused.",
+      "description": "Save up to 5 ranked opportunities (all or none): title, kind content|product, evidence_refs, signal_count, est_effort, est_value, confidence, target_outcome, expected_delta, check_after_days, and goal when it moves a goal of this plugin (an open one, checked). Content needs a search query and awareness (unaware|problem|choosing); product needs a summary and pain (10-200 chars: who suffers from what). An item without target_outcome is refused; the error names what is missing. Content goes straight to a marketing topic (logged by soot); product waits as proposed for the owner on the Kinh doanh page; opportunities_card keeps the card for it. A content item whose query a topic of the last 180 days already covers is skipped. more_evidence records new signals on opportunities that are already open instead of filing them again: one the owner put off comes back to them when its signals doubled.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2208,10 +1777,6 @@
                   "type": "string",
                   "minLength": 3,
                   "maxLength": 140
-                },
-                "product": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
                 },
                 "kind": {
                   "type": "string",
@@ -2290,7 +1855,7 @@
                 "goal": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$",
-                  "description": "The id of the goal this moves, from signals or goal_list: open, and of the same product. Leave it out when it moves none."
+                  "description": "The id of the goal this moves, from signals or goal_list: an open one. Leave it out when it moves none."
                 }
               },
               "required": [
@@ -2309,11 +1874,6 @@
             },
             "minItems": 0,
             "maxItems": 5
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "The product of the whole list (input, else the run's own): an item may leave its own product out, and an item of another product is refused."
           },
           "more_evidence": {
             "type": "array",
@@ -2371,16 +1931,10 @@
       "name": "opportunities_card",
       "stands_alone": true,
       "title": "Thẻ cơ hội chờ bạn chọn",
-      "description": "Tool-only, no model. Keep the one Cần bạn card for the product opportunities still proposed: raise answers it for the runtime to file (id = the waiting set, count current, link nest://miniapp/overview); settle answers it once none is proposed. Đã xem only acknowledges. With product the card is that product's own (group sb:proposals:<product>).",
+      "description": "Tool-only, no model. Keep the one Cần bạn card for the product opportunities still proposed: raise answers it for the runtime to file (id = the waiting set, count current, link nest://miniapp/overview); settle answers it once none is proposed. Đã xem only acknowledges.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -2400,7 +1954,7 @@
       "name": "decide",
       "effects": ["outside"],
       "title": "Quyết định một cơ hội",
-      "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go records an approved handoff that carries the requirement, the product and the target outcome; it starts nothing by itself. A machine that has a factory team and the plugin product-loop takes it from there; without one a person does the work and marks it done on the Kinh doanh page. With build person the go is a task for a person from the start. Needs the operator approval; the Kinh doanh page does the same on the owner's tap. With product (input, else the run's own) an opportunity of another product is refused.",
+      "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go records an approved handoff that carries the requirement and the target outcome; it starts nothing by itself. A machine that has a factory team and the plugin product-loop takes it from there; without one a person does the work and marks it done on the Kinh doanh page. With build person the go is a task for a person from the start. Needs the operator approval; the Kinh doanh page does the same on the owner's tap.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2419,11 +1973,6 @@
           "note": {
             "type": "string",
             "maxLength": 300
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
           },
           "build": {
             "type": "string",
@@ -2456,17 +2005,12 @@
       "name": "topic_next",
       "effects": ["inside"],
       "title": "Chủ đề marketing kế tiếp",
-      "description": "The oldest queued marketing topic {query, reason, opportunity_ref}, marked handed (given to marketing, not yet written), or {}. With chain: true only {query}, at most one a day, to merge into marketing plan. Carries awareness (unaware|problem|choosing) when the topic has one, also in chain mode. With product it hands out only that product's topics.",
+      "description": "The oldest queued marketing topic {query, reason, opportunity_ref}, marked handed (given to marketing, not yet written), or {}. With chain: true only {query}, at most one a day, to merge into marketing plan. Carries awareness (unaware|problem|choosing) when the topic has one, also in chain mode.",
       "parameters": {
         "type": "object",
         "properties": {
           "chain": {
             "type": "boolean"
-          },
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
           }
         },
         "required": [],
@@ -2512,16 +2056,10 @@
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Chấm kết quả quyết định",
-      "description": "For go decisions past check_after_days fill actual_delta from the scoreboard (the target_outcome key is the metric) and return the hit rate: a hit is actual at least half of expected. With product it reviews and scores only that product's decisions.",
+      "description": "For go decisions past check_after_days fill actual_delta from the scoreboard (the target_outcome key is the metric) and return the hit rate: a hit is actual at least half of expected.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -2545,13 +2083,7 @@
       "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. It also raises the owner's cards (a question of an older build, a build to release, one that stopped; a question of the factory is already in Cần bạn) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (product-loop's topics_pull and topic_report, on another Nest) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "A product id. Omitted: the run's own product, else every product."
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -2570,37 +2102,10 @@
     {
       "name": "overview_view",
       "title": "Xem trang Kinh doanh",
-      "description": "The Kinh doanh page as one model, also the one read for \"how is the business doing\": products (period, stale, source_error, direction, cycle goals with value, target, progress, state behind|on_track|reached|unknown|upcoming|ended, guardrails and team goals, and up to 6 other numbers), waiting (what only the owner can answer: question, release, goal_draft, opportunity, stuck, task), running, topics, results (hit or miss, next check day) and, with history true, the decisions so far. Read from this plugin's own tables; an unknown number is null. project limits everything to one product.",
+      "description": "The Kinh doanh page as one model, also the one read for \"how is the business doing\": the period of the numbers (stale, source_error), direction, goals (cycle goals with value, target, progress, state behind|on_track|reached|unknown|upcoming|ended, guardrails), ended, up to 6 other numbers, waiting (what only the owner can answer: question, release, goal_draft, opportunity, stuck, task), running, topics, results (hit or miss, next check day) and, with history true, the decisions so far. Read from this plugin's own tables; an unknown number is null.",
       "parameters": {
         "type": "object",
         "properties": {
-          "project": {
-            "type": "string",
-            "maxLength": 64,
-            "description": "One product id. Omitted on the page: every product; in a run: the run's own product."
-          },
-          "projects": {
-            "type": "array",
-            "maxItems": 64,
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "maxLength": 64
-                },
-                "name": {
-                  "type": "string",
-                  "maxLength": 120
-                }
-              },
-              "required": [
-                "id"
-              ],
-              "additionalProperties": true
-            },
-            "description": "The host's projects, for their names and order."
-          },
           "history": {
             "type": "boolean"
           }
@@ -2680,10 +2185,6 @@
             "type": "number",
             "minimum": 0,
             "maximum": 1
-          },
-          "project": {
-            "type": "string",
-            "maxLength": 64
           }
         },
         "required": [
@@ -2697,11 +2198,8 @@
           "tools/sb.mjs",
           "overview_action",
           "CYCLE_WEEKS=${user_config.CYCLE_WEEKS}",
-          "MAX_PER_PROJECT=${user_config.MAX_PER_PROJECT}",
-          "MAX_PER_TEAM=${user_config.MAX_PER_TEAM}",
-          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}",
-          "APPROVE_TEAM_GOALS=${user_config.APPROVE_TEAM_GOALS}",
-          "LOOP_TEAM=${user_config.LOOP_TEAM}"
+          "MAX_ACTIVE_GOALS=${user_config.MAX_ACTIVE_GOALS}",
+          "OPS_WARN_RATIO=${user_config.OPS_WARN_RATIO}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -2712,16 +2210,10 @@
     {
       "name": "business_get",
       "title": "Xem hồ sơ doanh nghiệp",
-      "description": "The business record of a project: name, what it sells, channels, legal form, who files tax, payday and payroll as the owner said them, personal-transfer rules, where each number comes from (sources with their saved column maps), weekly cadence, the back-office team and, for a business with its own teams, which team owns each job (owners). Read it first in every job. exists false means no onboarding yet (offer the skill start). The tax code is never returned, only tax_code_set. With no project and one record, that record.",
+      "description": "The business record: name, what it sells, channels, legal form, who files tax, payday and payroll as the owner said them, personal-transfer rules, where each number comes from (sources with their saved column maps), weekly cadence, the back-office team and, for a business with its own teams, which team owns each job (owners). Read it first in every job. exists false means no onboarding yet (offer the skill start). The tax code is never returned, only tax_code_set.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "project": {
-            "type": "string",
-            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
-            "description": "The project (product) id of the business. Omitted: the run's own project; with no project and a single record, that record."
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -2745,11 +2237,6 @@
       "parameters": {
         "type": "object",
         "properties": {
-          "project": {
-            "type": "string",
-            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
-            "description": "The project (product) id of the business. Omitted: the run's own project; with no project and a single record, that record."
-          },
           "patch": {
             "type": "object",
             "properties": {
@@ -2924,13 +2411,7 @@
       "description": "The Hồ sơ page model: the record, its revisions, the example sentences to say to the Lead, and whether the viewer may act.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "project": {
-            "type": "string",
-            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
-            "description": "The project (product) id of the business. Omitted: the run's own project; with no project and a single record, that record."
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -2960,11 +2441,6 @@
               "edit",
               "restore"
             ]
-          },
-          "project": {
-            "type": "string",
-            "pattern": "^([a-z0-9][a-z0-9_-]{0,63})?$",
-            "description": "The project (product) id of the business. Omitted: the run's own project; with no project and a single record, that record."
           },
           "patch": {
             "type": "object",

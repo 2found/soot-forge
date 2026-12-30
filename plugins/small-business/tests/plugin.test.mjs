@@ -26,7 +26,7 @@ test('roles grant declared tools and settings; read is built in', () => {
     for (const s of role.settings ?? []) assert.ok(plugin.settings[s], `${name}: ${s}`);
   }
   assert.deepEqual(Object.keys(plugin.roles).sort(), ['coordinator', 'loop', 'office']);
-  assert.ok(!plugin.roles.coordinator.tools.includes('goals_watch'), 'the loop steps are the loop team\'s');
+  assert.ok(!plugin.roles.coordinator.tools.includes('goals_watch'), 'the loop steps are the loop role\'s');
 });
 
 test('settings: every placeholder is declared, a sensitive one only in secret_env, defaults as the plan', () => {
@@ -42,10 +42,9 @@ test('settings: every placeholder is declared, a sensitive one only in secret_en
     }
   }
   const s = plugin.settings;
-  assert.deepEqual([s.CYCLE_WEEKS.default, s.MAX_PER_PROJECT.default, s.MAX_PER_TEAM.default, s.OPS_WARN_RATIO.default, s.APPROVE_TEAM_GOALS.default], [6, 3, 3, 0.3, 'person']);
-  assert.deepEqual(s.APPROVE_TEAM_GOALS.options, ['person', 'lead']);
+  assert.deepEqual([s.CYCLE_WEEKS.default, s.MAX_ACTIVE_GOALS.default, s.OPS_WARN_RATIO.default], [6, 3, 0.3]);
   assert.deepEqual([s.SCOREBOARD_URL.scope, s.SCOREBOARD_KEY.scope, s.SCOREBOARD_KEY.sensitive], ['team', 'team', true]);
-  // Only what reads a product's address carries it and its key; the check-in reads the stored board.
+  // Only what reads the address carries it and its key; the check-in reads the stored board.
   for (const t of plugin.tools) assert.equal(t.run.args.some(a => a.includes('SCOREBOARD_')), ['scoreboard_sync', 'board_read'].includes(t.name), t.name);
   assert.deepEqual(plugin.tools.filter(t => t.run.secret_env).map(t => t.name).sort(), ['board_read', 'scoreboard_sync']);
   assert.equal(plugin.tools.find(t => t.name === 'board_read').run.mode, 'read');
@@ -56,9 +55,7 @@ test('the plugin asks for nothing: no env, no runtime scope, no credential, and 
   const code = readdirSync(`${root}tools/lib`).map(f => readFileSync(`${root}tools/lib/${f}`, 'utf8')).join('\n');
   assert.doesNotMatch(code, /process\.env|child_process/);
   const read = new Set([...code.matchAll(/\benv\??\.([A-Z_]+)\b/g)].map(m => m[1]));
-  assert.deepEqual([...read].sort(), ['NORTH_STAR', 'SCOREBOARD_KEY', 'SOOT_STORAGE_TOKEN', 'SOOT_STORAGE_URL', 'SOOT_TEAM']);
-  // What an older installation already keeps must stay declared, or the update is refused.
-  assert.deepEqual([plugin.storage.version, plugin.storage.tables.some(t => t.name === 'builds')], [6, true]);
+  assert.deepEqual([...read].sort(), ['NORTH_STAR', 'SCOREBOARD_KEY', 'SOOT_STORAGE_TOKEN', 'SOOT_STORAGE_URL']);
 });
 
 const frontmatter = text => {
@@ -113,7 +110,7 @@ const storageUrl = `http://127.0.0.1:${server.address().port}/v1/plugin-storage`
 function runTool(name, ctx) {
   const t = plugin.tools.find(x => x.name === name);
   // The runtime fills the placeholders; one is left unset as the runtime leaves it.
-  const args = t.run.args.map(a => a.replace('${user_config.CYCLE_WEEKS}', '4').replace('${user_config.MAX_PER_PROJECT}', ''));
+  const args = t.run.args.map(a => a.replace('${user_config.CYCLE_WEEKS}', '4').replace('${user_config.MAX_ACTIVE_GOALS}', ''));
   return new Promise(resolve => {
     const child = execFile('node', args, { cwd: root, env: { PATH: process.env.PATH, SOOT_STORAGE_URL: storageUrl, SOOT_STORAGE_TOKEN: 'sps_test' } }, (err, stdout) => resolve({ code: err?.code ?? 0, out: JSON.parse(stdout) }));
     child.stdin.end(JSON.stringify(ctx));
@@ -121,7 +118,7 @@ function runTool(name, ctx) {
 }
 
 test('the runner: stdin context in, one JSON out; a refusal is an error object with exit 0', async () => {
-  const propose = await runTool('goal_propose', { soot: 'lead', project: 'shop', input: { level: 'cycle', title: 'Paying', start: '2026-12-21', guardrails: [{ ref: 'shop:refunds', good: 'down', limit: 5 }] } });
+  const propose = await runTool('goal_propose', { soot: 'lead', input: { level: 'cycle', title: 'Paying', start: '2026-12-21', guardrails: [{ ref: 'small-business:refunds', good: 'down', limit: 5 }] } });
   assert.equal(propose.code, 0);
   assert.equal(propose.out.goal.status, 'draft');
   assert.equal(propose.out.goal.end, '2027-01-17', 'CYCLE_WEEKS=4 reached the tool');
@@ -130,6 +127,6 @@ test('the runner: stdin context in, one JSON out; a refusal is an error object w
   assert.equal(refused.out.error.code, 'approval_required');
   const approved = await runTool('goal_approve', { soot: 'lead', approval: { id: 'AP-9' }, input: { id: propose.out.goal.id } });
   assert.equal(approved.out.goal.status, 'active');
-  const list = await runTool('goal_list', { soot: 'lead', project: 'shop', input: {} });
-  assert.deepEqual([list.out.total, list.out.rules.cycle_weeks, list.out.rules.max_per_project], [1, 4, 3]);
+  const list = await runTool('goal_list', { soot: 'lead', input: {} });
+  assert.deepEqual([list.out.total, list.out.rules.cycle_weeks, list.out.rules.max_active_goals], [1, 4, 3]);
 });

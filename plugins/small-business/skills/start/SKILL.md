@@ -24,7 +24,7 @@ shows the same. A second "bắt đầu" lands here.
 ## Step 1: assess, read only (about 5 calls, no rows pulled)
 
 Read which plugins are installed (office, ocr, google-workspace, email, crm,
-marketing, team-cs), which connections are live, which teams and projects exist
+marketing, team-cs), which connections are live, which teams exist
 (`task op directory`), and which files the person attached in this conversation.
 Pull no business data in this step.
 
@@ -39,7 +39,6 @@ gets one line about `niche-audit` ("bán gì, ngách nào") and the choice.
 
 One `ask` (agree / change) proposing, in plain words:
 
-- the project, named after the shop or brand (the workspace name until said);
 - the team **Văn phòng**, one Soot with this plugin (`small-business:office`), and `crm`
   when the person sells to repeat clients. Add `office` only when the person's
   source is an xlsx, a pdf or a photo: it asks for access to files and for a
@@ -48,23 +47,19 @@ One `ask` (agree / change) proposing, in plain words:
   neither;
 - what it will read first (step 4's sources).
 
-Skip any piece that exists already (a project, a team named Văn phòng or serving
-this project): name it and reuse it. **A business that already runs teams** (the
-directory lists teams serving this project, such as one that reads the numbers, one that
-answers customers, one that runs the catalog or the store) gets no new Văn phòng: propose
-instead which of its teams does each job of the route table, by what each team's
-description says it does, and save that as `owners` with the profile in step 7. A job no
-team covers stays unowned until the person asks for it; never create a team only to own one
-job. Nothing is created before the yes. After the yes:
+**A business that already has its team** (the directory lists it) gets no new Văn phòng:
+name that team, propose to add this plugin to it when it lacks it, and save it as
+`office_team` with the record in step 7. When another team already does a job of the route
+table, by what its description says it does, save that as `owners` too. A job nobody covers
+stays unowned until the person asks for it; never create a team only to own one job.
+Nothing is created before the yes. After the yes:
 
-1. `manage` `workspace.project.save` with `id` (a slug of the name) and `name`.
-   The profile is written in step 7, not now.
-2. `manage` `team.create {name: "van-phong", title: "Văn phòng", plugins: [...], projects: [<id>]}`.
-   Pass `small-business:office`. You run it yourself: this plugin asks for no
-   permission. A plugin that needs env, credentials or money (office reads files, ocr
-   needs a model key) is added later, behind its own card.
+`manage` `team.create {name: "van-phong", title: "Văn phòng", plugins: [...]}`.
+Pass `small-business:office`. You run it yourself: this plugin asks for no
+permission. A plugin that needs env, credentials or money (office reads files, ocr
+needs a model key) is added later, behind its own card.
 
-Say in one line that both can be undone. If the person refuses or says "sửa lại":
+Say in one line that it can be undone. If the person refuses or says "sửa lại":
 change the proposal once; on a second refusal create nothing and run the job
 below as a task sent to yourself with the data they gave, keeping the answer in
 this thread.
@@ -112,7 +107,7 @@ to say "tiếp" in a minute. When the team already existed before this conversat
 send straight away.
 
 Say where the file is: files the person gave sit in the workspace storage (find the
-path with `storage` list, never guess it). The route message (omit wait, project set)
+path with `storage` list, never guess it). The route message (omit wait)
 is:
 
 ```
@@ -135,7 +130,7 @@ the team to re-check, and relay its answer. Do not recompute it yourself in the 
 Ask only what the data and the conversation did not answer. A terse person gets
 questions 1, 3 and 5 only.
 
-1. Bán gì, cho ai, ở kênh nào? (the project's audience and facts)
+1. Bán gì, cho ai, ở kênh nào? (the team profile's audience and facts)
 2. Mấy người làm cùng; trả lương ngày nào? (staff, payday)
 3. Đăng ký kinh doanh thế nào: hộ kinh doanh, công ty, hay chưa đăng ký? Ai khai thuế: tự khai, kế toán dịch vụ, hay chưa rõ? (legal_form, tax_filing)
 4. Tiền shop và tiền cá nhân chung một tài khoản không? Khoản chuyển nào là tiền nhà, ăn uống? (personal_mixed and personal_rules, described in words, never an account; keep each rule as the short phrase that appears in the statement note, such as `tien nha`, because the matching code reads phrases, not sentences)
@@ -158,7 +153,7 @@ doanh, kế toán dịch vụ khai thuế; 2 người làm, lương ngày 10; t�
 \"tien nha\" là chi cá nhân; bản tin thứ Hai 8 giờ." The options are
 "Đồng ý" and "Đổi lại".
 
-- **Mọi trợ lý sẽ biết**: the project profile (audience, voice, avoid, facts). Voice and
+- **Mọi trợ lý sẽ biết**: the team's profile (audience, voice, avoid, facts). Voice and
   avoid come only from what the person said or from public posts they pointed to; leave
   them out rather than infer them.
   Customer-safe only: what the shop sells and to whom, voice, what never to say,
@@ -167,9 +162,9 @@ doanh, kế toán dịch vụ khai thuế; 2 người làm, lương ngày 10; t�
 - **Chỉ Văn phòng biết**: the business record (legal form, filing, payday,
   channels, sources and the columns just learned, rhythm, personal-transfer rules).
 
-On the yes: `manage` `workspace.project.save` with the profile
+On the yes: `manage` `team.about.save` with the profile
 (`audience`, `voice`, `avoid`, `facts`), then `small-business_business_save` with
-the project id and the record, including `sources` with the columns that were
+the record, including `sources` with the columns that were
 mapped, `office_team`, `onboarded_at`. Never a silent write. A refusal of a field
 by the tool is told to the person in words and fixed, never retried with the same
 value.
@@ -194,10 +189,10 @@ re-offer what the person declined.
 - Interview before the first answer. Dump all questions at once.
 - Write the profile or the record without the person's yes.
 - Recommend a vendor or pitch a platform. Name categories ("phần mềm kế toán").
-- Put anything outside Văn phòng's reach into the project profile.
+- Put anything outside Văn phòng's reach into the team's profile.
 - Say a schedule exists when it is a draft.
 
 Adapted from anthropics/knowledge-work-plugins small-business/skills/smb-onboard
 @ cda82fc8 (Apache-2.0). Changed: value before interview, Vietnamese
 interview and sources matrix, consent gates through `ask`, profile split between the
-project profile and the plugin record, zero-connector tiers, no welcome-page artifact.
+team's profile and the plugin record, zero-connector tiers, no welcome-page artifact.

@@ -1,8 +1,7 @@
 // overview_action: the owner acting on the Kinh doanh page. The host sets `miniapp` and an operator `viewer`, so a tap here is
 // a person's own decision: it chooses an opportunity, answers a build, says what is out or done, and approves, finishes or
 // drops a goal, by the same rules as the tools a Soot calls. A member viewer, or any call without the page, is refused.
-import { callerOf, eq, fail, getState, iso, short } from './base.mjs';
-import { adoptProducts } from './products.mjs';
+import { callerOf, eq, fail, iso, short } from './base.mjs';
 import { decide, reopen } from './opportunities.mjs';
 import { inNeeds, isWork } from './cards.mjs';
 import { PERSON_PREFIX, isTask, startHandoff } from './handoff.mjs';
@@ -94,6 +93,5 @@ const OPS = {
 export async function overview_action(input, deps) {
   if (!callerOf(deps.ctx).onPage) fail('forbidden', 'Chỉ người chủ mới bấm được ở trang Kinh doanh; Soot không tự quyết.');
   if (!Object.hasOwn(OPS, input.op)) fail('invalid_request', `op là ${Object.keys(OPS).join(', ')}.`);
-  await adoptProducts(deps.store, await getState(deps.store, 'host_product'));
   return { ok: true, ...await OPS[input.op](input, deps) };
 }

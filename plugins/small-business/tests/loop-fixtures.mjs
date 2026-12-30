@@ -5,7 +5,7 @@ export const KEY = 'agent-mod-key-for-tests';
 
 export const metric = (value, previous, label) => ({ label: label ?? 'm', unit: 'count', value, previous });
 export const boardFor = ({ from, to }, over = {}) => ({
-  version: 1, product: 'shop', timezone: 'Asia/Ho_Chi_Minh', range: { from, to }, comparison: { from: '2026-10-26', to: '2026-11-01' },
+  version: 1, timezone: 'Asia/Ho_Chi_Minh', range: { from, to }, comparison: { from: '2026-10-26', to: '2026-11-01' },
   metrics: {
     revenue_vnd: { label: 'Doanh thu', unit: 'vnd', value: 1_200_000, previous: 1_000_000 },
     topups: metric(12, 10), payers: metric(9, 8), first_payers: metric(3, 3), subscriptions_started: metric(2, 1), subscriptions_active: metric(14, 13),

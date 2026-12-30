@@ -1,9 +1,8 @@
 // review: for a go decision past its check_after_days, fill actual_delta from the
 // scoreboard (the target_outcome key is the metric; a content post: its own clicks from its publish day) and keep the hit rate:
 // hit = the change reached at least half of expected_delta.
-import { eq, getState, isNull, iso } from './base.mjs';
-import { boardCache, tileOf } from './board.mjs';
-import { productId, scopeProduct } from './products.mjs';
+import { eq, isNull, iso } from './base.mjs';
+import { boardOnce, tileOf } from './board.mjs';
 import { CLOSED } from './topics.mjs';
 
 /** A hit: actual is at least half of expected, in the direction expected points. */
@@ -32,14 +31,9 @@ function postSignal(topic, d) {
 
 export async function review(input, deps) {
   const { store, now } = deps;
-  const host = productId(await getState(store, 'host_product'));
-  // One product (input, else the run's own) reviews only its own decisions; none reviews every product, as before.
-  const want = scopeProduct(input, deps.env);
   const open = (await store.query('decisions', [eq('decision', 'go'), isNull('actual_delta')], { order: 'at', desc: false, limit: 200 }))
-    .filter(d => !d.reviewed_at && (!want || (productId(d.product) ?? host) === want));
-  // Each decision is measured on its own product's board (an unlabeled one: the host's).
-  const boards = boardCache(store, deps.env, host);
-  const valueOf = async (product, key) => tileOf(await boards(productId(product) ?? host), key)?.value ?? null;
+    .filter(d => !d.reviewed_at);
+  const board = boardOnce(store, deps.env);
   const reviewed = [], unmeasured = [];
   let waiting = 0;
   for (const d of open) {
@@ -72,7 +66,7 @@ export async function review(input, deps) {
       continue;
     }
     if (now < from + d.check_after_days * 86_400_000) { waiting++; continue; }
-    const cur = await valueOf(d.product ?? opp?.product, d.target_outcome);
+    const cur = tileOf(await board(), d.target_outcome)?.value;
     if (!Number.isFinite(cur) || !Number.isFinite(d.baseline_value)) {
       await store.update('decisions', d.id, { reviewed_at: iso(now) });
       unmeasured.push(d.opportunity_ref);
@@ -82,7 +76,7 @@ export async function review(input, deps) {
     await store.update('decisions', d.id, { actual_delta: actual, reviewed_at: iso(now) });
     reviewed.push({ ref: d.opportunity_ref, target: d.target_outcome, expected: d.expected_delta, actual, hit: isHit(actual, d.expected_delta) });
   }
-  const rate = hitRate((await store.query('decisions', [eq('decision', 'go')], { order: 'at', desc: true, limit: 500 })).filter(d => !want || (productId(d.product) ?? host) === want));
+  const rate = hitRate(await store.query('decisions', [eq('decision', 'go')], { order: 'at', desc: true, limit: 500 }));
   if (!reviewed.length && !unmeasured.length) return { done: true, waiting, hit_rate: rate };
   return { reviewed, unmeasured, ...(unmeasured.length ? { unmeasured_note: `${UNMEASURED}: bài chưa có số riêng (Search Console hoặc link chiến dịch), không chấm điểm` } : {}), waiting, hit_rate: rate, notify: false, wake: false };
 }

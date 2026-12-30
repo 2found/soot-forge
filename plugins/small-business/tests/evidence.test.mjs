@@ -19,27 +19,26 @@ test('more_evidence: a put-off opportunity comes back when its signals doubled, 
   assert.equal(w.rows('opportunities').length, 1);
 });
 
-test('more_evidence non-happy: unknown, dropped, repeated or of another product, and nothing at all, change nothing', async () => {
+test('more_evidence non-happy: unknown, dropped, or repeated, and nothing at all, change nothing', async () => {
   const w = world();
   const ref = await put(w);
   const e = { ref, evidence_refs: ['x'], signal_count: 9 };
   const refused = (input, re) => assert.rejects(w.call('digest_save', input), x => x.code === 'invalid_request' && re.test(x.message));
   await refused({ opportunities: [], more_evidence: [e, { ...e, ref: 'OP-00000000' }] }, /không có cơ hội/);
   await refused({ opportunities: [], more_evidence: [e, e] }, /lặp lại/);
-  await refused({ opportunities: [], more_evidence: [e], product: 'beta' }, /thuộc sản phẩm shop/);
   await refused({ opportunities: [] }, /1–5/);
   assert.equal(w.rows('opportunities')[0].signal_count, 5);
   await w.call('overview_action', { op: 'drop', id: ref }, PAGE);
   await refused({ opportunities: [], more_evidence: [e] }, /đã bỏ/);
 });
 
-test('a content item whose phrase a topic already covers is skipped; another product, another phrase or an old topic is not', async () => {
+test('a content item whose phrase a topic already covers is skipped; another phrase or an old topic is not', async () => {
   const w = world();
-  const item = (title, query, product = 'shop') => ({ ...ITEM.content, title, query, product });
+  const item = (title, query) => ({ ...ITEM.content, title, query });
   await w.call('digest_save', { opportunities: [item('Một', 'cách dịch truyện tiếng Trung sang tiếng Việt')] });
-  const out = await w.call('digest_save', { opportunities: [item('Hai', 'cách dịch truyện Trung sang tiếng Việt'), item('Bài ba', 'giá dịch truyện theo chương'), item('Bốn', 'cách dịch truyện tiếng Trung sang tiếng Việt', 'beta')] });
+  const out = await w.call('digest_save', { opportunities: [item('Hai', 'cách dịch truyện Trung sang tiếng Việt'), item('Bài ba', 'giá dịch truyện theo chương')] });
   assert.deepEqual(out.skipped.map(s => [s.title, s.why]), [['Hai', 'đã có chủ đề "cách dịch truyện tiếng Trung sang tiếng Việt"']]);
-  assert.deepEqual(out.saved.map(s => s.title), ['Bài ba', 'Bốn']);
+  assert.deepEqual(out.saved.map(s => s.title), ['Bài ba']);
   w.now += 200 * DAY;
   assert.equal((await w.call('digest_save', { opportunities: [item('Năm', 'cách dịch truyện Trung sang tiếng Việt')] })).saved.length, 1);
 });

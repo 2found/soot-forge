@@ -4,53 +4,40 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { world, PERSON, page } from './fake-store.mjs';
 
-const rail = [{ ref: 'shop:refunds', good: 'down', limit: 5 }];
-const cycle = (title, more = {}) => ({ level: 'cycle', title, project: 'shop', guardrails: rail, start: '2026-12-21', ...more });
+const rail = [{ ref: 'small-business:refunds', good: 'down', limit: 5 }];
+const cycle = (title, more = {}) => ({ level: 'cycle', title, guardrails: rail, start: '2026-12-21', ...more });
 const ids = out => (out.raise ?? []).map(c => c.id);
 
-test('drafts: one card per project, the same id on a repeat run, settled when none waits', async () => {
+test('drafts: one card, the same id on a repeat run, a new one for a new draft, settled when none waits', async () => {
   const w = world();
-  assert.deepEqual(await w.tool('goals_watch'), { done: true, summary: '0 mục tiêu nháp ở 0 dự án; 0 thay đổi mới', changes: [], notify: false, wake: false });
-  const a = (await w.tool('goal_propose', cycle('A'))).goal;
-  await w.tool('goal_propose', cycle('Blog', { project: 'blog' }));
-  const first = await w.tool('goals_watch');
-  assert.equal(first.raise.length, 2);
-  assert.deepEqual(first.raise.map(c => c.group).sort(), ['sb:goal-drafts:blog', 'sb:goal-drafts:shop']);
-  assert.equal(first.done, true, 'drafts wake no model');
-  assert.equal(first.notify, false);
-  for (const c of first.raise) {
-    assert.match(c.id, /^[A-Za-z0-9][A-Za-z0-9:._@-]{0,127}$/);
-    assert.ok(c.title.length <= 200 && c.why.length <= 1500 && c.options.length <= 6);
-    assert.equal(c.link, 'nest://miniapp/overview');
-    assert.match(c.why, /\n- /, 'one draft per line');
-  }
-  const again = await w.tool('goals_watch');
-  assert.deepEqual(ids(again), ids(first), 'the runtime dedups by id: nothing new');
-  assert.equal(again.settle, undefined);
-  // A new draft in shop replaces the shop card (same group, new id).
+  assert.deepEqual(await w.tool('goals_watch'), { done: true, summary: '0 mục tiêu nháp; 0 thay đổi mới', changes: [], settle: ['sb:goal-drafts'], notify: false, wake: false });
+  await w.tool('goal_propose', cycle('A'));
+  const first = await w.tool('goals_watch'), [c] = first.raise;
+  assert.deepEqual([first.raise.length, c.group, first.done, first.notify, first.settle], [1, 'sb:goal-drafts', true, false, undefined], 'drafts wake no model');
+  assert.match(c.id, /^[A-Za-z0-9][A-Za-z0-9:._@-]{0,127}$/);
+  assert.ok(c.title.length <= 200 && c.why.length <= 1500 && c.options.length <= 6);
+  assert.equal(c.link, 'nest://miniapp/overview');
+  assert.match(c.why, /\n- A \(mục tiêu chu kỳ\)/, 'one draft per line');
+  assert.deepEqual(ids(await w.tool('goals_watch')), ids(first), 'the runtime dedups by id: nothing new');
   await w.tool('goal_propose', cycle('B'));
-  const third = await w.tool('goals_watch');
-  const shop = third.raise.find(c => c.group === 'sb:goal-drafts:shop');
-  assert.notEqual(shop.id, first.raise.find(c => c.group === 'sb:goal-drafts:shop').id);
-  // Approving every shop draft settles the shop group.
-  for (const g of w.store.data.goals.filter(r => r.project === 'shop')) await w.tool('goal_approve', { id: g.id }, PERSON);
-  const fourth = await w.tool('goals_watch');
-  assert.deepEqual(fourth.settle, ['sb:goal-drafts:shop']);
-  assert.deepEqual(fourth.raise.map(c => c.group), ['sb:goal-drafts:blog']);
-  assert.equal((await w.tool('goals_watch')).settle, undefined, 'settled once');
-  void a;
+  const more = await w.tool('goals_watch');
+  assert.deepEqual([more.raise.length, more.raise[0].group], [1, 'sb:goal-drafts']);
+  assert.notEqual(more.raise[0].id, c.id, 'a new draft replaces the card');
+  for (const g of w.store.data.goals) await w.tool('goal_approve', { id: g.id }, PERSON);
+  const none = await w.tool('goals_watch');
+  assert.deepEqual([none.raise, none.settle], [undefined, ['sb:goal-drafts']]);
 });
 
 test('a Soot\'s material change raises one card and notifies once; a person\'s change notifies without a card', async () => {
   const w = world();
-  const g = (await w.tool('goal_propose', cycle('Paying', { metric: { ref: 'shop:paid', good: 'up', baseline: 10, target: 20 } }))).goal;
+  const g = (await w.tool('goal_propose', cycle('Paying', { metric: { ref: 'small-business:paid', good: 'up', baseline: 10, target: 20 } }))).goal;
   await w.tool('goal_approve', { id: g.id }, PERSON);
   assert.equal((await w.tool('goals_watch')).notify, false, 'approval is not a change');
   // A wording change is not material.
   await w.tool('goal_update', { id: g.id, why: 'Clearer' });
   assert.equal((await w.tool('goals_watch')).notify, false);
   w.now += 60_000;
-  const changed = await w.tool('goal_update', { id: g.id, metric: { ref: 'shop:paid', good: 'up', baseline: 10, target: 30 } });
+  const changed = await w.tool('goal_update', { id: g.id, metric: { ref: 'small-business:paid', good: 'up', baseline: 10, target: 30 } });
   assert.deepEqual(changed.changed, [{ field: 'target', from: 20, to: 30 }]);
   w.now += 60_000;
   const first = await w.tool('goals_watch');
@@ -64,7 +51,7 @@ test('a Soot\'s material change raises one card and notifies once; a person\'s c
   const again = await w.tool('goals_watch');
   assert.equal(again.notify, false, 'one wake per change');
   assert.deepEqual(ids(again), ids(first), 'the same card id: the runtime files it once');
-  // The person drops it on the page: no card, but the loop team is told.
+  // The person drops it on the page: no card, but the team is told.
   w.now += 60_000;
   await w.tool('overview_action', { op: 'goal_drop', id: g.id }, page);
   w.now += 60_000;

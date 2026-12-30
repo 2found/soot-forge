@@ -14,8 +14,8 @@ number the owner acts on costs more than a missing one.
   where each kind of number comes from (`sources`, with saved column maps). When
   `exists` is false there is no record yet: run the job anyway if a file or
   numbers are at hand, and offer the skill `start` in one line afterwards.
-- The project profile (voice, what the shop sells, what never to say) is in your
-  run header when the team serves a project. Use its voice for every draft.
+- The team's profile (voice, what the shop sells, what never to say) is in your
+  run header. Use its voice for every draft.
 - Never write to the person with tool names, field names, ids or file paths.
   Say "hồ sơ", "đội Văn phòng", "file đơn hàng".
 

@@ -19,7 +19,7 @@ export { eq, gt, gte, isNull, inList, getState, setState } from './plugin-storag
 // The runtime fills ${user_config.KEY} in the tool's arguments; a key with no value and no default stays as
 // written, or is empty. Either means "not set" and the documented default applies.
 const unset = v => v === undefined || v === null || String(v).trim() === '' || String(v).includes('${user_config.');
-export const DEFAULTS = Object.freeze({ cycle_weeks: 6, max_per_project: 3, max_per_team: 3, ops_warn_ratio: 0.3, approve_team_goals: 'person', loop_team: '', scoreboard_url: '', north_star: '', support_queue_url: '' });
+export const DEFAULTS = Object.freeze({ cycle_weeks: 6, max_active_goals: 3, ops_warn_ratio: 0.3, scoreboard_url: '', north_star: '', support_queue_url: '' });
 
 export function settingsOf(args = []) {
   const raw = {};
@@ -31,16 +31,11 @@ export function settingsOf(args = []) {
     const v = Math.min(hi, Math.max(lo, n));
     return whole ? Math.round(v) : v;
   };
-  // A cap of 0 is the default, as in the workspace goals config it replaces.
-  const cap = key => num(key, 3, 0, 20) || 3;
   const text = key => (unset(raw[key]) ? '' : String(raw[key]).trim());
   return {
     cycle_weeks: num('CYCLE_WEEKS', DEFAULTS.cycle_weeks, 1, 26),
-    max_per_project: cap('MAX_PER_PROJECT'),
-    max_per_team: cap('MAX_PER_TEAM'),
+    max_active_goals: num('MAX_ACTIVE_GOALS', DEFAULTS.max_active_goals, 1, 20),
     ops_warn_ratio: num('OPS_WARN_RATIO', DEFAULTS.ops_warn_ratio, 0, 1, false),
-    approve_team_goals: raw.APPROVE_TEAM_GOALS === 'lead' ? 'lead' : 'person',
-    loop_team: text('LOOP_TEAM'),
     scoreboard_url: text('SCOREBOARD_URL'), north_star: text('NORTH_STAR'), support_queue_url: text('SUPPORT_QUEUE_URL'),
   };
 }

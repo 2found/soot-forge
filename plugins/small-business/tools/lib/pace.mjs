@@ -36,17 +36,17 @@ export function paceOf({ start, end, metric }, value, today) {
 /** The words of a metric for a person, or null when only its key is known (a key is never shown). */
 const labelFor = (key, tile) => { const l = tile?.label ?? labelOf(key); return l === key ? null : l; };
 
-/** A ref's number on the boards: {key, label, unit, value, previous, good}; nulls where the board does not have it. */
-export async function numberOf(ref, own, boards) {
-  const r = resolveRef(ref, own);
-  if (!r) return { key: null, label: null, unit: null, value: null, previous: null };
-  const tile = tileOf(await boards(r.product), r.key);
-  return { key: r.key, label: labelFor(r.key, tile), unit: tile?.unit ?? unitOf(r.key), value: tile?.value ?? null, previous: tile?.previous ?? null };
+/** A ref's number on the board (`board` is boardOnce's reader): {key, label, unit, value, previous, good}; nulls where the board does not have it. */
+export async function numberOf(ref, board) {
+  const key = resolveRef(ref);
+  if (!key) return { key: null, label: null, unit: null, value: null, previous: null };
+  const tile = tileOf(await board(), key);
+  return { key, label: labelFor(key, tile), unit: tile?.unit ?? unitOf(key), value: tile?.value ?? null, previous: tile?.previous ?? null };
 }
 
-/** One goal with its number and pace, as the page and the packet read it. `own` is the goal's product. */
-export async function goalNow(goal, own, boards, now) {
-  const n = await numberOf(goal.metric?.ref, own, boards);
+/** One goal with its number and pace, as the page and the packet read it. */
+export async function goalNow(goal, board, now) {
+  const n = await numberOf(goal.metric?.ref, board);
   const last = goal.last_checkin?.value;
   const value = known(n.value) ? n.value : known(last) ? last : null;
   const m = goal.metric ?? {};
@@ -59,11 +59,11 @@ export async function goalNow(goal, own, boards, now) {
 /** How long the page and the weekly message keep showing a goal that ended. */
 export const ENDED_DAYS = 42;
 /** The goals closed since `days` ago with the number they ended on (their last check-in), the newest end first. */
-export async function endedGoals(goals, hostOrOwn, boards, now, days = ENDED_DAYS) {
+export async function endedGoals(goals, board, now, days = ENDED_DAYS) {
   const today = ictDay(now), since = new Date(at(today) - days * DAY).toISOString().slice(0, 10);
   const closed = goals.filter(g => g.status === 'done' && g.level !== 'direction' && g.end && g.end >= since && g.end < today).sort((a, b) => b.end.localeCompare(a.end));
   return Promise.all(closed.map(async g => {
-    const n = await numberOf(g.metric?.ref, hostOrOwn(g), boards), value = g.last_checkin?.value;
+    const n = await numberOf(g.metric?.ref, board), value = g.last_checkin?.value;
     return { id: g.id, title: g.title, key: n.key, label: n.label, unit: g.metric?.unit || n.unit, value: known(value) ? value : null, target: g.metric?.target ?? null, score: known(g.score) ? g.score : null, end: g.end };
   }));
 }

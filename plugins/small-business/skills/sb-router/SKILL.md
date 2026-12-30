@@ -42,7 +42,7 @@ diacritics, in slang and in English; judge the meaning.
 | đủ tiền trả lương / nhập hàng / trả tiền nhà không, còn bao nhiêu tiền, dòng tiền, cash | Văn phòng | `cash-forecast` (payday mode when "lương") | bank statement and orders; opening balance and four numbers |
 | ai còn nợ, tiền sàn chưa về, COD chưa trả, đối soát, công nợ | Văn phòng | `receivables` | payout or đối soát export, debt sheet; a pasted list |
 | chốt sổ, sổ doanh thu, tháng này lãi không, thuế, hóa đơn điện tử, kê khai | Văn phòng | `month-close` (tax watch) | bank statement and orders; monthly totals pasted |
-| khách giận, khách chửi, đòi hoàn tiền, khiếu nại, đơn bị lỗi | the support team when one serves the product (`team-cs`, `cs-triage`); else Văn phòng | `customer-reply` | the message (pasted or a screenshot), the order export |
+| khách giận, khách chửi, đòi hoàn tiền, khiếu nại, đơn bị lỗi | the support team when there is one (`team-cs`, `cs-triage`); else Văn phòng | `customer-reply` | the message (pasted or a screenshot), the order export |
 | đánh giá 1 sao, review xấu, rating tụt, khách nói gì về mình | Văn phòng | `review-replies` | pasted or exported reviews |
 | hết hàng, nhập thêm gì, tồn kho, hàng ế | Văn phòng | `stock-plan` | stock and orders export; a pasted stock list |
 | báo giá, làm giá cho khách, ước tính chi phí | Văn phòng | `quote-builder` | chat notes and old quotes; notes alone |
@@ -82,7 +82,7 @@ Owners use one word for three numbers. Pick by what they want to know:
 
 ## The hand-off
 
-`task send` to the team (omit wait; set the project; the title names the job in the
+`task send` to the team (omit wait; the title names the job in the
 person's words). When the team does not exist yet, set it up first (`start`); do not send to
 it in the same run that created it. The detail:
 
