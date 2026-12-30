@@ -1,14 +1,17 @@
-// The one card this plugin raises: a build the owner said yes to that never started. Every other card (a question, a
-// finished build, a session that stopped) is raised by the team that keeps the goals, from the events it receives.
+// The few cards this plugin raises itself. A question, a finished build and one that stopped are raised by the team that
+// keeps the goals, from the events it receives; these are for what it cannot tell that team.
 import { short } from './base.mjs';
 
-const PAGE = { link: 'nest://miniapp/overview', link_label: 'Mở Kinh doanh', options: [{ id: 'seen', label: 'Đã xem', recommended: true }] };
+const seen = [{ id: 'seen', label: 'Đã xem', recommended: true }];
+/** The reminder an older version raised for a session that never started: only settled now. */
 export const unstartedId = h => `sb:unstarted:${h.handoff}`;
 
-/** A build that never started this long gets one reminder (the id is the dedup and a closed id is never raised again). */
-export const NUDGE_AFTER_MS = 2 * 3_600_000;
-export function unstartedCard(h, now) {
-  if (now - Date.parse(h.updated_at ?? h.created_at ?? 0) < NUDGE_AFTER_MS) return null;
-  return { ...PAGE, id: unstartedId(h), title: short(`Bấm Thử lại để dựng "${h.title ?? h.handoff}"`, 200),
-    why: `Bạn đã chọn làm nhưng phiên dựng chưa mở được (máy dựng chưa có bbs, hoặc Orca chưa chạy). Mở trang Kinh doanh và bấm "Thử lại".${h.command ? `\nChi tiết kỹ thuật: lệnh: ${h.command}` : ''}` };
-}
+/** This plugin was given no way to reach the team that keeps the goals: approved work waits there unread. */
+export const RIGHTS_CARD = 'pl:rights';
+export const rightsCard = (why, id = RIGHTS_CARD) => ({ id, title: 'Cấp quyền cho Vòng sản phẩm để việc đã duyệt được dựng', options: seen, reraise_after_hours: 72,
+  why: `${why} Plugin cần bốn quyền: data.read, data.insert, tasks.send và tasks.read. Không thấy hai quyền tasks thì cập nhật Soot trước. Việc bạn đã duyệt vẫn được giữ và tự chạy khi đủ quyền.` });
+
+/** The owner took a build for themselves while the factory still works on it: only they can stop that work. */
+export const bothId = b => `pl:both:${b.handoff}`;
+export const bothCard = b => ({ id: bothId(b), title: short(`Đội xưởng vẫn đang làm "${b.title ?? b.handoff}"`, 200), options: seen,
+  why: 'Bạn đã nhận tự làm việc này, nhưng đội xưởng chưa dừng. Mở việc đó ở đội xưởng và hủy nếu bạn không muốn hai bên cùng làm.' });

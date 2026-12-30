@@ -244,7 +244,7 @@ export const personSteps = ({ blog = 'cms', out = '<workspace>' } = {}) => [
     ? 'Đăng blog lên lohi2.com/blog: nhập MARKETING_HUB cho Soot Ops trong app Soot (Cài đặt → Kết nối), token người đăng của site lohi; thiếu hay bị từ chối thì Soot báo đúng một thẻ Cần bạn.'
     : 'Đăng blog (kho git): máy cần git qua SSH tới kho kiem-lai, go, 2server, gcloud đã đăng nhập; thiếu gì Soot báo đúng một thẻ Cần bạn.',
   'Chiến dịch và bảng số sản phẩm (tuỳ chọn): khoá API vai trò agent_mod của Lohi. Cho chiến dịch: nhập PRODUCT_ADMIN_KEY trong app Soot. Cho bảng số: trong Cài đặt của Small business, nhập Địa chỉ bảng số https://api.lohi2.com/admin/analysis/scoreboard và Khoá bảng số của sản phẩm.',
-  'Cơ hội hằng tuần: mở trang Kinh doanh, bấm Làm / Để sau / Bỏ cho từng cơ hội sản phẩm (nội dung thì Soot tự chạy). Muốn máy có mã nguồn tự dựng thì cài thêm plugin product-loop ở máy đó.',
+  'Cơ hội hằng tuần: mở trang Kinh doanh, bấm Làm / Để sau / Bỏ cho từng cơ hội sản phẩm (nội dung thì Soot tự chạy). Muốn việc bạn bấm Làm được dựng tự động thì cài thêm plugin product-loop ở máy có đội xưởng.',
 ];
 
 if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--recurring')) {

@@ -221,7 +221,7 @@
     {
       "id": "product-loop",
       "name": "Product loop",
-      "description": "For a business that builds its own software: on the computer with the code, it starts the builds a person approved in Small business, brings their questions back to the page, hands topics to Marketing and counts token use per team. Needs Small business and the 2build CLI.",
+      "description": "For a business that builds its own software: on the computer with a factory team, it gives that team the changes a person approved in Small business, shows their progress and questions on the page, hands topics to Marketing and counts token use per team. Needs Small business and a factory team.",
       "tags": [
         "engineering",
         "operations"

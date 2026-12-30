@@ -6,7 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { LoopError, eq, fail, getState, setState } from './base.mjs';
-import { HOLDING } from './launch.mjs';
+import { OPEN } from './builds.mjs';
 import { REPORTED } from './topics.mjs';
 
 export const EXPORT_FILE = 'soot-import/workspace.json';
@@ -32,7 +32,7 @@ export async function history_import(input, { store, env }) {
   catch (e) { fail('not_found', e?.code === 'ENOENT' ? `Put workspace.json of a \`soot export\` folder at ~/${EXPORT_FILE} on this machine.` : `~/${EXPORT_FILE} cannot be read as an export.`); }
   const old = fromExport(doc), titles = new Map(old.opportunities.map(o => [o.ref, o.title]));
   // A handoff with a repo was built where it was decided. Its last state is told again as an event (`pushed` empty).
-  const local = old.handoffs.filter(h => h.repo && [...HOLDING, 'queued', 'task'].includes(h.state)).map(({ opportunity, ...h }) => ({ ...h, handoff: opportunity, title: titles.get(opportunity) ?? null, pushed: null, pushed_detail: null }));
+  const local = old.handoffs.filter(h => h.repo && [...OPEN, 'task'].includes(h.state)).map(({ opportunity, ...h }) => ({ ...h, handoff: opportunity, title: titles.get(opportunity) ?? null, pushed: null, pushed_detail: null }));
   const rows = [...old.builds, ...local].sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
   const told = old.state.find(r => r.key === REPORTED)?.value;
   if (!rows.length && !told) fail('not_found', `~/${EXPORT_FILE} holds no build of small-business.`);

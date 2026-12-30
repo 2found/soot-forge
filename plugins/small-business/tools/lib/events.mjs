@@ -1,6 +1,6 @@
 // handoff_events_apply: what the plugin that builds said about the owner's Go. A Go on a product opportunity is an
-// `approved` handoff that carries the requirement (handoff.mjs). The machine that has the product's code runs the plugin
-// product-loop, which pulls it, builds, and reports back through this team's insert-only queue `handoff_events` (started,
+// `approved` handoff that carries the requirement (handoff.mjs). The machine that has the factory runs the plugin
+// product-loop, which gives it to the factory and reports back through this team's insert-only queue `handoff_events` (started,
 // queued, progress, asking, stopped, handover, shipped, dropped). This folds those events into `handoffs`, raises the
 // owner's cards and closes what they marked shipped. The owner answers on the page here; the answer waits on the handoff
 // row (`answer`, `answer_note`, `answer_for`) until that machine reads it. Nothing here reaches the other machine.
@@ -10,7 +10,7 @@ import { HOLDING } from './handoff.mjs';
 import { productId, scopeProduct } from './products.mjs';
 import { queueTopic } from './topics.mjs';
 import { applyTopicEvents } from './topic-events.mjs';
-import { CARD, CARD_OF, askGroup } from './cards.mjs';
+import { CARD, CARD_OF, askGroup, inNeeds } from './cards.mjs';
 
 /** An event -> the handoff state the server shows (`failed` is what older builds wrote for a team that broke). */
 export const HANDOFF_OF = { queued: 'queued', started: 'spawned', progress: 'building', asking: 'asking', stopped: 'blocked', handover: 'delivered', shipped: 'released', dropped: 'dropped', failed: 'blocked' };
@@ -31,7 +31,7 @@ export async function shipped(store, ref) {
  * answer on the page; the same question is not asked again while its answer is on the way to the workshop. Then the
  * owner's side of a build the workshop runs: "Đã phát hành" on the page (or a `shipped` event) records
  * `requirement_shipped` and queues the launch topic once, as a local release would, and each thing owed is one Cần bạn card
- * (a question, a build to commit and ship, a session that stopped), settled when the handoff moves on.
+ * (a question of an older build, a build to ship, one that stopped), settled when the handoff moves on.
  * The queue is insert-only and read once (queue.mjs). Marketing's `topic_events` are folded into `topics` in the same call.
  */
 export async function handoff_events_apply(input, deps) {
@@ -76,7 +76,7 @@ export async function handoff_events_apply(input, deps) {
       continue;
     }
     if (h.state === 'answered') { settle.push(askGroup(cardOf(h))); continue; }
-    if (!CARD[h.state]) continue;
+    if (!CARD[h.state] || (h.state === 'asking' && inNeeds(h))) continue;
     const title = (await store.one('opportunities', [eq('ref', h.opportunity)]))?.title ?? h.opportunity;
     raise.push(CARD[h.state](cardOf(h), title));
   }

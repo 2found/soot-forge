@@ -52,7 +52,7 @@ export async function seed() {
   // A machine that builds has reported here once, so an approved build waits its turn instead of asking the owner to take it.
   await put('handoff_events', { handoff: 'OP-00000001', state: 'asking', at: ago(1), product: 'giay-em' });
   await bet('giay-em', 'product', 'Khách tự đổi cỡ giày trong trang đơn hàng', { opp: { summary: 'Khách chọn cỡ khác ngay trong trang đơn hàng, không phải nhắn cho cửa hàng.' }, decision: go,
-    handoff: { state: 'asking', ticket: 'bs-0000a001', asked: ago(0.5), detail: 'Hỏi chủ: Khách được đổi cỡ miễn phí mấy lần cho một đơn? Đề xuất: một lần.\nChi tiết: ExchangePolicy.max_free chưa có trong orders/policy.ts; cần giá trị mặc định.' } });
+    handoff: { state: 'asking', ticket: 'task:t-0000a001', asked: 'needs:t-0000a001:q1', detail: 'Hỏi chủ: Khách được đổi cỡ miễn phí mấy lần cho một đơn? Đề xuất: một lần.\nChi tiết: ExchangePolicy.max_free chưa có trong orders/policy.ts; cần giá trị mặc định.' } });
   await bet('lop-ve', 'product', 'Nhắc lịch học thử trước một ngày', { opp: { summary: 'Gửi tin nhắc trước buổi học thử một ngày để bớt người quên.' }, decision: go,
     handoff: { state: 'asking', ticket: 'bs-0000a002', asked: ago(0.4), detail: 'Confirm the spec: reminders/cron.ts sends at 09:00, retry 3x. AC-4 unclear.' } });
   await bet('giay-em', 'product', 'Lưu cỡ chân của khách cho lần sau', { decision: go, handoff: { state: 'delivered', ticket: 'bs-0000a003', url: 'https://example.com/xem-thu', detail: 'Đã kiểm trên bản thử, chưa phát hành.' } });

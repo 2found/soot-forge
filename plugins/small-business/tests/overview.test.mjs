@@ -106,7 +106,8 @@ test('the page approves and closes goals; a stale revision is refused', async ()
 
 test('a build moves through the page: answered, shipped, given to a person', async () => {
   const w = await seed(), act = input => w.call('overview_action', input, PAGE);
-  const v = await all(w), release = of(v, 'release')[0], task = of(v, 'task')[0], question = of(v, 'question')[0];
+  const v = await all(w), release = of(v, 'release')[0], task = of(v, 'task')[0], [theirs] = of(v, 'question').filter(q => q.in_needs), [question] = of(v, 'question').filter(q => !q.in_needs);
+  await assert.rejects(act({ op: 'answer', id: theirs.id, action: 'approve' }), /Cần bạn/);
   await act({ op: 'answer', id: question.id, action: 'approve' });
   await act({ op: 'shipped', id: release.id });
   await act({ op: 'task_done', id: task.id });

@@ -1,9 +1,5 @@
-// Whose uncommitted work is in a product checkout. A build edits the checkout and leaves the change for a person to
-// commit, so the next build must wait for that commit, not for the release: several commits ship in one release. What a
-// build changed is the difference between the dirty files when its session started and the ones when it was delivered,
-// because a checkout usually holds other people's unfinished files too. The record is one JSON text column (`checkout`) on
-// the build's row: {base: {path: mark}, head} once started, plus left: [path] once delivered. A row with no record (not a git
-// checkout, too many files, started by an older version) says nothing, and its build holds the checkout until it ships.
+// What a build of the old way changed in the owner's checkout (legacy.mjs). It edited that checkout beside other people's
+// unfinished files, so its row kept what was dirty when it started: {base: {path: mark}, …} as JSON text in `checkout`. Read only.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
@@ -37,40 +33,12 @@ async function dirtyPaths(repo) {
   return out === null ? null : out.split('\0').filter(Boolean).map(l => l.slice(3));
 }
 
-const headOf = async repo => (await git(repo, ['rev-parse', '--verify', '-q', 'HEAD']))?.trim() || null;
-
-/** {path: mark} of everything uncommitted now, or null. */
-export async function snapshot(repo) {
-  const paths = await dirtyPaths(repo);
+/** The uncommitted paths of `repo` that are not as they were when the build started, or null when that was not recorded. */
+export async function changedSince(repo, record) {
+  let base = null;
+  try { base = JSON.parse(record)?.base; } catch { /* a row with no record */ }
+  const paths = base ? await dirtyPaths(repo) : null;
   if (!paths || paths.length > MAX_PATHS) return null;
-  return Object.fromEntries(await Promise.all(paths.map(async p => [p, await markOf(repo, p)])));
-}
-
-const parse = text => { try { const v = JSON.parse(text); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
-
-/** The record of a session that starts now, or null. */
-export async function startedIn(repo) {
-  const base = await snapshot(repo);
-  return base ? JSON.stringify({ base, head: await headOf(repo) }) : null;
-}
-
-/**
- * The record of a build delivered now: what it changed since it started. Null when its start was not recorded, or when no
- * change shows and nothing was committed since either: then where its work is cannot be told, and it keeps the checkout.
- */
-export async function deliveredIn(repo, record) {
-  const { base, head } = parse(record);
-  if (!base) return null;
-  const now = await snapshot(repo);
-  if (!now) return null;
-  const left = Object.keys(now).filter(p => now[p] !== base[p]);
-  return left.length || (await headOf(repo)) !== (head ?? null) ? JSON.stringify({ base, head, left }) : null;
-}
-
-/** Was all a delivered build left committed (or put away)? False when nothing was recorded. */
-export async function committed(repo, record) {
-  const { left } = parse(record);
-  if (!Array.isArray(left)) return false;
-  const dirty = await dirtyPaths(repo);
-  return !!dirty && !left.some(p => dirty.includes(p));
+  const marks = await Promise.all(paths.map(async p => [p, await markOf(repo, p)]));
+  return marks.filter(([p, m]) => m !== base[p]).map(([p]) => p);
 }

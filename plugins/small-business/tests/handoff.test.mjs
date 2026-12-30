@@ -61,6 +61,19 @@ test('a stopped build is one card; Thử lại sends it back with its ticket, T�
   assert.equal(p.h().state, 'released');
 });
 
+test('the factory: its question is shown here and answered in Cần bạn, with no second card; stopped says why, and what it left is in its room', async () => {
+  const p = await ready(), ticket = 'task:t-1', asked = 'needs:t-1:q';
+  await p.page('go');
+  await p.told('started', { ticket });
+  assert.equal((await p.told('asking', { ticket, asked, note: 'Hỏi chủ: Hoàn tới mức nào?' })).raise, undefined);
+  assert.deepEqual((await p.view()).waiting.map(x => [x.kind, x.in_needs, x.text]), [['question', true, 'Hoàn tới mức nào?']]);
+  await assert.rejects(p.page('answer', { action: 'approve' }), /trả lời ở Cần bạn/);
+  assert.equal(p.h().state, 'asking');
+  const why = (await p.told('stopped', { ticket, note: 'Máy dựng thiếu đội xưởng.' })).raise[0].why;
+  assert.match(why, /^Máy dựng thiếu đội xưởng\.[^]*việc t-1 ở đội xưởng/);
+  assert.match((await p.page('to_person')).handoff.note, /Phần đội xưởng đã làm còn ở việc đó/);
+});
+
 test('Go: giao người làm is a task from the start, and can go back to Soot', async () => {
   const p = await ready();
   const out = await p.page('go', { build: 'person' });

@@ -15,7 +15,7 @@ export async function run(name, ctx, { env = process.env, store, now = Date.now(
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : fail('invalid_request', `Unknown tool ${name}.`);
   // The run's product is one value for every module, whichever way the host said it.
   const project = productId(String(ctx?.project ?? env.SOOT_PROJECT ?? ''));
-  return tool(ctx?.input && typeof ctx.input === 'object' ? ctx.input : {}, { store: store ?? storage(env, fetchImpl), now, env: { ...env, SOOT_PROJECT: project ?? undefined } });
+  return tool(ctx?.input && typeof ctx.input === 'object' ? ctx.input : {}, { store: store ?? storage(env, fetchImpl), now, fetchImpl, env: { ...env, SOOT_PROJECT: project ?? undefined } });
 }
 
 async function readStdin() {

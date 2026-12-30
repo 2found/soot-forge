@@ -1,5 +1,5 @@
-// The `bbs` CLI (2build), the only way this plugin touches the coding side: open a ticket, start its autopilot session in an Orca terminal, read the ticket's status and approval record, and write the
-// owner's answer to that record. It never calls commit, land, release, integrate or seal: shipping is a person's.
+// The `bbs` CLI (2build), for the builds of the old way only (legacy.mjs): read a ticket's status and approval record, and
+// write the owner's answer to that record. Nothing here opens a ticket or a session.
 import { execFile } from 'node:child_process';
 import { delimiter, isAbsolute, join } from 'node:path';
 import { exe } from './runtime.mjs';
@@ -11,8 +11,8 @@ export function findBbs(env) {
   return env.HOME && exe(join(env.HOME, '.local', 'bin', 'bbs')) ? join(env.HOME, '.local', 'bin', 'bbs') : null;
 }
 
-/** The environment bbs (and the agent it opens) inherits: never the product paths, this plugin's storage grant or its runtime token. */
-export const bbsEnv = env => Object.fromEntries(Object.entries(env).filter(([k]) => !/^(PRODUCT_|SOOT_STORAGE_|SOOT_RUNTIME_)/.test(k)));
+/** The environment bbs inherits: never this plugin's storage grant or its runtime token. */
+export const bbsEnv = env => Object.fromEntries(Object.entries(env).filter(([k]) => !/^(SOOT_STORAGE_|SOOT_RUNTIME_)/.test(k)));
 
 /** Run bbs once, on `ticket` when given (never on a ticket this process inherited): {missing:true} or {ok, code, stdout, stderr}. Never throws. */
 export function runBbs(env, args, { cwd, timeoutMs = 60_000, ticket } = {}) {
@@ -24,6 +24,3 @@ export function runBbs(env, args, { cwd, timeoutMs = 60_000, ticket } = {}) {
     });
   });
 }
-
-/** The single-quoted form of a shell word. */
-export const shq = s => `'${String(s).replace(/'/g, `'\\''`)}'`;

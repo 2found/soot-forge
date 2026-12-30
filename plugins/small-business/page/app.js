@@ -59,7 +59,7 @@ function buttons(w, first) {
       w.can_build ? go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Đội dựng bắt đầu trong vài phút.') : go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Chưa có máy dựng: bấm Tôi tự làm nếu bạn tự lo việc này.'),
       go('Để sau', '', { op: 'later' }, 'Đã để sau.'), go('Bỏ', 'quiet', { op: 'drop' }, 'Đã bỏ. Mở lại được trong Đã quyết.')];
     case 'goal_draft': return [go('Duyệt', 'primary', { op: 'goal_approve', revision: w.revision }, 'Mục tiêu đã chạy.'), go('Bỏ', 'quiet', { op: 'goal_drop', revision: w.revision }, 'Đã bỏ mục tiêu nháp.')];
-    case 'question': return [go('Đồng ý', 'primary', { op: 'answer', action: 'approve' }, 'Đã đồng ý. Đội dựng làm tiếp.'),
+    case 'question': return w.in_needs ? [button('Mở Cần bạn để trả lời', first ? 'primary' : '', () => soot.open('nest://needs'))] : [go('Đồng ý', 'primary', { op: 'answer', action: 'approve' }, 'Đã đồng ý. Đội dựng làm tiếp.'),
       button('Góp ý', '', () => { S.form = w.id; draw(); $('note')?.focus(); }), go('Dừng việc này', 'quiet', { op: 'answer', action: 'drop' }, 'Đã dừng việc này.')];
     case 'release': return [go('Đã phát hành', 'primary', { op: 'shipped' }, 'Đã ghi. Kết quả được đo từ hôm nay.')];
     case 'task': return [go('Đã xong', 'primary', { op: 'task_done' }, 'Đã ghi. Kết quả được đo từ hôm nay.')];
@@ -69,7 +69,7 @@ function buttons(w, first) {
 }
 
 function ask(w, i) {
-  const body = w.kind === 'question' ? w.text || 'Đội dựng cần bạn đồng ý cách làm trước khi làm tiếp.' : w.kind === 'opportunity' || w.kind === 'task' ? w.summary : w.kind === 'goal_draft' ? w.why : w.note;
+  const body = w.kind === 'question' ? w.text || (w.in_needs ? 'Đội xưởng chờ bạn trả lời trước khi làm tiếp.' : 'Đội dựng cần bạn đồng ý cách làm trước khi làm tiếp.') : w.kind === 'opportunity' || w.kind === 'task' ? w.summary : w.kind === 'goal_draft' ? w.why : w.note;
   const meta = [aim(w), w.kind === 'opportunity' ? W.EFFORT[w.effort] : '', w.goal_title ? `Góp vào: ${w.goal_title}` : ''].filter(Boolean).join(' · ');
   const extra = [w.pain ? el('p', { class: 'small' }, `Khách gặp: ${w.pain}`) : null,
     w.kind === 'question' && w.raw && w.raw !== w.text ? el('div', { class: 'raw' }, w.raw) : null].filter(Boolean);

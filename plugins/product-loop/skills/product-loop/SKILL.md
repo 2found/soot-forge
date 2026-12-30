@@ -1,25 +1,27 @@
 ---
 name: product-loop
-description: "Load as the Lead when the person wants the changes they approve on the Kinh doanh page built by a coding session on their own computer (\"nối máy dựng\", \"tự dựng khi tôi bấm Làm\"), or a Marketing team on another machine to take topics. Sets up the two halves; also for a build that does not start."
+description: "Load as the Lead when the person wants the changes they approve on the Kinh doanh page built by the factory team on their own computer (\"nối máy dựng\", \"tự dựng khi tôi bấm Làm\"), or a Marketing team on another machine to take topics. Sets up the two halves; also for a build that does not start."
 ---
-# Product loop: connect the machine that has the code
+# Product loop: connect the machine that has the factory
 
 Only for a business with its own software product. A shop, a studio or a clinic does not need
 this plugin: a chosen change is a task for a person there.
 
 Two halves. The team that keeps the goals (`small-business`) records the person's yes; the
-machine that has the code (this plugin) pulls it, builds and reports back. They may be one
-machine or two. The person confirms the spec, commits and ships; nothing here does.
+machine with the factory (this plugin) gives it to that team as work and reports back. They
+may be one machine or two. The person answers questions and ships; nothing here does.
 
 ## Set up
 
 Say the whole list in plain words once, ask once, then do it. The person approves the
 permissions in the app; never ask for a key in chat.
 
-1. On the machine with the code: `bbs` (2build) and Orca are installed. If not, say so and stop.
-2. One Soot there selects `product-loop:builder`. The plugin needs `PRODUCT_REPOS`
-   (`product=/absolute/path`, one per product), `PATH` and `HOME`; `BUSINESS_TEAM` when the team
-   that keeps the goals is not `business`. The rest are optional.
+1. On the machine that builds: Soot newer than 0.34.0, a factory team, and each product in the
+   workspace with its code. If one is missing, say which and stop.
+2. One Soot there, in a team other than the factory, selects `product-loop:builder`. The person
+   grants the plugin `data.read`, `data.insert`, `tasks.send` and `tasks.read`. `FACTORY_TEAM`
+   when the factory is not `xuong`; `BUSINESS_TEAM` when the team that keeps the goals is not
+   `business`.
 3. That team shares two tables of `small-business` with the builder's team: `handoffs` to read
    and `handoff_events` to insert. For a Marketing Soot on another machine
    (`product-loop:writer`): `topics` to read and `topic_events` to insert.
@@ -28,11 +30,10 @@ permissions in the app; never ask for a key in chat.
 
 ## A build that does not start
 
-Read the build's note, say it in one plain sentence and name the one thing to fix:
+The page shows it as stuck and says why. Say it in one plain sentence and name the one thing
+to fix: no factory team, nobody in it, a product this Soot does not have, or a grant not given.
+The request is kept and goes out by itself within ten minutes of the fix.
 
-- no repository: the product has no line in `PRODUCT_REPOS`, or the folder is not there;
-- `bbs` missing or the agent not allowed in that folder: the person opens it once by hand;
-- the checkout holds another change: it starts by itself once that change is committed.
-
-"Thử lại" on the Kinh doanh page continues the same ticket. Never start a second build of the
-same change and never commit or release for the person.
+"Thử lại" on the Kinh doanh page gives the factory the work again, with what was begun. A
+question of the factory is answered in Cần bạn, by the person. Never send the same change to
+the factory yourself, answer for the person, or release for them.

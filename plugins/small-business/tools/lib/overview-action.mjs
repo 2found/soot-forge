@@ -4,6 +4,7 @@
 import { callerOf, eq, fail, getState, iso, short } from './base.mjs';
 import { adoptProducts } from './products.mjs';
 import { decide, reopen } from './opportunities.mjs';
+import { inNeeds, isWork } from './cards.mjs';
 import { PERSON_PREFIX, isTask, startHandoff } from './handoff.mjs';
 import { activate, goal_update, loadGoal } from './goals.mjs';
 
@@ -26,9 +27,11 @@ const OPS = {
   drop: (input, deps) => decide({ id: input.id, decision: 'drop', note: input.note }, deps, { by: 'person' }),
   reopen,
 
-  /** The answer to a build session's question: the verdict its ticket waits for. */
+  /** The answer to the question of a build of the old way: the verdict its ticket waits for. The factory's own questions are
+   * answered in Cần bạn: a plugin's word is not the person's. */
   async answer(input, { store }) {
     const h = await openHandoff(store, input.id, ['asking'], 'Không có câu hỏi nào đang chờ bạn ở việc này.');
+    if (inNeeds(h)) fail('invalid_request', 'Câu hỏi này trả lời ở Cần bạn trong app Soot.');
     const note = typeof input.note === 'string' ? input.note.trim() : '';
     if (!['approve', 'redirect', 'drop'].includes(input.action)) fail('invalid_request', 'action là approve, redirect hoặc drop.');
     if (input.action === 'redirect' && !note) fail('invalid_request', 'Góp ý cần nói rõ phải đổi gì.');
@@ -40,7 +43,7 @@ const OPS = {
   },
 
   /** Committing and releasing are a person's: this is them saying it is out, so the outcome is measured from today. The next
-   * handoff_events_apply records it and the machine that builds frees the checkout. */
+   * handoff_events_apply records it and the machine that builds closes its side. */
   async shipped(input, { store, now }) {
     const h = await openHandoff(store, input.id, x => !isTask(x) && ['delivered', 'building', 'asking', 'answered', 'blocked', 'spawned', 'starting'].includes(x.state), 'Không có bản dựng nào chờ đánh dấu đã phát hành với mã này.');
     await store.update('handoffs', h.id, { released_at: iso(now), detail: 'Bạn đã đánh dấu đã phát hành; kết quả được đo từ hôm nay.' });
@@ -57,11 +60,10 @@ const OPS = {
   /** A build that is not running, taken away from Soot: a task a person does and marks done. */
   async to_person(input, { store }) {
     const h = await openHandoff(store, input.id, ['draft_ready', 'no_repo', 'approved', 'queued', 'blocked'], 'Không có bản dựng nào đang dừng để giao cho người với mã này.');
-    // A session that stopped midway left its changes in the checkout: the note says where, and the task keeps the repo
-    // and ticket, so no other build starts there until the person is done.
+    // Work that stopped midway left something behind: the note says where, and the task keeps the repo and ticket.
     const left = h.state === 'blocked';
     const set = { state: 'task', command: null, detail: null, ...(left ? {} : { repo: null }),
-      note: `${PERSON_PREFIX}${left ? ` Phần phiên dựng đã làm còn nằm chưa commit trong ${h.repo ?? 'kho mã trên máy dựng'}${h.ticket ? ` (ticket ${h.ticket})` : ''}.` : ''} Xong thì đánh dấu đã xong để đo kết quả từ ngày đó.` };
+      note: `${PERSON_PREFIX}${left && isWork(h) ? ' Phần đội xưởng đã làm còn ở việc đó trong phòng của đội.' : left ? ` Phần phiên dựng đã làm còn nằm chưa commit trong ${h.repo ?? 'kho mã trên máy dựng'}${h.ticket ? ` (ticket ${h.ticket})` : ''}.` : ''} Xong thì đánh dấu đã xong để đo kết quả từ ngày đó.` };
     await store.update('handoffs', h.id, set);
     return { handoff: { state: 'task', note: set.note } };
   },

@@ -166,7 +166,7 @@ circle around the blog. The plugin is product-neutral and Lohi is only config he
 Mon 08:30     scoreboard_sync{for_digest} ─▶ signals ──(notify)──▶ Analyst: skill weekly-opportunities ─▶ digest_save
                  content opportunity ─▶ decided by the Soot ─▶ topic queued ─▶ topic_next ─▶ marketing_plan ─▶ Writer ─▶ blog (no tap)
                  product opportunity ─▶ one "Cần bạn" card ─▶ page "Kinh doanh": Làm / Để sau / Bỏ        (tap 1)
-Làm           an approved handoff with its requirement; a person does it (Tôi tự làm), or a computer with the plugin product-loop builds it
+Làm           an approved handoff with its requirement; a person does it (Tôi tự làm), or the factory on a computer with the plugin product-loop builds it
 every 15 min  handoff_events_apply (no model) ─▶ the session's question ─▶ "Cần bạn" card ─▶ founder answers on the page   (tap 2)
               built, reviewed, QA'd, uncommitted ─▶ founder commits, ships and taps Đã phát hành                (tap 3)
               released ─▶ outcome requirement_shipped + a "launch" topic ─▶ marketing writes about it

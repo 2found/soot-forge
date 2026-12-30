@@ -963,6 +963,8 @@
               "files.write",
               "jobs.write",
               "jobs.read",
+              "tasks.send",
+              "tasks.read",
               "browser.profiles.read",
               "browser.profiles.report"
             ],

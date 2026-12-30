@@ -1,12 +1,12 @@
 ---
-description: Approved work, every 10 minutes - the computer that builds pulls the changes the person said yes to
+description: Approved work, every 10 minutes - gives the factory the changes the person said yes to
 soot:
   repeat: "*/10 * * * *"
   product: none
   steps:
     - tool: builds_pull
-      label: Kéo yêu cầu đã duyệt
+      label: Giao việc đã duyệt cho xưởng
       input: {}
   wake_when: {notify: true}
 ---
-For the machine that has the products' code. The builds_pull step takes the approved changes and starts each build by itself. You are woken only when one could not start (no repository for its product, or the build session did not open): say its note in one line and file one card with report_blocker if it names something the person must do. Run builds-watch beside this one; the team that keeps the goals runs small-business's handoff-events.
+For the machine that has the factory. The builds_pull step gives each approved change to the factory team by itself. You are woken only when one could not be given: say its note in one line and stop. The Kinh doanh page already shows it, and it goes out by itself once that is fixed: never send it yourself. Run builds-watch beside this one; the team that keeps the goals runs small-business's handoff-events.

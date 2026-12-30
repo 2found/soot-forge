@@ -10,7 +10,7 @@ import { byState, endedGoals, goalNow, numberOf } from './pace.mjs';
 import { isTask } from './handoff.mjs';
 import { HANDED } from './topics.mjs';
 import { hitRate, isHit } from './review.mjs';
-import { ownerQuestion, plainNote } from './cards.mjs';
+import { inNeeds, ownerQuestion, plainNote } from './cards.mjs';
 
 const DAY = 86_400_000;
 /** The whole answer stays under this many bytes: long texts are shortened, an item is never dropped silently. */
@@ -109,7 +109,7 @@ async function waitingOf(d, { boards, now }) {
     const left = untaken(h, d.workshop, now), kind = h.released_at ? null : left ? 'stuck' : KIND_OF(h), opp = d.oppOf.get(h.opportunity);
     if (!kind || !opp) continue;
     const item = { kind, id: h.opportunity, product: h.product, title: opp.title };
-    if (kind === 'question') out.push({ ...item, text: ownerQuestion(h.detail), raw: h.detail ?? null, at: h.updated_at });
+    if (kind === 'question') out.push({ ...item, text: ownerQuestion(h.detail), raw: h.detail ?? null, ...(inNeeds(h) ? { in_needs: true } : {}), at: h.updated_at });
     else if (kind === 'release') out.push({ ...item, url: h.url ?? null, note: plainNote(h.detail), at: h.updated_at });
     else if (kind === 'stuck') out.push({ ...item, note: left ? UNTAKEN : plainNote(h.state === 'blocked' ? h.detail : h.note), at: h.updated_at });
     else out.push({ ...item, summary: opp.summary ?? null, at: h.updated_at });

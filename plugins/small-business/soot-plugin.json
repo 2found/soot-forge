@@ -2400,7 +2400,7 @@
       "name": "decide",
       "effects": ["outside"],
       "title": "Quyết định một cơ hội",
-      "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go records an approved handoff that carries the requirement, the product and the target outcome; it starts nothing by itself. A machine that has the product's code and the plugin product-loop takes it from there; without one a person does the work and marks it done on the Kinh doanh page. With build person the go is a task for a person from the start. Needs the operator approval; the Kinh doanh page does the same on the owner's tap. With product (input, else the run's own) an opportunity of another product is refused.",
+      "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go records an approved handoff that carries the requirement, the product and the target outcome; it starts nothing by itself. A machine that has a factory team and the plugin product-loop takes it from there; without one a person does the work and marks it done on the Kinh doanh page. With build person the go is a task for a person from the start. Needs the operator approval; the Kinh doanh page does the same on the owner's tap. With product (input, else the run's own) an opportunity of another product is refused.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2542,7 +2542,7 @@
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Gộp tiến độ dựng vào bàn giao",
-      "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. It also raises the owner's cards (a question, a build to release, a session that stopped) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (product-loop's topics_pull and topic_report, on another Nest) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
+      "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. It also raises the owner's cards (a question of an older build, a build to release, one that stopped; a question of the factory is already in Cần bạn) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (product-loop's topics_pull and topic_report, on another Nest) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
       "parameters": {
         "type": "object",
         "properties": {

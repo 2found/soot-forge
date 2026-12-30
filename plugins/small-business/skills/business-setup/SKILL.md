@@ -139,7 +139,7 @@ product.
 - recurring tasks: the plugin templates above. Without a scoreboard address
   Business writes the week's numbers with `small-business_metrics_record` first.
 - building: a chosen product change is a task for a person until a machine that
-  has the project's code is connected: that is the separate plugin `product-loop`
+  has a factory team is connected: that is the separate plugin `product-loop`
   (its skill sets it up), and the loop team here then runs `handoff-events`.
   Say this in one line; do not set it up unasked.
 - access: Marketing and Finance read Business (`kinds ["data"]`, read); Business

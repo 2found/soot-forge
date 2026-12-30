@@ -14,7 +14,7 @@ products and their scoreboard addresses are settings, never code in this plugin.
 It asks for no permission: no environment variable, no credential, no runtime scope. So the Lead can
 make the Văn phòng team by itself, and a shop that never connects anything can use all of it. A
 business that also builds its own software adds the plugin
-[Product loop](../product-loop/README.md) on the computer that has the code.
+[Product loop](../product-loop/README.md) on the computer that has a factory team.
 
 ## The loop
 
@@ -219,26 +219,26 @@ never a person:
 
 A person's yes on a product opportunity records an `approved` handoff that carries the requirement. This
 plugin starts nothing. Either a person does it (`Tôi tự làm` on the page, then Đã xong), or the plugin
-[Product loop](../product-loop/README.md) pulls it on the computer that has the code, starts the build and
+[Product loop](../product-loop/README.md) gives it to the factory on the computer that has one and
 reports back into `handoff_events`; `handoff_events_apply` folds those rows, each once and in order, and
 raises the cards.
 
 | Handoff state | Meaning | Who acts |
 | --- | --- | --- |
 | `approved` | a yes nobody has taken yet. Shown as stuck at once when no machine ever reported here, else after a day | the person: do it themselves, or let the workshop pull it |
-| `queued` | the checkout holds another build's change | nobody: starts by itself |
-| `draft_ready`, `no_repo` | the session could not start; the note says why | the person: fix and try again, or do it themselves |
-| `spawned`, `starting`, `building` | the session reads, plans, builds, reviews and tests | nobody |
-| `asking` | the spec to confirm, or a question the session may not decide | the person, on the page |
-| `answered` | the answer is on its way to the session | nobody |
-| `blocked` | the session stopped unfinished | the person: try again resumes the same ticket |
-| `delivered` | built, reviewed and tested, uncommitted | the person: commit, release, then Đã phát hành |
+| `queued` | waits its turn (older builds only) | nobody: starts by itself |
+| `draft_ready`, `no_repo` | the build could not start; the note says why (older builds only) | the person: fix and try again, or do it themselves |
+| `spawned`, `starting`, `building` | the factory reads, builds, reviews and tests | nobody |
+| `asking` | a question, an approval or a start the factory waits for | the person, in Cần bạn: the page shows the question and opens it. A build of the old way is answered on the page |
+| `answered` | the answer to a build of the old way is on its way | nobody |
+| `blocked` | the work ended unfinished, or could not be given to the factory; the note says why | the person: try again gives it to the factory with what was begun |
+| `delivered` | built, reviewed and tested, not released | the person: look, release, then Đã phát hành |
 | `released` | shipped; the time to measure starts | nobody |
 | `dropped` | the person stopped it | nobody |
 | `task` | given to a person | that person; marking it done starts the time to measure |
 
 The team that keeps the goals shares these tables with the team that builds and with Marketing
-(`team.<team>.shares`), on one machine as on two: `handoffs` and `topics` to read, `handoff_events` and
+(`teams.<team>.shares`), on one machine as on two: `handoffs` and `topics` to read, `handoff_events` and
 `topic_events` to insert (`can: "request"`).
 
 ## Topics
@@ -302,7 +302,7 @@ or row changes; what moved:
 | roles `small-business:builder`, `small-business:writer` | `product-loop:builder`, `product-loop:writer` |
 | `builds_pull`, `team_watch`, `topics_pull`, `topic_report` | the same names in `product-loop` |
 | `ai_use` inside `signals` | the tool `product-loop_ai_use` |
-| env `PRODUCT_REPO(S)`, `BUSINESS_TEAM`, `BBS_*`, `BABYSIT_HOME`, `LOOP_SOOT_*` | the same names, granted to `product-loop` |
+| env `BUSINESS_TEAM`, `BBS_BIN`, `BABYSIT_HOME`, `LOOP_SOOT_*` | the same names, granted to `product-loop`; `PRODUCT_REPO(S)` and `BBS_TEAM_AGENT` are not read any more |
 | env `SCOREBOARD_URL(S)`, credentials `PRODUCT_ADMIN_KEY`, `SCOREBOARD_KEYS` | the product's settings `SCOREBOARD_URL` and `SCOREBOARD_KEY` |
 | env `NORTH_STAR`, `SUPPORT_QUEUE_URL` | the settings of the same name |
 | `RELEASE_TAGS`, `CS_RUNTIME_*` | gone |

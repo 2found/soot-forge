@@ -4,8 +4,8 @@
     "en": "Product loop"
   },
   "description": {
-    "vi": "Cho máy có mã nguồn sản phẩm: nhận những việc bạn đã chọn Làm ở trang Kinh doanh, mở phiên dựng, chuyển câu hỏi và tiến độ về; và giao chủ đề cho đội Marketing chạy ở máy khác. Đi cùng Doanh nghiệp nhỏ.",
-    "en": "For the machine that has a product's code: takes the changes you said yes to on the Business page, starts each build, carries its questions and progress back; and hands topics to a Marketing team on another machine. Works beside Small business."
+    "vi": "Cho máy có đội xưởng: giao cho đội xưởng những việc bạn đã chọn Làm ở trang Kinh doanh, đưa tiến độ và câu hỏi về trang; và giao chủ đề cho đội Marketing chạy ở máy khác. Đi cùng Doanh nghiệp nhỏ.",
+    "en": "For the machine that has a factory team: gives it the changes you said yes to on the Business page and shows their progress and questions there; and hands topics to a Marketing team on another machine. Works beside Small business."
   },
   "keywords": {
     "vi": [
@@ -44,14 +44,14 @@
   "needs": {
     "runtime": [
       "data.read",
-      "data.insert"
+      "data.insert",
+      "tasks.send",
+      "tasks.read"
     ],
     "env": [
-      "PRODUCT_REPO",
-      "PRODUCT_REPOS",
       "BUSINESS_TEAM",
+      "FACTORY_TEAM",
       "BBS_BIN",
-      "BBS_TEAM_AGENT",
       "BABYSIT_HOME",
       "LOOP_SOOT_BIN",
       "LOOP_SOOT_CONFIG",
@@ -164,8 +164,8 @@
       "name": "builds_pull",
       "effects": ["session"],
       "stands_alone": true,
-      "title": "Nhận yêu cầu đã duyệt để dựng",
-      "description": "Tool-only, no model, no approval of its own (the owner's yes on the Kinh doanh page is the approval). On the runtime that has a project for the product (PRODUCT_REPOS, else PRODUCT_REPO) and bbs: reads the approved and queued handoffs of the business team (soot data query --team BUSINESS_TEAM --item handoffs, filter state, and product when given), skips those already in the local builds table (one the owner sent back with Thử lại is started again on its ticket), writes the requirement beside the tickets, opens the ticket and starts its bbs:autopilot session (one build at a time per checkout: the rest are queued), records a builds row and inserts a started or queued event into the business team's handoff_events queue. A repo that cannot be written is the only loud answer. Quiet skipped without PRODUCT_REPO, a runtime token (needs.runtime data.read, data.insert) or the soot CLI. Chain team_watch after it.",
+      "title": "Giao việc đã duyệt cho đội xưởng",
+      "description": "Tool-only, no model, no approval of its own (the owner's yes on the Kinh doanh page is the approval). Reads the approved handoffs of the business team (soot data query --team BUSINESS_TEAM --item handoffs) and gives each to the factory (team FACTORY_TEAM, default xuong) as one piece of work of its product, with the whole requirement, through the runtime's work mail (needs.runtime tasks.send). Run again it sends nothing twice: the opportunity's ref names the work, and only the owner's Thử lại on work that ended unfinished sends another. When the factory cannot take it (no such team, nobody in it, no such product, a missing grant or an older Soot) the page says what is missing and every pull tries again. A build of the old way that stopped goes to the factory with where its half-done work lies. Chain team_watch after it.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -194,8 +194,8 @@
       "name": "team_watch",
       "effects": ["outside"],
       "stands_alone": true,
-      "title": "Theo dõi phiên dựng",
-      "description": "Read each open build's ticket with no model (bbs ticket get status, bbs ticket get approval) and report it to the business team as handoff_events; that team raises the owner's cards and records what shipped. A pending approval record is the session's question (its words for the owner start with Hỏi chủ:, the technical part after Chi tiết:): asking. Ticket in_review is delivered (built, reviewed, QA'd, left uncommitted), blocked or cancelled a session that stopped, done shipped. What the owner decided on their page is read back from the handoffs row (soot data query): an answer is written to the ticket here (bbs ticket approval resolve), Đã phát hành closes the build, a build given to a person is no longer read. A build that never started is one reminder card after 2 hours. Nothing changed answers {done: true}. With product it watches only that product's builds.",
+      "title": "Theo dõi việc ở đội xưởng",
+      "description": "Tool-only, no model. Reads the work this plugin gave the factory (needs.runtime tasks.read) and reports each to the business team as handoff_events: going on, waiting for the owner (asking), done (handover), or ended unfinished (stopped); that team raises the owner's cards and records what shipped. The owner answers the factory's question in Cần bạn, never through this tool. Đã phát hành on the page closes the build; one given to a person is no longer read. A build started before the factory took over is read from its bbs ticket until it ends, its question is answered on the page, and one whose session is gone is reported stopped. Nothing changed answers {done: true}. With product it watches only that product's builds.",
       "parameters": {
         "type": "object",
         "properties": {

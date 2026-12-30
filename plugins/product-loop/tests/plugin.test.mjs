@@ -16,7 +16,10 @@ test('tools, roles and needs match the code; no credential is asked for', () => 
   assert.deepEqual(Object.fromEntries(Object.entries(plugin.roles).map(([k, r]) => [k, r.tools])), { builder: ['builds_pull', 'team_watch'], writer: ['topics_pull', 'topic_report'] });
   assert.equal(plugin.needs.credentials, undefined);
   const code = readdirSync(join(root, 'tools/lib')).map(f => readFileSync(join(root, 'tools/lib', f), 'utf8')).join('\n');
-  for (const name of plugin.needs.env) assert.match(code, new RegExp(`env\\.${name}\\b`), name);
+  // bbs reads BABYSIT_HOME itself.
+  for (const name of plugin.needs.env.filter(n => n !== 'BABYSIT_HOME')) assert.match(code, new RegExp(`env\\.${name}\\b`), name);
+  assert.deepEqual(plugin.needs.runtime, ['data.read', 'data.insert', 'tasks.send', 'tasks.read']);
+  assert.doesNotMatch(code, /'spawn'|'team'|worker-command|--dangerously/, 'no session is started here');
   for (const [, name] of code.matchAll(/(?<!process\.)\benv\.([A-Z_]+)\b/g)) assert.ok(plugin.needs.env.includes(name) || name.startsWith('SOOT_'), name);
   assert.deepEqual(readdirSync(join(root, 'commands')).sort(), ['builds-pull.md', 'builds-watch.md']);
   assert.doesNotMatch(code + JSON.stringify(plugin), /lohi|2novel|kiem-lai/i);
@@ -27,7 +30,9 @@ test('the runner: a tool without its grants is a quiet skip, an unknown one an e
     const child = execFile('node', ['tools/loop.mjs', name], { cwd: root, env: { PATH: process.env.PATH } }, (err, out) => resolve([err?.code ?? 0, JSON.parse(out)]));
     child.stdin.end('{"input":{}}');
   });
-  assert.deepEqual(await call('builds_pull'), [0, { ok: true, skipped: true, reason_code: 'optional_credential', key: 'PRODUCT_REPO', notify: false, wake: false }]);
+  const [code, out] = await call('builds_pull');
+  assert.deepEqual([code, out.skipped, out.reason_code, out.notify, out.wake], [0, true, 'handoffs_unreadable', false, false]);
+  assert.deepEqual(out.raise.map(c => c.id), ['pl:rights'], 'the owner is told once which grants are missing');
   assert.equal((await call('nope'))[1].error.code, 'invalid_request');
 });
 

@@ -1,17 +1,17 @@
 // The owner's yes on a product opportunity: a handoff that carries the requirement, written once in the words the plugin
-// that builds understands. This plugin starts nothing on any machine. Where the product's code is, the plugin product-loop
-// reads the `approved` handoffs of this team, builds, and reports back (events.mjs). A business with no such machine does
+// that builds understands. This plugin starts nothing on any machine. Where the factory is, the plugin product-loop
+// gives the `approved` handoffs of this team to the factory and reports back (events.mjs). A business with no such machine does
 // the work itself: a person marks it done on the page, which starts the time to measure. The owner can also give a Go to a
 // person from the start, and take a build that is not running away from Soot later (page op to_person).
 import { eq, iso, short } from './base.mjs';
 import { ASK_MARK } from './cards.mjs';
 
-/** States in which a build has, or is about to have, uncommitted work in its checkout. */
+/** States of a build that is not over. */
 export const HOLDING = ['draft_ready', 'spawned', 'starting', 'building', 'asking', 'answered', 'blocked', 'delivered'];
 
 const bullets = (xs, empty) => (xs?.length ? xs.map(x => `- ${x}`).join('\n') : empty);
 
-/** The requirement as 2build reads an agent-drafted one: the spec is confirmed by a person, the estimate is the appetite, the metric is measured after release. */
+/** The requirement as the factory reads it: the spec is confirmed by a person, the estimate is the appetite, the metric is measured after release. */
 export function requirementText(rawOpp, { baseline, at }) {
   // Model-written text stays one line per field, so it cannot open a heading or a section of its own.
   const one = s => short(s, 600);
@@ -40,7 +40,7 @@ People who use ${opp.product} and produced the signals under Evidence.
 ## Non-goals
 
 - Anything the outcome does not need: no pricing, billing or data-model change unless the outcome requires it.
-- No commit, push or release: the change is left uncommitted for the owner to review and ship.
+- No publishing, deploy or release: the owner reviews the finished change and ships it.
 
 ## Constraints
 
@@ -49,7 +49,7 @@ People who use ${opp.product} and produced the signals under Evidence.
 
 ## Asking the owner
 
-The owner reads your questions on a page, not in a terminal, and is not an engineer. Start every question or spec to confirm (the ticket's approval note) with \`${ASK_MARK}\` and one or two plain sentences in the owner's language, the one the Outcome above is written in: what changes for the people who use the product, and what you need decided. No file path, command, ticket or requirement id, code name or English term in that part. Anything an engineer needs goes after it, starting with \`Chi tiết:\`.
+The owner reads your questions on a page, not in a terminal, and is not an engineer. Start every question or spec to confirm with \`${ASK_MARK}\` and one or two plain sentences in the owner's language, the one the Outcome above is written in: what changes for the people who use the product, and what you need decided. No file path, command, ticket or requirement id, code name or English term in that part. Anything an engineer needs goes after it, starting with \`Chi tiết:\`.
 
 ## Acceptance criteria
 
@@ -79,7 +79,7 @@ async function upsert(store, opp, set) {
 
 /**
  * The owner's yes: `approved`, with the requirement, the product and the outcome it is measured by, for the machine that
- * builds. The ticket of an earlier try stays on the row, so "Thử lại" continues it. `person` makes it a task no machine takes.
+ * builds. The time in the requirement is new with each yes: it is how the plugin that builds knows "Thử lại" from a repeat. `person` makes it a task no machine takes.
  */
 export async function startHandoff(opp, { store, now }, { baseline = null, person = false } = {}) {
   const clear = { repo: null, requirement_path: null, team_id: null, command: null, detail: null, asked: null, answer: null, answer_note: null, answer_for: null };

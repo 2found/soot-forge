@@ -25,7 +25,11 @@ export function plainNote(raw) {
   return said ? short(said, 240) : null;
 }
 
-const technical = h => { const parts = [h.repo && `kho mã ${h.repo}`, h.ticket && `ticket ${h.ticket}`].filter(Boolean); return parts.length ? `\nChi tiết kỹ thuật: ${parts.join('; ')}` : ''; };
+/** A question of the factory (`asked` starts with `needs:`) is answered in Cần bạn, where the runtime already shows it. */
+export const inNeeds = h => String(h.asked ?? '').startsWith('needs:');
+/** The factory's work, reported as `task:<id>`; anything else is a ticket of an older build. */
+export const isWork = h => String(h.ticket ?? '').startsWith('task:');
+const technical = h => { const parts = [h.repo && `kho mã ${h.repo}`, h.ticket && (isWork(h) ? `việc ${h.ticket.slice(5)} ở đội xưởng` : `ticket ${h.ticket}`)].filter(Boolean); return parts.length ? `\nChi tiết kỹ thuật: ${parts.join('; ')}` : ''; };
 
 export const askGroup = h => `sb:ask:${h.key}`;
 export const handoverId = h => `sb:handover:${h.key}`;
@@ -37,7 +41,7 @@ export const CARD = {
   delivered: (h, title) => ({ ...PAGE, id: handoverId(h), title: short(`Xem lại và phát hành "${title}"`, 200),
     why: `Đội dựng đã làm và tự kiểm xong, chưa phát hành. Bạn xem lại rồi phát hành như mọi lần; xong bấm "Đã phát hành" ở trang Kinh doanh để đo kết quả từ ngày đó.${technical({ repo: h.repo, ticket: h.ticket })}`, reraise_after_hours: 72 }),
   blocked: (h, title) => ({ ...PAGE, id: blockedId(h), title: short(`Thử lại hay tự làm: "${title}" đã dừng`, 200),
-    why: `Đội dựng dừng và chưa xong. Bấm "Thử lại" ở trang Kinh doanh để làm tiếp từ chỗ đã lưu, hoặc "Tôi tự làm" để nhận việc này.${technical({ repo: h.repo, ticket: h.ticket })}` }),
+    why: `${plainNote(h.detail) ?? 'Đội dựng dừng và chưa xong.'} Bấm "Thử lại" ở trang Kinh doanh để làm tiếp từ chỗ đã lưu, hoặc "Tôi tự làm" để nhận việc này.${technical({ repo: h.repo, ticket: h.ticket })}` }),
 };
 /** The card a state leaves behind when it moves on; `answered` is set after the card was raised. */
 export const CARD_OF = { asking: askGroup, answered: askGroup, delivered: handoverId, blocked: blockedId };
