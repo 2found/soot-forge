@@ -193,7 +193,7 @@
                 "note": {
                   "type": "string",
                   "maxLength": 500,
-                  "description": "For a kept item: product, angle and why now, one line."
+                  "description": "For a kept item: the angle and why now, one line."
                 }
               },
               "required": [
@@ -1410,7 +1410,7 @@
     {
       "name": "page_view",
       "title": "Xem bàn Marketing",
-      "description": "The Marketing desk and the Chiến dịch page. Desk: {view: summary|today|content|item|channels|channel|library|numbers, product?, stage?, live?, cursor?, ref?, key?, node?, week?, approvals?, with_summary?}; codes and arguments only, a missing number is null with a why code. Chiến dịch: {page: campaigns, campaign?}; the older posts/queue models: {page, filter?, id?}.",
+      "description": "The Marketing desk and the Chiến dịch page. Desk: {view: summary|today|content|item|channels|channel|library|numbers, stage?, live?, cursor?, ref?, key?, node?, week?, approvals?, with_summary?}; codes and arguments only, a missing number is null with a why code. Chiến dịch: {page: campaigns, campaign?}; the older posts/queue models: {page, filter?, id?}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1458,11 +1458,6 @@
               "numbers"
             ]
           },
-          "product": {
-            "type": "string",
-            "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
-          },
           "stage": {
             "type": "string",
             "enum": [
@@ -1485,13 +1480,13 @@
           },
           "key": {
             "type": "string",
-            "maxLength": 48,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}:(blog|x|facebook|tiktok|reddit|community|newsletter)$"
+            "maxLength": 32,
+            "pattern": "^(blog|x|facebook|tiktok|reddit|community|newsletter)$"
           },
           "node": {
             "type": "string",
             "maxLength": 180,
-            "pattern": "^(product|brand|posts|channel|series|campaigns|campaign|radar|metrics|other)(:[A-Za-z0-9._/-]{1,170})?$"
+            "pattern": "^(brand|posts|channel|series|campaigns|campaign|radar|metrics)(:[A-Za-z0-9._/-]{1,170})?$"
           },
           "week": {
             "type": "string",
@@ -1548,7 +1543,7 @@
       "name": "page_action",
       "effects": ["outside"],
       "title": "Đổi bàn Marketing",
-      "description": "Desk actions; never publish. Ops: stop {ref}; drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {product, format, topic, series?, channels?}; scan {}; setup {product, change?} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {product, list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {product, handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
+      "description": "Desk actions; never publish. Ops: stop {ref}; drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {format, topic, series?, channels?}; scan {}; setup {setup} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1606,8 +1601,8 @@
           },
           "channel": {
             "type": "string",
-            "maxLength": 48,
-            "pattern": "^[a-z0-9-]{1,32}(:(blog|x|facebook|tiktok|reddit|community|newsletter))?$"
+            "maxLength": 32,
+            "pattern": "^[a-z0-9-]{1,32}$"
           },
           "url": {
             "type": "string",
@@ -1677,14 +1672,9 @@
               null
             ]
           },
-          "product": {
-            "type": [
-              "string",
-              "object"
-            ],
-            "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "{id, name, site?, langs?, about?, blog?: hub|{dir}|none, channels?, voice?, avoid?}; change: true edits one"
+          "setup": {
+            "type": "object",
+            "description": "{name, site?, langs?, about?, blog?: hub|{dir}|none, channels?, voice?, avoid?}; a field left out stays as it is"
           },
           "format": {
             "type": "string",
@@ -1822,9 +1812,6 @@
             "type": "integer",
             "minimum": 5,
             "maximum": 120
-          },
-          "change": {
-            "type": "boolean"
           }
         },
         "required": [
@@ -1885,7 +1872,7 @@
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Đọc Search Console",
-      "description": "Read Search Console numbers for published posts. No site: every products.json site as sc-domain:<host>; one it cannot read is named and skipped. A missing or revoked Google sign-in answers needs_person.",
+      "description": "Read Search Console numbers for published posts. No site: the site in setup.json as sc-domain:<host>; one it cannot read is named and skipped. A missing or revoked Google sign-in answers needs_person.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2191,7 +2178,7 @@
     {
       "name": "signals_list",
       "title": "Xem tín hiệu thị trường",
-      "description": "List market signals by state (default new, at most 15 at a time) for one product: ref, source, title, url, a short summary, the note; a triaged signal also shows its score (0–3) and action when scored. Without product, a run about a product lists that product's signals and those of no product. For the radar triage and the weekly review.",
+      "description": "List market signals by state (default new, at most 15 at a time): ref, source, title, url, a short summary, the note; a triaged signal also shows its score (0–3) and action when scored. For the radar triage and the weekly review.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2208,11 +2195,6 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 40
-          },
-          "product": {
-            "type": "string",
-            "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
           }
         },
         "required": [],
@@ -2358,15 +2340,10 @@
       "name": "geo_record",
       "effects": ["inside"],
       "title": "Ghi kết quả kiểm tra GEO",
-      "description": "Record one GEO check: a fixed customer question asked to one AI answer engine, whether the product was mentioned and which sources were cited. One row per product, engine, question and day; recording it again the same day updates that row.",
+      "description": "Record one GEO check: a fixed customer question asked to one AI answer engine, whether the team's product was mentioned and which sources were cited. One row per engine, question and day; recording it again the same day updates that row.",
       "parameters": {
         "type": "object",
         "properties": {
-          "product": {
-            "type": "string",
-            "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
-          },
           "engine": {
             "type": "string",
             "maxLength": 32,
@@ -2401,7 +2378,6 @@
           }
         },
         "required": [
-          "product",
           "engine",
           "question",
           "mentioned"
@@ -2427,7 +2403,7 @@
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Đo kết quả (Search Console, chiến dịch, video)",
-      "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, no campaign key, no yt-dlp) is reported as missing data, never as a failure. Once a week it notifies with what changed, and in the first week of a month it names the products whose GEO check is due (record it with geo_record).",
+      "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, no campaign key, no yt-dlp) is reported as missing data, never as a failure. Once a week it notifies with what changed, and in the first week of a month it says when the GEO check is due (record it with geo_record).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2487,16 +2463,10 @@
     {
       "name": "bundle_due",
       "title": "Xem có bài nào cần duyệt hay đăng",
-      "description": "Whether a product has anything for the weekly publish run: a blog, community or newsletter draft of the last 28 days that is neither scheduled nor live, or a post that went live in the last 8 days for a topic of the business team. The first step of that run, so no model wakes with nothing to publish. Read only. Without product, the run's own.",
+      "description": "Whether the team has anything for the weekly publish run: a blog, community or newsletter draft of the last 28 days that is neither scheduled nor live, or a post that went live in the last 8 days for a topic of the business team. The first step of that run, so no model wakes with nothing to publish. Read only.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -2515,16 +2485,10 @@
     {
       "name": "text_due",
       "title": "Xem kênh chữ nào nhận bài",
-      "description": "Whether a product has a text channel (X, Facebook) a post can go to today: signed in, not paused, fewer than 7 drafts waiting. The first step of the daily text run, so no model wakes when nothing could go out. Read only. Without product, the run's own.",
+      "description": "Whether the team has a text channel (X, Facebook) a post can go to today: signed in, not paused, fewer than 7 drafts waiting. The first step of the daily text run, so no model wakes when nothing could go out. Read only.",
       "parameters": {
         "type": "object",
-        "properties": {
-          "product": {
-            "type": "string",
-            "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
-          }
-        },
+        "properties": {},
         "required": [],
         "additionalProperties": false
       },
@@ -2544,7 +2508,7 @@
       "name": "channels_setup",
       "effects": ["inside"],
       "title": "Thiết lập kênh",
-      "description": "For a tool-only schedule: create missing channels (browser ones paused until signed in) and fill only unset caps, account, profile, rules, quiet hours, stale_after_h, the product name and the writer Soot. from_products adds a tiktok-<handle> channel per TikTok account in products.json. Never unpauses or overwrites an edit.",
+      "description": "For a tool-only schedule: create missing channels (browser ones paused until signed in) and fill only unset caps, account, profile, rules, quiet hours, stale_after_h and the writer Soot. from_setup adds a tiktok-<handle> channel per TikTok account in setup.json. Never unpauses or overwrites an edit.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2628,15 +2592,11 @@
             "minimum": 1,
             "maximum": 72
           },
-          "project": {
-            "type": "string",
-            "maxLength": 64
-          },
           "writer": {
             "type": "string",
             "maxLength": 63
           },
-          "from_products": {
+          "from_setup": {
             "type": "boolean"
           }
         },
@@ -2938,16 +2898,10 @@
       "name": "video_brief",
       "effects": ["inside"],
       "title": "Chọn bài để dựng video",
-      "description": "No model. Picks the next source for a video that has none yet on these channels: an asked plan item, then a signal Radar kept and graded for video (score 2+), then a blog post that went live through the hub, then a published article, at most one brief per every_days for each product and video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the product, one brief per call: the account whose turn is next. With send: true (the usual way) it sends each account's brief to the factory team itself and answers {ok, notify, sent: [{key, request_id, title, task}]}; notify: true means one thing is yours to do, in needs (to, episode or send, with brief) and say, or a refused send in error. A brief that could not be sent is kept and sent again word for word: never send it by hand. A signal's brief carries an outsider's words, and a machine that did not grant tasks.send cannot send: both come back as needs: \"send\". Without send it answers the work to send to the factory team: {key, request_id, project, title, detail}. Send it with task op send (to the factory, project, title, detail and request_id as given, wait: true), then call video_job {key, task}. detail holds the source, the channel's rules and exactly which files to hand back for video_import. A source already being made by anybody is not briefed again. On a machine that makes videos with the claude-code plugin instead, maker \"claude-code\" answers exactly claude-code_start's input {key, title, dir (MARKETING_ROOT), prompt} (needs the 2build marketing-video skill, MVF_SKILL). Nothing to do: {done: true, reason}. A missing MARKETING_ROOT is refused as not_configured; an unknown product, a missing video channel folder or a product with no TikTok account as not_found.",
+      "description": "No model. Picks the next source for a video that has none yet on these channels: an asked plan item, then a signal Radar kept and graded for video (score 2+), then a blog post that went live through the hub, then a published article, at most one brief per every_days for each video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the team, one brief per call: the account whose turn is next. With send: true (the usual way) it sends each account's brief to the factory team itself and answers {ok, notify, sent: [{key, request_id, title, task}]}; notify: true means one thing is yours to do, in needs (to, episode or send, with brief) and say, or a refused send in error. A brief that could not be sent is kept and sent again word for word: never send it by hand. A signal's brief carries an outsider's words, and a machine that did not grant tasks.send cannot send: both come back as needs: \"send\". Without send it answers the work to send to the factory team: {key, request_id, title, detail}. Send it with task op send (to the factory, title, detail and request_id as given, wait: true), then call video_job {key, task}. detail holds the source, the channel's rules and exactly which files to hand back for video_import. A source already being made by anybody is not briefed again. On a machine that makes videos with the claude-code plugin instead, maker \"claude-code\" answers exactly claude-code_start's input {key, title, dir (MARKETING_ROOT), prompt} (needs the 2build marketing-video skill, MVF_SKILL). Nothing to do: {done: true, reason}. A missing MARKETING_ROOT is refused as not_configured; a missing video channel folder or no TikTok account as not_found.",
       "parameters": {
         "type": "object",
         "properties": {
-          "product": {
-            "type": "string",
-            "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
-            "description": "Left out: the product of the work this runs in."
-          },
           "channels": {
             "type": "array",
             "minItems": 1,
@@ -2958,13 +2912,13 @@
               "maxLength": 32,
               "pattern": "^[a-z0-9-]{1,32}$"
             },
-            "description": "The video channels the video is for, e.g. [\"tiktok-acme\", \"facebook-acme\"]; at most one TikTok account. Left out: every TikTok account of the product, in turn."
+            "description": "The video channels the video is for, e.g. [\"tiktok-acme\", \"facebook-acme\"]; at most one TikTok account. Left out: every TikTok account of the team, in turn."
           },
           "every_days": {
             "type": "integer",
             "minimum": 1,
             "maximum": 30,
-            "description": "At most one brief per this many local days for each product and video channel; default 1."
+            "description": "At most one brief per this many local days for each video channel; default 1."
           },
           "source_state": {
             "type": "string",
@@ -3287,7 +3241,7 @@
       "name": "publish_bundle",
       "effects": ["outside"],
       "title": "Lên lịch gói đăng",
-      "description": "Ask the founder ONCE for one source and everything made from it: the blog in each language and its social posts (gói đăng). The approval card shows every post with its words and about when it goes out. After Duyệt this only records the approved set; release_due publishes each post at its slot with the approved revision, and a post changed since is never published. Copy revision, title and text from cms_read / social_list (with no hub, from item_save: its revision, no ids). Community posts and newsletters go in the same bundle with title/subject and body; they, TikTok and posts saved with no hub become the founder's hand-offs after Duyệt. A post for a channel the product cannot post to is left out (skipped). Never call cms_publish or social_publish yourself.",
+      "description": "Ask the founder ONCE for one source and everything made from it: the blog in each language and its social posts (gói đăng). The approval card shows every post with its words and about when it goes out. After Duyệt this only records the approved set; release_due publishes each post at its slot with the approved revision, and a post changed since is never published. Copy revision, title and text from cms_read / social_list (with no hub, from item_save: its revision, no ids). Community posts and newsletters go in the same bundle with title/subject and body; they, TikTok and posts saved with no hub become the founder's hand-offs after Duyệt. A post for a channel the team cannot post to is left out (skipped). Never call cms_publish or social_publish yourself.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3295,11 +3249,6 @@
             "type": "string",
             "maxLength": 9,
             "pattern": "^MK-[0-9A-Z]{6}$"
-          },
-          "product": {
-            "type": "string",
-            "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
           },
           "posts": {
             "type": "array",
@@ -3400,7 +3349,6 @@
         },
         "required": [
           "ref",
-          "product",
           "posts"
         ],
         "additionalProperties": false
@@ -3429,7 +3377,7 @@
       "effects": ["outside"],
       "stands_alone": true,
       "title": "Đăng bài đến giờ",
-      "description": "The tool-only schedule (every 5 minutes, no model): publishes the due posts of approved bundles through the hub with the approved revision, and writes approved blogs of a product without a hub blog into its site folder (state written). Re-checks revision and words first (a change holds it), writes an intent before each hub call or file, looks a lost answer up instead of sending again, holds a slot missed by more than 6 hours. Its schedule also counts each post that went live once (outcome post_published), cms_autopublish's included: never record those yourself. notify is true only when a post newly needs the founder; then raise ONE report_blocker listing them.",
+      "description": "The tool-only schedule (every 5 minutes, no model): publishes the due posts of approved bundles through the hub with the approved revision, and writes approved blogs of a team without a hub blog into its site folder (state written). Re-checks revision and words first (a change holds it), writes an intent before each hub call or file, looks a lost answer up instead of sending again, holds a slot missed by more than 6 hours. Its schedule also counts each post that went live once (outcome post_published), cms_autopublish's included: never record those yourself. notify is true only when a post newly needs the founder; then raise ONE report_blocker listing them.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3494,7 +3442,7 @@
     {
       "name": "file_read",
       "title": "Đọc tệp trong thư mục marketing",
-      "description": "Read one text file (or list one folder) inside the marketing library (MARKETING_ROOT), read-only: products.json, <product>/brand.md, an item's files, a radar. path is relative to the library; no path lists the top folder. Refuses anything outside the library, a link that leaves it, hidden files and files over 256 KiB; long files come in pages (offset, max_chars, next_offset).",
+      "description": "Read one text file (or list one folder) inside the marketing library (MARKETING_ROOT), read-only: setup.json, brand.md, an item's files, a radar. path is relative to the library; no path lists the top folder. Refuses anything outside the library, a link that leaves it, hidden files and files over 256 KiB; long files come in pages (offset, max_chars, next_offset).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3535,7 +3483,7 @@
       "name": "item_save",
       "effects": ["outside"],
       "title": "Lưu bài vào thư mục marketing",
-      "description": "The Writer's one save for a piece of content: writes content/<product>/<day>-<slug>/ (meta.json, <lang>.md, <channel>.<lang>.txt) AND the hub drafts (cms_save per language, social_queue/social_update per post). Saving the same text again changes nothing; a changed text moves the hub revision, so an approval in waiting no longer covers it. Pass ref when the desk gave one (Tạo nội dung). Use this instead of cms_save / social_queue.",
+      "description": "The Writer's one save for a piece of content: writes content/<day>-<slug>/ (meta.json, <lang>.md, <channel>.<lang>.txt) AND the hub drafts (cms_save per language, social_queue/social_update per post). Saving the same text again changes nothing; a changed text moves the hub revision, so an approval in waiting no longer covers it. Pass ref when the desk gave one (Tạo nội dung). Use this instead of cms_save / social_queue.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3543,11 +3491,6 @@
             "type": "string",
             "maxLength": 9,
             "pattern": "^MK-[0-9A-Z]{6}$"
-          },
-          "product": {
-            "type": "string",
-            "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
           },
           "format": {
             "type": "string",
@@ -3838,9 +3781,7 @@
             "description": "Video only: what the video is about (the scene, the point, the chapter it comes from). A video item with no words is an ask to the Producer, and video_brief takes it first."
           }
         },
-        "required": [
-          "product"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "run": {
@@ -3882,7 +3823,7 @@
     "env_info": {
       "MARKETING_AUTOPUBLISH_SITES": {
         "title": "Trang blog được đăng không cần duyệt (cũ)",
-        "description": "Cách cũ, còn một bản phát hành: mã trang (site id) được lên ngay, cách nhau bằng dấu phẩy. Cách mới là quy tắc duyệt sẵn cho công cụ marketing_cms_autopublish với điều kiện {product, site}; khi đã có quy tắc thì để trống biến này."
+        "description": "Cách cũ, còn một bản phát hành: mã trang (site id) được lên ngay, cách nhau bằng dấu phẩy. Cách mới là quy tắc duyệt sẵn cho công cụ marketing_cms_autopublish với điều kiện {team, site}; khi đã có quy tắc thì để trống biến này."
       },
       "PRODUCT_API_URL": {
         "title": "Địa chỉ API của sản phẩm",
@@ -3935,7 +3876,7 @@
       },
       "MARKETING_ROOT": {
         "title": "Thư mục marketing",
-        "description": "Thư mục nơi bàn Marketing giữ sản phẩm, giọng văn, bài và danh sách người nhận bản tin; đội chỉ đọc và ghi trong thư mục này. Mặc định là thư mục riêng của đội; chọn thư mục khác nếu bạn muốn mở nó bằng Finder.",
+        "description": "Thư mục nơi bàn Marketing giữ phần khai báo của đội, giọng văn, bài và danh sách người nhận bản tin; đội chỉ đọc và ghi trong thư mục này. Mặc định là thư mục riêng của đội; chọn thư mục khác nếu bạn muốn mở nó bằng Finder.",
         "from": "operator",
         "optional": true,
         "default": "team_folder"
@@ -4119,7 +4060,7 @@
     ]
   },
   "storage": {
-    "version": 10,
+    "version": 11,
     "tables": [
       {
         "name": "settings",
@@ -4230,6 +4171,7 @@
           {
             "name": "product",
             "type": "text",
+            "description": "Không còn dùng.",
             "index": false
           }
         ]
@@ -4284,6 +4226,7 @@
           {
             "name": "product",
             "type": "text",
+            "description": "Không còn dùng.",
             "index": true
           },
           {
@@ -4844,6 +4787,7 @@
           {
             "name": "product",
             "type": "text",
+            "description": "Không còn dùng.",
             "index": true
           },
           {
@@ -4902,6 +4846,7 @@
           {
             "name": "product",
             "type": "text",
+            "description": "Không còn dùng.",
             "index": true
           },
           {
@@ -4952,6 +4897,7 @@
           {
             "name": "product",
             "type": "text",
+            "description": "Không còn dùng.",
             "index": true
           },
           {
@@ -5027,7 +4973,7 @@
           {
             "name": "product",
             "type": "text",
-            "required": true,
+            "description": "Không còn dùng.",
             "index": true
           },
           {

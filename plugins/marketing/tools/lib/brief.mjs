@@ -1,16 +1,16 @@
-// `video_brief` (no model): the next video to make, as work for the factory (brief-factory.mjs): {key, request_id, project,
+// `video_brief` (no model): the next video to make, as work for the factory (brief-factory.mjs): {key, request_id,
 // title, detail}, which the Soot sends to the factory team with `task` op send. With `send: true` the plugin sends it itself
 // (factory-send.mjs) and answers what was sent; a brief that carries an outsider's words, or a host without tasks.send,
 // still goes to the Soot. With `maker: "claude-code"`, for a machine
 // that runs videos through the claude-code plugin, it answers exactly that plugin's start input ({key, title, dir, prompt})
 // so a schedule chains it: video_brief → claude-code_start → (watch) → marketing_video_import. Both share one memo and one
 // ledger: a source that is with one maker is never briefed to the other.
-// It picks the next source of a product with no video yet on the target channels (brief-sources.mjs: plan items, graded
+// It picks the next source with no video yet on the target channels (brief-sources.mjs: plan items, graded
 // signals, live hub posts, then published articles), at most one brief per
-// `every_days` for each product and video channel, and remembers what it briefed in settings.video_brief so a rerun the
-// same day answers {done: true, reason}. With `channels` left out it covers every live TikTok account of the product:
+// `every_days` for each video channel, and remembers what it briefed in settings.video_brief so a rerun the
+// same day answers {done: true, reason}. With `channels` left out it covers every live TikTok account of the team:
 // each fire briefs the account whose turn is next (one brief per fire). It answers that brief or
-// {done: true, reason}; what stops it (no root, no skill for claude-code, an unknown product, a missing folder) is a thrown refusal
+// {done: true, reason}; what stops it (no root, no skill for claude-code, a missing folder) is a thrown refusal
 // (`not_configured`, `not_found`), so a chain fails loudly instead of handing on half an input. It never reads the
 // post's page, runs nothing and writes only that setting and, for the factory, the ledger.
 import { stat } from 'node:fs/promises';
@@ -20,7 +20,8 @@ import { platformOf, fold } from './guard.mjs';
 import { setSetting, getSettings } from './ops.mjs';
 import { VIDEO_PLATFORMS } from './video.mjs';
 import { libraryRoot, readText, exists } from './root.mjs';
-import { loadProducts, tiktokChannelId, SLUG } from './library.mjs';
+import { brandText } from './brand-sheet.mjs';
+import { loadSetup, tiktokChannelId, SLUG } from './library.mjs';
 import { runningTiktok, localDay } from './campaign.mjs';
 import { createHash } from 'node:crypto';
 import { requestIdOf, noteBrief, readJobs, openSources, atFactory, isOpen, MAKERS } from './video-jobs.mjs';
@@ -47,9 +48,6 @@ const mmdd = (day) => `${day.slice(5, 7)}${day.slice(8, 10)}`;
 /** "Địa ngục cấm nói đời" → "dia-nguc-cam-noi-doi", at most `max` characters, no trailing hyphen. */
 const slugOf = (s, max) => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, max).replace(/-+$/, '');
 
-/** The product a post belongs to: its channel's account part (`blog-lohi`, `x-lohi` → lohi), else the project the team names. */
-const productOfPost = (p, project) => /^(?:blog|x|facebook|reddit|tiktok)-([a-z0-9-]+)$/.exec(p.channel ?? '')?.[1] ?? (project ? slugOf(project, 32) : null);
-
 async function fileExists(path) { try { return (await stat(path)).isFile(); } catch { return false; } }
 
 /** The mvf skill's absolute path: MVF_SKILL, else 2build/skills/marketing-video/SKILL.md beside `dir` (the folder that
@@ -64,36 +62,30 @@ async function skillPath(env, dir) {
   return (await fileExists(guess)) ? { path: guess } : { error: `MVF_SKILL is not set and ${guess} does not exist: set MVF_SKILL to the absolute path of the 2build marketing-video SKILL.md.` };
 }
 
-/** What the product is for, in its own words: the products.json entry's goal or about, then the start of its brand page. */
-async function aboutOf(root, id) {
-  let entry = null;
-  try {
-    const raw = JSON.parse(await readText(root, 'products.json', 64 * 1024));
-    entry = (Array.isArray(raw) ? raw : raw?.products ?? []).find(p => p?.id === id) ?? null;
-  } catch { /* the brand page below may still say */ }
-  const lines = [];
-  for (const k of ['goal', 'about']) if (typeof entry?.[k] === 'string' && entry[k].trim()) lines.push(entry[k].trim().slice(0, 600));
+/** What the video is about, in the team's own words: setup.json's goal and about, then the start of the brand page. */
+async function aboutOf(root) {
+  let setup = null;
+  try { setup = JSON.parse(await readText(root, 'setup.json', 64 * 1024)); } catch { /* the brand page below may still say */ }
+  const lines = ['goal', 'about'].map(k => setup?.[k]).filter(s => typeof s === 'string' && s.trim()).map(s => s.trim().slice(0, 600));
   let brand = '';
-  try { if (await exists(root, `${id}/brand.md`)) brand = (await readText(root, `${id}/brand.md`, 64 * 1024)).trim().slice(0, 1200); } catch { /* none */ }
+  try { brand = (await brandText(root)).trim().slice(0, 1200); } catch { /* none */ }
   return { lines, brand };
 }
 
-/** A product's live TikTok account channels (not the retired legacy `tiktok` row): its products.json accounts and any
- *  tiktok-* row that names it, oldest-briefed first so each fire takes the account whose turn is next. */
-async function tiktokCandidates(store, prod) {
+/** The team's live TikTok account channels (not the retired legacy `tiktok` row): setup.json's accounts and every
+ *  tiktok-* row, oldest-briefed first so each fire takes the account whose turn is next. */
+async function tiktokCandidates(store, setup) {
   const rows = (await store.query('channels', [], { limit: 500 })).filter(c => platformOf(c.key) === 'tiktok' && c.key !== 'tiktok');
-  const keys = new Set([...(prod.tiktok_accounts ?? []).map(a => tiktokChannelId(a.handle)), ...rows.filter(c => c.rules?.product === prod.id).map(c => c.key)]);
+  const keys = new Set([...setup.tiktok_accounts.map(a => tiktokChannelId(a.handle)), ...rows.map(c => c.key)]);
   const retired = new Set(rows.filter(c => c.paused_reason === 'retired').map(c => c.key));
   return [...keys].filter(k => !retired.has(k)).sort();
 }
 
 export async function video_brief(input, deps) {
   const { store, now, env } = deps;
-  const product = input.product ?? deps.project;
-  if (typeof product !== 'string' || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(product)) fail('invalid_request', 'product is a product id (or run this in work about one product).');
   const given = input.channels !== undefined;
   const channels = Array.isArray(input.channels) ? [...new Set(input.channels)] : [];
-  if (given && (!channels.length || channels.length > 4 || channels.some(c => typeof c !== 'string' || !/^[a-z0-9-]{1,32}$/.test(c)))) fail('invalid_request', 'channels lists 1–4 video channels (tiktok-<account>, x-<account>, facebook-<account>), or is left out to cover every TikTok account of the product.');
+  if (given && (!channels.length || channels.length > 4 || channels.some(c => typeof c !== 'string' || !/^[a-z0-9-]{1,32}$/.test(c)))) fail('invalid_request', 'channels lists 1–4 video channels (tiktok-<account>, x-<account>, facebook-<account>), or is left out to cover every TikTok account of the team.');
   for (const c of channels) if (!VIDEO_PLATFORMS.includes(platformOf(c))) fail('invalid_request', `${c} is not a video channel (X, Facebook and TikTok accounts take video).`);
   if (channels.filter(c => platformOf(c) === 'tiktok').length > 1) fail('invalid_request', 'One TikTok account per brief: each account has its own video channel folder and its own series.');
   const every = input.every_days ?? 1;
@@ -114,18 +106,17 @@ export async function video_brief(input, deps) {
   // The factory has its own skills; only a Claude Code session is pointed at one.
   const skill = maker === 'claude-code' ? await skillPath(env, dirname(root)) : {};
   if (skill.error) fail('not_configured', skill.error);
-  const prod = (await loadProducts({ root })).find(p => p.id === product);
-  if (!prod) fail('not_found', `${product} is not in products.json.`);
+  const setup = await loadSetup(root, deps.team);
 
   // A failed video whose work somebody started again is that video, not a source to brief once more.
-  if (!(await reviveFailed(product, deps))) return { done: true, reason: 'runtime_unreachable' };
-  const ctx = { store, now, root, skill, prod, every, sourceState, maker, send, ...(await briefState(store, now)) };
+  if (!(await reviveFailed(deps))) return { done: true, reason: 'runtime_unreachable' };
+  const ctx = { store, now, root, skill, setup, every, sourceState, maker, send, ...(await briefState(store, now)) };
   if (send) return sendBriefs(given ? channels : null, input, ctx, deps);
   if (given) return briefFor(channels, ctx);
-  // Every TikTok account of the product, one brief per fire: the account whose turn is next, then the others in turn
-  // when it has nothing to brief. The memo is per product and video channel folder, so an account briefed today waits.
-  const accounts = await tiktokCandidates(store, prod);
-  if (!accounts.length) fail('not_found', `${product} has no TikTok account channel: list its accounts in products.json (accounts.tiktok), or name channels.`);
+  // Every TikTok account of the team, one brief per fire: the account whose turn is next, then the others in turn
+  // when it has nothing to brief. The memo is per video channel folder, so an account briefed today waits.
+  const accounts = await tiktokCandidates(store, setup);
+  if (!accounts.length) fail('not_found', NO_TIKTOK);
   const last = ctx.memo.last ?? {};
   const turn = turnOf(last);
   // An account that cannot be briefed (no folder, a folder that is not there) never stops the others: it is never
@@ -145,11 +136,12 @@ export async function video_brief(input, deps) {
   return quiet;
 }
 
+const NO_TIKTOK = 'The team has no TikTok account channel: list its accounts in setup.json (accounts.tiktok), or name channels.';
 const turnOf = (last) => (k) => Object.values(last).filter(v => v?.channel === k).map(v => v.at ?? '').sort().pop() ?? '';
 /** What earlier briefs left: the memo, the ledger and the sources somebody is making. Read again after each brief sent. */
 const briefState = async (store, now) => ({ memo: (await store.one('settings', [eq('key', 'video_brief')]))?.value ?? {}, jobs: await readJobs(store, now), open: await openSources(store, now) });
 /** The memo of a brief: its slot, and its source as briefed. */
-const remember = (memo, now, j) => ({ ...memo, last: { ...(memo.last ?? {}), [`${j.product}/${j.folder}`]: { day: localDay(now), at: new Date(now).toISOString(), parent: j.parent, key: j.key, channel: j.channels[0] } },
+const remember = (memo, now, j) => ({ ...memo, last: { ...(memo.last ?? {}), [j.folder]: { day: localDay(now), at: new Date(now).toISOString(), parent: j.parent, key: j.key, channel: j.channels[0] } },
   parents: Object.fromEntries(Object.entries({ ...(memo.parents ?? {}), [`${j.parent}|${j.folder}`]: new Date(now).toISOString() }).filter(([, at]) => Date.parse(at) >= now - KEEP_MS)) });
 
 /** Why the plugin sends no video for an account now: it is signed out, or enough finished ones wait to be posted. */
@@ -168,13 +160,13 @@ async function heldAccount(store, key) {
  *   {ok: false, notify, sent, error}: the runtime refused or could not be reached; the same request goes again later.
  */
 async function sendBriefs(channels, input, ctx, deps) {
-  const { store, now, env } = deps, product = ctx.prod.id;
+  const { store, now, env } = deps;
   const sent = [];
   const quiet = (reason) => ({ ok: true, notify: false, sent, ...(sent.length ? {} : { reason }) });
   if ((await getSettings(store)).paused_all) return quiet('paused_all');
   if (input.to) await setFactoryAddress(store, input.to);
   const to = ctx.to = input.to ?? await factoryAddress(store);
-  const hand = (brief, why, say) => ({ ok: true, notify: true, needs: 'send', why, sent, brief, say: `${say} Gửi brief này bằng task op send (project, title, detail, request_id y nguyên), rồi video_job {key, task}.` });
+  const hand = (brief, why, say) => ({ ok: true, notify: true, needs: 'send', why, sent, brief, say: `${say} Gửi brief này bằng task op send (title, detail, request_id y nguyên), rồi video_job {key, task}.` });
   const NO_GRANT = 'Máy này chưa cho plugin marketing tự gửi việc (quyền tasks.send), nên Soot gửi thay. Chủ mở quyền tasks.send và tasks.read cho plugin marketing trong app Soot, hoặc chạy soot grant marketing.';
   /** null when it was sent, else the answer that ends this call. */
   const give = async (entry) => {
@@ -187,21 +179,21 @@ async function sendBriefs(channels, input, ctx, deps) {
   };
 
   const canSend = !!env?.SOOT_RUNTIME_TOKEN;
-  if (!to && canSend) return { ok: true, notify: true, needs: 'to', sent, say: 'Chưa biết đội xưởng nào dựng video: tìm bằng task op directory, rồi gọi lại video_brief {product, send: true, to: "team:<id>"}. Chỉ cần nói một lần.' };
-  for (const j of ctx.jobs.filter(x => atFactory(x) && isOpen(x) && x.out && x.product === product)) {
+  if (!to && canSend) return { ok: true, notify: true, needs: 'to', sent, say: 'Chưa biết đội xưởng nào dựng video: tìm bằng task op directory, rồi gọi lại video_brief {send: true, to: "team:<id>"}. Chỉ cần nói một lần.' };
+  for (const j of ctx.jobs.filter(x => atFactory(x) && isOpen(x) && x.out)) {
     const stop = await give(j);
     if (stop) return stop;
     // The fire that wrote it may have ended before the memo did.
-    if (ctx.memo.last?.[`${product}/${j.folder}`]?.key !== j.key) await setSetting(store, 'video_brief', remember(ctx.memo, now, j));
+    if (ctx.memo.last?.[j.folder]?.key !== j.key) await setSetting(store, 'video_brief', remember(ctx.memo, now, j));
     Object.assign(ctx, await briefState(store, now));
   }
-  if (input.ask_plan === true && !(await planSources(store, product)).length && !(now - Date.parse(ctx.memo.planned?.[product] ?? '') < PLAN_MS)) {
-    await setSetting(store, 'video_brief', { ...ctx.memo, planned: { ...(ctx.memo.planned ?? {}), [product]: new Date(now).toISOString() } });
-    return { ok: true, notify: true, needs: 'episode', sent, say: 'Tuần này chưa có tập nào được xếp: chọn tập theo kỹ năng marketing-video và lưu bằng item_save, rồi gọi video_brief {product, send: true, every_days: 2}.' };
+  if (input.ask_plan === true && !(await planSources(store)).length && !(now - Date.parse(ctx.memo.planned ?? '') < PLAN_MS)) {
+    await setSetting(store, 'video_brief', { ...ctx.memo, planned: new Date(now).toISOString() });
+    return { ok: true, notify: true, needs: 'episode', sent, say: 'Tuần này chưa có tập nào được xếp: chọn tập theo kỹ năng marketing-video và lưu bằng item_save, rồi gọi video_brief {send: true, every_days: 2}.' };
   }
 
-  const accounts = channels ? [channels] : (await tiktokCandidates(store, ctx.prod)).map(k => [k]);
-  if (!accounts.length) fail('not_found', `${product} has no TikTok account channel: list its accounts in products.json (accounts.tiktok), or name channels.`);
+  const accounts = channels ? [channels] : (await tiktokCandidates(store, ctx.setup)).map(k => [k]);
+  if (!accounts.length) fail('not_found', NO_TIKTOK);
   const turn = turnOf(ctx.memo.last ?? {});
   accounts.sort(([a], [b]) => turn(a).localeCompare(turn(b)) || a.localeCompare(b));
   let why = null, broken = null;
@@ -225,26 +217,24 @@ async function sendBriefs(channels, input, ctx, deps) {
 }
 
 /** The brief for one set of channels (at most one TikTok account), or {done: true, reason}. With `send`: {entry} to deliver, or {outside: true, brief}. */
-async function briefFor(channels, { store, now, root, skill, prod, every, sourceState, memo, maker, open, jobs, send, to = null }) {
-  const product = prod.id, dir = root;
+async function briefFor(channels, { store, now, root, skill, setup, every, sourceState, memo, maker, open, jobs, send, to = null }) {
+  const dir = root;
   const tiktok = channels.filter(c => platformOf(c) === 'tiktok');
-  // The video channel folder: the TikTok account's own, else the product's first.
+  // The video channel folder: the TikTok account's own, else the team's first.
   const chRow = tiktok.length ? await store.one('channels', [eq('key', tiktok[0])]) : null;
-  const acct = tiktok.length ? (prod.tiktok_accounts ?? []).find(a => tiktokChannelId(a.handle) === tiktok[0]) : null;
-  const vc = chRow?.rules?.video_channel ?? acct?.video_channel ?? prod.video_channels[0] ?? null;
-  if (!vc || !SLUG.test(vc)) fail('not_configured', `${product} names no video channel folder for ${channels.join(', ')} (products.json video_channels, or the TikTok channel's rules.video_channel).`);
+  const acct = tiktok.length ? setup.tiktok_accounts.find(a => tiktokChannelId(a.handle) === tiktok[0]) : null;
+  const vc = chRow?.rules?.video_channel ?? acct?.video_channel ?? setup.video_channels[0] ?? null;
+  if (!vc || !SLUG.test(vc)) fail('not_configured', `No video channel folder is named for ${channels.join(', ')} (setup.json video_channels, or the TikTok channel's rules.video_channel).`);
   if (!(await exists(root, `channels/${vc}`))) fail('not_found', `The video channel folder channels/${vc} does not exist under MARKETING_ROOT.`);
 
-  // One brief per every_days for each product and video channel.
+  // One brief per every_days for each video channel.
   const last = memo.last ?? {};
-  const slot = `${product}/${vc}`;
   const today = localDay(now);
-  if (last[slot]?.day && dayNum(today) - dayNum(last[slot].day) < every) return { done: true, reason: 'already_briefed' };
+  if (last[vc]?.day && dayNum(today) - dayNum(last[vc].day) < every) return { done: true, reason: 'already_briefed' };
 
-  // The newest published article of the product with no video yet on these channels (and not briefed in the last days).
-  const settings = await getSettings(store);
-  const sources = await videoSources(store, { product, sourceState,
-    articles: rows => rows.filter(p => p.kind === 'article' && (sourceState !== 'published' || p.url) && productOfPost(p, settings.project) === product) });
+  // The newest published article with no video yet on these channels (and not briefed in the last days).
+  const sources = await videoSources(store, { sourceState,
+    articles: rows => rows.filter(p => p.kind === 'article' && (sourceState !== 'published' || p.url)) });
   const made = new Set((await store.query('posts', [eq('kind', 'video')], { order: 'updated_at', limit: 500 }))
     .filter(v => v.parent && channels.includes(v.channel) && v.state !== 'removed').map(v => v.parent));
   const briefed = memo.parents ?? {};
@@ -257,9 +247,9 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
   const again = maker === 'factory' && attempt > 1 ? `-r${attempt}` : '';
   const slug = `${slugOf(title, 40) || 'video'}-${mmdd(today)}${again}`;
   // Each account's folder has its own key (a second account's job is never "already running" as the first's); the
-  // product's first folder keeps the plain key.
-  const tag = vc === prod.video_channels[0] ? '' : `-${slugOf(vc, 20)}`;
-  const base = `video-${product}${tag}-`;
+  // team's first folder keeps the plain key.
+  const tag = vc === setup.video_channels[0] ? '' : `-${slugOf(vc, 20)}`;
+  const base = `video${tag}-`;
   // The day and the try end the key whatever is cut: a try that lost its -r2 would carry the failed one's name. Another
   // source's key with the same start gets a mark of its own.
   const seed = `${source.ref}|${vc}|${[...channels].sort().join(',')}|${today}`;
@@ -271,7 +261,7 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
   const key = jobs.some(j => j.key === plain && j.parent && j.parent !== source.ref) ? keyOf(`-${short(seed)}`) : plain;
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(key)) fail('invalid_request', `Could not make a valid key from "${title}".`);
   const request_id = maker === 'factory' ? tryId(seed, attempt, jobs) : requestIdOf(key);
-  const about = await aboutOf(root, product);
+  const about = await aboutOf(root);
   const running = tiktok.length ? await runningTiktok(store, now) : null;
   const where = `channels/${vc}/campaigns/${slug}`;
   // mvf reads where to work from these two: the marketing folder and its reusable library (the root holds both).
@@ -283,25 +273,25 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
     'SOURCE (a published post of the product, a market signal Radar graded for video, or a video the plan asked for)',
     `- Title: ${title}`,
     ...(source.url ? [`- URL: ${source.url}`] : []),
-    `- Product: ${prod.name} (${product})${prod.site ? `, ${prod.site}` : ''}`,
+    ...(setup.name ? [`- Product: ${setup.name}${setup.site ? `, ${setup.site}` : ''}`] : []),
     ...about.lines.map(l => `- Product goal: ${l}`),
     ...(source.plan ? ['- Source: a video the editor asked for in the weekly plan (not yet a published post): work from the title and the product goal above.'] : []),
     ...(source.signal ? ['- Source: a market signal (news or a trend) Radar graded for a video, not the product\'s own words. Hook on the signal, then link it to the product only as far as the product goal and the channel\'s docs support; never claim the product has a title, feature or number the source does not show.'] : []),
     `- Source ref (parent): ${source.ref}`,
     ...(excerpt ? [`- Start of the post: ${excerpt}`] : []),
-    ...(about.brand ? ['', `BRAND PAGE (${product}/brand.md, start):`, about.brand] : []),
+    ...(about.brand ? ['', 'BRAND PAGE (brand.md, start):', about.brand] : []),
     ...(running ? ['', `RUNNING CAMPAIGN: "${running.campaign.name}". The TikTok caption (caption.txt) carries NO link, because a link in a TikTok caption does not click. Keep it out of the caption; the Poster pins this link as a comment after posting: ${running.link}`] : []),
   ];
   const prompt = maker === 'factory' ? null : [
-    `Make ONE short vertical Vietnamese video (9x16) for ${prod.name} from the source below, with the 2build marketing-video skill. Run unattended: nobody answers questions, so decide from this brief and the channel's own docs. The video itself is in Vietnamese.`,
+    `Make ONE short vertical Vietnamese video (9x16)${setup.name ? ` for ${setup.name}` : ''} from the source below, with the 2build marketing-video skill. Run unattended: nobody answers questions, so decide from this brief and the channel's own docs. The video itself is in Vietnamese.`,
     '',
     ...sourceText,
     '',
     'HOW TO RUN',
     `1. Read the skill first, by this absolute path, and follow its stages: ${skill.path}`,
-    `2. You start in ${dir}, the team's marketing folder (MARKETING_ROOT): products.json, brand pages, channels/<channel>/, each campaign under channels/<channel>/campaigns/<slug>/ with 00-material … 08-delivery. Read channels/${vc}/AGENTS.md and its docs/ first: they answer the brief before you decide anything.`,
+    `2. You start in ${dir}, the team's marketing folder (MARKETING_ROOT): setup.json, brand.md, channels/<channel>/, each campaign under channels/<channel>/campaigns/<slug>/ with 00-material … 08-delivery. Read channels/${vc}/AGENTS.md and its docs/ first: they answer the brief before you decide anything.`,
     `3. Put this in front of EVERY mvf command, so its files and its reusable library stay under this folder: ${mvfEnv} mvf …`,
-    `4. Open the episode: ${mvfEnv} mvf init ${slug} --product "${product}" --channel ${vc} (add --series <name> when the channel's AGENTS.md says which series fits). Expected campaign folder: ${where}/. Work only inside it (and mvf's own library, ${root}/.mvf-library).`,
+    `4. Open the episode: ${mvfEnv} mvf init ${slug} --product ${shq(setup.name ?? vc)} --channel ${vc} (add --series <name> when the channel's AGENTS.md says which series fits). Expected campaign folder: ${where}/. Work only inside it (and mvf's own library, ${root}/.mvf-library).`,
     `5. The brief answers itself from the source: platforms ${platforms.join(', ')}, language vi, canvas 9x16. State no price, quota, discount or "miễn phí" (the publish guard refuses them), and never invent a chapter number or quote: every fact comes from the source or the channel's docs.`,
     '6. After the pretest has written its decision.json, approve the script yourself: mvf approve <sid> --verdict delegated --note "publish guard + Micro Fish pretest; founder previews on the Marketing desk". Never wait for a person.',
     '7. Loop `mvf next` until 08-delivery/<script>-9x16/ has the files for every platform above. Retry a failed stage ONCE; a second FAIL ends the run (write the error result below).',
@@ -315,13 +305,13 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
   ].join('\n');
 
   // Remember it only now that there is a brief: a rerun the same day (or inside every_days) answers done.
-  const entry = { key, title: `Video: ${title}`.slice(0, 120), product, request_id, channels, parent: source.ref, folder: vc, campaign: where };
+  const entry = { key, title: `Video: ${title}`.slice(0, 120), request_id, channels, parent: source.ref, folder: vc, campaign: where };
   const note = () => setSetting(store, 'video_brief', remember(memo, now, entry));
   if (maker === 'claude-code') { await note(); return { key, title: entry.title, dir, prompt }; }
-  const brief = await factoryBrief({ root, prod, vc, slug, where, platforms, source: sourceText, title, key, request_id });
+  const brief = await factoryBrief({ root, name: setup.name, vc, slug, where, platforms, source: sourceText, title, key, request_id });
   const guest = send && guestOf(source);
   // The ledger first, with the whole request: a fire that ends here is taken up by the next one, not briefed anew.
-  if (send && !guest) entry.out = { to, title: brief.title, detail: brief.detail, project: brief.project, guest };
+  if (send && !guest) entry.out = { to, title: brief.title, detail: brief.detail, guest };
   await noteBrief(store, now, entry);
   await note();
   return !send ? brief : guest ? { outside: true, brief } : { entry };

@@ -13,7 +13,7 @@ import { keepResult } from './video-result.mjs';
 import { windowOf, earliestAuto, vnWhen, noteRefusal } from './review-window.mjs';
 import { campaignExists, draftCampaign } from './campaign.mjs';
 import { libraryRoot } from './root.mjs';
-import { loadProducts, tiktokChannelId } from './library.mjs';
+import { loadSetup, tiktokChannelId } from './library.mjs';
 import { PLATFORM_HOST, signInLink, readProfiles, reportSignedOut, siteState, handleMismatch } from './profiles.mjs';
 import { isOff, uniqueLabels, signInLabel } from './signin-needs.mjs';
 
@@ -37,7 +37,7 @@ export async function getSettings(store) {
   const rows = await store.query('settings', [], { limit: 100 });
   const s = Object.fromEntries(rows.map(r => [r.key, r.value]));
   // The desk's pause-everything (settings.desk_pause.all) holds this chain too: one pause, two readers.
-  return { paused_all: s.paused_all === true || !!(s.desk_pause && typeof s.desk_pause === 'object' && s.desk_pause.all), quiet_hours: s.quiet_hours ?? DEFAULT_QUIET, stale_after_h: s.stale_after_h ?? 6, paused_at: s.paused_at ?? null, gsc: s.gsc ?? null, project: s.project ?? null, writer: s.writer ?? null, video_pretest_bar: Number.isFinite(s.video_pretest_bar) ? s.video_pretest_bar : null, review_window: windowOf(s.review_window) };
+  return { paused_all: s.paused_all === true || !!(s.desk_pause && typeof s.desk_pause === 'object' && s.desk_pause.all), quiet_hours: s.quiet_hours ?? DEFAULT_QUIET, stale_after_h: s.stale_after_h ?? 6, paused_at: s.paused_at ?? null, gsc: s.gsc ?? null, writer: s.writer ?? null, video_pretest_bar: Number.isFinite(s.video_pretest_bar) ? s.video_pretest_bar : null, review_window: windowOf(s.review_window) };
 }
 
 export async function setSetting(store, key, value) {
@@ -53,7 +53,7 @@ export const profileOf = ch => (typeof ch?.rules?.profile === 'string' && PROFIL
 export function isLegacyTiktok(row) {
   if (platformOf(row?.key) !== 'tiktok' || row.publisher !== 'hand' || row.rules?.publisher_by === 'person') return false;
   if ((row.cap_per_day ?? 0) !== 0 || (row.spacing_min ?? 0) !== 0 || (row.reply_cap_per_day ?? 0) !== 0) return false;
-  return Object.keys(row.rules ?? {}).every(k => ['profile', 'product', 'video_channel'].includes(k));
+  return Object.keys(row.rules ?? {}).every(k => ['profile', 'video_channel'].includes(k));
 }
 
 /**
@@ -71,7 +71,7 @@ async function migrateLegacy(store, row) {
 
 /** The legacy single `tiktok` channel: no account, so no browser profile to post from. It is never created again. */
 export const LEGACY_TIKTOK = 'tiktok';
-const tiktokAccountRequired = () => fail('tiktok_account_required', 'TikTok đăng theo từng tài khoản: dùng kênh tiktok-<tài khoản> (channels_setup from_products tạo sẵn từ products.json).');
+const tiktokAccountRequired = () => fail('tiktok_account_required', 'TikTok đăng theo từng tài khoản: dùng kênh tiktok-<tài khoản> (channels_setup {from_setup: true} tạo sẵn từ setup.json).');
 
 export async function channel(store, key) {
   const row = await store.one('channels', [eq('key', key)]);
@@ -96,9 +96,9 @@ const LEGACY_PAGE = 500;
  * The one-time repair of the legacy `tiktok` row (plugin storage stays at version 8, so this is a data repair behind the
  * `settings.legacy_tiktok` marker, run by the write tools that touch channels). A post on it moves, with its queue,
  * publish_log and reply rows, to the `tiktok-<handle>` that **exactly one** account matches: the one account whose
- * `video_channel` is the folder the post was cut in, else the product's only account. Anything else stays where it is.
+ * `video_channel` is the folder the post was cut in, else the team's only account. Anything else stays where it is.
  * The row itself is then paused with reason `retired`: no sign-in card, no post, never resumed. Nothing is deleted, an
- * intent stays on its queue row and no post changes state (an uncertain post is never queued again). Without products.json
+ * intent stays on its queue row and no post changes state (an uncertain post is never queued again). Without the library
  * (due has no MARKETING_ROOT) only a folder match moves a post, and a post nothing places waits unmarked for a run with
  * the library; a full page also waits for the next run. A second run after the marker does nothing.
  */
@@ -107,38 +107,27 @@ export async function retireLegacyTiktok(store, { env, now = Date.now() } = {}) 
   if (mark?.at) return { ...mark, replayed: true };
   const row = await store.one('channels', [eq('key', LEGACY_TIKTOK)]);
   if (!row) { const v = { at: iso(now), row: false }; await setSetting(store, 'legacy_tiktok', v); return v; }
-  // The accounts: the stored tiktok-<handle> rows, then products.json's accounts when the library is readable.
+  // The accounts: the stored tiktok-<handle> rows, then setup.json's accounts when the library is readable.
   const accounts = new Map();
   for (const c of await store.query('channels', [], { limit: 50 })) {
     if (c.key === LEGACY_TIKTOK || platformOf(c.key) !== 'tiktok' || c.paused_reason === 'retired') continue;
-    accounts.set(c.key, { key: c.key, product: c.rules?.product ?? null, folder: c.rules?.video_channel ?? null });
+    accounts.set(c.key, { key: c.key, folder: c.rules?.video_channel ?? null });
   }
-  const folderProduct = new Map();
   const lr = env ? await libraryRoot(env).catch(() => ({ ok: false })) : { ok: false };
-  if (lr.ok) {
-    for (const p of await loadProducts({ root: lr.root }).catch(() => [])) {
-      for (const f of p.video_channels ?? []) folderProduct.set(f, p.id);
-      for (const a of p.tiktok_accounts ?? []) {
-        const key = tiktokChannelId(a.handle), had = accounts.get(key);
-        accounts.set(key, { key, product: had?.product ?? p.id, folder: had?.folder ?? a.video_channel ?? null });
-      }
-    }
+  if (lr.ok) for (const a of (await loadSetup(lr.root)).tiktok_accounts) {
+    const key = tiktokChannelId(a.handle);
+    accounts.set(key, { key, folder: accounts.get(key)?.folder ?? a.video_channel ?? null });
   }
   const all = [...accounts.values()];
-  for (const a of all) if (a.folder && a.product && !folderProduct.has(a.folder)) folderProduct.set(a.folder, a.product);
   const target = (p) => {
     const folder = CAMPAIGN_FOLDER.exec(p.brief?.campaign_dir ?? '')?.[1] ?? null;
     const byFolder = folder ? all.filter(a => a.folder === folder) : [];
     if (byFolder.length) return byFolder.length === 1 ? byFolder[0].key : null;
-    // Without products.json only a folder match is sure: the stored rows may not be all of a product's accounts.
-    if (!lr.ok) return null;
-    const products = [...new Set(all.map(a => a.product))];
-    const product = (folder && folderProduct.get(folder)) ?? (products.length === 1 ? products[0] : null);
-    const mine = product ? all.filter(a => a.product === product) : [];
-    return mine.length === 1 ? mine[0].key : null;
+    // Without setup.json only a folder match is sure: the stored rows may not be all of the team's accounts.
+    return lr.ok && all.length === 1 ? all[0].key : null;
   };
   const posts = await store.query('posts', [eq('channel', LEGACY_TIKTOK)], { limit: LEGACY_PAGE });
-  // No account is known yet (no tiktok-<handle> row, no readable products.json): wait for one rather than keep every post
+  // No account is known yet (no tiktok-<handle> row, no readable setup.json): wait for one rather than keep every post
   // on the old row for good. The row is not used meanwhile: it is `hand`, so nothing posts from it.
   if (posts.length && !all.length) return { at: null, waiting: 'no_accounts', posts: posts.length };
   const moved = [], kept = [];
@@ -154,7 +143,7 @@ export async function retireLegacyTiktok(store, { env, now = Date.now() } = {}) 
   }
   // A full page may not be all of them: the next write tool goes on (moved posts have left the page).
   if (posts.length === LEGACY_PAGE && moved.length) return { at: null, waiting: 'more', moved_n: moved.length };
-  // Without products.json a post no folder places waits for it, rather than staying on the retired row for good.
+  // Without the library a post no folder places waits for it, rather than staying on the retired row for good.
   if (kept.length && !lr.ok) return { at: null, waiting: 'no_library', moved_n: moved.length, kept_n: kept.length };
   await store.update('channels', [eq('key', LEGACY_TIKTOK)], { paused: true, paused_reason: 'retired' });
   await clearAttention(store, 'channel', LEGACY_TIKTOK);
@@ -536,7 +525,7 @@ export async function due(input, { store, now, soot, env, fetch: fetchImpl }) {
   // An uncertain post may be live: never claimed again until a person answers.
   const uncertain = new Set(held.map(p => p.ref));
   for (const p of held) need({ kind: 'uncertain', id: p.ref, channel: p.channel, reason: 'uncertain', url: p.url ?? null });
-  // An account question is a handoff to the product's support, under the channel's own label.
+  // An account question is a handoff to the team's support, under the channel's own label.
   // Money first, then support handoffs, then complaints: the order a person should answer them.
   const URGENT = { money: 0, account: 1, complaint: 2 };
   for (const r of [...open].sort((a, b) => (URGENT[a.class] ?? 3) - (URGENT[b.class] ?? 3))) need({ kind: 'reply', id: r.ref, channel: r.channel, reason: r.class, thread_url: r.thread_url, reply_url: r.reply_url ?? null,
@@ -567,7 +556,7 @@ export async function due(input, { store, now, soot, env, fetch: fetchImpl }) {
   if (signIns.length) {
     const labels = uniqueLabels(signIns);
     out.sign_in = {
-      summary: `Đăng nhập ${labels.join(', ')}${settings.project ? ` cho ${settings.project}` : ''}`,
+      summary: `Đăng nhập ${labels.join(', ')}`,
       missing: [...signIns.map(n => `${n.platform_label}: ${SIGN_IN_STEPS}`), signIns[0].link].join('\n'),
       options: labels.slice(0, 4).map(l => ({ label: `Đã đăng nhập ${l}` })),
     };
@@ -939,7 +928,7 @@ export function canonUrl(u) {
   try { const x = new URL(String(u)); return `${x.hostname.toLowerCase()}${x.pathname.replace(/\/+$/, '')}`; } catch { return String(u ?? ''); }
 }
 
-/** The Search Console domain property of a product's site (`lohi2.com`, `https://www.x.vn/` → `sc-domain:x.vn`); null when it has none. */
+/** The Search Console domain property of the team's site (`lohi2.com`, `https://www.x.vn/` → `sc-domain:x.vn`); null when it has none. */
 export function gscProperty(site) {
   if (typeof site !== 'string' || !site.trim()) return null;
   try {
@@ -947,8 +936,8 @@ export function gscProperty(site) {
     return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? `sc-domain:${host}` : null;
   } catch { return null; }
 }
-const GSC_NO_LIBRARY = 'Chưa đọc được thư viện sản phẩm (products.json) nên chưa biết đọc Search Console của trang nào. Kiểm tra thư mục thư viện của Marketing.';
-const GSC_NO_SITE = 'Chưa sản phẩm nào có trang web trong products.json nên chưa biết đọc Search Console của trang nào.';
+const GSC_NO_LIBRARY = 'Chưa đọc được thư mục marketing nên chưa biết đọc Search Console của trang nào. Kiểm tra lại thư mục marketing.';
+const GSC_NO_SITE = 'Chưa khai trang web ở Bắt đầu marketing nên chưa biết đọc Search Console của trang nào.';
 
 /** Whether a page url belongs to a Search Console property (a domain property or a url prefix). */
 function inGscSite(url, site) {
@@ -959,7 +948,7 @@ function inGscSite(url, site) {
 }
 
 export async function gsc_sync(input, { store, now, env, fetch }) {
-  if (input.site !== undefined && (typeof input.site !== 'string' || !input.site)) fail('invalid_request', 'site is the Search Console property, e.g. sc-domain:example.com; leave it out to read every product\'s site.');
+  if (input.site !== undefined && (typeof input.site !== 'string' || !input.site)) fail('invalid_request', 'site is the Search Console property, e.g. sc-domain:example.com; leave it out to read the team\'s own site.');
   const days = Math.min(Math.max(Number(input.days) || 3, 1), 28);
   const needsPerson = async reason => {
     // The page's note is best effort; the sign-in signal below must go out even if storage is down.
@@ -979,18 +968,17 @@ export async function gsc_sync(input, { store, now, env, fetch }) {
     }
     return needsPerson('signed_out');
   }
-  // No site named (the daily schedule): every product's own site from products.json, one domain property each.
+  // No site named (the daily schedule): the site of setup.json, as a domain property.
   let sites = input.site ? [input.site] : [];
   if (!sites.length) {
     const lr = await libraryRoot(env);
-    let products = [], unreadable = !lr.ok;
-    if (lr.ok) products = await loadProducts({ root: lr.root }).catch(() => { unreadable = true; return []; });
-    // A library that cannot be read is not "no product has a site": the reason shown stays the true one.
-    if (unreadable) {
+    const setup = lr.ok ? await loadSetup(lr.root).catch(() => null) : null;
+    // A library that cannot be read is not "no site": the reason shown stays the true one.
+    if (!setup) {
       await setSetting(store, 'gsc', { state: 'no_library', message: GSC_NO_LIBRARY, at: iso(now) }).catch(() => {});
       return { ok: true, skipped: true, reason_code: 'no_library', message: GSC_NO_LIBRARY, notify: false, wake: false };
     }
-    sites = [...new Set(products.map(p => gscProperty(p.site)).filter(Boolean))].slice(0, 12);
+    sites = [gscProperty(setup.site)].filter(Boolean);
     if (!sites.length) {
       await setSetting(store, 'gsc', { state: 'no_site', message: GSC_NO_SITE, at: iso(now) }).catch(() => {});
       return { ok: true, skipped: true, reason_code: 'no_site', message: GSC_NO_SITE, notify: false, wake: false };
@@ -1095,20 +1083,18 @@ const CHANNEL_FIELDS = ['cap_per_day', 'spacing_min', 'reply_cap_per_day'];
 
 /** Create missing channels (a browser channel paused until its first sign-in) and
  * fill only unset values; a founder's edit or pause is never overwritten.
- * `from_products: true` adds one TikTok channel per account in products.json (`accounts.tiktok`): `tiktok-<handle>`,
- * account `@handle`, rules `{product, video_channel}` and the account's `profile` when it names one. */
+ * `from_setup: true` adds one TikTok channel per account in setup.json (`accounts.tiktok`): `tiktok-<handle>`,
+ * account `@handle`, rules `{video_channel}` and the account's `profile` when it names one. */
 export async function channels_setup(input, { store, env, now }) {
   await retireLegacyTiktok(store, { env, now });
   const list = Array.isArray(input.channels) ? [...input.channels] : [];
-  if (input.from_products === true) {
+  if (input.from_setup === true) {
     const lr = await libraryRoot(env ?? {});
-    if (!lr.ok) fail('needs_credential', 'from_products reads products.json from the marketing folder: set MARKETING_ROOT first.');
-    for (const prod of await loadProducts({ root: lr.root })) {
-      for (const a of prod.tiktok_accounts ?? []) {
-        const id = tiktokChannelId(a.handle);
-        if (list.some(c => c?.id === id)) continue;
-        list.push({ id, account: `@${a.handle}`, ...(a.profile ? { profile: a.profile } : {}), rules: { product: prod.id, ...(a.video_channel ? { video_channel: a.video_channel } : {}) } });
-      }
+    if (!lr.ok) fail('needs_credential', 'from_setup reads setup.json from the marketing folder: set MARKETING_ROOT first.');
+    for (const a of (await loadSetup(lr.root)).tiktok_accounts) {
+      const id = tiktokChannelId(a.handle);
+      if (list.some(c => c?.id === id)) continue;
+      list.push({ id, account: `@${a.handle}`, ...(a.profile ? { profile: a.profile } : {}), ...(a.video_channel ? { rules: { video_channel: a.video_channel } } : {}) });
     }
   }
   if (list.length > 20) fail('invalid_request', 'At most 20 channels.');
@@ -1141,8 +1127,6 @@ export async function channels_setup(input, { store, env, now }) {
     await setSetting(store, 'quiet_hours', { from: q.from, to: q.to, tz: q.tz });
   }
   if (Number.isInteger(input.stale_after_h) && !(await store.one('settings', [eq('key', 'stale_after_h')]))) await setSetting(store, 'stale_after_h', input.stale_after_h);
-  // The product's name, for Cần bạn wording ("Đăng nhập X cho Lohi"); the recipe owns it.
-  if (typeof input.project === 'string' && input.project.trim()) await setSetting(store, 'project', input.project.trim().slice(0, 64));
   // The Soot that writes, for the pages' "Nhờ viết bài" (nest://new?soot=…).
   if (typeof input.writer === 'string' && /^[a-z0-9][a-z0-9-]{0,62}$/.test(input.writer)) await setSetting(store, 'writer', input.writer);
   return { channels: out, quiet_hours: (await getSettings(store)).quiet_hours ?? settings.quiet_hours };

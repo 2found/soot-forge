@@ -3,30 +3,12 @@
 // profile's sign-in in Nest. Nothing here writes; the sign-in need itself is raised by signin-needs.mjs.
 import { platformOf } from './guard.mjs';
 import { PLATFORM_HOST, signInLink, grantLink, siteState } from './profiles.mjs';
-import { tiktokChannelId } from './library.mjs';
 
-/** The product a TikTok account row posts for: its rules.product when the desk knows that product, else the product
- *  that lists the account or owns its video channel folder (a folder is never a product of its own). */
-function tiktokOwner(W, c) {
-  const named = c.rules?.product ?? null;
-  if (named && W.products.some(p => p.id === named)) return named;
-  const listed = W.products.find(p => (p.tiktok_accounts ?? []).some(a => tiktokChannelId(a.handle) === c.key));
-  if (listed) return listed.id;
-  const dir = c.rules?.video_channel;
-  return (dir && W.products.find(p => (p.video_channels ?? []).includes(dir))?.id) || named;
-}
-const sorted = rows => rows.sort((a, b) => String(a.key).localeCompare(String(b.key)));
-/** A product's live TikTok account rows; the retired legacy `tiktok` row is not one. */
-export const tiktokRows = (W, product) => sorted((W.channels ?? []).filter(c => platformOf(c.key) === 'tiktok' && c.key !== 'tiktok' && c.publisher === 'browser' && c.paused_reason !== 'retired' && tiktokOwner(W, c) === product));
-/**
- * A product's X or Facebook browser rows: those that name it (rules.product), and the unbound row of the platform when the
- * product declared an account there (accounts.<platform> in products.json) and no other product claims the row.
- */
-export function socialRows(W, product, platform) {
-  const prod = W.products.find(p => p.id === product);
-  return sorted((W.channels ?? []).filter(c => platformOf(c.key) === platform && c.publisher === 'browser' && c.paused_reason !== 'retired'
-    && (c.rules?.product ? c.rules.product === product : !!prod?.accounts?.[platform])));
-}
+const rowsOn = (W, platform) => (W.channels ?? []).filter(c => platformOf(c.key) === platform && c.publisher === 'browser' && c.paused_reason !== 'retired').sort((a, b) => String(a.key).localeCompare(String(b.key)));
+/** The team's live TikTok account rows; the retired legacy `tiktok` row is not one. */
+export const tiktokRows = (W) => rowsOn(W, 'tiktok').filter(c => c.key !== 'tiktok');
+/** The team's X or Facebook browser rows. */
+export const socialRows = rowsOn;
 /**
  * A profile's sign-in on a platform as the desk shows it, from Nest's own state: {state: signed_in | signed_out | never,
  * at}, or {state: null, why, grant?} when it cannot be read (no_grant carries the link that grants it). Null without a

@@ -377,6 +377,6 @@ test('Editor and Writer carry only the tools they use: schema bytes stay small',
   const editor = json('examples/lohi-marketing/soots/lohi-editor/soot.json').plugins, writer = json('examples/lohi-marketing/soots/lohi-writer/soot.json').plugins;
   const e = size(plugin, 'marketing', list(editor[0])) + size(blog, 'lohi-blog', list(editor[1])) + size(browser, 'browser-use');
   const wr = size(plugin, 'marketing', list(writer[0]));
-  assert.ok(e < 21_500, `Editor schemas ${e} bytes (was 31,953; 21,000 before TikTok accounts added profile, publisher and from_products)`);
+  assert.ok(e < 21_500, `Editor schemas ${e} bytes (was 31,953; 21,000 before TikTok accounts added profile, publisher and from_setup)`);
   assert.ok(wr < 5_000, `Writer schemas ${wr} bytes (was 4,963)`);
 });

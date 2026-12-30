@@ -67,8 +67,8 @@ export const hm = at => new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digi
 export const shortUrl = url => { const s = url.replace(/^https:\/\/(www\.)?/, ''); return s.length > 48 ? `${s.slice(0, 47)}…` : s; };
 /** @param {number} min */
 export const spacing = min => (min >= 60 ? `${Math.round(min / 60)} giờ` : `${min} phút`);
-/** nest://new for the writer Soot, with a draft request. @param {string} soot @param {string | null} product */
-export const writeLink = (soot, product) => `nest://new?soot=${encodeURIComponent(soot)}&text=${encodeURIComponent(`Viết một bài mới cho ${product ? `blog ${product}` : 'blog'}.`)}`;
+/** nest://new for the writer Soot, with a draft request. @param {string} soot */
+export const writeLink = (soot) => `nest://new?soot=${encodeURIComponent(soot)}&text=${encodeURIComponent('Viết một bài mới cho blog.')}`;
 /** The guard rule a refused post failed, as its badge. @param {string} rule */
 export const ruleLabel = rule => ({ facts: 'Giá', personal_data: 'Dữ liệu cá nhân', platform: 'Kênh', duplicate: 'Trùng', tone: 'Giọng văn' })[rule] ?? 'Kiểm tra';
 /** A datetime-local value in Asia/Ho_Chi_Minh (UTC+7, no DST) and back. @param {string} at */

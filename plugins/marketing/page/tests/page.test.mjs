@@ -33,25 +33,25 @@ test('every view body the page builds passes page_view, approvals included; extr
   assert.equal(approvals[1].reason.length, 500);
   assert.equal(M.compactApprovals({ approvals: Array.from({ length: 140 }, (_, i) => ({ id: `a${i}`, state: 'pending', ref: 'MK-ABC123' })) }).length, 100);
   const bodies = [
-    M.viewBody('summary', {}, approvals), M.viewBody('today', { product: 'acme' }, approvals), M.viewBody('content', { stage: 'approval', cursor: '30' }, null),
-    M.viewBody('item', { ref: 'MK-ABC123' }), M.viewBody('item', { ref: 'P-0123456789' }), M.viewBody('channels'), M.viewBody('channel', { key: 'acme:x' }),
-    M.viewBody('library', { node: 'radar:acme-video/2026-11-23' }), M.viewBody('library', { node: 'other' }), M.viewBody('numbers', { week: '2026-W47' }),
+    M.viewBody('summary', {}, approvals), M.viewBody('today', {}, approvals), M.viewBody('content', { stage: 'approval', cursor: '30' }, null),
+    M.viewBody('item', { ref: 'MK-ABC123' }), M.viewBody('item', { ref: 'P-0123456789' }), M.viewBody('channels'), M.viewBody('channel', { key: 'x' }),
+    M.viewBody('library', { node: 'radar:acme-video/2026-11-23' }), M.viewBody('library', { node: 'posts' }), M.viewBody('numbers', { week: '2026-W47' }),
   ];
   for (const b of bodies) assert.ok(viewOK(b), `${JSON.stringify(b)} ${JSON.stringify(viewOK.errors)}`);
-  assert.equal(M.viewBody('content', { stage: undefined, product: null }).stage, undefined);
+  assert.equal(M.viewBody('content', { stage: undefined }).stage, undefined);
 });
 
 test('every action body passes page_action and carries the request id the call is sent under', () => {
   const rid = M.requestId('mk');
   assert.match(rid, M.REQUEST_ID);
   const ops = [
-    ['stop', { ref: 'MK-ABC123' }], ['pause', { scope: 'all' }], ['resume', { scope: 'channel', channel: 'acme:x' }],
-    ['rules', { channel: 'acme:x', cap_per_day: 3, spacing_min: 90, quiet: { from: '23:00', to: '07:00' }, max_len: 280 }],
-    ['rules', { channel: 'acme:blog', cap_per_day: 1, spacing_min: 0, quiet: null }],
+    ['stop', { ref: 'MK-ABC123' }], ['pause', { scope: 'all' }], ['resume', { scope: 'channel', channel: 'x' }],
+    ['rules', { channel: 'x', cap_per_day: 3, spacing_min: 90, quiet: { from: '23:00', to: '07:00' }, max_len: 280 }],
+    ['rules', { channel: 'blog', cap_per_day: 1, spacing_min: 0, quiet: null }],
     ['confirm', { ref: 'MK-ABC123', outcome: 'posted', url: 'https://x.com/acmehq/status/123', channel: 'x', lang: 'vi' }],
     ['confirm', { ref: 'MK-ABC123', outcome: 'not_posted', channel: 'x', lang: 'vi' }],
     ['mark', { file: 'channels/acme-video/radar/2026-11-23.md', row: 2, onboard: null }],
-    ['create', { product: 'acme', format: 'video', topic: 'Vì sao bộ này hay', channels: ['tiktok'], series: 'hay' }],
+    ['create', { format: 'video', topic: 'Vì sao bộ này hay', channels: ['tiktok'], series: 'hay' }],
   ];
   for (const [op, f] of ops) {
     const body = M.actionBody(op, { ...f, unused: undefined }, rid);
@@ -69,7 +69,7 @@ test('nothing measured reads "—" with a reason, never 0; a real zero stays 0',
   assert.equal(M.num(0), '0');
   assert.equal(M.num(12345), '12.345');
   for (const why of ['hub', 'hubless', 'approvals_unread', 'search_console_not_connected', 'something_new']) {
-    const t = M.tileText({ id: 'reads', value: null, why }, { now: T0, products: {}, product: null });
+    const t = M.tileText({ id: 'reads', value: null, why }, { now: T0 });
     assert.equal(t.tone, 'blind');
     assert.doesNotMatch(t.value, /\d/, `${why}: a blind tile shows no number`);
     assert.ok(t.sub, `${why}: a blind tile says why`);
@@ -327,7 +327,7 @@ test('channels, a channel sheet, the library radar and a video hand-off draw fro
   const d = await desk(w);
   await tab(d, 'channels');
   assert.match(main(d), /Ai đưa bài lên/);
-  await press(d, d.find('[data-k="cell:acme:x"]'));
+  await press(d, d.find('[data-k="cell:x"]'));
   assert.match(sheet(d), /Nhịp đăng/);
   assert.doesNotMatch(sheet(d), BAD_TEXT, sheet(d).match(BAD_TEXT)?.[0]);
   await press(d, d.find('[data-k="rules:edit"]'));
@@ -359,20 +359,20 @@ test('channels, a channel sheet, the library radar and a video hand-off draw fro
   assert.match(main(d), /Ep 1/);
 
   // The brand sheet: unsaved words outlive another node; one save sends only the part that moved.
-  await press(d, d.find('[data-k="node:brand:acme"]'));
-  assert.match(main(d), /Giọng văn Acme/);
-  assert.equal(d.find('[data-k="brand:save:acme"]').disabled, true);
+  await press(d, d.find('[data-k="node:brand"]'));
+  assert.match(main(d), /Giọng văn/);
+  assert.equal(d.find('[data-k="brand:save"]').disabled, true);
   const voice = d.find('#brand-voice');
   voice.value = 'gần gũi';
   voice.dispatch('input');
   await press(d, d.find('[data-k="node:campaigns:acme-video"]'));
-  await press(d, d.find('[data-k="node:brand:acme"]'));
+  await press(d, d.find('[data-k="node:brand"]'));
   assert.equal(d.find('#brand-voice').value, 'gần gũi');
-  await press(d, d.find('[data-k="brand:save:acme"]'));
+  await press(d, d.find('[data-k="brand:save"]'));
   const { request_id: _bid, ...sent } = JSON.parse(JSON.stringify(d.calls.filter(c => c.mode === 'action').at(-1).input));
-  assert.deepEqual(sent, { op: 'setup', product: { id: 'acme', voice: 'gần gũi' }, change: true });
-  assert.match(await readFile(`${w.root}/acme/brand.md`, 'utf8'), /## Giọng\n\ngần gũi\n/);
-  assert.equal(d.find('[data-k="brand:save:acme"]').disabled, true);
+  assert.deepEqual(sent, { op: 'setup', setup: { voice: 'gần gũi' } });
+  assert.match(await readFile(`${w.root}/brand.md`, 'utf8'), /## Giọng\n\ngần gũi\n/);
+  assert.equal(d.find('[data-k="brand:save"]').disabled, true);
 
   await tab(d, 'content');
   await press(d, d.find('[data-k="stage:scheduled"]'));
@@ -442,8 +442,8 @@ test('an item Nest approved that the Editor has not scheduled yet reads as appro
 test('a TikTok cell draws one line per account with its own state; the sheet pauses and resumes the account row', async () => {
   const w = await world();
   await w.call('channels_setup', { channels: [
-    { id: 'tiktok-acme', account: '@acme', profile: 'tiktok-acme', rules: { product: 'acme', video_channel: 'acme-video' } },
-    { id: 'tiktok-acmeshort', account: '@acmeshort', profile: 'tiktok-acmeshort', rules: { product: 'acme', video_channel: 'acme-video' } },
+    { id: 'tiktok-acme', account: '@acme', profile: 'tiktok-acme', rules: { video_channel: 'acme-video' } },
+    { id: 'tiktok-acmeshort', account: '@acmeshort', profile: 'tiktok-acmeshort', rules: { video_channel: 'acme-video' } },
   ] });
   await w.call('pause', { channel: 'tiktok-acmeshort', paused: false });
   const d = await desk(w);
@@ -451,7 +451,7 @@ test('a TikTok cell draws one line per account with its own state; the sheet pau
   assert.match(text(d.find('[data-k="cell:acct:tiktok-acme"]')), /@acme.*Đã đăng xuất/);
   assert.match(text(d.find('[data-k="cell:acct:tiktok-acmeshort"]')), /@acmeshort.*Đang chạy/);
   assert.doesNotMatch(main(d), /luôn do bạn đăng|TikTok cũng vậy/);
-  await press(d, d.find('[data-k="cell:acme:tiktok"]'));
+  await press(d, d.find('[data-k="cell:tiktok"]'));
   assert.match(sheet(d), /Tài khoản/);
   assert.doesNotMatch(sheet(d), BAD_TEXT, sheet(d).match(BAD_TEXT)?.[0]);
   assert.equal(d.find('[data-k="ch:pause"]'), null, 'TikTok pauses per account, not with the desk pause');
@@ -535,12 +535,12 @@ test('the account line picks its browser profile: profiles marked by who may ope
     { id: 'tt-beta', name: 'TikTok Beta', allowed: ['poster', 'editor'] },
   ]);
   await w.call('channels_setup', { channels: [
-    { id: 'tiktok-acme', account: '@acme', rules: { product: 'acme' } },
-    { id: 'tiktok-beta', account: '@beta', profile: 'tt-beta', rules: { product: 'beta' } },
+    { id: 'tiktok-acme', account: '@acme' },
+    { id: 'tiktok-beta', account: '@beta', profile: 'tt-beta' },
   ] });
   const d = await desk(w);
   await tab(d, 'channels');
-  await press(d, d.find('[data-k="cell:acme:tiktok"]'));
+  await press(d, d.find('[data-k="cell:tiktok"]'));
   assert.match(sheet(d), /@acme.*Chưa chọn hồ sơ/);
   assert.doesNotMatch(sheet(d), /Đăng nhập trên hồ sơ trình duyệt: —/, 'the profiles are read: no "—" notice');
   await press(d, d.find('[data-k="acct:bind:tiktok-acme"]'));
@@ -565,7 +565,7 @@ test('the account line picks its browser profile: profiles marked by who may ope
   const sent = d.calls.filter(c => c.mode === 'action').map(c => c.input);
   assert.deepEqual(sent.map(i => [i.op, i.channel, i.browser_profile]), [['set_limits', 'tiktok-acme', 'tt-acme']]);
   assert.equal((await channelRow(w, 'tiktok-acme')).rules.profile, 'tt-acme');
-  assert.deepEqual(w.rt.uses['tt-acme'].map(u => [u.label, u.link]), [['TikTok @acme · Acme Truyện', 'nest://miniapp/desk']]);
+  assert.deepEqual(w.rt.uses['tt-acme'].map(u => [u.label, u.link]), [['TikTok @acme', 'nest://miniapp/desk']]);
   assert.match(toastText(d), /Đã đổi sang hồ sơ TikTok Acme\. Đăng nhập TikTok trên hồ sơ này để tài khoản chạy\./);
   assert.match(sheet(d), /@acme.*Đổi hồ sơ.*Hồ sơ TikTok Acme: Chưa đăng nhập/);
   assert.doesNotMatch(sheet(d), BAD_TEXT, sheet(d).match(BAD_TEXT)?.[0]);
@@ -591,10 +591,10 @@ test('the account line picks its browser profile: profiles marked by who may ope
 
 test('Thêm tài khoản TikTok: handle and profile, checked in place; the new account is its own line, waiting for its sign-in', async () => {
   const w = await withRuntime([{ id: 'tt-acme', name: 'TikTok Acme', allowed: ['poster'] }, { id: 'tt-two', name: 'TikTok hai', allowed: ['poster'] }]);
-  await w.call('channels_setup', { channels: [{ id: 'tiktok-acme', account: '@acme', profile: 'tt-acme', rules: { product: 'acme' } }] });
+  await w.call('channels_setup', { channels: [{ id: 'tiktok-acme', account: '@acme', profile: 'tt-acme' }] });
   const d = await desk(w);
   await tab(d, 'channels');
-  await press(d, d.find('[data-k="cell:acme:tiktok"]'));
+  await press(d, d.find('[data-k="cell:tiktok"]'));
   await press(d, d.find('[data-k="acct:add"]'));
   assert.equal(d.find('[data-k="acct:add"]'), null, 'one add form at a time');
   const handle = () => d.find('[data-k="acct:handle"]');
@@ -622,9 +622,9 @@ test('Thêm tài khoản TikTok: handle and profile, checked in place; the new a
   await type(d, handle(), '@acme.two');
   await press(d, d.find('[data-k="acct:create"]'));
   const body = d.calls.filter(c => c.mode === 'action').at(-1).input;
-  assert.deepEqual([body.op, body.product, body.handle, body.browser_profile], ['add_account', 'acme', 'acme.two', 'tt-two']);
+  assert.deepEqual([body.op, body.handle, body.browser_profile], ['add_account', 'acme.two', 'tt-two']);
   const row = await channelRow(w, 'tiktok-acme-two');
-  assert.deepEqual([row.account, row.rules.product, row.rules.profile, row.paused_reason], ['@acme.two', 'acme', 'tt-two', 'signed_out']);
+  assert.deepEqual([row.account, row.rules.profile, row.paused_reason], ['@acme.two', 'tt-two', 'signed_out']);
   assert.match(toastText(d), /Đã thêm @acme\.two\. Đăng nhập TikTok trên hồ sơ TikTok hai để tài khoản chạy\./);
   assert.match(sheet(d), /@acme\.two.*Đã đăng xuất.*Hồ sơ TikTok hai: Chưa đăng nhập/);
   assert.ok(d.find('[data-k="acct:signin:tiktok-acme-two"]'), 'its one action is its sign-in');
@@ -637,8 +637,8 @@ test('a TikTok cell with no account offers Thêm tài khoản; with no profile i
   const w = await withRuntime([]);
   const d = await desk(w);
   await tab(d, 'channels');
-  await press(d, d.find('[data-k="cell:acme:tiktok"]'));
-  assert.match(sheet(d), /Chưa có tài khoản TikTok nào của Acme Truyện\. Thêm một tài khoản để máy đăng đăng video\./);
+  await press(d, d.find('[data-k="cell:tiktok"]'));
+  assert.match(sheet(d), /Chưa có tài khoản TikTok nào\. Thêm một tài khoản để máy đăng đăng video\./);
   await press(d, d.find('[data-k="acct:add"]'));
   assert.match(sheet(d), /[Mm]áy chưa có hồ sơ trình duyệt nào/);
   assert.equal(d.find('[data-k="acct:create"]'), null, 'nothing to add an account on');
@@ -648,10 +648,10 @@ test('a TikTok cell with no account offers Thêm tài khoản; with no profile i
 
 test('without browser.profiles.read the TikTok cell picks nothing and says "—" with why, once', async () => {
   const w = await world();
-  await w.call('channels_setup', { channels: [{ id: 'tiktok-acme', account: '@acme', rules: { product: 'acme' } }] });
+  await w.call('channels_setup', { channels: [{ id: 'tiktok-acme', account: '@acme' }] });
   const d = await desk(w);
   await tab(d, 'channels');
-  await press(d, d.find('[data-k="cell:acme:tiktok"]'));
+  await press(d, d.find('[data-k="cell:tiktok"]'));
   assert.equal(d.find('[data-k="acct:add"]'), null);
   assert.equal(d.find('[data-k="acct:bind:tiktok-acme"]'), null);
   assert.match(sheet(d), /Đăng nhập trên hồ sơ trình duyệt: —.*Marketing chưa được cấp quyền đọc hồ sơ trình duyệt/);
@@ -661,7 +661,7 @@ test('without browser.profiles.read the TikTok cell picks nothing and says "—"
 
 test('profile words: options, hints and toasts are plain', () => {
   assert.deepEqual(M.profileChoice({ id: 'a', name: 'A', granted: 'team', bound: null }, 'tiktok-x'), { label: 'A · đã cấp cho đội', taken: null });
-  assert.deepEqual(M.profileChoice({ id: 'a', name: 'A', project: 'Lò', granted: 'none', bound: { channel: 'tiktok-x', account: '@x' } }, 'tiktok-x'), { label: 'A (Lò) · chưa cấp cho Soot nào', taken: null }, 'its own binding is not taken');
+  assert.deepEqual(M.profileChoice({ id: 'a', name: 'A', granted: 'none', bound: { channel: 'tiktok-x', account: '@x' } }, 'tiktok-x'), { label: 'A · chưa cấp cho Soot nào', taken: null }, 'its own binding is not taken');
   assert.equal(M.profileChoice({ id: 'a', name: 'A', granted: 'soot', allowed: 2, bound: { channel: 'tiktok-y' } }, null).label, 'A · đang dùng cho một tài khoản khác');
   assert.match(M.profileHint({ granted: 'soot', sign_in: { state: 'signed_in', at: new Date(T0).toISOString() } }, T0), /^TikTok: đã đăng nhập/);
   assert.equal(M.tiktokHandle(' @Acme.Truyen '), 'Acme.Truyen');
@@ -673,6 +673,6 @@ test('profile words: options, hints and toasts are plain', () => {
   const ok = (op, f) => actionOK(M.actionBody(op, f, M.requestId('mk')));
   assert.ok(ok('set_limits', { channel: 'tiktok-acme', browser_profile: 'tt-acme' }), JSON.stringify(actionOK.errors));
   assert.ok(ok('set_limits', { channel: 'tiktok-acme', browser_profile: null }), JSON.stringify(actionOK.errors));
-  assert.ok(ok('add_account', { product: 'acme', handle: 'acme.two', browser_profile: 'tt-two' }), JSON.stringify(actionOK.errors));
+  assert.ok(ok('add_account', { handle: 'acme.two', browser_profile: 'tt-two' }), JSON.stringify(actionOK.errors));
   assert.equal(ok('set_limits', { channel: 'tiktok-acme', profile: 'tt-acme' }), false, 'the host-checked field is not in the schema');
 });

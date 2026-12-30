@@ -245,7 +245,7 @@ test('stop pulls a pending post by its P- ref; a post that is not waiting is not
 test('stop: an item stopped on the desk pulls the video post made from its folder', async () => {
   const w = world();
   const dir = 'channels/acme-video/campaigns/ep-1';
-  await w.store.insert('library', { path: `${dir}/campaign.json`, kind: 'campaign', ref: 'MK-ABC123', product: 'acme', channel: 'acme-video', campaign: 'ep-1', title: 'Tập 1', meta: { platforms: ['tiktok'] } });
+  await w.store.insert('library', { path: `${dir}/campaign.json`, kind: 'campaign', ref: 'MK-ABC123', channel: 'acme-video', campaign: 'ep-1', title: 'Tập 1', meta: { platforms: ['tiktok'] } });
   const p = { ref: 'P-ABCDEF0123', kind: 'video', channel: 'tiktok-acme', brief: { campaign_dir: dir }, body: 'Tập 1.', state: 'scheduled', revision: 1, content_hash: 'h' };
   await w.store.insert('posts', p);
   await w.store.insert('queue', { post: p.ref, channel: p.channel, action: 'publish', scheduled_at: iso(T0 + 13 * H), intent_id: null, attempts: 0 });
@@ -288,11 +288,11 @@ async function videoWorld({ channel = 'tiktok-acme' } = {}) {
   await writeFile(join(root, DIR, '08-delivery', 'fake.jpg'), 'not an image at all, just words in a file');
   await writeFile(join(root, DIR, '.hidden', 'x.jpg'), JPG);
   await writeFile(join(root, DIR, '08-delivery', 'notes.txt'), 'x');
-  await writeFile(join(root, 'products.json'), JSON.stringify({ products: [{ id: 'acme', name: 'Acme', video_channels: ['acme-video'] }] }));
+  await writeFile(join(root, 'setup.json'), JSON.stringify({ name: 'Acme', video_channels: ['acme-video'] }));
   const outside = await mkdtemp(join(tmpdir(), 'mk-out-'));
   await writeFile(join(outside, 'o.jpg'), JPG);
   await symlink(join(outside, 'o.jpg'), join(root, DIR, '08-delivery', 'link.jpg'));
-  await w.store.insert('library', { path: `${DIR}/campaign.json`, kind: 'campaign', ref: 'MK-ABC123', product: 'acme', channel: 'acme-video', campaign: 'ep-1', title: 'Tập 1', meta: { platforms: [channel.split('-')[0]], delivery: ['final.mp4'], tiktok: { file: `${DIR}/08-delivery/final.mp4`, caption: 'cũ' } } });
+  await w.store.insert('library', { path: `${DIR}/campaign.json`, kind: 'campaign', ref: 'MK-ABC123', channel: 'acme-video', campaign: 'ep-1', title: 'Tập 1', meta: { platforms: [channel.split('-')[0]], delivery: ['final.mp4'], tiktok: { file: `${DIR}/08-delivery/final.mp4`, caption: 'cũ' } } });
   await w.call('channels_setup', { channels: [{ id: channel, account: 'acme' }] });
   await w.page('resume', { channel });
   const post = { ref: 'P-ABCDEF0123', kind: 'video', channel, brief: { campaign_dir: DIR, title: 'Tập 1' }, body: 'Người cuối cùng còn giữ kiếm.\n\n#tienhiep #kiemhiep', link: 'https://lohi2.com/novel/x', state: 'scheduled', revision: 1 };

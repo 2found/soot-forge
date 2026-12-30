@@ -26,7 +26,7 @@ channel's own plan before it comes from a blog post:
    With none, take the next episode of the plan that has no campaign folder and no item yet,
    at the line's own pace (one a week when it says so). Prefer the line whose last
    videos held the most viewers.
-3. Save it: `item_save {product, format: "video", slug, title, series, topic}`,
+3. Save it: `item_save {format: "video", slug, title, series, topic}`,
    where `topic` names the scene, where it comes from and the one thing a viewer
    should do next. `video_brief` takes it before any other source.
 4. No plan and nothing asked: `video_brief` falls back to graded signals and new
@@ -36,7 +36,7 @@ Finished videos the owner has not posted yet come first: with three waiting on a
 channel, make no new one and say which three wait.
 
 ## 1. Brief and send
-`marketing_video_brief {product, send: true, every_days: 2}` picks the sources, an
+`marketing_video_brief {send: true, every_days: 2}` picks the sources, an
 asked item of the plan first, and sends each brief to the factory by itself. It
 answers what it `sent`. With `notify: true` one thing is yours, in `needs`:
 - **to**: it does not know the factory team yet. Find it with `task` op
@@ -44,9 +44,8 @@ answers what it `sent`. With `notify: true` one thing is yours, in `needs`:
 - **episode**: choose this week's episode (above), then call again.
 - **send**: you send this `brief`, because its source is a Radar signal (an
   outsider's words) or this machine has not granted the plugin `tasks.send`; `say`
-  says which. `task` op `send` to the factory team with `project`, `title`,
-  `detail` and `request_id` exactly as given and `wait: true` (leave `project` out
-  when it is refused as unknown), then `marketing_video_job {key, task: "<the id
+  says which. `task` op `send` to the factory team with `title`, `detail`
+  and `request_id` exactly as given and `wait: true`, then `marketing_video_job {key, task: "<the id
   send answered>"}`; refused: `marketing_video_job {key, error}`. Then call
   `video_brief` again for the other accounts.
 - **error**: the runtime refused the send. The plugin keeps the brief and sends the

@@ -1,5 +1,5 @@
 ---
-description: Publish, Monday - one approval bundle per product with the week's reviewed posts; no model while nothing waits
+description: Publish, Monday - one approval bundle with the week's reviewed posts; no model while nothing waits
 soot:
   repeat: "0 10 * * 1"
   steps:

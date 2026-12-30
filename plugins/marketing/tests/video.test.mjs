@@ -27,7 +27,7 @@ function put(root, rel, data) { const p = join(root, rel); mkdirSync(dirname(p),
 /** An mvf-shaped campaign: script s1 with hooks H1/H2, a Micro Fish round, and the delivered x + facebook files. */
 function campaign({ h1 = 28, h2 = 46, method = 'simulated-panel', winner = 's1/H2', delivered = true, fails = 0, draft = false, rendered = 'H2' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'mvf-'));
-  put(root, `${CAMP}/campaign.json`, { slug: 'tien-hiep', product: 'novel-app' });
+  put(root, `${CAMP}/campaign.json`, { slug: 'tien-hiep' });
   put(root, `${CAMP}/05-scripts/s1.json`, { id: 's1', spine: { question: 'Chín bộ tiên hiệp đáng đọc' }, beats: [{ role: 'hook', onscreen: 'Bạn đọc tiên hiệp mà bỏ qua bộ này?' }], variants: [{ id: 'H2', onscreen: 'Chín bộ tiên hiệp, một tối là mê' }] });
   put(root, `${CAMP}/06-pretest/r1/decision.json`, { method, winner, decided_at: '2026-11-08T02:00:00Z' });
   put(root, `${CAMP}/06-pretest/r1/microfish/judge.json`, { sim: 'micro-fish', caveat: 'Panel mô phỏng, không phải người thật.', stimuli: {

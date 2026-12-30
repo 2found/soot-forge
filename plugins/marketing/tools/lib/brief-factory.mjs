@@ -1,4 +1,4 @@
-// The brief as work for the factory (Xưởng), the team that makes videos: `video_brief` answers {key, request_id, project,
+// The brief as work for the factory (Xưởng), the team that makes videos: `video_brief` answers {key, request_id,
 // title, detail} and the Soot sends it with `task` op send. The factory works in a folder of its own and hands files back
 // with its answer, at most 20 of them, so the brief asks for exactly the files marketing_video_import reads, in mvf's
 // layout, with the working material left in tmp/. What the channel's own docs say is quoted here: the factory may run
@@ -18,11 +18,11 @@ async function channelDoc(root, vc) {
   } catch { return ''; }
 }
 
-export async function factoryBrief({ root, prod, vc, slug, where, platforms, source, title, key, request_id }) {
+export async function factoryBrief({ root, name, vc, slug, where, platforms, source, title, key, request_id }) {
   const doc = await channelDoc(root, vc);
   const out = '<your folder>/' + slug;
   const detail = [
-    `Make ONE short vertical Vietnamese video (9x16) for ${prod.name} from the source below, with the 2build marketing-video skill (mvf) when you have it. Nobody answers questions while you work: decide from this brief. The video itself is in Vietnamese.`,
+    `Make ONE short vertical Vietnamese video (9x16)${name ? ` for ${name}` : ''} from the source below, with the 2build marketing-video skill (mvf) when you have it. Nobody answers questions while you work: decide from this brief. The video itself is in Vietnamese.`,
     '',
     ...source,
     ...(doc ? ['', `VIDEO CHANNEL (channels/${vc}/AGENTS.md, start):`, doc] : []),
@@ -52,5 +52,5 @@ export async function factoryBrief({ root, prod, vc, slug, where, platforms, sou
     'DONE WHEN',
     `The folder above holds a finished .mp4 for ${platforms.join(', ')} with no failed check. Say in the answer which folder it is. If the video could not be made, answer outcome: failed with one sentence on what stopped you; retry a failed stage once, not more.`,
   ].join('\n');
-  return { key, request_id, project: prod.id, title: `Video: ${title}`.slice(0, 120), detail };
+  return { key, request_id, title: `Video: ${title}`.slice(0, 120), detail };
 }

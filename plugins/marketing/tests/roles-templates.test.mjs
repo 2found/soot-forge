@@ -56,7 +56,6 @@ function front(text) {
     let k;
     if ((k = /^description: (.+)$/.exec(line))) out.description = k[1];
     else if ((k = /^ {2}repeat: "(.+)"$/.exec(line))) out.soot.repeat = k[1];
-    else if ((k = /^ {2}product: (\w+)$/.exec(line))) out.soot.product = k[1];
     else if ((k = /^ {4}- (plugin|tool): (.+)$/.exec(line))) { step = { [k[1]]: k[2] }; out.steps.push(step); }
     else if ((k = /^ {6}(plugin|tool|label|input_from): (.+)$/.exec(line))) step[k[1]] = k[2];
     else if ((k = /^ {6}input: (.+)$/.exec(line))) step.input = JSON.parse(k[1]);

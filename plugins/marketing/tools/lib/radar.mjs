@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { fail, eq } from './store.mjs';
 import { setSetting } from './ops.mjs';
 import { fold } from './guard.mjs';
-import { productRadar, signalProduct, syncProductSources } from './radar-products.mjs';
+import { libraryRadar, rearmSources } from './radar-config.mjs';
 
 const HOUR = 3_600_000;
 const iso = ms => new Date(ms).toISOString();
@@ -75,7 +75,7 @@ export function radarStarving(rows, now) {
 export const PENDING_HOLD = 6 * HOUR;
 
 /**
- * Is an item about this product's readers? `keywords` (accent-folded, any one hit) and `lang: 'vi'` (the text carries
+ * Is an item about the team's readers? `keywords` (accent-folded, any one hit) and `lang: 'vi'` (the text carries
  * Vietnamese letters, so an English subreddit never reaches the model). No keywords and lang any: everything passes.
  * Returns the number of keyword hits (0 = off topic) so the best items rank first.
  */
@@ -99,22 +99,23 @@ export function relevance(item, { keywords = [], lang = 'any' } = {}) {
  * `starving: true` with the reason, and a scheduled read raises it once (notify) until a feed is on again.
  */
 export async function radar_read(input, { store, now, fetch, env }) {
-  // The library's <product>/radar.json sources join the schedule's own, each tagged with its product (radar-products.mjs).
-  const lib = await productRadar(env);
-  const seeds = [...(Array.isArray(input.sources) ? input.sources : []), ...lib.seeds];
+  // The library's radar.json sources join the schedule's own (radar-config.mjs); its keywords and language win over the input's.
+  const lib = await libraryRadar(env);
+  const listed = lib?.sources ?? [];
+  const seeds = [...(Array.isArray(input.sources) ? input.sources : []), ...listed];
   if (Array.isArray(input.sources) && input.sources.length > 40) fail('invalid_request', 'At most 40 sources.');
   const keywords = (Array.isArray(input.keywords) ? input.keywords : []).map(k => String(k).trim()).filter(Boolean).slice(0, 60);
-  const lang = input.lang === 'vi' ? 'vi' : 'any';
+  const topic = lib?.sources ? { keywords: lib.keywords, lang: lib.lang } : { keywords, lang: input.lang === 'vi' ? 'vi' : 'any' };
   const known = new Set((await store.query('sources', [], { limit: 200 })).map(r => r.key));
   for (const s of seeds) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(s?.key)) || !publicHttps(s.url)) fail('invalid_request', 'A source needs a lowercase key and a public https url.');
-    if (!known.has(s.key)) await store.insert('sources', { key: s.key, kind: s.kind ?? 'feed', url: s.url, ...(s.product ? { product: s.product } : {}) });
+    if (!known.has(s.key)) await store.insert('sources', { key: s.key, kind: s.kind ?? 'feed', url: s.url });
   }
-  const rearmed = await syncProductSources(store, lib.seeds, lib.retiredBy);
+  const rearmed = await rearmSources(store, listed);
   // Retired sources (dead, answering 429, or the wrong language) are switched off for good (fails 0: no retry); their rows
   // and signals stay. A source already off (by failures or the network) can be retired too, which ends its retries.
   const retired = [];
-  for (const key of [...(Array.isArray(input.retire) ? input.retire.slice(0, 40) : []), ...lib.retire.filter(k => !lib.seeds.some(x => x.key === k))]) {
+  for (const key of [...(Array.isArray(input.retire) ? input.retire.slice(0, 40) : []), ...(lib?.retire ?? []).filter(k => !listed.some(x => x.key === k))]) {
     const row = await store.one('sources', [eq('key', String(key))]);
     if (row && isFeed(row) && row.last_error !== 'retired') { await store.update('sources', [eq('key', row.key)], { disabled_at: row.disabled_at ?? iso(now), fails: 0, retry_after: null, last_error: 'retired' }); retired.push(row.key); }
   }
@@ -143,8 +144,8 @@ export async function radar_read(input, { store, now, fetch, env }) {
     let fresh = 0, off = 0;
     for (const it of items.slice(0, 40)) {
       if (await store.one('signals', [eq('url', it.url)])) continue;
-      const score = relevance(it, lib.per[src.product] ?? { keywords, lang });
-      await store.insert('signals', { ref: 'RS-' + keyOf(it.url), source: src.key, ...(src.product ? { product: src.product } : {}), title: it.title, url: it.url, summary: it.summary, state: score ? 'new' : 'dismissed', score, ...(score ? {} : { note: 'tự bỏ: ngoài chủ đề' }), found_at: iso(now) });
+      const score = relevance(it, topic);
+      await store.insert('signals', { ref: 'RS-' + keyOf(it.url), source: src.key, title: it.title, url: it.url, summary: it.summary, state: score ? 'new' : 'dismissed', score, ...(score ? {} : { note: 'tự bỏ: ngoài chủ đề' }), found_at: iso(now) });
       if (score) fresh++; else off++;
     }
     // A network error (no status) and a 429 rest the source and count nothing; any other error is a failure.
@@ -187,7 +188,7 @@ export async function radar_read(input, { store, now, fetch, env }) {
     for (const s of ranked.slice(cap)) { await store.update('signals', [eq('ref', s.ref)], { state: 'dismissed', note: 'tự bỏ: vượt giới hạn mỗi lần' }); dropped++; }
     waiting = ranked.slice(0, cap);
   }
-  return { read, new_total: read.reduce((n, r) => n + r.new, 0), waiting: waiting.length, ...(retired.length ? { retired } : {}), ...(rearmed.length ? { rearmed } : {}), ...(lib.problems.length ? { config_problems: lib.problems } : {}), ...(skipped.length ? { skipped } : {}), ...(dropped ? { dropped } : {}),
+  return { read, new_total: read.reduce((n, r) => n + r.new, 0), waiting: waiting.length, ...(retired.length ? { retired } : {}), ...(rearmed.length ? { rearmed } : {}), ...(lib?.problem ? { config_problem: lib.problem } : {}), ...(skipped.length ? { skipped } : {}), ...(dropped ? { dropped } : {}),
     ...(starving ? { starving: true, starving_reason: starving.reason, message: starving.message, ...(starving.retry_from ? { retry_from: starving.retry_from } : {}) } : { starving: false }),
     ...(raiseNow ? { summary: `${starving.message} Raise ONE report_blocker saying so to the founder (which sources are off and why: radar_read skipped); do not raise it again, the radar raises it once until a source is on again.` } : {}),
     notify: wake || raiseNow, wake, ...(wake ? { wake_items: waiting.length } : {}) };
@@ -200,26 +201,17 @@ async function answeredWake(store) {
 }
 
 /** signals_list is a read tool (the host gives it a read-only storage token): it never answers the wake;
- * signals_mark, which the triage Soot calls on every batch, does. A signal is about the product its source belongs to now.
- * `product` keeps that product's signals; without
- * it a run about one product (the envelope's project) sees that product's signals and the ones of no product. */
-export async function signals_list(input, { store, project = null }) {
+ * signals_mark, which the triage Soot calls on every batch, does. */
+export async function signals_list(input, { store }) {
   const state = SIGNAL_STATES.includes(input.state) ? input.state : 'new';
-  const asked = PRODUCT.test(String(input.product ?? '')) ? input.product : null;
-  const run = !asked && PRODUCT.test(String(project ?? '')) ? project : null;
   const limit = Math.min(Number(input.limit) || (state === 'new' ? MAX_WAKE_ITEMS : 20), state === 'new' ? MAX_WAKE_ITEMS : 40);
-  const about = await signalProduct(store);
-  const all = (await store.query('signals', [eq('state', state)], { order: 'found_at', desc: true, limit: 500 })).map(r => ({ ...r, product: about(r) }))
-    .filter(r => (asked ? r.product === asked : !run || !r.product || r.product === run));
+  const all = await store.query('signals', [eq('state', state)], { order: 'found_at', desc: true, limit: 500 });
   const rows = all.slice(0, limit);
   // A new signal's score is the radar's keyword relevance, used only to rank the wake; a triaged one's is the 0–3 grade.
-  return { state, ...(asked || run ? { product: asked || run } : {}), signals: rows.map(r => ({ ref: r.ref, source: r.source, title: r.title, url: r.url, summary: short(r.summary, 220), ...(r.product ? { product: r.product } : {}), ...(r.note ? { note: r.note } : {}),
-    ...(state !== 'new' && r.action ? { score: r.score, action: r.action } : {}) })), more: Math.max(0, all.length - rows.length),
-    // How many are this product's own, for a schedule's wake rule: a signal of no product is shown to every product and is no one's reason to wake.
-    ...(asked || run ? { own: all.filter(r => r.product === (asked || run)).length } : {}) };
+  return { state, signals: rows.map(r => ({ ref: r.ref, source: r.source, title: r.title, url: r.url, summary: short(r.summary, 220), ...(r.note ? { note: r.note } : {}),
+    ...(state !== 'new' && r.action ? { score: r.score, action: r.action } : {}) })), more: Math.max(0, all.length - rows.length) };
 }
 
-const PRODUCT = /^[a-z0-9][a-z0-9-]{0,31}$/;
 export const SIGNAL_ACTIONS = ['blog', 'video', 'social', 'seo', 'watch', 'none'];
 const MAKES_A_PIECE = new Set(['blog', 'video', 'social', 'seo']);
 
@@ -243,11 +235,9 @@ export async function signals_mark(input, { store }) {
     if (!row) fail('not_found', `No signal ${it.ref}.`);
     rows.push([row, it]);
   }
-  const about = await signalProduct(store);
   for (const [row, it] of rows) {
-    const product = about(row);
     const grade = it.action !== undefined ? { score: it.score, action: it.action } : {};
-    await store.update('signals', [eq('ref', row.ref)], { state: it.state, note: short(it.note, 300) || row.note || null, ...(product && product !== row.product ? { product } : {}), ...grade });
+    await store.update('signals', [eq('ref', row.ref)], { state: it.state, note: short(it.note, 300) || row.note || null, ...grade });
   }
   await answeredWake(store);
   return { marked: rows.length, ...(rows.some(([, it]) => it.action !== undefined) ? { graded: rows.filter(([, it]) => it.action !== undefined).length } : {}) };

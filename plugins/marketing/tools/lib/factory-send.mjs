@@ -25,7 +25,7 @@ async function patch(store, now, key, fn) {
   return next ?? was ?? null;
 }
 
-const briefOf = (j, out) => ({ key: j.key, request_id: j.request_id, project: out.project, title: out.title, detail: out.detail });
+const briefOf = (j, out) => ({ key: j.key, request_id: j.request_id, title: out.title, detail: out.detail });
 
 /**
  * Sends an entry's `out`. Answers
@@ -61,9 +61,9 @@ export async function deliver(entry, { store, now, env, fetch: fetchImpl }, to =
  * Videos recorded as failed whose work somebody started again since: followed again instead of made a second time. Asked
  * before a source is briefed once more. Answers false when the runtime cannot be asked now, so nothing is briefed yet.
  */
-export async function reviveFailed(product, { store, now, env, fetch: fetchImpl }) {
+export async function reviveFailed({ store, now, env, fetch: fetchImpl }) {
   const jobs = await readJobs(store, now);
-  const failed = jobs.filter(j => atFactory(j) && j.state === 'failed' && j.retry && j.sent_by === 'plugin' && j.task && j.product === product
+  const failed = jobs.filter(j => atFactory(j) && j.state === 'failed' && j.retry && j.sent_by === 'plugin' && j.task
     && !jobs.some(o => o !== j && o.parent === j.parent && o.folder === j.folder && String(o.at) > String(j.at)));
   for (const j of failed) {
     const r = await readTask(env, fetchImpl, j.task);

@@ -9,7 +9,7 @@
 export const isOff = c => c.paused_reason === 'retired' || c.publisher === 'hand' || c.rules?.publisher_by === 'person';
 
 /** The sign-in names of a set of needs, each once, in order: "X, Facebook", never "X, X, Facebook, Facebook" when two
- * channels share one account (a legacy row, a second product on the same profile). */
+ * channels share one account (a legacy row, a second row on the same profile). */
 export function uniqueLabels(needs) {
   return [...new Set(needs.map(n => signInLabel(n, needs)))];
 }

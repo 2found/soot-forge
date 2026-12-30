@@ -3,14 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { world } from './desk-world.mjs';
 
-const X = { id: 'x-acme', account: '@acme', rules: { product: 'acme' } };
+const X = { id: 'x-acme', account: '@acme' };
 
 test('desk: an X channel row paused signed_out shows signed_out, a blocker with its fix, and the profile gives its sign-in', async () => {
   const w = await world({ hub: false });
   await w.call('channels_setup', { channels: [X] });
   assert.equal(w.store.data.channels.find(c => c.key === 'x-acme').paused_reason, 'signed_out');
   const ch = await w.view({ view: 'channels' });
-  const cell = ch.rows.find(r => r.product === 'acme').cells.x;
+  const cell = ch.cells.x;
   assert.deepEqual([cell.state, cell.via, cell.accounts.map(a => [a.channel, a.state])], ['signed_out', 'browser', [['x-acme', 'signed_out']]]);
   const today = await w.view({ view: 'today' });
   const b = today.blockers.find(x => x.kind === 'signed_out' && x.channel === 'x');
@@ -18,15 +18,8 @@ test('desk: an X channel row paused signed_out shows signed_out, a blocker with 
   // Signed in again (the row resumed): the cell is ok and the blocker is gone.
   await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-acme' }], { paused: false, paused_reason: null });
   const after = await w.view({ view: 'channels' });
-  assert.equal(after.rows.find(r => r.product === 'acme').cells.x.state, 'ok');
+  assert.equal(after.cells.x.state, 'ok');
   assert.equal((await w.view({ view: 'today' })).blockers.some(x => x.kind === 'signed_out'), false);
-});
-
-test('desk non-happy: another product\'s signed-out X row never turns acme\'s X cell signed_out', async () => {
-  const w = await world({ hub: false });
-  await w.call('channels_setup', { channels: [{ id: 'x-beta', account: '@beta', rules: { product: 'beta' } }] });
-  const ch = await w.view({ view: 'channels' });
-  assert.notEqual(ch.rows.find(r => r.product === 'acme').cells.x.state, 'signed_out');
 });
 
 test('due: three signed-out platforms on one profile are one card; a hand channel and a channel set to a person raise none', async () => {
@@ -53,7 +46,7 @@ test('due: three signed-out platforms on one profile are one card; a hand channe
 test('desk with the hub bound: the X cell reads the plugin\'s own signed-out row, never the retired hub queue\'s account as ok', async () => {
   const w = await world();
   await w.call('channels_setup', { channels: [X] });
-  const cell = (await w.view({ view: 'channels' })).rows.find(r => r.product === 'acme').cells.x;
+  const cell = (await w.view({ view: 'channels' })).cells.x;
   assert.deepEqual([cell.state, cell.via], ['signed_out', 'browser']);
 });
 

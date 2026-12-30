@@ -30,13 +30,13 @@ async function itemOf(store, site, slug) {
  * (counted.mjs). Best effort: the post is already live,
  * so a store error never turns the publish into a failure.
  */
-async function recordRelease(store, { site, slug, revision, title, status, project, data, now }) {
+async function recordRelease(store, { site, slug, revision, title, status, data, now }) {
   try {
     const item = await itemOf(store, site, slug);
     const lang = (item?.meta?.langs ?? []).find(l => l?.site === site && l?.slug === slug)?.lang ?? null;
     const key = `autopublish:${site}:${slug}`;
     const at = new Date(now).toISOString();
-    const row = { bundle: 'autopublish', ref: item?.ref ?? `${site}/${slug}`, product: item?.product ?? item?.meta?.product ?? project ?? null, channel: 'blog', lang, site, slug,
+    const row = { bundle: 'autopublish', ref: item?.ref ?? `${site}/${slug}`, channel: 'blog', lang, site, slug,
       revision, title, slot_at: at, intent_at: at, state: status === 'published' ? 'posted' : 'pulled', url: data?.url ?? null,
       outcome: { status, at, ...(status === 'published' ? await countMark(store, { key, site, slug }) : {}) } };
     if (await store.one('releases', [eq('key', key)])) await store.update('releases', [eq('key', key)], row);
@@ -44,7 +44,7 @@ async function recordRelease(store, { site, slug, revision, title, status, proje
   } catch { /* the hub already answered: the post's state is the hub's, the record is a convenience */ }
 }
 
-export async function cms_autopublish(input, { env, fetch: fetchImpl, soot, approval, project, store, now = Date.now() }) {
+export async function cms_autopublish(input, { env, fetch: fetchImpl, soot, approval, team, store, now = Date.now() }) {
   const site = String(input?.site ?? '');
   const status = input?.status ?? 'published';
   if (!SITE.test(site) || site.length > 64) fail('invalid_request', 'site is a hub site id (lowercase words joined by hyphens).');
@@ -57,13 +57,13 @@ export async function cms_autopublish(input, { env, fetch: fetchImpl, soot, appr
       fail('site_not_autopublish', `Site "${site}" does not go live without approval (${AUTOPUBLISH_ENV}: ${[...sites].join(', ')}). Nothing was published. Send it for approval with publish_bundle instead.`);
     }
     // Unasked, with no env list: a standing rule let it through, and a rule that frees a publish names the team.
-    if (!sites.size && !project) {
+    if (!sites.size && !team) {
       fail('site_not_autopublish', `Site "${site}" went to autopublish from a run with no team, and no standing rule frees that. Nothing was published. Send it for approval with publish_bundle instead.`);
     }
   }
   const res = await hubCall(env, 'cms_publish', { site, slug: input.slug, revision: input.revision, title: input.title, status }, { fetchImpl, timeoutMs: WRITE_TIMEOUT_MS, ...(soot ? { soot } : {}) });
   if (res.ok) {
-    if (store) await recordRelease(store, { site, slug: input.slug, revision: input.revision, title: input.title, status, project, data: res.data, now });
+    if (store) await recordRelease(store, { site, slug: input.slug, revision: input.revision, title: input.title, status, data: res.data, now });
     return res.data;
   }
   if (res.error === 'not_configured') fail('not_configured', 'MARKETING_HUB is not bound: there is no hub to publish to.');

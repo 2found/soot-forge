@@ -38,6 +38,6 @@ test('a rescan retitles a campaign indexed by an older desk, though its campaign
   await w.store.update('library', [eq('path', path)], { title: 'Ep 1' });
   assert.equal((await w.store.one('library', [eq('path', path)])).title, 'Ep 1');
   await w.call('library_scan', { hub: false });
-  const video = (await w.view({ view: 'content' })).items.find(i => i.format === 'video' && i.product === 'acme');
+  const video = (await w.view({ view: 'content' })).items.find(i => i.format === 'video');
   assert.equal(video.title, 'Một bộ hay để nghe');
 });

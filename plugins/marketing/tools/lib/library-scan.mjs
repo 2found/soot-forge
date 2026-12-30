@@ -45,12 +45,9 @@ export async function campaignDirs(root, channel) {
   return out;
 }
 
-/**
- * The `campaign` index rows of one channel plus each row's product (for the channel's majority vote). `products` is
- * {known: Set of product ids, channelProduct: Map channel → product id}.
- */
-export async function campaignRows(root, channel, { known, channelProduct }) {
-  const rows = [], camps = [];
+/** The `campaign` index rows of one channel. */
+export async function campaignRows(root, channel) {
+  const rows = [];
   for (const { slug, dir, entries } of await campaignDirs(root, channel)) {
     const cj = entries.some(x => x.name === 'campaign.json') ? await readText(root, `${dir}/campaign.json`, 2 * 1024 * 1024).then(text => ({ text, sha: sha(text) }), () => null) : null;
     const json = cj ? parse(cj.text) ?? {} : {};
@@ -60,13 +57,8 @@ export async function campaignRows(root, channel, { known, channelProduct }) {
     const delivered_at = delivery.length ? await mtimeOf(root, `${dir}/08-delivery`) : null;
     const tiktok = delivery.length ? await tiktokDelivery(root, `${dir}/08-delivery`) : null;
     const owner = entries.some(x => x.name === 'owner.json') ? parse(await readText(root, `${dir}/owner.json`, 64 * 1024).catch(() => '')) : null;
-    // A video channel folder is not a product: a campaign.json that names one products.json does not list (mvf writes
-    // the folder name there) belongs to the product that owns the folder.
-    const named = typeof json.product === 'string' && json.product ? json.product : null;
-    const product = named && known.has(named) ? named : channelProduct.get(channel) ?? named;
-    camps.push(product);
-    rows.push({ path: `${dir}/campaign.json`, kind: 'campaign', product, channel, series: typeof json.series === 'string' ? json.series : null, campaign: slug, title: campaignTitle(json, slug, tiktok?.caption), sha: cj?.sha ?? null, ref: refFor(`video:${channel}/${slug}`),
+    rows.push({ path: `${dir}/campaign.json`, kind: 'campaign', channel, series: typeof json.series === 'string' ? json.series : null, campaign: slug, title: campaignTitle(json, slug, tiktok?.caption), sha: cj?.sha ?? null, ref: refFor(`video:${channel}/${slug}`),
       meta: { platforms: Array.isArray(json.platforms) ? json.platforms.slice(0, 8) : [], delivered_at, goal: json.goal ?? null, languages: json.languages ?? null, stages, delivery, owner: owner && typeof owner === 'object' ? { approved: owner.approved ?? owner.ok ?? null, note: typeof owner.note === 'string' ? owner.note.slice(0, 500) : null, at: owner.at ?? null } : null, ai_label: json.ai_label ?? json.label_ai ?? null, ...(tiktok ? { tiktok } : {}) } });
   }
-  return { rows, camps };
+  return rows;
 }

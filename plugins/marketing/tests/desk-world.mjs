@@ -1,6 +1,6 @@
 // The desk world the desk and page suites share: an in-memory store, an
-// in-memory hub and a temp library with two products, a video channel with a
-// delivered campaign, a radar, an empty videos.csv and a channel with no product.
+// in-memory hub and a temp library with the team's setup, a video channel with a
+// delivered campaign, a radar, an empty videos.csv and a channel the setup does not name.
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,14 +19,11 @@ export const PUBLISH = ['cms_publish', 'social_publish', 'social_record'];
 export async function library({ teamFolder = false } = {}) {
   let root = await mkdtemp(join(tmpdir(), 'mk-desk-'));
   if (teamFolder) { root = join(root, 'team-folders', 'growth', 'MARKETING_ROOT'); await mkdir(root, { recursive: true }); }
-  await writeFile(join(root, 'products.json'), JSON.stringify({ products: [
-    { id: 'acme', name: 'Acme Truyện', mark: 'AT', site: 'acme.example', hub_site: 'acme', video_channels: ['acme-video'], accounts: { facebook: 'Trang Acme' } },
-    { id: 'beta', name: 'Beta', hub_site: 'beta' },
-  ] }));
+  await writeFile(join(root, 'setup.json'), JSON.stringify({ name: 'Acme Truyện', site: 'acme.example', hub_site: 'acme', video_channels: ['acme-video'], accounts: { facebook: 'Trang Acme' } }));
   const camp = join(root, 'channels/acme-video/campaigns/ep-1');
   await mkdir(join(camp, '08-delivery'), { recursive: true });
   await mkdir(join(camp, '05-scripts'), { recursive: true });
-  await writeFile(join(camp, 'campaign.json'), JSON.stringify({ slug: 'ep-1', product: 'acme', platforms: ['tiktok'], languages: ['vi'], series: 'hay' }));
+  await writeFile(join(camp, 'campaign.json'), JSON.stringify({ slug: 'ep-1', platforms: ['tiktok'], languages: ['vi'], series: 'hay' }));
   await writeFile(join(camp, '08-delivery/ep-1-final.mp4'), '');
   await mkdir(join(root, 'channels/acme-video/radar'), { recursive: true });
   await writeFile(join(root, 'channels/acme-video/radar/2026-11-23.md'), '# Radar\n\n| # | Tên Việt | Thể loại | Tín hiệu | Onboard? |\n| --- | --- | --- | --- | --- |\n| 1 | [Bộ A](https://a.example) | tiên hiệp | 12k | _ |\n| 2 | Bộ B | đô thị | 4k | Không |\n');
@@ -41,7 +38,7 @@ export async function world({ hub = true, now = T0, teamFolder = false } = {}) {
   const w = { now, root: await library({ teamFolder }) };
   w.store = fakeStore({ clock: () => w.now });
   w.hub = fakeHub({ clock: () => w.now, sites: ['acme', 'beta'] });
-  w.env = { MARKETING_ROOT: w.root, ...(hub ? hubEnv() : {}) };
+  w.env = { SOOT_TEAM: 'growth', MARKETING_ROOT: w.root, ...(hub ? hubEnv() : {}) };
   // w.fetch (when set) stands in for the hub's, e.g. to compose a fake Nest runtime (fake-runtime.mjs).
   // A refusal comes back as {error: {code, message}}, as the CLI prints it.
   w.call = (name, input, ctx = {}, over = {}) => run(name, { input, ...ctx }, { store: over.store ?? w.store, now: w.now, env: over.env ?? w.env, fetchImpl: over.fetch ?? w.fetch ?? w.hub.fetch })
@@ -55,7 +52,7 @@ export async function world({ hub = true, now = T0, teamFolder = false } = {}) {
 export const BLOG = { lang: 'vi', title: 'Chín bộ tiên hiệp nên đọc', summary: 'Chín bộ đáng đọc, mỗi bộ một lý do.', body: 'Bài viết về chín bộ tiên hiệp.\n\nĐọc ở acme.example.' };
 export const XPOST = { channel: 'x', lang: 'vi', text: 'Chín bộ tiên hiệp nên đọc tuần này.', link: 'https://acme.example/blog/tien-hiep' };
 export async function saved(w, extra = {}) {
-  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST], ...extra });
+  const s = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG], posts: [XPOST], ...extra });
   // The hub already holds the item's X post (the retired queue's row), so bundleOf and the release tests have it.
   if (s.ok && !w.hub.social.size && w.env.MARKETING_HUB) await hubX(w, s.ref);
   return s;
@@ -67,7 +64,7 @@ export async function bundleOf(w, ref) {
   const b = await blog;
   const x = [...w.hub.social.values()][0];
   w.hub.calls.length = 0;
-  return { ref, product: 'acme', posts: [
+  return { ref, posts: [
     { channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: b.revision, title: b.title },
     { channel: 'x', lang: 'vi', id: x.id, revision: x.revision, text: x.text, link: x.link },
   ] };
@@ -87,7 +84,7 @@ export async function approve(w, b, ctx = {}) {
   const blog = w.store.data.releases.filter(r => r.bundle === bundle.key).sort((a, c) => String(a.slot_at).localeCompare(String(c.slot_at)))[0];
   for (const p of social) {
     const at = new Date(Date.parse(blog?.slot_at ?? new Date(w.now).toISOString()) + 20 * MIN).toISOString();
-    await w.store.insert('releases', { key: createHash('sha256').update(`${bundle.key}|${p.channel}:${p.id}`).digest('hex').slice(0, 40), bundle: bundle.key, ref: b.ref, product: b.product, channel: p.channel, lang: p.lang,
+    await w.store.insert('releases', { key: createHash('sha256').update(`${bundle.key}|${p.channel}:${p.id}`).digest('hex').slice(0, 40), bundle: bundle.key, ref: b.ref, channel: p.channel, lang: p.lang,
       site: null, slug: null, hub_id: p.id ?? null, revision: p.revision, title: String(p.text).slice(0, 120), text_hash: postHash(p.text, p.link ?? null), not_before: null,
       state: blog?.state ?? 'scheduled', slot_at: at, intent_at: null, outcome: null, url: null, reason: null });
   }

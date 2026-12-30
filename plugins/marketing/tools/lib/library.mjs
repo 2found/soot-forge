@@ -1,8 +1,8 @@
 // The marketing library: files under MARKETING_ROOT (the operator's folder),
 // indexed into the plugin table `library` so the desk never walks the disk on
 // open. Layout (spec §8):
-//   products.json                                   [{id, name, mark?, site?, hub_site?, video_channels?}]
-//   content/<product>/<yyyy-mm-dd>-<slug>/meta.json one item: ref, format, langs, posts, hub ids
+//   setup.json                                      the team's setup: {name, site?, hub_site?, blog?, accounts?, …}
+//   content/<yyyy-mm-dd>-<slug>/meta.json           one item: ref, format, langs, posts, hub ids
 //     <lang>.md, <channel>.<lang>.txt                 the words, one file per language and channel
 //   channels/<channel>/pack/series/<series>.json    mvf series overlays
 //   channels/<channel>/campaigns/<campaign>/        campaign.json, 0N-stage folders, delivery (08-delivery/<script>-<canvas>/)
@@ -26,9 +26,8 @@ export const TZ = 'Asia/Ho_Chi_Minh';
 export const ITEM_REF = /^MK-[0-9A-Z]{6}$/;
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
-export const PRODUCT_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
-/** A desk channel key, `<product>:<channel>`. */
-export const CHANNEL_KEY = /^([a-z0-9][a-z0-9-]{0,31}):(blog|x|facebook|tiktok|reddit|community|newsletter)$/;
+/** A desk channel. */
+export const CHANNEL_KEY = /^(blog|x|facebook|tiktok|reddit|community|newsletter)$/;
 const LANGS = new Set(['vi', 'en']);
 const SOCIAL = new Set(['x', 'facebook', 'tiktok', 'reddit']);
 export const FORMATS = new Set(['blog', 'social', 'video', 'community', 'newsletter', 'launch']);
@@ -39,7 +38,7 @@ export const TITLE_MAX = { reddit: 300, hn: 80, devto: 128 };
 const MAX_ROWS = 500;
 
 export const sha = (text) => createHash('sha256').update(String(text)).digest('hex');
-/** A stable MK- ref from what makes an item itself (product, slug, a hub id): the same input, the same ref. */
+/** A stable MK- ref from what makes an item itself (its slug, a hub id): the same input, the same ref. */
 export function refFor(seed) {
   const h = createHash('sha256').update(String(seed)).digest();
   let out = '';
@@ -62,26 +61,23 @@ export const newsletterHash = (subject, preheader, body) => sha(['newsletter', s
 /** The local id of a part that has no hub id (a hand-off post, a community post, a newsletter): one per item and language. */
 export const localId = (ref, lang) => `${ref}.${lang}`;
 
-// ---------- products ----------
+// ---------- the team's setup ----------
 
-/** Products from products.json, else from what the hub and the store know. */
-export async function loadProducts({ root, hubSites = [], campaignProducts = [] } = {}) {
+/** The team's setup.json, else what its id says; `saved` is whether the file is there. `team` is the team's id (SOOT_TEAM). */
+export async function loadSetup(root, team = null) {
+  let raw = null;
   if (root) {
-    try {
-      const raw = JSON.parse(await readText(root, 'products.json', 64 * 1024));
-      const list = (Array.isArray(raw) ? raw : raw?.products ?? []).filter(p => p && typeof p.id === 'string' && PRODUCT_ID.test(p.id)).slice(0, 12);
-      if (list.length) return list.map(normalProduct);
-    } catch (e) {
+    try { raw = parseJSON(await readText(root, 'setup.json', 64 * 1024)); } catch (e) {
       if (e instanceof MarketingError && e.code === 'path_refused') throw e;
     }
   }
-  const ids = [...new Set([...hubSites, ...campaignProducts].filter(id => typeof id === 'string' && PRODUCT_ID.test(id)))].slice(0, 12);
-  return ids.map(id => normalProduct({ id }));
+  const saved = !!raw && typeof raw === 'object' && !Array.isArray(raw);
+  return { ...normalSetup(saved ? raw : {}, team), saved };
 }
 export const TIKTOK_HANDLE = /^[A-Za-z0-9._]{2,24}$/;
 const BROWSER_PROFILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 /**
- * A product's TikTok accounts, `[{handle, video_channel?, profile?}]`, from `accounts.tiktok` as an array of
+ * The team's TikTok accounts, `[{handle, video_channel?, profile?}]`, from `accounts.tiktok` as an array of
  * `{handle, video_channel, profile}` (a single object too) or the older text, "lohi (lohi-truyen), hoalongchannhan
  * (hoa-long-chan-nhan)" (a name, an optional video channel folder in brackets, commas between). Anything else is left out.
  */
@@ -100,30 +96,31 @@ export function tiktokAccounts(v) {
 /** The channel key one TikTok account posts on: `tiktok-<handle>`. */
 export const tiktokChannelId = (handle) => `tiktok-${String(handle).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`.slice(0, 32);
 
-/** How a product's blog is published: its own setting, else through the hub when there is one and to the site folder when not. */
-export const blogMode = (prod, hub) => prod?.blog ?? (hub ? 'hub' : 'folder');
-export function normalProduct(p) {
-  const name = typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 40) : p.id;
-  const mark = typeof p.mark === 'string' && p.mark.trim() ? p.mark.trim().slice(0, 3) : markOf(name);
+/** How the team's blog is published: its own setting, else through the hub when there is one and to the site folder when not. */
+export const blogMode = (setup, hub) => setup.blog ?? (hub ? 'hub' : 'folder');
+export function normalSetup(p, team = null) {
+  const name = typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 40) : team;
   // blog: "hub" (the hub posts it), {dir} (approved posts are written as Markdown into that folder), "none"; unset is the
   // way the desk runs (hub with a hub, the default folder without one).
   const dir = typeof p.blog?.dir === 'string' && p.blog.dir.trim() ? p.blog.dir.trim() : typeof p.blog_dir === 'string' && p.blog_dir.trim() ? p.blog_dir.trim() : null;
   const blog = p.blog === 'hub' ? 'hub' : p.blog === 'none' ? 'none' : (p.blog && typeof p.blog === 'object') || dir ? 'folder' : null;
   const langs = Array.isArray(p.langs) ? [...new Set(p.langs.filter(l => LANGS.has(l)))] : [];
   const tiktok = tiktokAccounts(p.accounts?.tiktok);
-  return { id: p.id, name, mark, site: typeof p.site === 'string' ? p.site.slice(0, 80) : null, hub_site: typeof p.hub_site === 'string' ? p.hub_site : p.id, video_channels: Array.isArray(p.video_channels) ? p.video_channels.filter(c => typeof c === 'string' && SLUG.test(c)).slice(0, 12) : [],
-    // Accounts the product has on a channel the hub may not know yet ("Chưa nối" rather than "Chưa có tài khoản").
+  return { name, site: typeof p.site === 'string' ? p.site.slice(0, 80) : null, hub_site: typeof p.hub_site === 'string' ? p.hub_site : team, video_channels: Array.isArray(p.video_channels) ? p.video_channels.filter(c => typeof c === 'string' && SLUG.test(c)).slice(0, 12) : [],
+    // Accounts the team has on a channel the hub may not know yet ("Chưa nối" rather than "Chưa có tài khoản").
     accounts: Object.fromEntries(['x', 'facebook'].filter(ch => typeof p.accounts?.[ch] === 'string' && p.accounts[ch].trim()).map(ch => [ch, p.accounts[ch].trim().slice(0, 80)])
       .concat(typeof p.accounts?.tiktok === 'string' && p.accounts.tiktok.trim() ? [['tiktok', p.accounts.tiktok.trim().slice(0, 80)]]
         : tiktok.length ? [['tiktok', tiktok.map(a => (a.video_channel ? `${a.handle} (${a.video_channel})` : a.handle)).join(', ').slice(0, 200)]] : [])),
     // Each TikTok account is its own browser channel (`tiktok-<handle>`), with the video channel folder it is cut in and its browser profile.
     tiktok_accounts: tiktok,
-    blog, blog_dir: blog === 'none' || blog === 'hub' ? dir : dir ?? `${p.id}/site/posts`,
+    blog, blog_dir: blog === 'none' || blog === 'hub' ? dir : dir ?? BLOG_DIR,
     targets: (Array.isArray(p.targets) ? p.targets : []).map(normalTarget).filter(Boolean).slice(0, 10),
     changelog: typeof p.changelog === 'string' && p.changelog.trim() ? p.changelog.trim().slice(0, 200) : null,
     langs: langs.length ? langs : null,
     newsletter: p.newsletter === true || p.channels?.newsletter === true };
 }
+/** Where a folder blog's posts go when no folder was chosen (created at the first write). */
+const BLOG_DIR = 'site/posts';
 /** A community target {id, kind, sub?, name?, rules?}, or null when it is not one. */
 export function normalTarget(t) {
   if (!t || typeof t !== 'object' || !TARGET_KINDS.includes(t.kind)) return null;
@@ -137,19 +134,18 @@ export function normalTarget(t) {
 /** A target's proper name, as the founder knows it ("r/selfhosted", "Hacker News"). */
 export const targetLabel = (t) => (!t ? null : t.kind === 'reddit' ? `r/${t.sub}` : t.kind === 'hn' ? 'Hacker News' : t.kind === 'devto' ? 'dev.to' : t.name ?? null);
 
-/** How many people a product's newsletter goes to: the lines of <product>/newsletter/subscribers.csv that hold an
+/** How many people the newsletter goes to: the lines of newsletter/subscribers.csv that hold an
  *  address, or null when there is no list. Only the count leaves this function, never an address. */
-export async function subscriberCount(root, product) {
-  if (!root || !PRODUCT_ID.test(product ?? '')) return null;
+export async function subscriberCount(root) {
+  if (!root) return null;
   try {
-    const text = await readText(root, `${product}/newsletter/subscribers.csv`, 8 * 1024 * 1024);
+    const text = await readText(root, 'newsletter/subscribers.csv', 8 * 1024 * 1024);
     return text.split(/\r?\n/).filter(l => /[^\s,;"]+@[^\s,;"]+\.[^\s,;"]+/.test(l)).length;
   } catch (e) {
     return null;
   }
 }
-/** Where a folder blog's posts go: the chosen folder, else <product>/site/posts (created at the first write). */
-export const blogDirOf = (p) => p.blog_dir ?? `${p.id}/site/posts`;
+export const blogDirOf = (setup) => setup.blog_dir ?? BLOG_DIR;
 const VERSION_HEAD = /^#{1,3}\s*\[?v?(\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.]+)?)\]?.*$/m;
 /** The newest release section of a CHANGELOG: {version, text} (text bounded), or null. */
 export async function changelogSection(root, path, max = 6000) {
@@ -172,11 +168,6 @@ export async function changelogVersion(root, path) {
     return /^#{1,3}\s*\[?v?(\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.]+)?)\]?/m.exec(text)?.[1] ?? null;
   } catch { return null; }
 }
-const markOf = (name) => {
-  const words = name.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/);
-  if (/^\d/.test(name)) return name.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2);
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).replace(/^./, c => c.toUpperCase());
-};
 
 // ---------- the index ----------
 
@@ -254,86 +245,68 @@ const num = (v) => (v === undefined || v === null || String(v).trim() === '' ? n
 
 /** Every library file the desk indexes, as rows of the `library` table. Reads only small files. */
 export { slugTitle };
-export async function collect(root) {
+export async function collect(root, team = null) {
   const rows = [];
-  const products = await loadProducts({ root });
-  const known = new Set(products.map(p => p.id));
-  const channelProduct = new Map();
-  for (const p of products) for (const c of p.video_channels) channelProduct.set(c, p.id);
-  if (await exists(root, 'products.json')) {
-    const f = await fileMeta(root, 'products.json');
-    rows.push({ path: 'products.json', kind: 'products', product: null, channel: null, series: null, campaign: null, title: 'products.json', sha: f.sha, ref: null, meta: { count: products.length, products } });
+  if (await exists(root, 'setup.json')) {
+    const f = await fileMeta(root, 'setup.json');
+    rows.push({ path: 'setup.json', kind: 'setup', channel: null, series: null, campaign: null, title: 'setup.json', sha: f.sha, ref: null, meta: { setup: await loadSetup(root, team) } });
   }
-  for (const p of await list(root, 'content')) {
-    if (!p.dir || !PRODUCT_ID.test(p.name)) continue;
-    for (const d of await list(root, `content/${p.name}`)) {
-      if (!d.dir) continue;
-      const dir = `content/${p.name}/${d.name}`;
-      const names = (await list(root, dir)).filter(e => !e.dir).map(e => e.name);
-      if (!names.includes('meta.json')) continue;
-      const f = await fileMeta(root, `${dir}/meta.json`);
-      const meta = parseJSON(f.text);
-      if (!meta || !ITEM_REF.test(meta.ref ?? '')) continue;
-      rows.push({ path: `${dir}/meta.json`, kind: 'item', product: meta.product ?? p.name, channel: null, series: meta.series ?? null, campaign: meta.campaign ?? null, title: String(meta.title ?? d.name).slice(0, 300), sha: f.sha, ref: meta.ref, meta: { ...meta, dir, files: names.slice(0, 40) } });
-    }
+  for (const d of await list(root, 'content')) {
+    if (!d.dir) continue;
+    const dir = `content/${d.name}`;
+    const names = (await list(root, dir)).filter(e => !e.dir).map(e => e.name);
+    if (!names.includes('meta.json')) continue;
+    const f = await fileMeta(root, `${dir}/meta.json`);
+    const meta = parseJSON(f.text);
+    if (!meta || !ITEM_REF.test(meta.ref ?? '')) continue;
+    rows.push({ path: `${dir}/meta.json`, kind: 'item', channel: null, series: meta.series ?? null, campaign: meta.campaign ?? null, title: String(meta.title ?? d.name).slice(0, 300), sha: f.sha, ref: meta.ref, meta: { ...meta, dir, files: names.slice(0, 40) } });
   }
   for (const c of await list(root, 'channels')) {
     if (!c.dir) continue;
     const ch = c.name, base = `channels/${ch}`;
-    const { rows: campaigns, camps } = await campaignRows(root, ch, { known, channelProduct });
-    rows.push(...campaigns);
-    const product = channelProduct.get(ch) ?? majority(camps);
-    for (const r of rows) if (r.channel === ch && r.kind === 'campaign' && !r.product) r.product = product;
+    rows.push(...await campaignRows(root, ch));
     for (const e of await list(root, `${base}/pack/series`)) {
       if (e.dir || !/\.(json|md)$/.test(e.name) || e.name.startsWith('_')) continue;
       const f = await fileMeta(root, `${base}/pack/series/${e.name}`);
       const json = e.name.endsWith('.json') ? parseJSON(f.text) ?? {} : {};
       const series = e.name.replace(/\.(json|md)$/, '');
-      rows.push({ path: `${base}/pack/series/${e.name}`, kind: 'series', product, channel: ch, series, campaign: null, title: String(json.title ?? json.name ?? series).slice(0, 300), sha: f.sha, ref: null, meta: { about: typeof json._about === 'string' ? json._about.slice(0, 400) : null } });
+      rows.push({ path: `${base}/pack/series/${e.name}`, kind: 'series', channel: ch, series, campaign: null, title: String(json.title ?? json.name ?? series).slice(0, 300), sha: f.sha, ref: null, meta: { about: typeof json._about === 'string' ? json._about.slice(0, 400) : null } });
     }
     for (const e of await list(root, `${base}/radar`)) {
       if (e.dir || !/^\d{4}-\d{2}-\d{2}\.md$/.test(e.name)) continue;
       const f = await fileMeta(root, `${base}/radar/${e.name}`);
       const t = radarTable(f.text);
       const marks = t.col >= 0 ? t.rows.map(r => onboardOf(r.cells[t.col]).value) : [];
-      rows.push({ path: `${base}/radar/${e.name}`, kind: 'radar', product, channel: ch, series: null, campaign: null, title: e.name.replace(/\.md$/, ''), sha: f.sha, ref: null, meta: { rows: t.rows.length, yes: marks.filter(v => v === 'yes').length, no: marks.filter(v => v === 'no').length } });
+      rows.push({ path: `${base}/radar/${e.name}`, kind: 'radar', channel: ch, series: null, campaign: null, title: e.name.replace(/\.md$/, ''), sha: f.sha, ref: null, meta: { rows: t.rows.length, yes: marks.filter(v => v === 'yes').length, no: marks.filter(v => v === 'no').length } });
     }
     if (await exists(root, `${base}/metrics/videos.csv`)) {
       const f = await fileMeta(root, `${base}/metrics/videos.csv`);
       const v = videoRows(f.text);
-      rows.push({ path: `${base}/metrics/videos.csv`, kind: 'metrics', product, channel: ch, series: null, campaign: null, title: 'videos.csv', sha: f.sha, ref: null, meta: { rows: v.rows.length, posted: v.rows.filter(r => /^https:\/\//.test(r._url)).length, slugs: v.rows.slice(-200).map(r => ({ slug: r._slug || null, script: r.script || r.loai || null, posted: r._posted || null, url: /^https:\/\//.test(r._url) ? r._url : null, views_7d: r._views7, series: r._series || null })) } });
+      rows.push({ path: `${base}/metrics/videos.csv`, kind: 'metrics', channel: ch, series: null, campaign: null, title: 'videos.csv', sha: f.sha, ref: null, meta: { rows: v.rows.length, posted: v.rows.filter(r => /^https:\/\//.test(r._url)).length, slugs: v.rows.slice(-200).map(r => ({ slug: r._slug || null, script: r.script || r.loai || null, posted: r._posted || null, url: /^https:\/\//.test(r._url) ? r._url : null, views_7d: r._views7, series: r._series || null })) } });
     }
   }
   return rows;
 }
-const majority = (list) => {
-  const n = new Map();
-  for (const v of list) if (typeof v === 'string' && v) n.set(v, (n.get(v) ?? 0) + 1);
-  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-};
 
 /** Refresh the `library` index from disk: insert new paths, update changed ones, drop the gone (planned items stay). */
-export async function library_scan(input, { store, env, now, fetch: fetchImpl, soot }) {
+export async function library_scan(input, { store, env, now, team, fetch: fetchImpl, soot }) {
   const lr = await libraryRoot(env);
   if (!lr.ok) return lr.error === 'not_configured' ? skippedFor('MARKETING_ROOT') : { ok: false, error: { code: `library_${lr.error}`, message: 'MARKETING_ROOT is not a readable folder.' } };
-  const { fresh, added, changed, removed } = await refreshIndex(store, lr.root, now);
-  // U10: hub drafts of a product site that no library item names show as "chưa có tệp".
+  const { fresh, added, changed, removed } = await refreshIndex(store, lr.root, now, team);
+  // U10: hub drafts of the team's site that no library item names show as "chưa có tệp".
   const hubOnly = [];
   if (hubBinding(env).ok && input?.hub !== false) {
-    const products = await loadProducts({ root: lr.root });
+    const { hub_site: site } = await loadSetup(lr.root, team);
     const named = new Set(fresh.filter(r => r.kind === 'item').flatMap(r => (r.meta.langs ?? []).map(l => `${l.site}/${l.slug}`)));
-    for (const p of products) {
-      const res = await hubCall(env, 'cms_list', { site: p.hub_site, limit: 50 }, { fetchImpl, soot });
-      if (!res.ok) continue;
-      for (const post of res.data.posts ?? []) if (!named.has(`${p.hub_site}/${post.slug}`)) hubOnly.push({ product: p.id, site: p.hub_site, slug: post.slug, title: post.title, status: post.status });
-    }
+    const res = await hubCall(env, 'cms_list', { site, limit: 50 }, { fetchImpl, soot });
+    for (const post of res.ok ? res.data.posts ?? [] : []) if (!named.has(`${site}/${post.slug}`)) hubOnly.push({ site, slug: post.slug, title: post.title, status: post.status });
   }
   return { ok: true, files: fresh.length, added, changed, removed, hub_only: hubOnly.slice(0, 50), hub_only_count: hubOnly.length, notify: false, wake: false };
 }
 
 /** Refresh the index rows from disk (no hub). */
-export async function refreshIndex(store, root, now) {
-  const fresh = await collect(root);
+export async function refreshIndex(store, root, now, team = null) {
+  const fresh = await collect(root, team);
   if (fresh.length > MAX_ROWS) fresh.length = MAX_ROWS;
   const old = await store.query('library', [], { order: 'path', desc: false, limit: MAX_ROWS });
   const byPath = new Map(old.map(r => [r.path, r]));
@@ -347,7 +320,7 @@ export async function refreshIndex(store, root, now) {
     if (r.kind === 'item' && prev?.meta) r.meta = { ...r.meta, state: newer(prev.meta, r.meta).state ?? r.meta.state };
     const row = { ...r, mtime: stamp };
     if (!prev) { try { await store.insert('library', row); added++; } catch (e) { if (e.code !== 'conflict') throw e; } continue; }
-    if (prev.sha !== r.sha || JSON.stringify(prev.meta) !== JSON.stringify(r.meta) || prev.product !== r.product || prev.title !== r.title) { await store.update('library', [eq('path', r.path)], row); changed++; }
+    if (prev.sha !== r.sha || JSON.stringify(prev.meta) !== JSON.stringify(r.meta) || prev.title !== r.title) { await store.update('library', [eq('path', r.path)], row); changed++; }
   }
   for (const r of old) if (!seen.has(r.path) && !(r.kind === 'item' && r.meta?.planned)) { await store.remove('library', [eq('path', r.path)]); removed++; }
   return { fresh, added, changed, removed };
@@ -356,8 +329,8 @@ const newer = (a, b) => (String(a.updated_at ?? '') > String(b.updated_at ?? '')
 
 // ---------- items: create (desk) and item_save (Writer) ----------
 
-/** The folder of an item: content/<product>/<day>-<slug>. */
-export const itemDir = (product, day, slug) => `content/${product}/${day}-${slug}`;
+/** The folder of an item: content/<day>-<slug>. */
+export const itemDir = (day, slug) => `content/${day}-${slug}`;
 export const slugify = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'muc';
 
 /** The library row of an item, by ref. */
@@ -365,6 +338,11 @@ export async function itemRow(store, ref) {
   return store.one('library', [eq('ref', ref), eq('kind', 'item')]);
 }
 
+/** The item a slug names: the one item_save started for it, else the newest that carries it. */
+async function itemBySlug(store, slug) {
+  const rows = (await store.query('library', [eq('kind', 'item')], { order: 'mtime', desc: true, limit: MAX_ROWS })).filter(r => r.meta?.slug === slug);
+  return rows.find(r => r.ref === refFor(`item:${slug}`)) ?? rows[0] ?? null;
+}
 /** Record or refresh an item's row (and its meta.json when the library is set). */
 export async function putItem(store, root, meta, { now }) {
   const path = `${meta.dir}/meta.json`;
@@ -376,7 +354,7 @@ export async function putItem(store, root, meta, { now }) {
     await writeText(root, path, text);
     digest = sha(text);
   }
-  const row = { path, kind: 'item', product: meta.product, channel: null, series: meta.series ?? null, campaign: meta.campaign ?? null, title: String(meta.title ?? '').slice(0, 300), mtime: meta.updated_at, sha: digest, ref: meta.ref, meta: { ...meta, planned: !root } };
+  const row = { path, kind: 'item', channel: null, series: meta.series ?? null, campaign: meta.campaign ?? null, title: String(meta.title ?? '').slice(0, 300), mtime: meta.updated_at, sha: digest, ref: meta.ref, meta: { ...meta, planned: !root } };
   const prev = await store.one('library', [eq('path', path)]);
   if (prev) await store.update('library', [eq('path', path)], row);
   else { try { await store.insert('library', row); } catch (e) { if (e.code !== 'conflict') throw e; await store.update('library', [eq('path', path)], row); } }
@@ -394,13 +372,13 @@ const str = (v, n, field) => {
 /**
  * item_save: the Writer saves one item (a blog in one or two languages and the social posts made from it, a social
  * post on its own, a community post, a newsletter, or a launch plugin: blog + X + Show HN): the files under
- * content/<product>/<day>-<slug>/ and, when MARKETING_HUB is set and the product's blog goes through it, the hub
+ * content/<day>-<slug>/ and, when MARKETING_HUB is set and the team's blog goes through it, the hub
  * drafts (cms_save per language, social_queue / social_update per post). Community posts and newsletters never go to
  * the hub. Effect-keyed: the same content saved again changes nothing; a changed text moves the item's revision (and
  * the hub revision), which withdraws an approval in waiting. `pretest` records a Micro Fish verdict on the revision.
  */
 // ---------- file_read ----------
-// The team reads the founder's own words (brand.md, notes, CHANGELOG, products.json) from the library with this, and
+// The team reads the founder's own words (brand.md, notes, CHANGELOG, setup.json) from the library with this, and
 // nothing else: confined to MARKETING_ROOT by the root helpers (no `..`, no link that leaves it), never a dot-file
 // or node_modules (where secrets and dependencies live), text only, and bounded per call. A folder answers its names.
 export const FILE_READ_MAX = 256 * 1024;
@@ -431,28 +409,23 @@ export async function file_read(input, { env }) {
   return { ok: true, path: rel, size: text.length, offset, text: text.slice(offset, end), next_offset: end < text.length ? end : null };
 }
 
-export async function item_save(input, { store, env, now, fetch: fetchImpl, soot }) {
+export async function item_save(input, { store, env, now, team, fetch: fetchImpl, soot }) {
   const lr = await libraryRoot(env);
   if (!lr.ok) fail('needs_credential', 'item_save writes the library: set MARKETING_ROOT (Cài đặt › Kết nối) first.');
-  const product = str(input.product, 32, 'product');
-  if (!product || !PRODUCT_ID.test(product)) fail('invalid_request', 'product is a product id (products.json).');
-  const products = await loadProducts({ root: lr.root, hubSites: [product] });
-  const prod = products.find(p => p.id === product);
-  if (!prod) fail('invalid_request', `product "${product}" is not in products.json.`);
+  const setup = await loadSetup(lr.root, team);
   let existing = null;
   if (input.ref !== undefined) {
     if (!ITEM_REF.test(input.ref)) fail('invalid_request', 'ref is MK-XXXXXX.');
     existing = await itemRow(store, input.ref);
     if (!existing) fail('not_found', `No item ${input.ref}; leave ref out to start one.`);
     // A ref carried over from other work in the same chat would write over that item, approved words included.
-    if (existing.product !== product) fail('wrong_item', `${input.ref} is "${existing.title}" of ${existing.product}, not of ${product}. Nothing was saved. Leave ref out to start an item of ${product}.`);
     const own = existing.meta?.slug, asked = str(input.slug, 80, 'slug');
     if (asked && own && asked !== own) fail('wrong_item', `${input.ref} is the item "${own}" ("${existing.title}"), not "${asked}". Nothing was saved. Leave slug out to change that item, or leave ref out to start "${asked}".`);
   }
   const slug = str(input.slug, 80, 'slug') ?? existing?.meta?.slug ?? null;
   if (!slug || !SLUG.test(slug)) fail('invalid_request', 'slug is lower-case words joined by "-" (a-z, 0-9).');
-  // Saving the same product and slug again without a ref updates that item, never a second copy.
-  if (!existing) existing = await itemRow(store, refFor(`item:${product}:${slug}`));
+  // Saving the same slug again without a ref updates that item, never a second copy.
+  if (!existing) existing = await itemBySlug(store, slug);
   // A save that names no format keeps the item's own (a pre-test verdict on a community post stays a community post).
   const format = input.format ?? existing?.meta?.format ?? 'blog';
   if (!FORMATS.has(format)) fail('invalid_request', `format is ${[...FORMATS].join(', ')}.`);
@@ -495,15 +468,15 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
     return { channel: p.channel, lang: p.lang, text, link, key, hash: postHash(text, link) };
   });
   const prior = existing?.meta ?? {};
-  const C = input.community === undefined ? null : communityInput(input.community, { prod, prior, format });
+  const C = input.community === undefined ? null : communityInput(input.community, { setup, prior, format });
   const N = input.newsletter === undefined ? null : newsletterInput(input.newsletter, prior);
   const T = input.pretest === undefined ? undefined : pretestInput(input.pretest);
   // waiting: the one question the team cannot go on without the founder's answer (asked in Cần bạn too). null clears it.
   if (input.waiting !== undefined && input.waiting !== null && (typeof input.waiting !== 'string' || !input.waiting.trim() || input.waiting.length > 300)) fail('invalid_request', 'waiting is the question for the founder (1 to 300 characters), or null once answered.');
   const Q = input.waiting === undefined ? undefined : input.waiting === null ? null : input.waiting.trim();
   const day = prior.day ?? localDay(now, TZ);
-  const ref = existing?.ref ?? refFor(`item:${product}:${slug}`);
-  const dir = prior.dir ?? itemDir(product, day, slug);
+  const ref = existing?.ref ?? refFor(`item:${slug}`);
+  const dir = prior.dir ?? itemDir(day, slug);
   // What moved: a new or changed part is a new revision of the item; the same words again are not.
   const was = (list, k) => list.find(k)?.hash ?? null;
   const changed = L.some(l => was(prior.langs ?? [], x => x.lang === l.lang) !== l.hash)
@@ -512,7 +485,7 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
   const idea = format === 'video' && !L.length && !P.length && !(prior.posts ?? []).length;
   const revision = changed ? (prior.revision ?? 0) + 1 : prior.revision ?? (first ? null : 1);
   const meta = {
-    ...prior, ref, product, format, slug, day, dir,
+    ...prior, ref, format, slug, day, dir,
     title: L[0]?.title ?? C?.title ?? N?.subject ?? str(input.title, 200, 'title') ?? prior.title ?? P[0]?.text.slice(0, 80) ?? slug,
     series: str(input.series, 80, 'series') ?? prior.series ?? null,
     campaign: str(input.campaign, 80, 'campaign') ?? prior.campaign ?? null,
@@ -529,16 +502,16 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
   };
   if (meta.state === 'stopped') fail('stopped', `${ref} was stopped on the desk; only the Editor reopens it (item_save with reopen: true after the founder asked).`);
   const hub = hubBinding(env).ok;
-  // A product whose blog is a site folder (or none) keeps its blog off the hub: approved posts are written to the folder.
-  const hubBlog = hub && !['folder', 'none'].includes(prod.blog);
-  const site = prod.hub_site;
+  // A blog that is a site folder (or none) stays off the hub: approved posts are written to the folder.
+  const hubBlog = hub && !['folder', 'none'].includes(setup.blog);
+  const site = setup.hub_site;
   // The hub is asked first: words it refuses (a post that is scheduled or live) never replace the files that go with
   // what it holds. A hub that cannot be reached refuses nothing: the files are saved, and the save says what is missing.
   const kept = new Map();
   let lost = null;
   for (const l of hubBlog ? L : []) {
     const old = meta.langs.find(x => x.lang === l.lang) ?? {};
-    // Words saved only as files are new to the hub, though they did not change (the product moved its blog there).
+    // Words saved only as files are new to the hub, though they did not change (the team moved its blog there).
     if (!old.local && old.hash === l.hash) continue;
     const res = await hubCall(env, 'cms_save', { site, slug: l.slug, request_id: uuidFor(`cms_save:${site}:${l.slug}:${l.hash}`), expected_revision: old.local ? 0 : old.revision ?? 0, title: l.title, summary: l.summary, body_markdown: l.body.trim(), language: l.lang, status: 'draft' }, { fetchImpl, timeoutMs: WRITE_TIMEOUT_MS, soot });
     if (res.ok) { kept.set(l.lang, res.data); continue; }
@@ -563,14 +536,14 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
       entry.preview_url = saved.preview_url ?? null;
       entry.status = saved.status;
       delete entry.local;
-    } else if (!hubBlog) { Object.assign(entry, local(old, l.hash)); hubNotes.push(`${l.lang}: ${hub ? `the ${prod.blog} blog stays off the hub` : 'no hub'}, saved as files only`); }
+    } else if (!hubBlog) { Object.assign(entry, local(old, l.hash)); hubNotes.push(`${l.lang}: ${hub ? `the ${setup.blog} blog stays off the hub` : 'no hub'}, saved as files only`); }
     meta.langs = [...meta.langs.filter(x => x.lang !== l.lang), entry];
   }
   for (const p of P) {
     const old = meta.posts.find(x => x.channel === p.channel && x.lang === p.lang) ?? {};
     const entry = { ...old, channel: p.channel, lang: p.lang, file: `${p.channel}.${p.lang}.txt`, hash: p.hash, link: p.link };
     // A social part is a P- draft of the posts chain (item-social.mjs); one with no channel to go on stays a file.
-    const saved = await savePart({ store, now, soot }, { ref, product, primary: prod.langs?.[0] ?? 'vi', old, part: p });
+    const saved = await savePart({ store, now, soot }, { ref, primary: setup.langs?.[0] ?? 'vi', old, part: p });
     if (saved.entry) { Object.assign(entry, saved.entry); delete entry.local; } else Object.assign(entry, local(old, p.hash));
     if (saved.note) hubNotes.push(saved.note);
     meta.posts = [...meta.posts.filter(x => !(x.channel === p.channel && x.lang === p.lang)), entry];
@@ -588,7 +561,7 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
   if (changed) meta.revised_at = new Date(now).toISOString();
   await putItem(store, lr.root, meta, { now });
   return {
-    ok: true, ref, dir, product, format, revision: meta.revision ?? null,
+    ok: true, ref, dir, format, revision: meta.revision ?? null,
     blog: meta.langs.map(l => ({ lang: l.lang, site: l.site, slug: l.slug, revision: l.revision ?? null, preview_url: l.preview_url ?? null, ...(l.local ? { local: true } : {}) })),
     social: meta.posts.map(p => ({ channel: p.channel, lang: p.lang, id: p.id ?? null, revision: p.revision ?? null, ...(p.status ? { status: p.status } : {}), ...(p.local ? { local: true } : {}) })),
     ...(meta.community ? { community: { lang: meta.community.lang, target: meta.community.target, revision: meta.community.revision } } : {}),
@@ -599,12 +572,12 @@ export async function item_save(input, { store, env, now, fetch: fetchImpl, soot
   };
 }
 
-function communityInput(c, { prod, prior, format }) {
+function communityInput(c, { setup, prior, format }) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) fail('invalid_request', 'community is {target, title, body, lang?}.');
-  const lang = c.lang ?? prior.community?.lang ?? (format === 'launch' ? 'en' : prod.langs?.[0] ?? 'vi');
+  const lang = c.lang ?? prior.community?.lang ?? (format === 'launch' ? 'en' : setup.langs?.[0] ?? 'vi');
   if (!LANGS.has(lang)) fail('invalid_request', 'community.lang is vi or en.');
-  const target = targetOf(c.target, prod, prior.community?.target ?? prior.target ?? null) ?? prior.community?.target ?? prior.target ?? (format === 'launch' ? { id: 'hn', kind: 'hn' } : prod.targets[0] ?? null);
-  if (!target) fail('invalid_request', `community.target is one of ${prod.id}'s targets (${prod.targets.map(t => t.id).join(', ') || 'none yet'}) or {kind: "other", name}.`);
+  const target = targetOf(c.target, setup, prior.community?.target ?? prior.target ?? null) ?? prior.community?.target ?? prior.target ?? (format === 'launch' ? { id: 'hn', kind: 'hn' } : setup.targets[0] ?? null);
+  if (!target) fail('invalid_request', `community.target is one of the team's targets (${setup.targets.map(t => t.id).join(', ') || 'none yet'}) or {kind: "other", name}.`);
   const title = str(c.title, 300, 'community.title');
   const body = typeof c.body === 'string' ? c.body : '';
   if (!title || !body.trim()) fail('invalid_request', 'community needs title and body.');
@@ -613,12 +586,12 @@ function communityInput(c, { prod, prior, format }) {
   if (max && [...title].length > max) fail('invalid_request', `community.title is at most ${max} characters for ${targetLabel(target)}.`);
   return { lang, target, title, body: body.trim(), title_max: max, hash: communityHash(title, body) };
 }
-/** A target the input names: a target id of the product, or {kind, sub?, name?}. */
-export function targetOf(v, prod, prior = null) {
+/** A target the input names: a target id of the team's setup, or {kind, sub?, name?}. */
+export function targetOf(v, setup, prior = null) {
   if (v === undefined || v === null) return null;
   if (typeof v === 'string') {
-    const t = prod.targets.find(x => x.id === v) ?? (v === 'hn' || v === 'devto' ? { id: v, kind: v } : prior?.id === v ? prior : null);
-    if (!t) fail('invalid_request', `target "${v}" is not one of ${prod.id}'s targets (${prod.targets.map(x => x.id).join(', ') || 'none yet'}).`);
+    const t = setup.targets.find(x => x.id === v) ?? (v === 'hn' || v === 'devto' ? { id: v, kind: v } : prior?.id === v ? prior : null);
+    if (!t) fail('invalid_request', `target "${v}" is not one of the team's targets (${setup.targets.map(x => x.id).join(', ') || 'none yet'}).`);
     return t;
   }
   const t = normalTarget(v);
@@ -658,13 +631,13 @@ function pretestInput(t) {
 }
 
 /** What the desk asks the Editor for a new item. One function: a resend from the item sheet says the same words. */
-export function askText({ ref, to, format, product, topic, channels = [], series = null, target = null, source = null, changelog = null, notes = null, tiktok = [] }) {
-  // TikTok goes out per account: the ask names the product's tiktok-<handle> channels, the ones video_import takes.
+export function askText({ ref, to, format, topic, channels = [], series = null, target = null, source = null, changelog = null, notes = null, tiktok = [] }) {
+  // TikTok goes out per account: the ask names the team's tiktok-<handle> channels, the ones video_import takes.
   channels = channels.flatMap(c => (c === 'tiktok' && tiktok.length ? tiktok : [c]));
   const who = to === 'producer' ? 'Producer' : 'Writer';
   const what = { blog: 'bài blog', social: 'bài mạng xã hội', video: 'video', community: 'bài cộng đồng', newsletter: 'bản tin', launch: 'gói ra mắt (blog, X và Show HN)' }[format];
   return [
-    `Giao ${who} làm ${what} cho ${product} (${ref}): ${topic}`,
+    `Giao ${who} làm ${what} (${ref}): ${topic}`,
     channels.length ? `Kênh: ${channels.join(', ')}.` : null,
     series ? `Series: ${series}.` : null,
     target ? `Nơi đăng: ${targetLabel(target)}${target.rules ? ` (luật: ${target.rules})` : ''}. Lưu bằng item_save community {target: ${JSON.stringify(target.id ?? target)}, title, body}.` : null,
@@ -677,9 +650,8 @@ export function askText({ ref, to, format, product, topic, channels = [], series
 
 // ---------- library view ----------
 
-/** The library tree: per product (Bài viết, then each video channel's series, campaigns, radars, numbers), then "Kênh khác". */
-export function libraryTree(rows, products) {
-  const known = new Set(products.map(p => p.id));
+/** The library tree: Bài viết, each video channel (its series, campaigns, radars, numbers), then the brand sheet. */
+export function libraryTree(rows) {
   const byChannel = new Map();
   for (const r of rows) if (r.channel) { if (!byChannel.has(r.channel)) byChannel.set(r.channel, []); byChannel.get(r.channel).push(r); }
   const channelNode = (ch, list) => ({
@@ -690,37 +662,23 @@ export function libraryTree(rows, products) {
       ...list.filter(r => r.kind === 'metrics').map(() => ({ id: `metrics:${ch}`, kind: 'metrics', label: null, count: null })),
     ],
   });
-  const productOfChannel = (ch) => {
-    const fromProducts = products.find(p => p.video_channels.includes(ch))?.id;
-    if (fromProducts) return fromProducts;
-    const own = byChannel.get(ch).find(r => r.product)?.product;
-    return own && known.has(own) ? own : null;
-  };
-  const tree = products.map(p => ({
-    id: `product:${p.id}`, kind: 'product', product: p.id, label: p.name, children: [
-      { id: `posts:${p.id}`, kind: 'posts', label: null, count: rows.filter(r => r.kind === 'item' && r.product === p.id).length },
-      ...[...byChannel.keys()].filter(ch => productOfChannel(ch) === p.id).sort().map(ch => channelNode(ch, byChannel.get(ch))),
-      { id: `brand:${p.id}`, kind: 'brand', label: null, count: null },
-    ],
-  }));
-  const others = [...byChannel.keys()].filter(ch => !productOfChannel(ch)).sort();
-  if (others.length) tree.push({ id: 'other', kind: 'other', product: null, label: null, children: others.map(ch => channelNode(ch, byChannel.get(ch))) });
-  return tree;
+  return [
+    { id: 'posts', kind: 'posts', label: null, count: rows.filter(r => r.kind === 'item').length },
+    ...[...byChannel.keys()].sort().map(ch => channelNode(ch, byChannel.get(ch))),
+    { id: 'brand', kind: 'brand', label: null, count: null },
+  ];
 }
 
-const NODE = /^(product|brand|posts|channel|series|campaigns|campaign|radar|metrics|other):?([A-Za-z0-9._/-]{0,160})$/;
-/** One node's detail: posts | series | campaigns | campaign | radar | metrics. Reads at most one file. */
+const NODE = /^(brand|posts|channel|series|campaigns|campaign|radar|metrics):?([A-Za-z0-9._/-]{0,160})$/;
+/** One node's detail: brand | posts | series | campaigns | campaign | radar | metrics. Reads at most one file. */
 export async function libraryDetail(node, { rows, root, items = [] }) {
   const m = NODE.exec(String(node ?? ''));
   if (!m) fail('invalid_request', 'node is an id from the library tree.');
   const [, kind, key] = m;
   if (key.split('/').some(p => p === '..' || p === '.')) fail('invalid_request', 'node is an id from the library tree.');
   const [ch, rest] = key.includes('/') ? [key.slice(0, key.indexOf('/')), key.slice(key.indexOf('/') + 1)] : [key, ''];
-  if (kind === 'brand') {
-    if (!PRODUCT_ID.test(key)) fail('invalid_request', 'node is an id from the library tree.');
-    return { kind: 'brand', product: key, ...(root ? readBrand(await brandText(root, key)) : { why: 'library' }) };
-  }
-  if (kind === 'posts') return { kind: 'posts', product: key, items: items.filter(i => i.product === key).slice(0, 60) };
+  if (kind === 'brand') return { kind: 'brand', ...(root ? readBrand(await brandText(root)) : { why: 'library' }) };
+  if (kind === 'posts') return { kind: 'posts', items: items.slice(0, 60) };
   if (kind === 'campaigns' || kind === 'series') {
     const list = rows.filter(r => r.kind === 'campaign' && r.channel === ch && (kind === 'campaigns' || r.series === rest)).map(campaignRow);
     const series = kind === 'series' ? rows.find(r => r.kind === 'series' && r.channel === ch && r.series === rest) : null;
@@ -750,14 +708,12 @@ export async function libraryDetail(node, { rows, root, items = [] }) {
     const v = videoRows(await readText(root, r.path));
     return { kind: 'metrics', channel: ch, file: r.path, rows: v.rows.slice(-60).reverse().map(x => ({ posted: x._posted || null, series: x._series || null, slug: x._slug || null, platform: x._platform || null, url: /^https:\/\//.test(x._url) ? x._url : null, views_48h: x._views48, views_7d: x._views7 })) };
   }
-  if (kind === 'channel') return { kind: 'channel', channel: key, counts: countKinds(rows.filter(r => r.channel === key)) };
-  if (kind === 'product') return { kind: 'product', product: key, counts: countKinds(rows.filter(r => r.product === key)) };
-  return { kind: 'other', counts: countKinds(rows.filter(r => r.channel && !r.product)) };
+  return { kind: 'channel', channel: key, counts: countKinds(rows.filter(r => r.channel === key)) };
 }
 const countKinds = (rows) => Object.fromEntries(['item', 'series', 'campaign', 'radar', 'metrics'].map(k => [k, rows.filter(r => r.kind === k).length]));
 function campaignRow(r) {
   const m = r.meta ?? {};
-  return { id: r.campaign, title: r.title, product: r.product, series: r.series, path: r.path.replace(/\/campaign\.json$/, ''), platforms: m.platforms ?? [], stages: m.stages ?? [], delivered: (m.delivery ?? []).length > 0, owner: m.owner ?? null, ai_label: m.ai_label ?? null, ref: r.ref };
+  return { id: r.campaign, title: r.title, series: r.series, path: r.path.replace(/\/campaign\.json$/, ''), platforms: m.platforms ?? [], stages: m.stages ?? [], delivered: (m.delivery ?? []).length > 0, owner: m.owner ?? null, ai_label: m.ai_label ?? null, ref: r.ref };
 }
 const plain = (s) => String(s ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 400);
 const firstLink = (s) => /\]\((https:\/\/[^)\s]+)\)/.exec(String(s ?? ''))?.[1] ?? null;

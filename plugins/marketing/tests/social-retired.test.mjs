@@ -21,11 +21,11 @@ test('social_queue answers retired with the next steps, queues nothing at the hu
 
 test('a bundle with a social part is refused in every channel, executed or previewed; community and newsletter parts are not social', async () => {
   const w = await world();
-  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST] });
+  const s = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG], posts: [XPOST] });
   for (const channel of ['x', 'facebook', 'tiktok']) {
     const part = { channel, lang: 'vi', revision: s.revision, text: XPOST.text };
-    assert.equal((await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [part] })).error.code, 'retired', channel);
-    assert.equal((await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [part] }, { hook: 'tool.preflight' })).error.code, 'retired', channel);
+    assert.equal((await w.call('publish_bundle', { ref: s.ref, posts: [part] })).error.code, 'retired', channel);
+    assert.equal((await w.call('publish_bundle', { ref: s.ref, posts: [part] }, { hook: 'tool.preflight' })).error.code, 'retired', channel);
   }
   assert.equal(w.store.data.bundles.length + w.store.data.releases.length, 0, 'a refused bundle writes nothing');
 });
@@ -44,7 +44,7 @@ test('release_due still drains a row the hub era left: its data is kept and it i
 
 test('a video ask goes to the Producer, not the Builder', async () => {
   const w = await world();
-  const r = await w.act({ op: 'create', product: 'acme', format: 'video', topic: 'Một phút về Acme' });
+  const r = await w.act({ op: 'create', format: 'video', topic: 'Một phút về Acme' });
   assert.equal(r.to, 'producer');
   assert.match(r.ask_text, /Producer/);
   assert.doesNotMatch(r.ask_text, /Builder/);
@@ -52,9 +52,9 @@ test('a video ask goes to the Producer, not the Builder', async () => {
 
 test('a channel the founder posts by hand still gets the part as a P- draft, shown as a hand-off', async () => {
   const w = await world();
-  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: '@acme', rules: { product: 'acme' } }] });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: '@acme' }] });
   await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-acme' }], { publisher: 'hand' });
-  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST] });
+  const s = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG], posts: [XPOST] });
   assert.match(s.social[0].id, /^P-/, JSON.stringify(s));
   const it = await w.view({ view: 'item', ref: s.ref });
   assert.deepEqual(it.plan.filter(p => p.channel === 'x').map(p => p.state), ['handoff']);
@@ -62,12 +62,12 @@ test('a channel the founder posts by hand still gets the part as a P- draft, sho
 
 test('non-happy: saving an item whose part is a hub-era SP- draft keeps that draft and adds no P- post', async () => {
   const w = await world();
-  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: '@acme', rules: { product: 'acme' } }] });
-  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST] });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: '@acme' }] });
+  const s = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG], posts: [XPOST] });
   const row = w.store.data.library.find(r => r.kind === 'item' && r.meta?.ref === s.ref);
   row.meta.posts = row.meta.posts.map(p => p.channel === 'x' ? { ...p, id: 'SP-00000000A1' } : p);
   w.store.data.posts = w.store.data.posts.filter(p => p.kind !== 'social');
-  const again = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [{ ...XPOST, text: XPOST.text + ' Mới.' }] });
+  const again = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG], posts: [{ ...XPOST, text: XPOST.text + ' Mới.' }] });
   assert.equal(again.social.find(p => p.channel === 'x').id, 'SP-00000000A1');
   assert.equal(w.store.data.posts.filter(p => p.kind === 'social').length, 0, 'no second post beside the hub row');
   assert.ok((again.notes ?? again.hub_notes ?? []).some(n => /SP-00000000A1/.test(n)), JSON.stringify(again));

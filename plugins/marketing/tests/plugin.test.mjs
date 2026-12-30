@@ -51,7 +51,7 @@ test('every hub tool forwards to the hub through the MARKETING_HUB binding and n
   }
 });
 
-test('a site is any hub site id, so one plugin serves every product', () => {
+test('a site is any hub site id, so one plugin serves every team', () => {
   for (const site of ['lohi', '2novel', 'my-shop']) assert.ok(accepts('cms_list', { site }), site);
   for (const site of ['Lohi', '../x', 'a--b', '', 'x'.repeat(65)]) assert.ok(!accepts('cms_list', { site }), site);
   assert.ok(accepts('social_queue', { request_id: '7d0c7d55-1f7a-4d36-a2c2-6f0cba5ad2a1', channel: 'x', language: 'vi', text: 'Xin chào', source: { site: 'lohi', slug: 'chuong-moi' } }));
@@ -71,7 +71,7 @@ test('publishing still binds the reviewed revision', () => {
   for (const name of ['cms_publish', 'social_publish']) assert.equal(tools[name].run.preflight, true, name);
 });
 
-test('the plugin is product-neutral: brands live in each product\'s own skill', () => {
+test('the plugin is product-neutral: brands live in each team\'s own skill', () => {
   const files = [join(root, 'soot-plugin.json'), ...skills.map(s => join(root, s.file))];
   for (const file of files) {
     assert.ok(existsSync(file), file);

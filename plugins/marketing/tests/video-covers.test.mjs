@@ -26,8 +26,8 @@ const put = (root, rel, data) => { const p = join(root, rel); mkdirSync(dirname(
  */
 function campaign({ images = { 'cover.jpg': jpg(1) }, covers, caption = 'Người cuối cùng còn giữ kiếm.\n\n#tienhiep' } = {}) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'vc-')));
-  put(root, 'products.json', { products: [{ id: 'acme', name: 'Acme', video_channels: ['acme-video'], accounts: { tiktok: [{ handle: 'acme', video_channel: 'acme-video' }] } }] });
-  put(root, `${CAMP}/campaign.json`, { slug: 'ep-1', product: 'acme' });
+  put(root, 'setup.json', { name: 'Acme', video_channels: ['acme-video'], accounts: { tiktok: [{ handle: 'acme', video_channel: 'acme-video' }] } });
+  put(root, `${CAMP}/campaign.json`, { slug: 'ep-1' });
   put(root, `${CAMP}/05-scripts/s1.json`, { id: 's1', spine: { question: 'Tập 1' }, beats: [{ role: 'hook', onscreen: 'Bạn có biết?' }] });
   put(root, `${CAMP}/06-pretest/r1/decision.json`, { method: 'simulated-panel', winner: 's1/H1' });
   put(root, `${CAMP}/06-pretest/r1/microfish/judge.json`, { sim: 'micro-fish', stimuli: { A: { id: 's1/H1', kind: 'candidate', n: 40, watch_through: 60 }, C: { id: 'control', kind: 'control', n: 40, watch_through: 20 } } });
@@ -66,7 +66,7 @@ async function ready(w, id, at = w.now - MIN) {
 }
 /** The library item (MK-ABC123) the desk shows for the delivered TikTok video. */
 const ITEM = 'MK-ABC123';
-const libraryItem = w => w.store.insert('library', { path: `${CAMP}/campaign.json`, kind: 'campaign', ref: ITEM, product: 'acme', channel: 'acme-video', campaign: 'ep-1', title: 'Tập 1', meta: { platforms: ['tiktok'], delivery: ['final.mp4'], tiktok: { file: `${FOLDER}/tiktok/s1-H1-tiktok.mp4`, caption: 'cũ' } } });
+const libraryItem = w => w.store.insert('library', { path: `${CAMP}/campaign.json`, kind: 'campaign', ref: ITEM, channel: 'acme-video', campaign: 'ep-1', title: 'Tập 1', meta: { platforms: ['tiktok'], delivery: ['final.mp4'], tiktok: { file: `${FOLDER}/tiktok/s1-H1-tiktok.mp4`, caption: 'cũ' } } });
 const cleanup = root => rmSync(root, { recursive: true, force: true });
 
 // ---------- import ----------

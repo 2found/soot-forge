@@ -55,7 +55,7 @@ function rowOf(j, rt, now) {
   const ended = ms(runtime?.ended_at) ?? ms(j.ended_at);
   const live = state === 'running' || state === 'waiting';
   return {
-    key: j.key, title: j.title, product: j.product ?? null, ...makerOf(j), state, runtime_state: runtime?.state ?? null,
+    key: j.key, title: j.title, ...makerOf(j), state, runtime_state: runtime?.state ?? null,
     conversation_id: runtime?.conversation_id ?? j.runtime_job?.conversation_id ?? null,
     step: runtime ? stepOf(runtime) : null,
     started_at: j.started_at ?? runtime?.started_at ?? null, ended_at: runtime?.ended_at ?? j.ended_at ?? null,
@@ -71,8 +71,8 @@ function rowOf(j, rt, now) {
  * The jobs block of Hôm nay: {rows, partial, why?} or null when the plugin has no job to show. Running ones first, then the
  * ended of the last day; at most MAX_ROWS. Each running row with a runtime job is read once, all at the same time.
  */
-export async function jobsOf({ store, env, fetch: fetchImpl, now, product = null }) {
-  const ledger = (await readJobs(store, now).catch(() => [])).filter(j => !product || !j.product || j.product === product);
+export async function jobsOf({ store, env, fetch: fetchImpl, now }) {
+  const ledger = await readJobs(store, now).catch(() => []);
   const shown = ledger.filter(j => j.state === 'running' || j.state === 'waiting' || now - (ms(j.ended_at) ?? ms(j.at) ?? 0) < Math.max(ENDED_SHOWN_MS, FAILED_BLOCKS_MS));
   if (!shown.length) return null;
   const order = { running: 0, waiting: 1, failed: 2, done: 3 };
@@ -88,15 +88,15 @@ export async function jobsOf({ store, env, fetch: fetchImpl, now, product = null
 /** A failed job is a blocker for two days: what Hôm nay's list of "needs you" shows, with the chat that holds the log. */
 export function jobBlockers(jobs, now) {
   return (jobs?.rows ?? []).filter(r => r.state === 'failed' && !r.canceled && now - (ms(r.ended_at) ?? now) < FAILED_BLOCKS_MS).map(r => ({
-    id: `job_failed:${r.key}`, kind: 'job_failed', tone: 'err', product: r.product, at: r.ended_at, title_code: 'job_failed', title_args: { title: r.title },
+    id: `job_failed:${r.key}`, kind: 'job_failed', tone: 'err', at: r.ended_at, title_code: 'job_failed', title_args: { title: r.title },
     meta_code: 'job_failed_why', meta_args: { reason: r.reason ?? null, error: r.error ?? null },
     do: { label_code: 'open_job', ...(r.conversation_id ? { conversation_id: r.conversation_id } : {}), ...(r.task_id ? { task_id: r.task_id } : {}) },
   }));
 }
 
 /** Hôm nay with its jobs first: `jobs` right after the day, a failed job at the head of the blockers, `partial` when a read failed. */
-export async function withJobs(view, W, input, deps) {
-  const jobs = await jobsOf({ store: deps.store, env: deps.env, fetch: deps.fetch, now: W.now, product: input.product ?? null });
+export async function withJobs(view, W, deps) {
+  const jobs = await jobsOf({ store: deps.store, env: deps.env, fetch: deps.fetch, now: W.now });
   const { view: name, now, day, blockers, ...rest } = view;
   return { view: name, now, day, jobs, blockers: [...jobBlockers(jobs, W.now), ...blockers], ...rest, ...(jobs?.partial ? { partial: true } : {}) };
 }
@@ -105,13 +105,12 @@ export async function withJobs(view, W, input, deps) {
  * Nội dung's videos being made: the ledger's view (jobsView) with what the runtime knows of each running job laid over
  * it, the same way as Hôm nay, so the two tabs never disagree on a job that went quiet. A read that fails keeps the row.
  */
-export async function contentJobs(deps, now, product = null) {
+export async function contentJobs(deps, now) {
   const ledger = await readJobs(deps.store, now);
-  const view = jobsView(ledger, { now, product });
+  const view = jobsView(ledger, { now });
   if (!view) return view;
-  const mine = ledger.filter(j => !product || !j.product || j.product === product);
   const rows = await Promise.all(view.rows.map(async (r, i) => {
-    const j = mine[i];
+    const j = ledger[i];
     if (j && readable(j)) return overlay(r, await readTask(deps.env, deps.fetch, j.task));
     if (r.state !== 'running' || !j?.runtime_job?.id) return r;
     const rt = await readOne(deps.env, deps.fetch, j.runtime_job.id);

@@ -32,7 +32,7 @@ test('a MARKETING_ROOT escape is refused: a symlink out of the library, a relati
   const r = await w.act({ op: 'mark', file: 'channels/evil/radar/2026-11-23.md', row: 1, onboard: 'yes' });
   assert.equal(r.error.code, 'path_refused');
   assert.match(await readFile(join(outside, 'radar/2026-11-23.md'), 'utf8'), /\| 1 \| X \| _ \|/, 'nothing written outside');
-  assert.equal((await w.call('item_save', { product: 'acme', slug: 'x', langs: [BLOG] }, {}, { env: { ...w.env, MARKETING_ROOT: 'relative/path' } })).error.code, 'needs_credential');
+  assert.equal((await w.call('item_save', { slug: 'x', langs: [BLOG] }, {}, { env: { ...w.env, MARKETING_ROOT: 'relative/path' } })).error.code, 'needs_credential');
   const scan = await w.call('library_scan', {}, {}, { env: { ...w.env, MARKETING_ROOT: join(w.root, 'nope') } });
   assert.equal(scan.ok, false);
   assert.equal(scan.error.code, 'library_missing');
@@ -46,13 +46,13 @@ test('a MARKETING_ROOT escape is refused: a symlink out of the library, a relati
 
 test('item_save writes the files, the blog draft at the hub and each social part as a P- draft; the same text again changes nothing, a new text edits the draft', async () => {
   const w = await world();
-  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: '@acme', rules: { product: 'acme' } }] });
-  const save = (extra = {}) => w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST], ...extra });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: '@acme' }] });
+  const save = (extra = {}) => w.call('item_save', { slug: 'tien-hiep', langs: [BLOG], posts: [XPOST], ...extra });
   const posts = () => w.store.data.posts.filter(p => p.kind === 'social');
   const s = await save();
   assert.equal(s.ok, true, JSON.stringify(s));
   assert.match(s.ref, /^MK-[0-9A-Z]{6}$/);
-  assert.equal(s.ref, refFor('item:acme:tien-hiep'));
+  assert.equal(s.ref, refFor('item:tien-hiep'));
   const meta = JSON.parse(await readFile(join(w.root, s.dir, 'meta.json'), 'utf8'));
   assert.equal(meta.ref, s.ref);
   assert.match(await readFile(join(w.root, s.dir, 'vi.md'), 'utf8'), /^---\ntitle: "Chín bộ tiên hiệp nên đọc"/);
@@ -80,27 +80,25 @@ test('item_save writes the files, the blog draft at the hub and each social part
   assert.equal(w.publishes(), 0);
 });
 
-test('item_save non-happy: a ref of another product or another item is refused and touches nothing', async () => {
+test('item_save non-happy: a ref of another item is refused and touches nothing', async () => {
   const w = await world();
-  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG] });
+  const s = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG] });
   const file = join(w.root, s.dir, 'vi.md'), before = await readFile(file, 'utf8');
   const other = { ...BLOG, title: 'Thiệp Tết', body: 'Bài về thiệp Tết.' };
   w.hub.calls.length = 0;
-  for (const wrong of [{ product: 'beta' }, { product: 'beta', slug: 'thiep-tet' }, { product: 'acme', slug: 'thiep-tet' }]) {
-    const r = await w.call('item_save', { ref: s.ref, langs: [other], ...wrong });
-    assert.equal(r.error?.code, 'wrong_item', JSON.stringify(wrong));
-    assert.match(r.error.message, /Nothing was saved/);
-  }
+  const r = await w.call('item_save', { ref: s.ref, langs: [other], slug: 'thiep-tet' });
+  assert.equal(r.error?.code, 'wrong_item');
+  assert.match(r.error.message, /Nothing was saved/);
   assert.equal(await readFile(file, 'utf8'), before);
   assert.equal(w.hub.calls.length, 0);
-  assert.equal((await w.call('item_save', { ref: s.ref, product: 'acme', slug: 'tien-hiep', langs: [other] })).ok, true, 'its own slug is fine');
+  assert.equal((await w.call('item_save', { ref: s.ref, slug: 'tien-hiep', langs: [other] })).ok, true, 'its own slug is fine');
 });
 
 test('item_save non-happy: words the hub refuses never replace the files; a hub that is down leaves them saved', async () => {
   const w = await world();
-  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG] });
+  const s = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG] });
   const file = join(w.root, s.dir, 'vi.md'), before = await readFile(file, 'utf8');
-  const edit = { product: 'acme', slug: 'tien-hiep', langs: [{ ...BLOG, body: 'Bài viết lại.' }] };
+  const edit = { slug: 'tien-hiep', langs: [{ ...BLOG, body: 'Bài viết lại.' }] };
   w.hub.cms.get('acme/tien-hiep').revision = 9; // changed on the hub since
   const refused = await w.call('item_save', edit);
   assert.equal(refused.error?.code, 'hub_refused');
@@ -114,11 +112,11 @@ test('item_save non-happy: words the hub refuses never replace the files; a hub 
 
 test('item_save with no channel for the platform keeps the part as a file and says why; TikTok and Reddit stay files too', async () => {
   const w = await world();
-  const s = await w.call('item_save', { product: 'acme', slug: 'khong-kenh', format: 'social', posts: [XPOST, { channel: 'tiktok', lang: 'vi', text: 'Lời dẫn.' }, { channel: 'reddit', lang: 'en', text: 'Hi.' }] });
+  const s = await w.call('item_save', { slug: 'khong-kenh', format: 'social', posts: [XPOST, { channel: 'tiktok', lang: 'vi', text: 'Lời dẫn.' }, { channel: 'reddit', lang: 'en', text: 'Hi.' }] });
   assert.equal(s.ok, true, JSON.stringify(s));
   assert.deepEqual(s.social.map(p => [p.channel, p.id, p.local]), [['x', null, true], ['tiktok', null, true], ['reddit', null, true]]);
   assert.equal(s.notes.length, 3);
-  assert.match(s.notes[0], /no x channel for acme/);
+  assert.match(s.notes[0], /no x channel/);
   assert.equal(w.store.data.posts.length, 0, 'no draft without a channel');
   assert.equal(w.hub.calls.filter(c => c[0].startsWith('social')).length, 0);
 });
@@ -126,7 +124,7 @@ test('item_save with no channel for the platform keeps the part as a file and sa
 test('counts agree across the desk: Sắp lên counts hand-off videos, Bài viết counts hub-only posts', async () => {
   const w = await world();
   await saved(w);
-  await w.hub.fetch('http://127.0.0.1:18999/api/hub/v1/tool', { headers: { Authorization: `Bearer ${'t'.repeat(40)}` }, body: JSON.stringify({ operation: 'marketing_cms_save', input: { site: 'beta', slug: 'tu-hub', request_id: 'a', expected_revision: 0, title: 'Viết thẳng trên hub', summary: '', body_markdown: 'x', language: 'vi', status: 'draft' } }) });
+  await w.hub.fetch('http://127.0.0.1:18999/api/hub/v1/tool', { headers: { Authorization: `Bearer ${'t'.repeat(40)}` }, body: JSON.stringify({ operation: 'marketing_cms_save', input: { site: 'acme', slug: 'tu-hub', request_id: 'a', expected_revision: 0, title: 'Viết thẳng trên hub', summary: '', body_markdown: 'x', language: 'vi', status: 'draft' } }) });
   await w.call('library_scan', {});
   const sum = await w.view({ view: 'summary', approvals: [] });
   const tile = sum.tiles.find(t => t.id === 'scheduled');
@@ -135,12 +133,9 @@ test('counts agree across the desk: Sắp lên counts hand-off videos, Bài vi�
   assert.equal(tile.value, stage.count, 'the top tile and the content stage say the same number');
   assert.equal(tile.sub_args.handoff, 1, 'the delivered ep-1 waits on a person');
   const tree = (await w.view({ view: 'library' })).tree;
-  for (const p of ['acme', 'beta']) {
-    const node = tree.find(g => g.id === `product:${p}`).children.find(n => n.kind === 'posts');
-    const listed = (await w.view({ view: 'library', node: node.id })).detail.items.length;
-    assert.equal(node.count, listed, `${p}: the count is what the node lists`);
-  }
-  assert.equal(tree.find(g => g.id === 'product:beta').children.find(n => n.kind === 'posts').count, 1, 'the hub-only draft counts');
+  const listed = (await w.view({ view: 'library', node: 'posts' })).detail.items;
+  assert.equal(tree.find(n => n.id === 'posts').count, listed.length, 'the count is what the node lists');
+  assert.ok(listed.some(i => i.title === 'Viết thẳng trên hub'), 'the hub-only draft counts');
   // A video has waited since its delivery folder changed, not since the desk last indexed it.
   const since = new Date(T0 - 3 * DAY);
   await utimes(join(w.root, 'channels/acme-video/campaigns/ep-1/08-delivery'), since, since);
@@ -152,12 +147,12 @@ test('counts agree across the desk: Sắp lên counts hand-off videos, Bài vi�
 test('library_scan indexes items, campaigns, radars and videos.csv, and names hub posts with no file', async () => {
   const w = await world();
   await saved(w);
-  await w.hub.fetch('http://127.0.0.1:18999/api/hub/v1/tool', { headers: { Authorization: `Bearer ${'t'.repeat(40)}` }, body: JSON.stringify({ operation: 'marketing_cms_save', input: { site: 'beta', slug: 'tu-hub', request_id: 'a', expected_revision: 0, title: 'Viết thẳng trên hub', summary: '', body_markdown: 'x', language: 'vi', status: 'draft' } }) });
+  await w.hub.fetch('http://127.0.0.1:18999/api/hub/v1/tool', { headers: { Authorization: `Bearer ${'t'.repeat(40)}` }, body: JSON.stringify({ operation: 'marketing_cms_save', input: { site: 'acme', slug: 'tu-hub', request_id: 'a', expected_revision: 0, title: 'Viết thẳng trên hub', summary: '', body_markdown: 'x', language: 'vi', status: 'draft' } }) });
   const scan = await w.call('library_scan', {});
   assert.equal(scan.ok, true);
-  assert.deepEqual(scan.hub_only.map(h => [h.product, h.slug]), [['beta', 'tu-hub']]);
+  assert.deepEqual(scan.hub_only.map(h => h.slug), ['tu-hub']);
   const kinds = w.store.data.library.map(r => r.kind).sort();
-  assert.deepEqual(kinds, ['campaign', 'campaign', 'item', 'metrics', 'products', 'radar']);
+  assert.deepEqual(kinds, ['campaign', 'campaign', 'item', 'metrics', 'radar', 'setup']);
   const again = await w.call('library_scan', { hub: false });
   assert.deepEqual([again.added, again.changed, again.removed, again.hub_only.length], [0, 0, 0, 0]);
 });
@@ -177,7 +172,7 @@ test('publish_bundle preflight refuses a revision or a text that moved since the
   assert.match(social.error.message, /draft_save/);
   const ok = await pre({ ...b, posts: [b.posts[0]] });
   assert.ok(ok.preview, JSON.stringify(ok));
-  assert.match(ok.preview, /^Gói đăng MK-[0-9A-Z]{6} \(acme\): Chín bộ tiên hiệp nên đọc/);
+  assert.match(ok.preview, /^Gói đăng MK-[0-9A-Z]{6}: Chín bộ tiên hiệp nên đọc/);
   assert.match(ok.preview, /• Blog tiếng Việt · acme\/tien-hiep · bản 1 · \d\d:\d\d \d\d\/\d\d/);
   assert.equal(w.hub.calls.length, 0, 'preflight never calls the hub');
   assert.equal(w.store.data.bundles.length, 0);
@@ -188,7 +183,7 @@ test('a preflight refusal exits 1 with the reason on stderr, so the host shows n
   let out = '', err = '';
   child.stdout.on('data', c => { out += c; });
   child.stderr.on('data', c => { err += c; });
-  child.stdin.end(JSON.stringify({ hook: 'tool.preflight', input: { ref: 'nope', product: 'acme', posts: [] } }));
+  child.stdin.end(JSON.stringify({ hook: 'tool.preflight', input: { ref: 'nope', posts: [] } }));
   assert.equal(await new Promise(r => child.on('close', r)), 1);
   assert.equal(out, '');
   assert.match(err, /ref is the item ref/);
@@ -225,7 +220,7 @@ test('publish_bundle after Duyệt re-reads the hub and only records rows; a dra
 
 test('release_due refuses a row no executed bundle wrote: held, nothing sent', async () => {
   const w = await world();
-  await w.store.insert('releases', { key: 'forged', bundle: 'no-such-bundle', ref: 'MK-AAAAAA', product: 'acme', channel: 'blog', lang: 'vi', site: 'acme', slug: 'x', revision: 1, title: 'X', slot_at: new Date(T0 - MIN).toISOString(), state: 'scheduled' });
+  await w.store.insert('releases', { key: 'forged', bundle: 'no-such-bundle', ref: 'MK-AAAAAA', channel: 'blog', lang: 'vi', site: 'acme', slug: 'x', revision: 1, title: 'X', slot_at: new Date(T0 - MIN).toISOString(), state: 'scheduled' });
   const out = await w.call('release_due', {});
   assert.deepEqual(out.held.map(h => h.reason), ['no_bundle']);
   assert.equal(w.store.data.releases[0].state, 'held');
@@ -330,7 +325,7 @@ test('the release schedule answers each post that went live as one outcome: a lo
   const [blog, x] = w.store.data.releases;
   const tick = () => w.call('release_due', {}, { event: { source: 'schedule' } });
   // A post that was live before this version carries no mark and is never counted late.
-  await w.store.insert('releases', { key: 'old', bundle: 'old', ref: 'MK-OLD001', product: 'acme', channel: 'blog', site: 'acme', slug: 'old', title: 'Cũ', slot_at: '2026-11-01T00:00:00Z', state: 'posted', url: 'https://acme.example/blog/old', outcome: { status: 'published' } });
+  await w.store.insert('releases', { key: 'old', bundle: 'old', ref: 'MK-OLD001', channel: 'blog', site: 'acme', slug: 'old', title: 'Cũ', slot_at: '2026-11-01T00:00:00Z', state: 'posted', url: 'https://acme.example/blog/old', outcome: { status: 'published' } });
   w.now = Date.parse(blog.slot_at) + MIN;
   w.hub.lose.add('cms_publish');
   assert.equal((await tick()).outcome, undefined, 'nobody knows yet whether it went live');
@@ -394,11 +389,11 @@ test('every page_action op works and none of them publishes', async () => {
   const w = await world();
   const s = await saved(w);
   const ops = [
-    { op: 'pause', scope: 'channel', channel: 'acme:x' }, { op: 'resume', scope: 'channel', channel: 'acme:x' },
+    { op: 'pause', scope: 'channel', channel: 'x' }, { op: 'resume', scope: 'channel', channel: 'x' },
     { op: 'pause', scope: 'all' }, { op: 'resume', scope: 'all' },
-    { op: 'rules', channel: 'acme:x', cap_per_day: 2, spacing_min: 120, quiet: { from: '22:00', to: '08:00' } },
+    { op: 'rules', channel: 'x', cap_per_day: 2, spacing_min: 120, quiet: { from: '22:00', to: '08:00' } },
     { op: 'mark', file: 'channels/acme-video/radar/2026-11-23.md', row: 1, onboard: 'yes' },
-    { op: 'create', product: 'beta', format: 'blog', topic: 'Năm mẹo đọc truyện dài', channels: ['blog', 'x'] },
+    { op: 'create', format: 'blog', topic: 'Năm mẹo đọc truyện dài', channels: ['blog', 'x'] },
     { op: 'confirm', ref: refFor('video:acme-video/ep-1'), outcome: 'posted', url: 'https://www.tiktok.com/@acmevid/video/7311111111111111111' },
     { op: 'stop', ref: s.ref },
   ];
@@ -409,7 +404,7 @@ test('every page_action op works and none of them publishes', async () => {
   assert.equal(w.publishes(), 0);
   assert.match(await readFile(join(w.root, 'channels/acme-video/radar/2026-11-23.md'), 'utf8'), /\| 1 \| \[Bộ A\]\(https:\/\/a\.example\) \| tiên hiệp \| 12k \| Có \|/);
   assert.match(await readFile(join(w.root, 'channels/acme-video/metrics/videos.csv'), 'utf8'), /,ep-1,ep-1-final\.mp4,tiktok,https:\/\/www\.tiktok\.com\/@acmevid\/video\/7311111111111111111/);
-  const ch = await w.view({ view: 'channel', key: 'acme:x' });
+  const ch = await w.view({ view: 'channel', key: 'x' });
   assert.deepEqual([ch.rules.cap_per_day, ch.rules.spacing_min, ch.rules.quiet.from], [2, 120, '22:00']);
   // The video is live once its link is in videos.csv.
   assert.equal((await w.view({ view: 'item', ref: refFor('video:acme-video/ep-1') })).state, 'posted');
@@ -419,30 +414,30 @@ test('the desk ops refuse what they cannot do: bad scope, rules out of range, a 
   const w = await world();
   const bad = [
     [{ op: 'pause', scope: 'channel' }, 'invalid_request'],
-    [{ op: 'rules', channel: 'acme:x', cap_per_day: 51 }, 'invalid_request'],
-    [{ op: 'rules', channel: 'acme:x', quiet: { from: '25:00', to: '07:00' } }, 'invalid_request'],
+    [{ op: 'rules', channel: 'x', cap_per_day: 51 }, 'invalid_request'],
+    [{ op: 'rules', channel: 'x', quiet: { from: '25:00', to: '07:00' } }, 'invalid_request'],
     [{ op: 'confirm', ref: refFor('video:acme-video/ep-1'), outcome: 'posted', url: 'https://www.tiktok.com/@acmevid' }, 'bad_url'],
     [{ op: 'stop', ref: 'MK-ZZZZZZ' }, 'not_found'],
-    [{ op: 'create', product: 'nope', format: 'blog', topic: 'x' }, 'invalid_request'],
+    [{ op: 'create', format: 'blog', topic: '' }, 'invalid_request'],
   ];
   for (const [input, code] of bad) assert.equal((await w.act(input)).error?.code, code, JSON.stringify(input));
 });
 
-test('create is keyed on product, format, topic and day: the same ask twice is one item', async () => {
+test('create is keyed on format, topic and day: the same ask twice is one item', async () => {
   const w = await world();
-  const a = await w.act({ op: 'create', product: 'acme', format: 'social', topic: 'Bộ mới tuần này', channels: ['x'] });
-  const b = await w.act({ op: 'create', product: 'acme', format: 'social', topic: '  bộ MỚI tuần   này ', channels: ['x'] });
+  const a = await w.act({ op: 'create', format: 'social', topic: 'Bộ mới tuần này', channels: ['x'] });
+  const b = await w.act({ op: 'create', format: 'social', topic: '  bộ MỚI tuần   này ', channels: ['x'] });
   assert.equal(a.ref, b.ref);
   assert.equal(b.replayed, true);
   assert.equal(a.to, 'writer');
-  assert.match(a.ask_text, /^Giao Writer làm bài mạng xã hội cho Acme Truyện \(MK-[0-9A-Z]{6}\): Bộ mới tuần này/);
+  assert.match(a.ask_text, /^Giao Writer làm bài mạng xã hội \(MK-[0-9A-Z]{6}\): Bộ mới tuần này/);
   assert.match(a.ask_text, /item_save với ref MK-/);
   assert.equal(w.store.data.library.filter(r => r.kind === 'item').length, 1);
   const row = (await w.view({ view: 'content', stage: 'making' })).items.find(i => i.ref === a.ref);
   assert.equal(row.state, 'asked');
   w.now += DAY;
-  assert.notEqual((await w.act({ op: 'create', product: 'acme', format: 'social', topic: 'Bộ mới tuần này' })).ref, a.ref, 'another day is another item');
-  assert.equal((await w.act({ op: 'create', product: 'acme', format: 'video', topic: 'Tập mới' })).to, 'producer');
+  assert.notEqual((await w.act({ op: 'create', format: 'social', topic: 'Bộ mới tuần này' })).ref, a.ref, 'another day is another item');
+  assert.equal((await w.act({ op: 'create', format: 'video', topic: 'Tập mới' })).to, 'producer');
 });
 
 test('confirm settles an uncertain X post: posted records the link, not posted sends it back to draft', async () => {
@@ -502,22 +497,20 @@ test('null and why, never 0: no approvals read, no Search Console, no hub', asyn
   assert.deepEqual([tile('published', hs).value, tile('published', hs).why], [null, 'no_posts_yet']);
 });
 
-test('the summary: products from products.json, Hoả Long-style channels without a product under other, a declared page shows not connected', async () => {
+test('the summary carries the setup; the library lists every channel folder; a declared page shows not connected; another team\'s blog stays out', async () => {
   const w = await world();
-  await w.call('library_scan', { hub: false });
+  await w.hub.fetch('http://127.0.0.1:18999/api/hub/v1/tool', { headers: { Authorization: `Bearer ${'t'.repeat(40)}` }, body: JSON.stringify({ operation: 'marketing_cms_save', input: { site: 'beta', slug: 'cua-doi-khac', request_id: 'b', expected_revision: 0, title: 'Của đội khác', summary: '', body_markdown: 'x', language: 'vi', status: 'draft' } }) });
+  await w.call('library_scan', {});
   const sum = await w.view({ view: 'summary', approvals: [] });
-  assert.deepEqual(sum.products.map(p => [p.id, p.name, p.mark]), [['acme', 'Acme Truyện', 'AT'], ['beta', 'Beta', 'Be']]);
+  assert.deepEqual([sum.setup.saved, sum.setup.ready, sum.setup.name, sum.setup.site], [true, true, 'Acme Truyện', 'acme.example']);
   const lib = await w.view({ view: 'library' });
-  assert.deepEqual(lib.tree.map(n => n.id), ['product:acme', 'product:beta', 'other']);
-  assert.deepEqual(lib.tree[2].children.map(c => c.id), ['channel:side-show']);
-  const ch = await w.view({ view: 'channels' });
-  const acme = ch.rows.find(r => r.product === 'acme');
-  assert.deepEqual([acme.cells.x.state, acme.cells.x.via, acme.cells.x.account], ['ok', 'browser', '@acmehq']);
-  assert.deepEqual([acme.cells.facebook.state, acme.cells.facebook.account], ['not_connected', 'Trang Acme']);
-  // X posts only for acme, and beta never chose X: Không dùng, with the hub's steps to add an account if the founder wants one.
-  assert.deepEqual([ch.rows.find(r => r.product === 'beta').cells.x.state, ch.rows.find(r => r.product === 'beta').cells.x.why], ['off', 'not_chosen'], 'X posts only for acme');
-  assert.equal(acme.cells.reddit.state, 'off');
-  assert.equal(acme.cells.tiktok.state, 'manual');
+  assert.deepEqual(lib.tree.map(n => n.id), ['posts', 'channel:acme-video', 'channel:side-show', 'brand']);
+  assert.doesNotMatch(JSON.stringify([await w.view({ view: 'content' }), await w.view({ view: 'library', node: 'posts' })]), /Của đội khác/);
+  const { cells } = await w.view({ view: 'channels' });
+  assert.deepEqual([cells.x.state, cells.x.via, cells.x.account], ['ok', 'browser', '@acmehq']);
+  assert.deepEqual([cells.facebook.state, cells.facebook.account], ['not_connected', 'Trang Acme']);
+  assert.equal(cells.reddit.state, 'off');
+  assert.equal(cells.tiktok.state, 'manual');
   const radar = await w.view({ view: 'library', node: 'radar:acme-video/2026-11-23' });
   assert.deepEqual(radar.detail.rows.map(r => [r.n, r.title, r.onboard, r.link]), [[1, 'Bộ A', null, 'https://a.example'], [2, 'Bộ B', 'no', null]]);
 });
@@ -538,7 +531,7 @@ test('approvals from the mini app query move an item to Chờ duyệt; a late on
 
 test('Nội dung is paged at 30 with a cursor', async () => {
   const w = await world({ hub: false });
-  for (let i = 0; i < 35; i++) await w.act({ op: 'create', product: 'acme', format: 'blog', topic: `Chủ đề số ${i}` });
+  for (let i = 0; i < 35; i++) await w.act({ op: 'create', format: 'blog', topic: `Chủ đề số ${i}` });
   const p1 = await w.view({ view: 'content' });
   assert.deepEqual([p1.items.length, p1.total, p1.next_cursor], [30, 35, '30']);
   const p2 = await w.view({ view: 'content', cursor: p1.next_cursor });
@@ -563,7 +556,6 @@ test('scan refreshes the library index from the page and needs MARKETING_ROOT', 
   const again = await w.act({ op: 'scan' });
   assert.deepEqual([again.added, again.changed, again.removed], [0, 0, 0]);
   const tree = (await w.view({ view: 'library' })).tree;
-  assert.ok(tree.find(g => g.id === 'product:acme').children.some(n => n.id === 'channel:acme-video'));
-  assert.ok(tree.find(g => g.id === 'other'), 'a channel no product names sits under Kênh khác');
+  assert.ok(tree.some(n => n.id === 'channel:acme-video'));
   assert.equal(w.publishes(), 0);
 });

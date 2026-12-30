@@ -445,11 +445,11 @@ test('AC11: the Hàng đợi view on a fresh workspace never writes (its storage
 
 test('AC5 sign-in: a signed-out need names the login page and the Nest sign-in link (Kho khóa without a profile); "Đã đăng nhập" keeps that channel paused until Bật', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: CHANNELS, project: 'Lohi' });
+  await w.call('channels_setup', { channels: CHANNELS });
   const due = await w.call('due', {}, { soot: 'lohi-editor' });
   const steps = 'Bấm Đăng nhập → đăng nhập trên trang vừa mở → bấm Tôi đã đăng nhập';
   assert.deepEqual(due.sign_in, {
-    summary: 'Đăng nhập X, Facebook, Reddit cho Lohi',
+    summary: 'Đăng nhập X, Facebook, Reddit',
     missing: `X: ${steps}\nFacebook: ${steps}\nReddit: ${steps}\nnest://settings/browser`,
     options: [{ label: 'Đã đăng nhập X' }, { label: 'Đã đăng nhập Facebook' }, { label: 'Đã đăng nhập Reddit' }],
   }, 'one ready Cần bạn item, in channel order');
@@ -466,10 +466,10 @@ test('AC5 sign-in: a signed-out need names the login page and the Nest sign-in l
   assert.deepEqual([w.ch('x-lohi').paused_reason, w.ch('facebook-lohi').paused_reason], ['signed_in', 'signed_out']);
   const after = await w.call('due', {});
   assert.deepEqual(after.needs.map(n => n.channel).sort(), ['facebook-lohi', 'reddit-lohi']);
-  assert.equal(after.sign_in.summary, 'Đăng nhập Facebook, Reddit cho Lohi', 'filed again for the platforms left, raised or not');
+  assert.equal(after.sign_in.summary, 'Đăng nhập Facebook, Reddit', 'filed again for the platforms left, raised or not');
   assert.equal(after.notify, false, 'the platforms left stay raised');
   assert.equal(after.ask, undefined, 'a raised sign-in is not filed again on its own');
-  assert.equal((await w.call('due', { refile: true })).ask.summary, 'Đăng nhập Facebook, Reddit cho Lohi', 'after a pick it is filed again');
+  assert.equal((await w.call('due', { refile: true })).ask.summary, 'Đăng nhập Facebook, Reddit', 'after a pick it is filed again');
   const view = await w.call('page_view', {}, { page: { page: 'queue' } });
   assert.equal(view.channels.find(c => c.id === 'x-lohi').paused_label, 'đã đăng nhập, chờ Bật');
   // Never resumes a channel the person paused, or one already checked.

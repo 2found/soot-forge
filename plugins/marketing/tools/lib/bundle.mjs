@@ -17,7 +17,7 @@ import { fail, eq, gte, inList, skippedFor, MarketingError } from './store.mjs';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { nextSlot, localDay } from './time.mjs';
 import { countMark, nextOutcome } from './counted.mjs';
-import { sha, postHash, blogHash, communityHash, newsletterHash, localId, itemRow, putItem, refFor, normalProduct, loadProducts, blogMode, blogDirOf, targetLabel, ITEM_REF, PRODUCT_ID, TZ } from './library.mjs';
+import { sha, postHash, blogHash, communityHash, newsletterHash, localId, itemRow, putItem, refFor, normalSetup, loadSetup, blogDirOf, targetLabel, ITEM_REF, TZ } from './library.mjs';
 import { libraryRoot, readText, writeText } from './root.mjs';
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -43,15 +43,14 @@ const PREVIEW_MAX = 3900;
 
 // ---------- rules and pause (settings rows, not the channels table) ----------
 
-/** The default cadence, product-neutral: a blog and three social posts a day per channel, 90 min apart, quiet 23:00–07:00.
- *  A brand's own cadence is a rule the founder sets on the desk (Kênh đăng > Quy tắc), kept in settings. */
-const CADENCE = { '*': { blog: 1, x: 3, facebook: 3 } };
+/** The default cadence: a blog and three social posts a day per channel, 90 min apart, quiet 23:00–07:00.
+ *  A team's own cadence is a rule the founder sets on the desk (Kênh đăng > Quy tắc), kept in settings. */
+const CADENCE = { blog: 1, x: 3, facebook: 3 };
 const MAX_LEN = { x: 280, facebook: 5000 };
 export const DEFAULT_QUIET_RULE = { from: '23:00', to: '07:00' };
 
-export function defaultRules(product, channel) {
-  const cap = (CADENCE[product] ?? CADENCE['*'])[channel] ?? null;
-  return { cap_per_day: cap ?? 1, spacing_min: channel === 'blog' ? 0 : 90, quiet: { ...DEFAULT_QUIET_RULE }, ...(MAX_LEN[channel] ? { max_len: MAX_LEN[channel] } : {}), default: true };
+export function defaultRules(channel) {
+  return { cap_per_day: CADENCE[channel] ?? 1, spacing_min: channel === 'blog' ? 0 : 90, quiet: { ...DEFAULT_QUIET_RULE }, ...(MAX_LEN[channel] ? { max_len: MAX_LEN[channel] } : {}), default: true };
 }
 const settingRow = (store, key) => store.one('settings', [eq('key', key)]);
 async function putSetting(store, key, value) {
@@ -72,10 +71,7 @@ export async function deskState(store) {
     late_grace_min: Number.isInteger(v.desk_late_grace_min) ? v.desk_late_grace_min : LATE_GRACE_MIN,
   };
 }
-export const rulesFor = (state, key) => {
-  const [product, channel] = key.split(':');
-  return { ...defaultRules(product, channel), ...(state.rules[key] ?? {}), ...(state.rules[key] ? { default: false } : {}) };
-};
+export const rulesFor = (state, channel) => ({ ...defaultRules(channel), ...(state.rules[channel] ?? {}), ...(state.rules[channel] ? { default: false } : {}) });
 export const pausedFor = (state, key) => state.pause.all ? { scope: 'all', since: state.pause.all.since } : state.pause.channels[key] ? { scope: 'channel', since: state.pause.channels[key].since } : null;
 
 export async function setRules(store, key, rules) {
@@ -83,7 +79,7 @@ export async function setRules(store, key, rules) {
   await putSetting(store, 'desk_rules', { ...s.rules, [key]: rules });
   return rulesFor({ ...s, rules: { ...s.rules, [key]: rules } }, key);
 }
-/** pause/resume, all or one `<product>:<channel>`. Converges: pausing a paused scope keeps its first `since`.
+/** pause/resume, all or one channel. Converges: pausing a paused scope keeps its first `since`.
  *  Pausing also takes back the X posts the hub already holds for the Poster (see holdApproved). */
 export async function setPause(store, { scope, channel }, paused, now) {
   const s = await deskState(store);
@@ -107,7 +103,6 @@ export const releaseKeyOf = (r) => keyOf({ channel: r.channel, site: r.site, slu
 /** Validate and canonicalise publish_bundle's input. */
 export function bundleInput(input) {
   if (!ITEM_REF.test(input?.ref ?? '')) fail('invalid_request', 'ref is the item ref, MK-XXXXXX.');
-  if (!PRODUCT_ID.test(input?.product ?? '')) fail('invalid_request', 'product is a product id.');
   const posts = Array.isArray(input.posts) ? input.posts : [];
   if (!posts.length || posts.length > 8) fail('invalid_request', 'posts lists 1 to 8 posts: the blog in each language and the social posts made from it.');
   const seen = new Set();
@@ -142,9 +137,9 @@ export function bundleInput(input) {
   // Blog first, then social by channel and language: the order the founder reads and the order they go out.
   const order = ['blog', 'x', 'facebook', 'tiktok', 'community', 'newsletter'];
   out.sort((a, b) => order.indexOf(a.channel) - order.indexOf(b.channel) || a.lang.localeCompare(b.lang));
-  return { ref: input.ref, product: input.product, posts: out };
+  return { ref: input.ref, posts: out };
 }
-export const bundleKey = (b) => sha(JSON.stringify([b.ref, b.product, b.posts]));
+export const bundleKey = (b) => sha(JSON.stringify([b.ref, b.posts]));
 const releaseKey = (bkey, p) => sha(`${bkey}|${keyOf(p)}`).slice(0, 40);
 
 /** What this plugin recorded for an item's post (the Writer's item_save), to see whether it moved. */
@@ -163,16 +158,13 @@ function partHash(p) {
   return postHash(p.text, p.link);
 }
 /** Whether a part goes through the hub: a hub social post (SP- id), or a blog the hub holds. */
-const atHub = (p, rec, prod) => (p.channel === 'blog' ? !rec?.local && !['folder', 'none'].includes(prod?.blog) : SOCIAL_ID.test(p.id ?? ''));
-/** The product as library_scan indexed it (preflight has no library root), else from products.json, else a bare one. */
-async function productFor(store, env, id) {
-  const row = await store.one('library', [eq('path', 'products.json')]).catch(() => null);
-  const indexed = (row?.meta?.products ?? []).find(p => p.id === id);
-  // The index holds normalized products: normalizing again would read the default blog_dir as a chosen folder.
-  if (indexed) return 'blog' in indexed ? { ...normalProduct(indexed), blog: indexed.blog, blog_dir: indexed.blog_dir ?? null } : normalProduct(indexed);
+const atHub = (p, rec, setup) => (p.channel === 'blog' ? !rec?.local && !['folder', 'none'].includes(setup?.blog) : SOCIAL_ID.test(p.id ?? ''));
+/** The team's setup as library_scan indexed it (a preflight has no library root), else from setup.json. */
+async function setupFor(store, env, team) {
+  const row = await store.one('library', [eq('path', 'setup.json')]).catch(() => null);
+  if (row?.meta?.setup) return row.meta.setup;
   const lr = await libraryRoot(env).catch(() => ({ ok: false }));
-  if (lr.ok) { const p = (await loadProducts({ root: lr.root }).catch(() => [])).find(x => x.id === id); if (p) return p; }
-  return normalProduct({ id });
+  return lr.ok ? loadSetup(lr.root, team).catch(() => normalSetup({}, team)) : normalSetup({}, team);
 }
 
 // ---------- slots ----------
@@ -185,7 +177,7 @@ export function planSlots(bundle, { state, taken, now }) {
   const takenFor = (key) => [...(taken.get(key) ?? []), ...(extra.get(key) ?? [])];
   let blogAt = null;
   for (const p of bundle.posts) {
-    const key = `${bundle.product}:${p.channel}`;
+    const key = p.channel;
     const r = rulesFor(state, key);
     const quiet = r.quiet ? { ...r.quiet, tz: TZ } : null;
     const from = Math.max(now, p.not_before ? Date.parse(p.not_before) : 0, p.channel !== 'blog' && blogAt ? blogAt + AFTER_BLOG_MIN * MIN : 0);
@@ -200,17 +192,16 @@ export function planSlots(bundle, { state, taken, now }) {
   }
   return out;
 }
-/** Slots already held per `<product>:<channel>` (a blog pair counts once per bundle). */
-export async function takenSlots(store, product, now, except = new Set()) {
-  const rows = await store.query('releases', [eq('product', product), inList('state', TAKES_SLOT), gte('slot_at', new Date(now - 2 * DAY).toISOString())], { order: 'slot_at', limit: 500 });
+/** Slots already held per channel (a blog pair counts once per bundle). */
+export async function takenSlots(store, now, except = new Set()) {
+  const rows = await store.query('releases', [inList('state', TAKES_SLOT), gte('slot_at', new Date(now - 2 * DAY).toISOString())], { order: 'slot_at', limit: 500 });
   const map = new Map(), seen = new Set();
   for (const r of rows) {
     if (except.has(r.key)) continue; // a row this approval replaces does not hold its slot
-    const key = `${r.product}:${r.channel}`;
-    const once = `${key}|${r.bundle}|${r.slot_at}`;
+    const once = `${r.channel}|${r.bundle}|${r.slot_at}`;
     if (r.channel === 'blog' && seen.has(once)) continue;
     seen.add(once);
-    map.set(key, [...(map.get(key) ?? []), Date.parse(r.slot_at)]);
+    map.set(r.channel, [...(map.get(r.channel) ?? []), Date.parse(r.slot_at)]);
   }
   return map;
 }
@@ -225,14 +216,14 @@ const fmt = (ms) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
   return `${p.hour}:${p.minute} ${p.day}/${p.month}`;
 };
-export function previewText(bundle, { meta, slots, accounts = {}, prod = null }) {
+export function previewText(bundle, { meta, slots, accounts = {}, setup = null }) {
   const title = meta?.title ?? bundle.posts.find(p => p.channel === 'blog')?.title ?? bundle.ref;
-  const lines = [`Gói đăng ${bundle.ref} (${bundle.product}): ${title}`, `${bundle.posts.length} bài. Duyệt một lần cho cả gói; sửa bài nào thì gói đó phải duyệt lại.`];
+  const lines = [`Gói đăng ${bundle.ref}: ${title}`, `${bundle.posts.length} bài. Duyệt một lần cho cả gói; sửa bài nào thì gói đó phải duyệt lại.`];
   for (const p of bundle.posts) {
     const at = slots.get(keyOf(p));
     const rec = recorded(meta, p);
     const hand = HAND.has(p.channel) || LOCAL_ID.test(p.id ?? '');
-    const when = p.channel === 'newsletter' ? 'bạn gửi' : hand ? 'bạn đăng tay' : p.channel === 'blog' && !atHub(p, rec, prod) ? `ghi vào thư mục site ${fmt(at)}` : p.channel === 'x' ? `khoảng ${fmt(at)}` : fmt(at);
+    const when = p.channel === 'newsletter' ? 'bạn gửi' : hand ? 'bạn đăng tay' : p.channel === 'blog' && !atHub(p, rec, setup) ? `ghi vào thư mục site ${fmt(at)}` : p.channel === 'x' ? `khoảng ${fmt(at)}` : fmt(at);
     lines.push('');
     if (p.channel === 'blog') {
       lines.push(`• Blog ${LANG_NAME[p.lang]} · ${p.site}/${p.slug} · bản ${p.revision} · ${when}`);
@@ -264,11 +255,10 @@ export function previewText(bundle, { meta, slots, accounts = {}, prod = null })
  * publish_bundle. Preflight (hook tool.preflight) returns {preview} or throws a refusal; the executed call writes the
  * bundle and its releases. Idempotent on the bundle key: the same approved set again returns the rows it wrote.
  */
-export async function publish_bundle(input, { store, env, now, fetch: fetchImpl, soot, hook }) {
+export async function publish_bundle(input, { store, env, now, team, fetch: fetchImpl, soot, hook }) {
   const bundle = bundleInput(input);
   const row = await itemRow(store, bundle.ref);
   const meta = row?.meta ?? null;
-  if (meta && meta.product && meta.product !== bundle.product) fail('invalid_request', `${bundle.ref} belongs to ${meta.product}, not ${bundle.product}.`);
   if (meta?.state === 'stopped') fail('stopped', `${bundle.ref} was stopped on the desk; the founder asks the Editor to reopen it first.`);
   // What the Writer saved is what the founder approves: a revision or text that moved since is refused here.
   for (const p of bundle.posts) {
@@ -277,7 +267,7 @@ export async function publish_bundle(input, { store, env, now, fetch: fetchImpl,
     if (Number.isInteger(rec.revision) && rec.revision !== p.revision) fail('moved', `${keyOf(p)} is at revision ${rec.revision} in the library, not ${p.revision}; read it again and send the bundle again.`);
     if (p.channel !== 'blog' && rec.hash && rec.hash !== partHash(p)) fail('moved', `${keyOf(p)}: the text differs from what the Writer saved; send exactly the saved text.`);
   }
-  const prod = await productFor(store, env, bundle.product);
+  const setup = await setupFor(store, env, team);
   const key = bundleKey(bundle);
   const state = await deskState(store);
   const prior = await store.one('bundles', [eq('key', key)]);
@@ -286,67 +276,66 @@ export async function publish_bundle(input, { store, env, now, fetch: fetchImpl,
     // The same set already approved and on schedule: refuse here, so the host files no second card.
     if (live) fail('already_scheduled', `${bundle.ref}: this exact set is already approved and scheduled; there is nothing to ask. The desk shows it under Sắp lên.`);
     const doomed = await replaced(store, bundle, key);
-    const slots = planSlots(bundle, { state, taken: await takenSlots(store, bundle.product, now, doomed.keys), now });
-    const preview = previewText(bundle, { meta, slots, prod });
+    const slots = planSlots(bundle, { state, taken: await takenSlots(store, now, doomed.keys), now });
+    const preview = previewText(bundle, { meta, slots, setup });
     const size = Buffer.byteLength(preview, 'utf8');
     if (size > PREVIEW_MAX) fail('too_long', `The preview of this bundle is ${size} bytes, over ${PREVIEW_MAX}; send the blog and the social posts as two bundles.`);
     return { preview };
   }
   if (live) return bundleAnswer(store, prior, { replayed: true });
   const hub = hubBinding(env).ok;
-  const viaHub = bundle.posts.filter(p => atHub(p, recorded(meta, p), prod));
+  const viaHub = bundle.posts.filter(p => atHub(p, recorded(meta, p), setup));
   if (viaHub.length && !hub) fail('needs_credential', `publish_bundle releases ${viaHub.map(keyOf).join(', ')} through the marketing hub: set MARKETING_HUB first.`);
-  // A post for a channel the product has no account on (or one not connected) is left out and stays a draft (P2-7).
-  const skipped = await skipsFor(bundle, { prod, hub, env, fetchImpl, soot, meta });
+  // A post for a channel the team has no account on (or one not connected) is left out and stays a draft (P2-7).
+  const skipped = await skipsFor(bundle, { setup, hub, env, fetchImpl, soot });
   const kept = { ...bundle, posts: bundle.posts.filter(p => !skipped.some(s => s.key === keyOf(p))) };
   if (!kept.posts.length) fail('no_channel', `${bundle.ref}: no post of this bundle has a channel to go to (${skipped.map(s => `${s.channel} ${s.reason}`).join(', ')}). Nothing was scheduled.`);
   // The hub is re-read after approval: a draft changed while the card waited is refused, nothing written.
-  const check = await verifyAtHub(env, kept.posts.filter(p => atHub(p, recorded(meta, p), prod)), { fetchImpl, soot });
+  const check = await verifyAtHub(env, kept.posts.filter(p => atHub(p, recorded(meta, p), setup)), { fetchImpl, soot });
   if (check.moved.length) fail('moved', `Changed at the hub since the founder saw it: ${check.moved.map(m => `${m.key} (${m.why})`).join(', ')}. Nothing was scheduled; ask for approval of the new text.`);
   // A newer approved set replaces what was still waiting for the same posts; those rows do not hold slots.
   const doomed = await replaced(store, kept, key);
-  const slots = planSlots(kept, { state, taken: await takenSlots(store, bundle.product, now, doomed.keys), now });
+  const slots = planSlots(kept, { state, taken: await takenSlots(store, now, doomed.keys), now });
   const stamp = new Date(now).toISOString();
   const head = { state: 'approved', approved_at: stamp, verified: hub && viaHub.length ? check.reachable : true, by: typeof soot === 'string' ? soot : null };
   // A set approved again after it was stopped, missed or replaced is re-armed under the same key.
   if (prior) await store.update('bundles', [eq('key', key)], head);
   else {
-    try { await store.insert('bundles', { key, ref: bundle.ref, product: bundle.product, posts: kept.posts, ...head }); } catch (e) {
+    try { await store.insert('bundles', { key, ref: bundle.ref, posts: kept.posts, ...head }); } catch (e) {
       if (e.code !== 'conflict') throw e;
       return bundleAnswer(store, await store.one('bundles', [eq('key', key)]), { replayed: true });
     }
   }
   // A launch plugin: after Duyệt its Show HN part is its own community item, a hand-off of its own (handoff_community).
   const split = meta?.format === 'launch' ? await splitLaunch(store, env, meta, kept, now) : null;
-  await ensureReleases(store, kept, key, slots, { meta, prod, split });
+  await ensureReleases(store, kept, key, slots, { meta, setup, split });
   const superseded = await retire(store, doomed);
   if (meta) await store.update('library', [eq('ref', bundle.ref), eq('kind', 'item')], { meta: { ...meta, state: 'scheduled', bundle: key, skipped: skipped.map(({ key: k, ...s }) => s), ...(split ? { split: split.ref } : {}) } });
   if (hub && viaHub.length && check.reachable) await markHubOk(store, now);
   return bundleAnswer(store, await store.one('bundles', [eq('key', key)]), { superseded, ...(prior ? { rearmed: true } : {}), ...(skipped.length ? { skipped: skipped.map(({ key: k, ...s }) => s) } : {}), ...(split ? { split: split.ref } : {}) });
 }
 
-/** The posts this approval leaves out, [{key, channel, lang, reason}]: reason no_account (the product has none on that
+/** The posts this approval leaves out, [{key, channel, lang, reason}]: reason no_account (the team has none on that
  *  channel, or its blog is "none") or channel_not_connected (it has one the hub cannot post to yet). */
-async function skipsFor(bundle, { prod, hub, env, fetchImpl, soot, meta }) {
+async function skipsFor(bundle, { setup, hub, env, fetchImpl, soot }) {
   const out = [];
   let channels = null;
   for (const p of bundle.posts) {
     let reason = null;
-    if (p.channel === 'blog') reason = prod.blog === 'none' ? 'no_account' : null;
+    if (p.channel === 'blog') reason = setup.blog === 'none' ? 'no_account' : null;
     else if (['x', 'facebook'].includes(p.channel)) {
       if (SOCIAL_ID.test(p.id ?? '') && hub) {
         channels ??= await hubCall(env, 'social_channels', {}, { fetchImpl, soot });
         // An unreachable hub leaves the post in: release_due checks it again before anything goes out.
         if (channels.ok) {
           const c = (channels.data.channels ?? []).find(x => x.channel === p.channel);
-          const accounts = (c?.accounts ?? []).filter(a => !Array.isArray(a.sites) || a.sites.includes(prod.hub_site));
-          if (!c?.connected || !accounts.length) reason = prod.accounts[p.channel] ? 'channel_not_connected' : 'no_account';
+          const accounts = (c?.accounts ?? []).filter(a => !Array.isArray(a.sites) || a.sites.includes(setup.hub_site));
+          if (!c?.connected || !accounts.length) reason = setup.accounts[p.channel] ? 'channel_not_connected' : 'no_account';
         }
-      } else if (!SOCIAL_ID.test(p.id ?? '') && !prod.accounts[p.channel]) reason = 'no_account';
+      } else if (!SOCIAL_ID.test(p.id ?? '') && !setup.accounts[p.channel]) reason = 'no_account';
     }
     if (reason) out.push({ key: keyOf(p), channel: p.channel, lang: p.lang, reason });
   }
-  void meta;
   return out;
 }
 
@@ -359,7 +348,7 @@ async function splitLaunch(store, env, meta, bundle, now) {
   // Re-approved with new Show HN words: the child item takes them, so its row is not held as changed.
   if (have && have.meta?.community?.hash === partHash(part)) return { ref, meta: have.meta };
   const child = {
-    ref, product: meta.product, format: 'community', parent: meta.ref, slug: `${meta.slug}-show-hn`.slice(0, 80), day: meta.day, dir: `${meta.dir}-show-hn`,
+    ref, format: 'community', parent: meta.ref, slug: `${meta.slug}-show-hn`.slice(0, 80), day: meta.day, dir: `${meta.dir}-show-hn`,
     title: part.title ?? meta.community?.title, series: meta.series ?? null, campaign: meta.campaign ?? null, source: meta.source ?? null,
     state: 'scheduled', created_at: new Date(now).toISOString(), by: meta.by ?? null, langs: [], posts: [], channels: ['community'],
     community: { ...meta.community, title: part.title ?? meta.community?.title, body: part.body, hash: partHash(part) }, revision: part.revision,
@@ -379,13 +368,13 @@ async function bundleLive(store, b) {
 }
 
 /** One row per post, converging: missing rows are written, rows that ended are re-armed at their new slot, the rest stay. */
-async function ensureReleases(store, bundle, key, slots, { meta = null, prod = null, split = null } = {}) {
+async function ensureReleases(store, bundle, key, slots, { meta = null, setup = null, split = null } = {}) {
   for (const p of bundle.posts) {
     const rk = releaseKey(key, p);
     const slot_at = new Date(slots.get(keyOf(p))).toISOString();
     const rec = recorded(meta, p);
     // A blog the hub does not hold is written to the site folder by release_due; the rest by hand is the founder's.
-    const folder = p.channel === 'blog' && !atHub(p, rec, prod);
+    const folder = p.channel === 'blog' && !atHub(p, rec, setup);
     const hand = HAND.has(p.channel) || LOCAL_ID.test(p.id ?? '');
     const via = folder ? 'folder' : p.channel === 'newsletter' ? 'newsletter' : hand ? 'hand' : null;
     const fresh = { state: hand ? 'handoff' : 'scheduled', slot_at, intent_at: null, outcome: via ? { via } : null, url: null, reason: null };
@@ -394,7 +383,7 @@ async function ensureReleases(store, bundle, key, slots, { meta = null, prod = n
     const title = p.channel === 'blog' || p.channel === 'community' ? p.title : p.channel === 'newsletter' ? p.subject : p.text.slice(0, 120);
     try {
       await store.insert('releases', {
-        key: rk, bundle: key, ref: p.channel === 'community' && split ? split.ref : bundle.ref, product: bundle.product, channel: p.channel, lang: p.lang,
+        key: rk, bundle: key, ref: p.channel === 'community' && split ? split.ref : bundle.ref, channel: p.channel, lang: p.lang,
         site: p.site ?? null, slug: p.slug ?? null, hub_id: p.id ?? null, revision: p.revision, title: String(title).slice(0, 300),
         // A folder blog is checked against the words the Writer saved (the hub has no revision of it to check).
         text_hash: folder ? rec?.hash ?? null : partHash(p), not_before: p.not_before ?? null, ...fresh,
@@ -407,7 +396,7 @@ async function ensureReleases(store, bundle, key, slots, { meta = null, prod = n
 async function replaced(store, bundle, key) {
   const mine = new Set(bundle.posts.map(keyOf));
   // Hand-offs too: once a newer set is approved, the founder carries out the new words, never the old ones.
-  const rows = (await store.query('releases', [eq('product', bundle.product), inList('state', [...PENDING, 'handoff', 'exported'])], { order: 'slot_at', limit: 500 }))
+  const rows = (await store.query('releases', [inList('state', [...PENDING, 'handoff', 'exported'])], { order: 'slot_at', limit: 500 }))
     .filter(r => r.bundle !== key && mine.has(releaseKeyOf(r)));
   return { rows, keys: new Set(rows.map(r => r.key)) };
 }
@@ -430,7 +419,7 @@ async function retire(store, { rows }) {
 async function bundleAnswer(store, b, extra = {}) {
   const rows = await store.query('releases', [eq('bundle', b.key)], { order: 'slot_at', desc: false, limit: 20 });
   return {
-    ok: true, ref: b.ref, product: b.product, bundle: b.key.slice(0, 12), state: b.state, verified: !!b.verified, ...extra,
+    ok: true, ref: b.ref, bundle: b.key.slice(0, 12), state: b.state, verified: !!b.verified, ...extra,
     releases: rows.map(r => ({ channel: r.channel, lang: r.lang, slot_at: r.slot_at, state: r.state, ...(r.channel === 'x' ? { about: true } : {}) })),
     next: nextText(rows),
   };
@@ -523,9 +512,9 @@ export async function release_due(input, deps) {
   return outcome ? { ...out, outcome } : out;
 }
 
-async function releaseDue(input, { store, env, now, fetch: fetchImpl, soot }) {
+async function releaseDue(input, { store, env, now, team, fetch: fetchImpl, soot }) {
   const hub = hubBinding(env).ok;
-  // Blogs a product keeps in its own site folder are written here, with or without a hub.
+  // Blogs the team keeps in its own site folder are written here, with or without a hub.
   const folderRows = (await store.query('releases', [eq('channel', 'blog'), inList('state', ['scheduled', 'publishing'])], { order: 'slot_at', desc: false, limit: 300 }))
     .filter(r => r.outcome?.via === 'folder');
   if (!hub && !folderRows.length) return skippedFor('MARKETING_HUB');
@@ -535,7 +524,7 @@ async function releaseDue(input, { store, env, now, fetch: fetchImpl, soot }) {
   const need = async (r, kind, reason) => {
     if (!NEED_KINDS.has(kind)) return;
     const fresh = await raiseNeed(store, { kind, release: r.key, ref: r.ref, reason }, now);
-    out.needs.push({ kind, ref: r.ref, product: r.product, channel: r.channel, lang: r.lang, title: r.title, reason: reason ?? null, new: fresh });
+    out.needs.push({ kind, ref: r.ref, channel: r.channel, lang: r.lang, title: r.title, reason: reason ?? null, new: fresh });
     if (fresh) out.notify = true;
   };
   const hold = (r, reason) => out.held.push({ ref: r.ref, channel: r.channel, lang: r.lang, reason });
@@ -589,11 +578,10 @@ async function releaseDue(input, { store, env, now, fetch: fetchImpl, soot }) {
   out.waiting += rows.filter(x => x.state === 'scheduled' && Date.parse(x.slot_at) > now).length;
   if (state.pause.all) { out.paused = true; for (const r of due) hold(r, 'paused'); }
   else for (const r of due) {
-    const key = `${r.product}:${r.channel}`;
     const b = bundles.get(r.bundle);
     // Only a row written by an executed (approved) publish_bundle is ever published.
     if (!b || b.state !== 'approved' || b.ref !== r.ref) { await set(store, r, 'scheduled', { state: 'held', reason: 'no_bundle' }); hold(r, 'no_bundle'); continue; }
-    if (pausedFor(state, key)) { hold(r, 'paused'); continue; }
+    if (pausedFor(state, r.channel)) { hold(r, 'paused'); continue; }
     const late = now - Date.parse(r.slot_at);
     if (late > state.late_grace_min * MIN) { await set(store, r, 'scheduled', { state: 'missed', reason: `late ${Math.round(late / MIN)} min` }); await need(r, 'missed', `late ${Math.round(late / MIN)} min`); hold(r, 'missed'); continue; }
     if (r.channel !== 'blog') {
@@ -604,8 +592,8 @@ async function releaseDue(input, { store, env, now, fetch: fetchImpl, soot }) {
     }
     // Cap and spacing on the day it goes: a slot that a later approval crowded moves to the next free one.
     if (r.channel !== 'blog') {
-      const r2 = rulesFor(state, key);
-      const today = (await store.query('releases', [eq('product', r.product), eq('channel', r.channel), inList('state', ['publishing', 'approved', 'posted'])], { order: 'slot_at', limit: 100 }))
+      const r2 = rulesFor(state, r.channel);
+      const today = (await store.query('releases', [eq('channel', r.channel), inList('state', ['publishing', 'approved', 'posted'])], { order: 'slot_at', limit: 100 }))
         .map(x => Date.parse(x.outcome?.at ?? x.intent_at ?? x.slot_at)).filter(t => localDay(t, TZ) === localDay(now, TZ));
       if (today.length >= (r2.cap_per_day ?? 1) || today.some(t => Math.abs(now - t) < (r2.spacing_min ?? 0) * MIN)) {
         const at = nextSlot({ from: now + MIN, taken: today, cap: r2.cap_per_day ?? 1, spacingMin: r2.spacing_min ?? 0, quiet: r2.quiet ? { ...r2.quiet, tz: TZ } : null, jitterMin: jitter(r.key), horizonDays: 21 });
@@ -670,23 +658,23 @@ const frontValue = (head, k) => {
 };
 const yaml = (v) => JSON.stringify(String(v ?? ''));
 
-/** Approved blogs of a product without a hub blog: at their slot, re-check the words the founder approved against the
+/** Approved blogs of a team without a hub blog: at their slot, re-check the words the founder approved against the
  *  item's file, write an intent, then write <blog_dir>/<slug>.md with front matter. The write is the same bytes on a
  *  replay, so a run that died after it simply writes it again. State `written` counts as live. */
-async function releaseFolder(rows, { store, env, now, state, out, need, hold, released, limit, count }) {
+async function releaseFolder(rows, { store, env, now, team, state, out, need, hold, released, limit, count }) {
   const due = rows.filter(r => Date.parse(r.slot_at) <= now);
   out.waiting += rows.length - due.length;
   if (!due.length) return;
   const lr = await libraryRoot(env);
   if (!lr.ok) { out.waiting += due.length; out.folder = 'needs_root'; return; }
   const bundles = new Map((await store.query('bundles', [inList('key', [...new Set(due.map(r => r.bundle))].slice(0, 200))], { limit: 200 })).map(b => [b.key, b]));
-  const products = await loadProducts({ root: lr.root });
+  const dir = blogDirOf(await loadSetup(lr.root, team));
   const stamp = new Date(now).toISOString();
   let n = 0;
   for (const r of due) {
     const b = bundles.get(r.bundle);
     if (!b || b.state !== 'approved' || b.ref !== r.ref) { await set(store, r, r.state, { state: 'held', reason: 'no_bundle' }); hold(r, 'no_bundle'); continue; }
-    if (state.pause.all || pausedFor(state, `${r.product}:blog`)) { if (state.pause.all) out.paused = true; hold(r, 'paused'); continue; }
+    if (state.pause.all || pausedFor(state, 'blog')) { if (state.pause.all) out.paused = true; hold(r, 'paused'); continue; }
     const late = now - Date.parse(r.slot_at);
     if (r.state === 'scheduled' && late > state.late_grace_min * MIN) { await set(store, r, 'scheduled', { state: 'missed', reason: `late ${Math.round(late / MIN)} min` }); await need(r, 'missed', `late ${Math.round(late / MIN)} min`); hold(r, 'missed'); continue; }
     if (n >= limit) { out.waiting++; continue; }
@@ -703,8 +691,7 @@ async function releaseFolder(rows, { store, env, now, state, out, need, hold, re
       hold(r, 'changed');
       continue;
     }
-    const prod = products.find(p => p.id === r.product) ?? normalProduct({ id: r.product });
-    const file = `${blogDirOf(prod)}/${r.slug}.md`;
+    const file = `${dir}/${r.slug}.md`;
     if (r.state === 'scheduled' && !(await set(store, r, 'scheduled', { state: 'publishing', intent_at: stamp, reason: null }))) continue;
     n++; count();
     const at = r.intent_at ?? stamp;
@@ -734,7 +721,7 @@ async function withdraw(env, r, { fetchImpl, soot }) {
  *  hub draft and a scheduled row here, so resume releases it again through the usual checks. {held, kept}. */
 export async function holdApproved(store, { scope, channel }, { env, fetchImpl, soot }) {
   const rows = (await store.query('releases', [eq('state', 'approved')], { limit: 100 }))
-    .filter(r => scope === 'all' || `${r.product}:${r.channel}` === channel);
+    .filter(r => scope === 'all' || r.channel === channel);
   let held = 0, kept = 0;
   for (const r of rows) {
     const revision = await withdraw(env, r, { fetchImpl, soot });

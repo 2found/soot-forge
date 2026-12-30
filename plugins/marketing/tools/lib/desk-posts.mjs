@@ -26,7 +26,7 @@ export function hublessItem(W, p) {
   if (held) [stage, state] = ['scheduled', 'held'];
   const slot = HUBLESS_PLAN[p.state] && p.state !== 'published' ? queueOf(W, p.ref)?.scheduled_at ?? null : null;
   const at = p.state === 'published' ? p.updated_at : held ? p.brief.review.refusal.at ?? null : slot;
-  const it = { ref: p.ref, product: null, format: p.kind === 'article' ? 'blog' : p.kind === 'video' ? 'video' : 'social', title: p.brief?.title || p.title || firstLine(p.body) || p.ref, by: p.author_soot ?? null, hubless: true, langs: [], posts: [], meta: {}, files: false, stage, state, channels: [p.channel].filter(Boolean), at, url: p.url ?? null, created_at: p.created_at, updated_at: p.updated_at, post: p };
+  const it = { ref: p.ref, format: p.kind === 'article' ? 'blog' : p.kind === 'video' ? 'video' : 'social', title: p.brief?.title || p.title || firstLine(p.body) || p.ref, by: p.author_soot ?? null, hubless: true, langs: [], posts: [], meta: {}, files: false, stage, state, channels: [p.channel].filter(Boolean), at, url: p.url ?? null, created_at: p.created_at, updated_at: p.updated_at, post: p };
   if (held) Object.assign(it, { note: 'failed' });
   if (held || (HUBLESS_PLAN[p.state] && at)) it.plan = [{ channel: platformOf(p.channel) ?? p.channel, lang: 'vi', account: accountOf(W, p), at, state: held ? 'held' : HUBLESS_PLAN[p.state], ...(held ? { reason: 'failed' } : {}), ...(p.state === 'published' && p.url ? { url: p.url } : {}) }];
   return it;
@@ -35,15 +35,15 @@ export function hublessItem(W, p) {
 /** A video post of the plugin was made from this library campaign folder (its `brief.campaign_dir` is root-relative like the item's `dir`; drafts imported before MARKETING_ROOT hold a leading folder name). */
 export { madeFrom } from './review-window.mjs';
 /** The one TikTok account a video item posts on: the account row whose video_channel is the item's folder, else the
- *  product's only account; null when none or more than one could. */
+ *  team's only account; null when none or more than one could. */
 export function videoAccount(W, it) {
-  const rows = tiktokRows(W, it.product);
+  const rows = tiktokRows(W);
   const byDir = rows.filter(c => c.rules?.video_channel && c.rules.video_channel === it.channel_dir);
   const one = byDir.length ? (byDir.length === 1 ? byDir[0] : null) : rows.length === 1 ? rows[0] : null;
   if (one) return { channel: one.key, account: one.account ?? null };
-  const prod = W.products.find(p => p.id === it.product);
-  const accts = (prod?.tiktok_accounts ?? []).filter(a => a.video_channel === it.channel_dir);
-  const a = accts.length === 1 ? accts[0] : (prod?.tiktok_accounts ?? []).length === 1 ? prod.tiktok_accounts[0] : null;
+  const known = W.setup.tiktok_accounts;
+  const accts = known.filter(a => a.video_channel === it.channel_dir);
+  const a = accts.length === 1 ? accts[0] : known.length === 1 ? known[0] : null;
   return a ? { channel: tiktokChannelId(a.handle), account: `@${a.handle}` } : null;
 }
 const VIDEO_PLAN = { published: 'posted', scheduled: 'scheduled', publishing: 'publishing', failed: 'held', uncertain: 'uncertain' };
