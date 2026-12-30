@@ -1,7 +1,12 @@
 ---
-description: Video, Monday - the week's episodes, their briefs and the work sent to the factory
+description: Video, Monday, Wednesday and Friday - brief the week's videos and send them to the factory (no model unless a choice is needed)
 soot:
-  repeat: "0 11 * * 1"
+  repeat: "0 11 * * 1,3,5"
   product: required
+  steps:
+    - tool: video_brief
+      label: Gửi đề bài video cho xưởng
+      input: {"send": true, "every_days": 2, "ask_plan": true}
+  wake_when: {notify: true}
 ---
-Weekly video for ${product}. Follow the marketing-video skill. Before the first brief make sure this week has an episode (section "Which video this week"): the next one of a series the channel planned, saved with item_save as a video item. Then, for each signed-in video channel of ${product}, up to three briefs this week (video_brief with every_days 2), each sent to the factory team as one task and recorded with video_job {key, task}. The brief is video_brief's detail as it is: captions on, one render per platform, ai_disclosure left to the owner. When an answer comes back, take its files in with video_import. End with the videos sent and, for each finished video still waiting for the owner, one line.
+Weekly video for ${product}. video_brief (attached) sends the briefs to the factory by itself and woke you for one thing, named in `needs` and said in `say`; `error` is a send that was refused. Follow the marketing-video skill, section 1, for that one thing, then call video_brief {product, send: true, every_days: 2} again and stop at its answer: `to` find the factory team; `episode` choose this week's episode and save it with item_save as a video item, or leave it to the graded signals and posts when no series is planned; `send` send that one brief with task op send and record it with video_job {key, task}. Never send by hand a brief the plugin says it keeps. End with the videos sent and, for each finished video still waiting for the owner, one line.

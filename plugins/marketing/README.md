@@ -235,40 +235,71 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
 - **Videos are made by the factory.** The marketing team has no `claude-code`
   plugin: a video is work it sends to the factory (Xưởng), the team that works
   with a coding agent, and takes back as files.
-  1. `marketing_video_brief {product}` picks the next source and answers
-     `{key, request_id, project, title, detail}`; without `channels` it covers
-     every TikTok account of the product, one brief per call. `detail` is the
-     whole brief: source, brand page, the video channel's rules, and which files
-     to hand back (at most 20, in mvf's layout). Nothing to do is
-     `{done: true, reason}`; a missing `MARKETING_ROOT` is `not_configured`, an
-     unknown product or folder `not_found`.
-  2. `task` op `send` to the factory team with those fields as they are and
-     `wait: true`, then `marketing_video_job {key, task}`. The `request_id` makes
-     a second send the same task. A send that is refused is
-     `marketing_video_job {key, error}`, which frees the brief.
-  3. The factory's answer names its result files by `scope` and `path`.
-     `storage` op `pull` copies the task's folder into the run's work folder, and
+  1. `marketing_video_brief {product, send: true}` picks the next source for each
+     TikTok account of the product (or for `channels`), writes the whole brief
+     (source, brand page, the video channel's rules, which files to hand back: at
+     most 20, in mvf's layout) and sends it to the factory team itself
+     (`tasks.send`). No model copies it. `to: "team:<id>"` is said once and
+     remembered (`settings.video_factory`). It sends nothing for an account that is
+     signed out or has three finished videos waiting. A missing `MARKETING_ROOT` is
+     `not_configured`, an unknown product or folder `not_found`.
+  2. `marketing_video_job {follow: true}` looks at the sent work every ten minutes
+     (`tasks.read`): a finished video wakes a Soot once, a failed one is recorded with
+     its reason, work a person closed is recorded and not tried again.
+  3. The team that sent the work may open the files it handed back: `storage` op
+     `list` on the factory team's `Task results` names them, `storage` op `pull`
+     copies the video's folder into the run's work folder, and
      `marketing_video_import {request_id, files: "<that folder>"}` copies the video
      to `channels/<channel>/campaigns/<slug>/` under `MARKETING_ROOT` and saves
      the drafts, with the brief's own channels and source. No video:
      `{request_id, error}`; the source is briefed once more as new work, then
      left alone.
 
-  What it needs: the video Soot holds
-  `marketing:tools=video_brief,video_job,video_import` and its own `task` and
-  `storage` tools, and the host grants `WORK_FILES` (`from: workspace`, the run's
-  work folder; `soot grant marketing`). Both teams are on one machine: Soot does
-  not carry result files to another one yet. When the product's place at the
-  factory is a git repository, its uncommitted files are not handed back, so the
-  brief has the factory put the folder under `MARKETING_ROOT` itself; the import
-  is then `{request_id}` alone.
+  **Whose words a brief carries (`guest`).** The runtime asks this of work a
+  plugin sends, and opens the result files only for `false`:
 
-  The desk shows each video from the ledger (`settings.video_jobs`): briefed and
-  not sent, being made (with **Mở việc**), failed with its reason. It does not
-  show the step the factory is on: Soot has no `needs.runtime` scope with which a
-  plugin reads a task it sent (`jobs.read` reads background jobs only), and the
-  row says so. The `video-import` template looks once a day for a video that is
-  over a day old and not taken in (`video_job {overdue: true}`).
+  | Source | `guest` | Sent by |
+  |---|---|---|
+  | a video item of the plan (`MK-`), a live hub post, a published article (`P-`) | `false`: the team's or the owner's words | the plugin |
+  | a Radar signal (`RS-`) | `true`: an outsider's title and summary | the Soot, with its `task` tool |
+
+  A source that does not say is refused, never sent without the field.
+
+  **The `request_id`.** It is taken from the source, folder, channels, day and try.
+  The request is written into the ledger before it is sent, and after a lost
+  answer, a restart or a refusal the same one is sent word for word, which the
+  runtime answers with the work that is there. After the factory failed or
+  declined, the one retry is a new try with a new `request_id` (the old one only
+  names the failed work). Before that retry the old work is read again: when
+  somebody started it again, it is followed instead. `mail_conflict` stops the
+  send and says so.
+
+  **What the desk shows**, read each time it is opened: Chờ máy (with the reason),
+  Đang làm, Chờ bạn (the question, its options and **Mở Cần bạn**, the only place it
+  can be answered), Xong (until the video is taken in and is a draft), Đã hủy, and a
+  failed one among the blockers with its reason and **Mở việc**.
+
+  What it needs:
+  - A Soot newer than 0.35.0-dev.8, the first with `tasks.send` and `tasks.read`
+    (2agent `d8b692e5b`). An older one refuses to install this version of the
+    plugin (`invalid_runtime_need`) and keeps the one it has: update Soot first.
+  - The host's grant of `tasks.send`, `tasks.read` and `WORK_FILES` (`from:
+    workspace`, the run's work folder): `soot grant marketing`. Without
+    `tasks.send` the brief comes back for the Soot to send (`needs: "send"`, why:
+    `no_grant`), as before; without `tasks.read`, and for a video a Soot sent by hand,
+    the row opens the task and says why it shows no progress.
+  - The video Soot holds `marketing:tools=video_brief,video_job,video_import` and
+    its own `task` and `storage` tools.
+  - Both teams on one machine: Soot does not carry result files to another one yet,
+    so `to` takes no `@machine`. When the product's place at the factory is a git
+    repository, its uncommitted files are not handed back, so the brief has the
+    factory put the folder under `MARKETING_ROOT` itself; the import is then
+    `{request_id}` alone.
+
+  Taking a video in still takes one short turn: a plugin reads the names of the
+  result files and opens none. A repeat made from the older templates keeps
+  working (`video_brief` without `send`, `video_job {overdue: true}`); make it again
+  from `video-week` and `video-import` to send without a model.
 - **Videos with the claude-code plugin, on a machine that has it.** The second
   way, for a host with no factory. `video_brief {product, maker: "claude-code"}`
   answers the exact input of `claude-code_start`; a schedule made before the

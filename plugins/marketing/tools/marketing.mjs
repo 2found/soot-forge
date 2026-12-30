@@ -8,6 +8,7 @@ import { page_view, page_action, answer } from './lib/page.mjs';
 import { video_import } from './lib/video.mjs';
 import { video_brief } from './lib/brief.mjs';
 import { video_job } from './lib/video-jobs.mjs';
+import { follow } from './lib/factory-send.mjs';
 import { campaign_save, campaign_report, campaign_verify } from './lib/campaign.mjs';
 import { plan } from './lib/plan.mjs';
 import { channels_probe } from './lib/probe.mjs';
@@ -29,7 +30,7 @@ export const TOOLS = {
   claim: ops.claim, record: ops.record, fail: ops.failIntent, pause: ops.pause,
   page_view, page_action, facts_sync: ops.facts_sync, gsc_sync: ops.gsc_sync, seo_brief: ops.seo_brief,
   channels_setup: ops.channels_setup, raised: ops.raised, answer, replies_sync: ops.replies_sync, reply_save: ops.reply_save,
-  video_import, video_brief, video_job, campaign_save, campaign_report, campaign_verify, plan, channels_probe, report,
+  video_import, video_brief, video_job: (input, deps) => (input.follow === true ? follow(input, deps) : video_job(input, deps)), campaign_save, campaign_report, campaign_verify, plan, channels_probe, report,
   radar_read, signals_list, signals_mark, video_stats, inputs_health, text_due, bundle_due,
   library_scan, item_save, file_read, publish_bundle, release_due, cms_autopublish, measure, geo_record,
   // The hub social queue takes no new posts: the refusal says where social posts go (item-social.mjs).

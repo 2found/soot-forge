@@ -186,7 +186,7 @@ test('the desk\'s rows: not sent, being made with its task and why its step is m
   w.now += 2 * H;
   for (const view of ['today', 'content']) {
     const r = await row(view);
-    assert.deepEqual([r.maker, r.state, r.task_id, r.unread, r.minutes], ['factory', 'running', TASK, 'no_task_read', 120], view);
+    assert.deepEqual([r.maker, r.state, r.task_id, r.unread, r.minutes], ['factory', 'running', TASK, 'sent_by_soot', 120], view);
   }
   assert.equal((await w.call('page_view', { view: 'today' })).jobs.partial, false, 'what Soot has no way to read is no failed read');
   await w.call('video_import', { request_id: b.request_id, error: 'hỏng' });

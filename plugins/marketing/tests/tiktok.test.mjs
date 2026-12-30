@@ -500,8 +500,8 @@ test('video_brief is a write tool with a strict schema that names only what it t
   const t = JSON.parse(plugin).tools.find(x => x.name === 'video_brief');
   assert.equal(t.run.mode, 'write');
   assert.equal(t.parameters.additionalProperties, false);
-  assert.deepEqual(Object.keys(t.parameters.properties).sort(), ['channels', 'every_days', 'maker', 'product', 'source_state']);
-  assert.deepEqual(t.parameters.required, ['product'], 'channels left out covers every TikTok account');
+  assert.deepEqual(Object.keys(t.parameters.properties).sort(), ['ask_plan', 'channels', 'every_days', 'maker', 'product', 'send', 'source_state', 'to']);
+  assert.deepEqual(t.parameters.required, [], 'channels left out covers every TikTok account, product the one of the work');
   assert.equal(t.run.env, undefined);
   assert.deepEqual(t.run.secret_env, { MARKETING_ROOT: '{{cred:MARKETING_ROOT}}' });
 });

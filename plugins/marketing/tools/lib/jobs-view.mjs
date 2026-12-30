@@ -1,11 +1,13 @@
-// The videos being made on the desk's Hôm nay. One the factory makes is a sent task, which a plugin cannot read: its row is
-// the ledger's, with the task to open. For the claude-code plugin's, the ledger (video-jobs.mjs, the plugin's own record) read together
+// The videos being made on the desk's Hôm nay. One the plugin sent to the factory is read with tasks.read each time the desk
+// is (factory-task.mjs): `phase` says where it stands. One a Soot sent by hand the runtime does not let the plugin read: its
+// row is the ledger's, and `unread` says why, as it does when the grant is missing or the read fails. For the claude-code plugin's, the ledger (video-jobs.mjs, the plugin's own record) read together
 // with the runtime's record of each job (`GET /v1/runtime/jobs/{id}`, scope jobs.read), which knows the chat that started it
 // and the step it is on. The ledger is the truth for what a job made; the runtime only adds `conversation_id`, `step` and
 // a state that is fresher than the ledger's. A runtime that is down, an old one or a missing grant leaves the ledger row
 // as it is and marks the answer `partial` (with the first reason), so the desk never loses a job because a read failed.
 import { readJobs, jobsView, makerOf } from './video-jobs.mjs';
 import { call } from './profiles.mjs';
+import { readTask, standingOf } from './factory-task.mjs';
 
 const DAY = 86_400_000;
 const MAX_ROWS = 8;
@@ -26,6 +28,20 @@ async function readOne(env, fetchImpl, id) {
   if (!r.ok) return r;
   const job = r.data?.job ?? r.data;
   return job && typeof job === 'object' ? { ok: true, job } : { ok: false, why: 'bad_answer' };
+}
+
+/** Whether how a job goes is read from the runtime as work the plugin sent. */
+const readable = (j) => j.maker === 'factory' && j.sent_by === 'plugin' && j.task && j.state === 'running';
+
+/** What the runtime says of work the plugin sent, laid over the ledger's row; a read that failed says why. */
+function overlay(row, rt) {
+  if (!rt) return row;
+  if (!rt.ok) return { ...row, unread: rt.why };
+  const s = standingOf(rt.task);
+  const over = { ...row, phase: s.phase, reason: s.reason, source: 'runtime', ...(s.until ? { until: s.until } : {}), ...(s.question ? { question: s.question } : {}) };
+  // Not in the ledger yet (video_job {follow} writes it within ten minutes): the desk already says so.
+  if (s.phase === 'failed' || s.phase === 'canceled') return { ...over, state: 'failed', ended_at: s.ended_at ?? row.ended_at ?? rt.task.updated_at ?? null, error: s.error ?? null, ...(s.phase === 'canceled' ? { canceled: true } : {}) };
+  return over;
 }
 
 /** The step a runtime job is on: its newest step line, else its progress text. */
@@ -61,16 +77,17 @@ export async function jobsOf({ store, env, fetch: fetchImpl, now, product = null
   if (!shown.length) return null;
   const order = { running: 0, waiting: 1, failed: 2, done: 3 };
   const picked = shown.sort((a, b) => order[a.state] - order[b.state] || String(b.at).localeCompare(String(a.at))).slice(0, MAX_ROWS);
+  const work = await Promise.all(picked.map(j => (readable(j) ? readTask(env, fetchImpl, j.task) : null)));
   const read = await Promise.all(picked.map(j => (j.runtime_job?.id && (j.state === 'running' || j.state === 'failed') ? readOne(env, fetchImpl, j.runtime_job.id) : null)));
-  const rows = picked.map((j, i) => rowOf(j, read[i], now));
+  const rows = picked.map((j, i) => overlay(rowOf(j, read[i], now), work[i]));
   const failed = read.find(r => r && !r.ok);
   // A runtime that cannot be asked is not a failure of the job: the row stays as the ledger has it.
-  return { rows: rows.filter(r => r.state !== 'done' || now - (ms(r.ended_at) ?? 0) < ENDED_SHOWN_MS), partial: !!failed, ...(failed ? { why: failed.why } : {}) };
+  return { rows: rows.filter(r => (r.state !== 'done' && !r.canceled) || now - (ms(r.ended_at) ?? 0) < ENDED_SHOWN_MS), partial: !!failed, ...(failed ? { why: failed.why } : {}) };
 }
 
 /** A failed job is a blocker for two days: what Hôm nay's list of "needs you" shows, with the chat that holds the log. */
 export function jobBlockers(jobs, now) {
-  return (jobs?.rows ?? []).filter(r => r.state === 'failed' && now - (ms(r.ended_at) ?? now) < FAILED_BLOCKS_MS).map(r => ({
+  return (jobs?.rows ?? []).filter(r => r.state === 'failed' && !r.canceled && now - (ms(r.ended_at) ?? now) < FAILED_BLOCKS_MS).map(r => ({
     id: `job_failed:${r.key}`, kind: 'job_failed', tone: 'err', product: r.product, at: r.ended_at, title_code: 'job_failed', title_args: { title: r.title },
     meta_code: 'job_failed_why', meta_args: { reason: r.reason ?? null, error: r.error ?? null },
     do: { label_code: 'open_job', ...(r.conversation_id ? { conversation_id: r.conversation_id } : {}), ...(r.task_id ? { task_id: r.task_id } : {}) },
@@ -95,6 +112,7 @@ export async function contentJobs(deps, now, product = null) {
   const mine = ledger.filter(j => !product || !j.product || j.product === product);
   const rows = await Promise.all(view.rows.map(async (r, i) => {
     const j = mine[i];
+    if (j && readable(j)) return overlay(r, await readTask(deps.env, deps.fetch, j.task));
     if (r.state !== 'running' || !j?.runtime_job?.id) return r;
     const rt = await readOne(deps.env, deps.fetch, j.runtime_job.id);
     if (!rt.ok) return r;

@@ -36,29 +36,41 @@ Finished videos the owner has not posted yet come first: with three waiting on a
 channel, make no new one and say which three wait.
 
 ## 1. Brief and send
-1. `marketing_video_brief {product}` (or `channels`) picks the source, an asked
-   item of the plan first. It answers `{key, request_id, project, title, detail}`,
-   or `{done: true, reason}`: then there is nothing to make.
-2. `task` op `send`: `to` the factory team (`team:<id>`; `task` op `directory`
-   names it), with `project`, `title`, `detail` and `request_id` exactly as
-   answered and `wait: true`. `detail` says which files to hand back: leave it as
-   it is, with at most one line of your own on top, such as the episode's hook.
-   Leave `project` out when the send refuses it as unknown.
-3. `marketing_video_job {key, task: "<the id send answered>"}`, so the desk shows
-   it. When the send was refused: `marketing_video_job {key, error}`, and say why.
-4. End the run. The answer wakes you. Never send again to ask how it goes.
+`marketing_video_brief {product, send: true, every_days: 2}` picks the sources, an
+asked item of the plan first, and sends each brief to the factory by itself. It
+answers what it `sent`. With `notify: true` one thing is yours, in `needs`:
+- **to**: it does not know the factory team yet. Find it with `task` op
+  `directory` and call again with `to: "team:<id>"`, once.
+- **episode**: choose this week's episode (above), then call again.
+- **send**: you send this `brief`, because its source is a Radar signal (an
+  outsider's words) or this machine has not granted the plugin `tasks.send`; `say`
+  says which. `task` op `send` to the factory team with `project`, `title`,
+  `detail` and `request_id` exactly as given and `wait: true` (leave `project` out
+  when it is refused as unknown), then `marketing_video_job {key, task: "<the id
+  send answered>"}`; refused: `marketing_video_job {key, error}`. Then call
+  `video_brief` again for the other accounts.
+- **error**: the runtime refused the send. The plugin keeps the brief and sends the
+  same one again: say the reason, never send it by hand.
+
+End the run. A finished video wakes you. Never send again to ask how it goes.
 
 ## 2. Take it in
-The answer starts with `outcome:` and names the files by `scope` and `path`.
-- **done**: `storage` op `pull` with that `scope` and the task's folder
-  (`Task results/<task>`; a file over 100 MiB is skipped there and pulled by its
-  own path), then `marketing_video_import {request_id, files: "<the folder pull
-  wrote>"}`. When the answer says that the folder was put in the marketing folder
+You are woken by the factory's answer, or by `video_job {follow: true}` with the
+finished videos in `take`.
+- **done**: `storage` op `list` with the factory team as `scope` (`to` in `take`)
+  and `path: "Task results"` shows what it handed back, in a folder named after the
+  task's title. `task` op `get` answers `not found` outside the chat that sent the
+  work; the list does not need it. `storage` op `pull` the folder that holds
+  `08-delivery` (a file over 100 MiB is skipped there and pulled by its own path),
+  then `marketing_video_import {request_id, files: "<the folder pull wrote>"}`. When the answer says that the folder was put in the marketing folder
   itself, call it with `{request_id}` alone.
 - **needs_input**, or files that the import refuses: start the same task again
-  (`task` op `start`) with the answer or with what is missing. Never a second task.
+  (`task` op `start`) with the answer or with what is missing. Never a second task. Where this
+  chat may not start it, a question waits for the owner in Cần bạn, and for files
+  that the import refuses call `marketing_video_import {request_id, error}`.
 - **failed** or **declined**: `marketing_video_import {request_id, error: "<its
-  reason>"}`. `retry: true` means the next brief offers that source once more.
+  reason>"}`. `retry: true` means the next brief offers that source once more, as
+  new work. A video the plugin sent is recorded as failed without you.
 
 Two rules for what comes back: the TikTok caption carries
 no link (the link goes in the pinned comment the Poster adds), and

@@ -130,12 +130,17 @@ and not by a Soot of this team: it has no `claude-code` plugin. Needed:
 - the host's grant of `WORK_FILES` to this plugin, the run's work folder, so that
   the import reads what the factory handed back. `video_import` says when it is
   missing;
-- the repeats `video-week` (briefs and sends) and `video-import` (once a day, no
-  model: wakes you only for a video sent over a day ago and not taken in).
+- the host's grant of `tasks.send` and `tasks.read` to this plugin: with them it
+  sends the briefs and the desk shows how each video goes. Without `tasks.send` you
+  send each brief by hand, without `tasks.read` the desk only opens the task; both
+  say what is missing. They need a Soot newer than 0.35.0-dev.8;
+- the repeats `video-week` (Monday, Wednesday, Friday: briefs and sends, wakes you
+  only for a choice) and `video-import` (every ten minutes, no model: wakes you
+  once for a finished video). A repeat made before they sent by themselves keeps the
+  old steps: make it again from the template, and tell the plugin the factory
+  team once (`video_brief {product, send: true, to: "team:<id>"}`).
 
-How one video goes is in the marketing-video skill. The desk shows each video
-sent and opens its task; it cannot show the step, since Soot lets no plugin read
-a sent task.
+How one video goes is in the marketing-video skill.
 
 Only on a machine with no factory and with the `claude-code` plugin: a chain a
 few times a day `marketing_video_brief {product, maker: "claude-code"}`,

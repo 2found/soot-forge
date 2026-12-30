@@ -635,6 +635,12 @@ svg.i.s16 { width: 16px; height: 16px; }
 
 /* a job row: its elapsed time beside Mở phiên; a read that failed fills its row */
 .mk-jobend { display: inline-flex; align-items: center; gap: 8px; }
+.mk-ask { display: grid; gap: 2px; min-width: 0; }
+.mk-ask .opts { color: var(--kit-muted); }
+.mk-row.mk-asks { flex-wrap: wrap; }
+.mk-row.mk-asks > .main { flex-basis: 60%; }
+.mk-row.mk-asks > .end { flex-basis: 100%; padding-left: 38px; }
+@media (max-width: 640px) { .mk-row:has(.mk-jobend) { flex-wrap: wrap; } .mk-row:has(.mk-jobend) > .end { flex-basis: 100%; padding-left: 38px; } }
 .mk-row > .mk-partial { flex: 1; border-radius: 10px; }
 .mk-vfacts:empty { display: none; }
 .mk-root .p.err { color: var(--kit-error); }

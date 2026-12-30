@@ -1160,7 +1160,9 @@ return { VIDEO_CAP, frameOf, createMedia };
 const __jobs_ui = (() => {
 // The background jobs that make videos, as the desk draws them: a row in Đang làm (Hôm nay and Nội dung), a job that
 // stopped as a blocker, and the block's own states (loading, could not read, none). Nothing here knows a product or a
-// channel. A video the factory makes opens the task it was sent as (nest://task/<id>); a claude-code one its own
+// channel. A video the factory makes says where it stands (phase, from the runtime) and opens the task it was sent as
+// (nest://task/<id>); one that waits for the person shows the question and opens Cần bạn (nest://needs), the only place it can be
+// answered: a page's word is never the person's. A claude-code one its own
 // conversation (nest://conversation/<id>), where the log is.
 // `u` is the desk's small parts (h, ic, btn, row, sq, pm, tag, notice, skRow, soot): this file builds, app.js wires.
 const T = __text;
@@ -1181,8 +1183,87 @@ const openJob = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id
 const openTask = (/** @type {any} */ u, /** @type {any} */ id) => { if (typeof id === 'string' && SAFE_ID.test(id)) u.soot.open(`nest://task/${encodeURIComponent(id)}`); };
 /** Open where a video is being made: its task, else its session. */
 const openMaker = (/** @type {any} */ u, /** @type {any} */ j) => (j?.task_id ? openTask(u, j.task_id) : openJob(u, j?.conversation_id));
-/** Why the factory's step is not on the desk. */
-const UNREAD = 'Chưa xem được từng bước ở đây: Soot chưa cho plugin đọc việc đã gửi.';
+/** Where the person answers a question or lets held work go. */
+const openNeeds = (/** @type {any} */ u) => u.soot.open('nest://needs');
+/** Why how the factory's work goes is not on the desk, by code. */
+const UNREAD = {
+  no_grant: 'Chưa xem được tiến độ: plugin Marketing chưa có quyền theo dõi việc đã gửi (tasks.read). Mở quyền này trong phần plugin của đội.',
+  sent_by_soot: 'Soot gửi tay việc này nên tiến độ chỉ xem được trong việc.',
+  not_found: 'Không còn thấy việc này. Có thể nó đã bị xóa.',
+};
+const unreadText = (/** @type {string} */ code) => UNREAD[/** @type {keyof typeof UNREAD} */ (code)] ?? 'Chưa đọc được tiến độ lúc này. Tải lại trang để thử lại.';
+/** Why nobody works on it yet, by the runtime's reason. */
+const QUEUE = {
+  factory_busy_machine: 'Máy đang bận việc khác',
+  factory_disk_low: 'Máy sắp hết chỗ trống',
+  engine_limit: 'Gói AI của xưởng hết hạn mức',
+  engine_offline: 'Máy của xưởng mất mạng',
+  machine_held: 'Máy của xưởng chưa được cho chạy lại',
+  machine_silent: 'Máy của xưởng đang tắt',
+  team_paused: 'Đội xưởng đang tạm dừng',
+  ai_not_configured: 'Xưởng chưa nối AI',
+  run_paused_budget: 'Xưởng hết ngân sách hôm nay',
+  recipient_budget_exhausted: 'Xưởng hết ngân sách hôm nay',
+  mail_rate_limited: 'Đã đủ số việc gửi trong ngày',
+};
+/** Why it waits for the person when it asks no question. */
+const NEEDS = {
+  factory_access: 'Xưởng chờ bạn chọn mức quyền làm việc',
+  engine_missing: 'Máy chưa cài công cụ dựng của xưởng',
+  engine_signed_out: 'Công cụ dựng của xưởng đã đăng xuất',
+  engine_version: 'Công cụ dựng của xưởng cần cập nhật',
+  team_empty: 'Đội xưởng chưa có ai nhận việc',
+  guest_work: 'Việc có lời của người ngoài, chờ bạn xem rồi cho chạy',
+  mail_request_limit: 'Một yêu cầu đã gửi quá nhiều việc, chờ bạn cho chạy tiếp',
+  task_review: 'Xưởng làm xong một phần, chờ bạn xem',
+  run_waiting: 'Xưởng chờ bạn duyệt một bước',
+  task_human: 'Việc đang giao cho bạn',
+};
+/** Why a brief is not with the factory yet. */
+const UNSENT = {
+  no_grant: 'Plugin chưa có quyền gửi việc (tasks.send), Soot gửi thay',
+  mail_conflict: 'Mã việc đã dùng cho việc khác, plugin dừng gửi',
+  mail_unknown_target: 'Không tìm thấy đội xưởng',
+  address_unknown: 'Không tìm thấy đội xưởng',
+  team_empty: 'Đội xưởng chưa có ai nhận việc, sẽ tự gửi lại',
+  inbox_team: 'Đội xưởng không nhận việc từ đội khác',
+  outbox_team: 'Đội Marketing không được gửi việc ra ngoài đội',
+};
+const wordsOf = (/** @type {Record<string, string>} */ map, /** @type {any} */ code) => (typeof code === 'string' && Object.hasOwn(map, code) ? map[code] : null);
+
+/** A video at the factory, in the state the runtime says it is in. */
+function factoryRow(/** @type {any} */ j, /** @type {any} */ u, /** @type {string} */ title) {
+  const { h, ic, btn, row, pm, tag, sq } = u;
+  const line = (/** @type {any[]} */ ...parts) => [pm(j.product), h('span', null, ...parts)];
+  const task = j.task_id ? btn('Mở việc', () => openTask(u, j.task_id), { cls: 'quiet', aria: `Mở việc ${title}`, k: `job:open:${j.key}` }) : null;
+  const end = (/** @type {any[]} */ ...parts) => h('span', { class: 'mk-jobend' }, ...parts);
+  const still = (/** @type {string} */ tone) => sq(tone, 'clapper');
+  if (j.canceled) return row({ lead: still(''), title, wrap: true, sub: line('Việc đã bị đóng, không làm lại'), end: end(tag('Đã hủy', 'idle'), task) });
+  if (j.state === 'waiting') {
+    const why = wordsOf(UNSENT, j.send_error);
+    return row({ lead: still(why && j.send_error !== 'no_grant' ? 'wait' : ''), title, wrap: true, sub: line(why ?? (j.send_error ? 'Chưa gửi được cho xưởng, sẽ tự gửi lại' : j.sending ? 'Đang gửi cho xưởng' : 'Đã có đề bài, đội chưa gửi cho xưởng')), end: tag('Chưa gửi xưởng', 'idle') });
+  }
+  if (j.phase === 'queue') {
+    const until = Number.isFinite(Date.parse(j.until ?? '')) ? `, chạy lại lúc ${new Date(j.until).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : '';
+    return row({ lead: still(''), title, wrap: true, sub: line(`${wordsOf(QUEUE, j.reason) ?? 'Đang xếp hàng ở xưởng'}${until}`), end: end(tag('Chờ máy', 'idle'), task) });
+  }
+  if (j.phase === 'needs_you') {
+    const q = j.question ?? {}, options = Array.isArray(q.options) ? q.options : [];
+    const ask = [q.title, q.missing].filter(Boolean);
+    return row({
+      lead: still('wait'), title, wrap: true, cls: 'mk-asks',
+      sub: [pm(j.product), h('span', { class: 'mk-ask' }, h('span', null, ask.length ? `Xưởng hỏi: ${ask.join('. ')}` : wordsOf(NEEDS, j.reason) ?? 'Xưởng dừng lại, chờ bạn xem'),
+        options.length ? h('span', { class: 'opts' }, `Lựa chọn: ${options.join(' · ')}`) : null)],
+      end: end(tag('Chờ bạn', 'wait'), btn('Mở Cần bạn', () => openNeeds(u), { aria: `Mở Cần bạn để trả lời việc ${title}`, k: `job:needs:${j.key}` }), task),
+    });
+  }
+  if (j.phase === 'done') return row({ lead: still('ok'), title, wrap: true, sub: line('Xưởng làm xong, đội đang lấy video về'), end: end(tag('Xong', 'ok'), task) });
+  return row({
+    lead: h('span', { class: `mk-sq job${j.unread ? ' stale' : ''}`, title: j.unread ? 'Đã gửi xưởng' : 'Xưởng đang làm' }, ic('clapper', 's14')), title, wrap: true,
+    sub: line(j.unread ? unreadText(j.unread) : 'Xưởng đang dựng video'),
+    end: end(j.unread ? tag('Đã gửi xưởng', 'idle') : tag('Đang làm', 'run'), h('span', { class: 'el' }, T.elapsed(j.minutes)), task),
+  });
+}
 
 /** The words of a failed-job blocker (kind job_failed): a title, what the runtime said, and the one press. Null for any other blocker. */
 function blockerText(/** @type {any} */ b) {
@@ -1195,14 +1276,7 @@ function blockerText(/** @type {any} */ b) {
 function jobRow(/** @type {any} */ j, /** @type {any} */ u) {
   const { h, ic, btn, row, pm, tag } = u;
   const title = T.plainTitle(j.title) || j.key;
-  if (j.maker === 'factory') {
-    if (j.state === 'waiting') return row({ lead: u.sq('', 'clapper'), title, wrap: true, sub: [pm(j.product), h('span', null, 'Đã có đề bài, đội chưa gửi cho xưởng')], end: tag('Chưa gửi xưởng', 'idle') });
-    return row({
-      lead: h('span', { class: 'mk-sq job', title: 'Xưởng đang dựng' }, ic('clapper', 's14')), title, wrap: true,
-      sub: [pm(j.product), h('span', null, j.unread ? `Xưởng đang dựng. ${UNREAD}` : j.step || 'Xưởng đang dựng')],
-      end: h('span', { class: 'mk-jobend' }, h('span', { class: 'el' }, T.elapsed(j.minutes)), j.task_id ? btn('Mở việc', () => openTask(u, j.task_id), { cls: 'quiet', aria: `Mở việc ${title}`, k: `job:open:${j.key}` }) : null),
-    });
-  }
+  if (j.maker === 'factory') return factoryRow(j, u, title);
   if (j.state === 'waiting') {
     return row({ lead: u.sq('', 'clapper'), title, wrap: true, sub: [pm(j.product), h('span', null, j.step || 'Chờ máy rảnh: mỗi lần dựng một video')], end: tag('Chờ máy rảnh', 'idle') });
   }
@@ -1219,8 +1293,11 @@ function jobRow(/** @type {any} */ j, /** @type {any} */ u) {
   });
 }
 
-/** The jobs that are on now: running first, then waiting. Rows from Hôm nay (jobs.rows) and Nội dung (claude_code.rows) have one shape. */
-const live = (/** @type {any[] | undefined} */ rows) => (rows ?? []).filter(j => j.state === 'running' || j.state === 'waiting').sort((a, b) => (a.state === 'running' ? 0 : 1) - (b.state === 'running' ? 0 : 1));
+/** The jobs that are on now: what waits for the person first, then running, then waiting. Rows from Hôm nay (jobs.rows) and Nội dung (claude_code.rows) have one shape. */
+const rank = (/** @type {any} */ j) => (j.phase === 'needs_you' ? 0 : j.canceled ? 3 : j.state === 'running' ? 1 : 2);
+/** A video whose work a person closed is said for a day, so it does not just vanish. */
+const justClosed = (/** @type {any} */ j) => j.canceled === true && Date.now() - Date.parse(j.ended_at ?? '') < 86_400_000;
+const live = (/** @type {any[] | undefined} */ rows) => (rows ?? []).filter(j => j.state === 'running' || j.state === 'waiting' || justClosed(j)).sort((a, b) => rank(a) - rank(b));
 
 /**
  * The rows of Hôm nay › Đang làm that are jobs, in whichever state the read is in: two skeleton rows while it is read
@@ -1244,7 +1321,7 @@ function jobsCard(/** @type {any} */ cc, /** @type {any} */ u) {
   const rows = contentRows(cc, u);
   return rows.length ? u.card('Đang làm', null, ...rows) : null;
 }
-return { openJob, openTask, openMaker, UNREAD, blockerText, jobRow, live, todayRows, contentRows, jobsCard };
+return { openJob, openTask, openMaker, blockerText, jobRow, live, todayRows, contentRows, jobsCard };
 })();
 
 // ---- src/root-ui.js ----

@@ -1,5 +1,7 @@
 // `video_brief` (no model): the next video to make, as work for the factory (brief-factory.mjs): {key, request_id, project,
-// title, detail}, which the Soot sends to the factory team with `task` op send. With `maker: "claude-code"`, for a machine
+// title, detail}, which the Soot sends to the factory team with `task` op send. With `send: true` the plugin sends it itself
+// (factory-send.mjs) and answers what was sent; a brief that carries an outsider's words, or a host without tasks.send,
+// still goes to the Soot. With `maker: "claude-code"`, for a machine
 // that runs videos through the claude-code plugin, it answers exactly that plugin's start input ({key, title, dir, prompt})
 // so a schedule chains it: video_brief → claude-code_start → (watch) → marketing_video_import. Both share one memo and one
 // ledger: a source that is with one maker is never briefed to the other.
@@ -20,9 +22,12 @@ import { VIDEO_PLATFORMS } from './video.mjs';
 import { libraryRoot, readText, exists } from './root.mjs';
 import { loadProducts, tiktokChannelId, SLUG } from './library.mjs';
 import { runningTiktok, localDay } from './campaign.mjs';
-import { requestIdOf, noteBrief, openSources, MAKERS } from './video-jobs.mjs';
+import { createHash } from 'node:crypto';
+import { requestIdOf, noteBrief, readJobs, openSources, atFactory, isOpen, MAKERS } from './video-jobs.mjs';
+import { TEAM } from './factory-task.mjs';
+import { deliver, reviveFailed, factoryAddress, setFactoryAddress } from './factory-send.mjs';
 import { factoryBrief } from './brief-factory.mjs';
-import { videoSources, MAX_FAILS } from './brief-sources.mjs';
+import { videoSources, planSources, guestOf, MAX_FAILS } from './brief-sources.mjs';
 
 /** A path as one shell word (quoted only when it needs it: a team folder can sit under a name with spaces). */
 const shq = (s) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
@@ -32,6 +37,10 @@ const KEEP_MS = 14 * DAY;
 const RETRY_MS = 3 * DAY;
 const PLATFORM_NAME = { tiktok: 'tiktok', facebook: 'facebook', x: 'x' };
 const KEY_MAX = 64;
+/** Finished videos not posted yet on one account before the plugin sends no more for it. */
+const MAX_WAITING = 3;
+/** With ask_plan a Soot is asked for the week's episode at most this often. */
+const PLAN_MS = 6 * DAY;
 
 const dayNum = (day) => Math.floor(Date.parse(`${day}T00:00:00Z`) / DAY);
 const mmdd = (day) => `${day.slice(5, 7)}${day.slice(8, 10)}`;
@@ -78,9 +87,10 @@ async function tiktokCandidates(store, prod) {
   return [...keys].filter(k => !retired.has(k)).sort();
 }
 
-export async function video_brief(input, { store, now, env }) {
-  const product = input.product;
-  if (typeof product !== 'string' || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(product)) fail('invalid_request', 'product is a product id.');
+export async function video_brief(input, deps) {
+  const { store, now, env } = deps;
+  const product = input.product ?? deps.project;
+  if (typeof product !== 'string' || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(product)) fail('invalid_request', 'product is a product id (or run this in work about one product).');
   const given = input.channels !== undefined;
   const channels = Array.isArray(input.channels) ? [...new Set(input.channels)] : [];
   if (given && (!channels.length || channels.length > 4 || channels.some(c => typeof c !== 'string' || !/^[a-z0-9-]{1,32}$/.test(c)))) fail('invalid_request', 'channels lists 1–4 video channels (tiktok-<account>, x-<account>, facebook-<account>), or is left out to cover every TikTok account of the product.');
@@ -93,6 +103,10 @@ export async function video_brief(input, { store, now, env }) {
 
   const maker = input.maker ?? 'factory';
   if (!MAKERS.includes(maker)) fail('invalid_request', 'maker is factory or claude-code.');
+  const send = input.send === true;
+  if (!send && (input.to !== undefined || input.ask_plan !== undefined)) fail('invalid_request', 'to and ask_plan go with send: true.');
+  if (send && maker !== 'factory') fail('invalid_request', 'send goes to the factory; a claude-code brief is chained into claude-code_start.');
+  if (input.to !== undefined && !TEAM.test(input.to)) fail('invalid_request', 'to is team:<id>, the factory team on this machine: a team on another machine hands no video files back yet.');
 
   const lr = await libraryRoot(env ?? {});
   if (!lr.ok) fail('not_configured', `MARKETING_ROOT is ${lr.error === 'not_configured' ? 'not set' : lr.error}: the video is made in the team's marketing folder (MARKETING_ROOT).`);
@@ -103,15 +117,17 @@ export async function video_brief(input, { store, now, env }) {
   const prod = (await loadProducts({ root })).find(p => p.id === product);
   if (!prod) fail('not_found', `${product} is not in products.json.`);
 
-  const memo = (await store.one('settings', [eq('key', 'video_brief')]))?.value ?? {};
-  const ctx = { store, now, root, skill, prod, every, sourceState, memo, maker, open: await openSources(store, now) };
+  // A failed video whose work somebody started again is that video, not a source to brief once more.
+  if (!(await reviveFailed(product, deps))) return { done: true, reason: 'runtime_unreachable' };
+  const ctx = { store, now, root, skill, prod, every, sourceState, maker, send, ...(await briefState(store, now)) };
+  if (send) return sendBriefs(given ? channels : null, input, ctx, deps);
   if (given) return briefFor(channels, ctx);
   // Every TikTok account of the product, one brief per fire: the account whose turn is next, then the others in turn
   // when it has nothing to brief. The memo is per product and video channel folder, so an account briefed today waits.
   const accounts = await tiktokCandidates(store, prod);
   if (!accounts.length) fail('not_found', `${product} has no TikTok account channel: list its accounts in products.json (accounts.tiktok), or name channels.`);
-  const last = memo.last ?? {};
-  const turn = (k) => Object.values(last).filter(v => v?.channel === k).map(v => v.at ?? '').sort().pop() ?? '';
+  const last = ctx.memo.last ?? {};
+  const turn = turnOf(last);
   // An account that cannot be briefed (no folder, a folder that is not there) never stops the others: it is never
   // briefed, so its turn would come first on every fire. Its refusal is thrown only when no account got a brief.
   let quiet = null, broken = null;
@@ -129,8 +145,87 @@ export async function video_brief(input, { store, now, env }) {
   return quiet;
 }
 
-/** The brief for one set of channels (at most one TikTok account), or {done: true, reason}. */
-async function briefFor(channels, { store, now, root, skill, prod, every, sourceState, memo, maker, open }) {
+const turnOf = (last) => (k) => Object.values(last).filter(v => v?.channel === k).map(v => v.at ?? '').sort().pop() ?? '';
+/** What earlier briefs left: the memo, the ledger and the sources somebody is making. Read again after each brief sent. */
+const briefState = async (store, now) => ({ memo: (await store.one('settings', [eq('key', 'video_brief')]))?.value ?? {}, jobs: await readJobs(store, now), open: await openSources(store, now) });
+/** The memo of a brief: its slot, and its source as briefed. */
+const remember = (memo, now, j) => ({ ...memo, last: { ...(memo.last ?? {}), [`${j.product}/${j.folder}`]: { day: localDay(now), at: new Date(now).toISOString(), parent: j.parent, key: j.key, channel: j.channels[0] } },
+  parents: Object.fromEntries(Object.entries({ ...(memo.parents ?? {}), [`${j.parent}|${j.folder}`]: new Date(now).toISOString() }).filter(([, at]) => Date.parse(at) >= now - KEEP_MS)) });
+
+/** Why the plugin sends no video for an account now: it is signed out, or enough finished ones wait to be posted. */
+async function heldAccount(store, key) {
+  const row = await store.one('channels', [eq('key', key)]);
+  if (row?.paused && row.paused_reason === 'signed_out') return 'signed_out';
+  const waiting = (await Promise.all(['draft', 'ready', 'scheduled'].map(s => store.query('posts', [eq('kind', 'video'), eq('channel', key), eq('state', s)], { limit: MAX_WAITING })))).flat().length;
+  return waiting >= MAX_WAITING ? 'enough_waiting' : null;
+}
+
+/**
+ * `video_brief {send: true}`: what an earlier fire could not send goes first, as it was written; then one brief for each
+ * account whose turn it is (or for `channels`), each sent before the next is made. Answers
+ *   {ok, notify: false, sent, reason?}: nothing for a Soot to do;
+ *   {ok, notify: true, needs: 'to' | 'episode' | 'send', …}: one thing the Soot does, said in `say`; `send` carries `brief`;
+ *   {ok: false, notify, sent, error}: the runtime refused or could not be reached; the same request goes again later.
+ */
+async function sendBriefs(channels, input, ctx, deps) {
+  const { store, now, env } = deps, product = ctx.prod.id;
+  const sent = [];
+  const quiet = (reason) => ({ ok: true, notify: false, sent, ...(sent.length ? {} : { reason }) });
+  if ((await getSettings(store)).paused_all) return quiet('paused_all');
+  if (input.to) await setFactoryAddress(store, input.to);
+  const to = ctx.to = input.to ?? await factoryAddress(store);
+  const hand = (brief, why, say) => ({ ok: true, notify: true, needs: 'send', why, sent, brief, say: `${say} Gửi brief này bằng task op send (project, title, detail, request_id y nguyên), rồi video_job {key, task}.` });
+  const NO_GRANT = 'Máy này chưa cho plugin marketing tự gửi việc (quyền tasks.send), nên Soot gửi thay. Chủ mở quyền tasks.send và tasks.read cho plugin marketing trong app Soot, hoặc chạy soot grant marketing.';
+  /** null when it was sent, else the answer that ends this call. */
+  const give = async (entry) => {
+    const r = await deliver(entry, deps, to);
+    if (r.sent) { sent.push(r.sent); return null; }
+    if (r.hand) return hand(r.hand, 'no_grant', NO_GRANT);
+    if (r.stopped) return { ok: false, notify: true, sent, error: `${r.stopped}: mã ${entry.request_id} đã thuộc việc khác, nên plugin không gửi "${entry.title}". Xem việc đó bằng task op list; đúng là video này thì video_job {key: "${entry.key}", task}, không thì video_job {key: "${entry.key}", error}.` };
+    if (r.wait === 'no_grant') return { ok: false, notify: r.news, sent, error: `no_grant: "${entry.title}" có thể đã tới xưởng nên không giao cho ai gửi thay; plugin gửi lại đúng đề bài đó khi được mở lại quyền tasks.send.` };
+    return { ok: false, notify: r.news && !r.unsure, sent, error: `${r.wait}: chưa gửi được "${entry.title}" cho ${to}. Đề bài được giữ và gửi lại y nguyên; đừng gửi tay.${r.wait === 'mail_unknown_target' || r.wait === 'address_unknown' ? ' Không có đội này: gọi lại video_brief với to là đội xưởng đúng.' : ''}` };
+  };
+
+  const canSend = !!env?.SOOT_RUNTIME_TOKEN;
+  if (!to && canSend) return { ok: true, notify: true, needs: 'to', sent, say: 'Chưa biết đội xưởng nào dựng video: tìm bằng task op directory, rồi gọi lại video_brief {product, send: true, to: "team:<id>"}. Chỉ cần nói một lần.' };
+  for (const j of ctx.jobs.filter(x => atFactory(x) && isOpen(x) && x.out && x.product === product)) {
+    const stop = await give(j);
+    if (stop) return stop;
+    // The fire that wrote it may have ended before the memo did.
+    if (ctx.memo.last?.[`${product}/${j.folder}`]?.key !== j.key) await setSetting(store, 'video_brief', remember(ctx.memo, now, j));
+    Object.assign(ctx, await briefState(store, now));
+  }
+  if (input.ask_plan === true && !(await planSources(store, product)).length && !(now - Date.parse(ctx.memo.planned?.[product] ?? '') < PLAN_MS)) {
+    await setSetting(store, 'video_brief', { ...ctx.memo, planned: { ...(ctx.memo.planned ?? {}), [product]: new Date(now).toISOString() } });
+    return { ok: true, notify: true, needs: 'episode', sent, say: 'Tuần này chưa có tập nào được xếp: chọn tập theo kỹ năng marketing-video và lưu bằng item_save, rồi gọi video_brief {product, send: true, every_days: 2}.' };
+  }
+
+  const accounts = channels ? [channels] : (await tiktokCandidates(store, ctx.prod)).map(k => [k]);
+  if (!accounts.length) fail('not_found', `${product} has no TikTok account channel: list its accounts in products.json (accounts.tiktok), or name channels.`);
+  const turn = turnOf(ctx.memo.last ?? {});
+  accounts.sort(([a], [b]) => turn(a).localeCompare(turn(b)) || a.localeCompare(b));
+  let why = null, broken = null;
+  for (const set of accounts) {
+    const held = channels ? null : await heldAccount(store, set[0]);
+    if (held) { why ??= held; continue; }
+    let out;
+    try { out = await briefFor(set, ctx); } catch (e) {
+      if (!(e instanceof MarketingError) || !['not_configured', 'not_found'].includes(e.code)) throw e;
+      broken ??= e;
+      continue;
+    }
+    if (out.done) { why = !why || why === 'already_briefed' ? out.reason : why; continue; }
+    if (out.outside) return hand(out.brief, 'outside_words', 'Nguồn này là tin người ngoài viết (tín hiệu Radar). Plugin tự gửi thì xưởng giữ việc lại và đội không mở được tệp, nên Soot gửi.');
+    const stop = await give(out.entry);
+    if (stop) return stop;
+    Object.assign(ctx, await briefState(store, now));
+  }
+  if (broken && !sent.length) throw broken;
+  return quiet(why ?? 'no_source');
+}
+
+/** The brief for one set of channels (at most one TikTok account), or {done: true, reason}. With `send`: {entry} to deliver, or {outside: true, brief}. */
+async function briefFor(channels, { store, now, root, skill, prod, every, sourceState, memo, maker, open, jobs, send, to = null }) {
   const product = prod.id, dir = root;
   const tiktok = channels.filter(c => platformOf(c) === 'tiktok');
   // The video channel folder: the TikTok account's own, else the product's first.
@@ -158,15 +253,24 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
 
   const title = String(source.brief?.title ?? source.title ?? source.ref).replace(/\s+/g, ' ').trim();
   // The factory's second try is new work: the same id would answer with the task that failed.
-  const again = maker === 'factory' && memo.failed?.[`${source.ref}|${vc}`] ? `-r${memo.failed[`${source.ref}|${vc}`] + 1}` : '';
+  const attempt = (memo.failed?.[`${source.ref}|${vc}`] ?? 0) + 1;
+  const again = maker === 'factory' && attempt > 1 ? `-r${attempt}` : '';
   const slug = `${slugOf(title, 40) || 'video'}-${mmdd(today)}${again}`;
   // Each account's folder has its own key (a second account's job is never "already running" as the first's); the
   // product's first folder keeps the plain key.
   const tag = vc === prod.video_channels[0] ? '' : `-${slugOf(vc, 20)}`;
   const base = `video-${product}${tag}-`;
-  const key = (tag ? `${base}${slugOf(title, Math.max(8, KEY_MAX - base.length - 5 - again.length)) || 'video'}-${mmdd(today)}${again}` : `${base}${slug}`).slice(0, KEY_MAX).replace(/[-._]+$/, '');
+  // The day and the try end the key whatever is cut: a try that lost its -r2 would carry the failed one's name. Another
+  // source's key with the same start gets a mark of its own.
+  const seed = `${source.ref}|${vc}|${[...channels].sort().join(',')}|${today}`;
+  const keyOf = (mark) => {
+    const end = `${mark}-${mmdd(today)}${again}`;
+    return `${`${base}${slugOf(title, tag ? Math.max(8, KEY_MAX - base.length - end.length) : 40) || 'video'}`.slice(0, KEY_MAX - end.length).replace(/[-._]+$/, '')}${end}`;
+  };
+  const plain = keyOf('');
+  const key = jobs.some(j => j.key === plain && j.parent && j.parent !== source.ref) ? keyOf(`-${short(seed)}`) : plain;
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(key)) fail('invalid_request', `Could not make a valid key from "${title}".`);
-  const request_id = requestIdOf(key);
+  const request_id = maker === 'factory' ? tryId(seed, attempt, jobs) : requestIdOf(key);
   const about = await aboutOf(root, product);
   const running = tiktok.length ? await runningTiktok(store, now) : null;
   const where = `channels/${vc}/campaigns/${slug}`;
@@ -211,11 +315,24 @@ async function briefFor(channels, { store, now, root, skill, prod, every, source
   ].join('\n');
 
   // Remember it only now that there is a brief: a rerun the same day (or inside every_days) answers done.
-  const cut = now - KEEP_MS;
-  const parents = Object.fromEntries(Object.entries({ ...briefed, [`${source.ref}|${vc}`]: new Date(now).toISOString() }).filter(([, at]) => Date.parse(at) >= cut));
-  await setSetting(store, 'video_brief', { ...(memo.failed ? { failed: memo.failed } : {}), last: { ...last, [slot]: { day: today, at: new Date(now).toISOString(), parent: source.ref, key, channel: channels[0] } }, parents });
-  if (maker === 'claude-code') return { key, title: `Video: ${title}`.slice(0, 120), dir, prompt };
+  const entry = { key, title: `Video: ${title}`.slice(0, 120), product, request_id, channels, parent: source.ref, folder: vc, campaign: where };
+  const note = () => setSetting(store, 'video_brief', remember(memo, now, entry));
+  if (maker === 'claude-code') { await note(); return { key, title: entry.title, dir, prompt }; }
   const brief = await factoryBrief({ root, prod, vc, slug, where, platforms, source: sourceText, title, key, request_id });
-  await noteBrief(store, now, { key, title: brief.title, product, request_id, channels, parent: source.ref, folder: vc, campaign: where });
-  return brief;
+  const guest = send && guestOf(source);
+  // The ledger first, with the whole request: a fire that ends here is taken up by the next one, not briefed anew.
+  if (send && !guest) entry.out = { to, title: brief.title, detail: brief.detail, project: brief.project, guest };
+  await noteBrief(store, now, entry);
+  await note();
+  return !send ? brief : guest ? { outside: true, brief } : { entry };
+}
+
+const short = (s) => createHash('sha256').update(s).digest('hex').slice(0, 6);
+/** The request id of one try at one source: the same until its work ended, another after it failed, since a request id sent
+ *  again answers with the work it already names. Taken from the source, folder, channels, day and try, never from the cut key. */
+function tryId(seed, attempt, jobs) {
+  for (let n = attempt; ; n++) {
+    const id = requestIdOf(`${seed}|${n}`);
+    if (!jobs.some(j => j.request_id === id && j.task)) return id;
+  }
 }

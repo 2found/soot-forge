@@ -2938,14 +2938,15 @@
       "name": "video_brief",
       "effects": ["inside"],
       "title": "Chọn bài để dựng video",
-      "description": "No model. Picks the next source for a video that has none yet on these channels: an asked plan item, then a signal Radar kept and graded for video (score 2+), then a blog post that went live through the hub, then a published article, at most one brief per every_days for each product and video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the product, one brief per call: the account whose turn is next. Answers the work to send to the factory team: {key, request_id, project, title, detail}. Send it with task op send (to the factory, project, title, detail and request_id as given, wait: true), then call video_job {key, task}. detail holds the source, the channel's rules and exactly which files to hand back for video_import. A source already being made by anybody is not briefed again. On a machine that makes videos with the claude-code plugin instead, maker \"claude-code\" answers exactly claude-code_start's input {key, title, dir (MARKETING_ROOT), prompt} (needs the 2build marketing-video skill, MVF_SKILL). Nothing to do: {done: true, reason}. A missing MARKETING_ROOT is refused as not_configured; an unknown product, a missing video channel folder or a product with no TikTok account as not_found.",
+      "description": "No model. Picks the next source for a video that has none yet on these channels: an asked plan item, then a signal Radar kept and graded for video (score 2+), then a blog post that went live through the hub, then a published article, at most one brief per every_days for each product and video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the product, one brief per call: the account whose turn is next. With send: true (the usual way) it sends each account's brief to the factory team itself and answers {ok, notify, sent: [{key, request_id, title, task}]}; notify: true means one thing is yours to do, in needs (to, episode or send, with brief) and say, or a refused send in error. A brief that could not be sent is kept and sent again word for word: never send it by hand. A signal's brief carries an outsider's words, and a machine that did not grant tasks.send cannot send: both come back as needs: \"send\". Without send it answers the work to send to the factory team: {key, request_id, project, title, detail}. Send it with task op send (to the factory, project, title, detail and request_id as given, wait: true), then call video_job {key, task}. detail holds the source, the channel's rules and exactly which files to hand back for video_import. A source already being made by anybody is not briefed again. On a machine that makes videos with the claude-code plugin instead, maker \"claude-code\" answers exactly claude-code_start's input {key, title, dir (MARKETING_ROOT), prompt} (needs the 2build marketing-video skill, MVF_SKILL). Nothing to do: {done: true, reason}. A missing MARKETING_ROOT is refused as not_configured; an unknown product, a missing video channel folder or a product with no TikTok account as not_found.",
       "parameters": {
         "type": "object",
         "properties": {
           "product": {
             "type": "string",
             "maxLength": 32,
-            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+            "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+            "description": "Left out: the product of the work this runs in."
           },
           "channels": {
             "type": "array",
@@ -2981,11 +2982,23 @@
               "claude-code"
             ],
             "description": "Who makes the video; default factory. claude-code only in a schedule that chains into claude-code_start."
+          },
+          "send": {
+            "type": "boolean",
+            "description": "true: send the briefs to the factory team instead of answering one to send."
+          },
+          "to": {
+            "type": "string",
+            "maxLength": 69,
+            "pattern": "^team:[a-z0-9][a-z0-9_-]{0,63}$",
+            "description": "With send: the factory team on this machine, team:<id>. Said once, then remembered."
+          },
+          "ask_plan": {
+            "type": "boolean",
+            "description": "With send, in the weekly schedule: at most once a week, with no video item asked for, answer needs: \"episode\" before briefing anything else."
           }
         },
-        "required": [
-          "product"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "run": {
@@ -2996,7 +3009,7 @@
         ],
         "stdin": "context",
         "mode": "write",
-        "timeout": "20s",
+        "timeout": "90s",
         "max_output_bytes": 65536,
         "secret_env": {
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
@@ -3007,7 +3020,7 @@
       "name": "video_job",
       "effects": ["inside"],
       "title": "Ghi video đang dựng",
-      "description": "Records who is making a video, for the desk. After video_brief's work was sent to the factory: {key, task: the id task op send answered}. When it could not be sent: {key, error}, which frees the brief. {overdue: true} answers {notify, jobs: [{key, request_id, title, task, sent, hours}]}: videos with the factory for over a day and not taken in. On a machine with the claude-code plugin it is chained after claude-code_start with input_from previous and records the start's answer: running {id, key, title, started_at, log}; a busy answer (waiting: \"busy\") started nothing, so the brief is freed for the next fire. A video one of the two is making is refused for the other (made_elsewhere). Answers {ok: true, state, key}.",
+      "description": "Records who is making a video, for the desk. After video_brief's work was sent to the factory: {key, task: the id task op send answered}. When it could not be sent: {key, error}, which frees the brief. {overdue: true} answers {notify, jobs: [{key, request_id, title, task, sent, hours}]}: videos with the factory for over a day and not taken in. {follow: true} (the ten-minute schedule, no model) reads the videos the plugin sent and answers {notify, take: [{key, request_id, title, to, task, files}] finished and ready for video_import, check: over a day old and unreadable, ended: failed or closed and recorded, sent, unsent, hand: briefs to send yourself}; one video wakes you once a day at most. On a machine with the claude-code plugin it is chained after claude-code_start with input_from previous and records the start's answer: running {id, key, title, started_at, log}; a busy answer (waiting: \"busy\") started nothing, so the brief is freed for the next fire. A video one of the two is making is refused for the other (made_elsewhere). Answers {ok: true, state, key}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3084,6 +3097,10 @@
           "overdue": {
             "type": "boolean",
             "description": "true: only list the factory's videos that are over a day old and not taken in."
+          },
+          "follow": {
+            "type": "boolean",
+            "description": "true: look at every video at the factory now, send what is still unsent and record what failed."
           }
         },
         "required": [],
@@ -3097,8 +3114,8 @@
         ],
         "stdin": "context",
         "mode": "write",
-        "timeout": "20s",
-        "max_output_bytes": 16384
+        "timeout": "120s",
+        "max_output_bytes": 131072
       }
     },
     {
@@ -3848,7 +3865,9 @@
     "runtime": [
       "browser.profiles.read",
       "browser.profiles.report",
-      "jobs.read"
+      "jobs.read",
+      "tasks.send",
+      "tasks.read"
     ],
     "env": [
       "PRODUCT_API_URL",

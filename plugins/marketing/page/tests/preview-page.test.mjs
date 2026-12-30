@@ -458,19 +458,50 @@ test('the page and the tools it was given are product-neutral and inside the siz
   assert.ok((await readFile(new URL('../desk.css', import.meta.url), 'utf8')).split('\n').length <= 800);
 });
 
-test('a video at the factory: its row opens the task and says why the step is missing; one not sent says so; a failed one opens its task', async () => {
+const atFactory = { key: 'job-x', title: 'Video: ở xưởng', product: 'acme', maker: 'factory', task_id: 't-1', state: 'running', runtime_state: null, conversation_id: null, step: null, minutes: 134, posts: [] };
+
+test('a video at the factory says where it stands, in words, with the one thing to press', async () => {
   const { w } = await setup();
-  const sent = { key: 'job-x', title: 'Video: ở xưởng', product: 'acme', maker: 'factory', task_id: 't-1', unread: 'no_task_read', state: 'running', runtime_state: null, conversation_id: null, step: null, minutes: 134, posts: [] };
-  const unsent = { ...sent, key: 'job-y', title: 'Video: chưa gửi', state: 'waiting', task_id: null, unread: undefined };
+  for (const [over, words] of [
+    [{ phase: 'queue', reason: 'factory_busy_machine' }, /Máy đang bận việc khác.*Chờ máy.*Mở việc/],
+    [{ phase: 'queue', reason: 'a_new_reason' }, /Đang xếp hàng ở xưởng.*Chờ máy/],
+    [{ phase: 'making', reason: 'run_running' }, /Xưởng đang dựng video.*Đang làm.*2 giờ 14 phút.*Mở việc/],
+    [{ phase: 'needs_you', reason: 'engine_signed_out' }, /đã đăng xuất.*Chờ bạn.*Mở Cần bạn/],
+    [{ phase: 'needs_you', reason: 'a_new_reason' }, /chờ bạn xem.*Chờ bạn/],
+    [{ phase: 'done' }, /đang lấy video về.*Xong/],
+    [{ state: 'failed', phase: 'canceled', canceled: true, ended_at: iso(Date.now()) }, /không làm lại.*Đã hủy/],
+    [{ unread: 'no_grant' }, /tasks\.read.*Đã gửi xưởng.*Mở việc/],
+    [{ unread: 'sent_by_soot' }, /Soot gửi tay.*Đã gửi xưởng/],
+    [{ unread: 'unreachable' }, /Chưa đọc được tiến độ lúc này/],
+    [{ state: 'waiting', task_id: null }, /đội chưa gửi cho xưởng.*Chưa gửi xưởng/],
+    [{ state: 'waiting', task_id: null, sending: true, send_error: 'team_empty' }, /chưa có ai nhận việc, sẽ tự gửi lại.*Chưa gửi xưởng/],
+    [{ state: 'waiting', task_id: null, send_error: 'no_grant' }, /tasks\.send.*Soot gửi thay/],
+  ]) {
+    const m = main(await desk(w, { view: today({ rows: [{ ...atFactory, ...over }], partial: false }) }));
+    assert.match(m, words);
+    assert.doesNotMatch(m, /Claude Code|null|undefined|a_new_reason/);
+    assert.doesNotMatch(m, /Không có bài nào đang làm/);
+  }
+  // A day later a closed one is gone.
+  assert.doesNotMatch(main(await desk(w, { view: today({ rows: [{ ...atFactory, state: 'failed', canceled: true, ended_at: iso(Date.now() - 25 * 3_600_000) }], partial: false }) })), /ở xưởng/);
+});
+
+test('Chờ bạn shows the question and its options first, and is answered only in Cần bạn', async () => {
+  const { w } = await setup();
+  const asks = { ...atFactory, key: 'job-q', title: 'Video: hỏi', phase: 'needs_you', reason: 'reply_needs_person', question: { title: 'Chọn giọng', missing: 'Nam hay nữ?', options: ['Nam', 'Nữ'] } };
+  const d = await desk(w, { view: today({ rows: [atFactory, asks], partial: false }) });
+  assert.match(main(d), /Video: hỏi.*Xưởng hỏi: Chọn giọng\. Nam hay nữ\?.*Lựa chọn: Nam · Nữ.*Chờ bạn.*Video: ở xưởng/);
+  await press(d, k(d, 'job:needs:job-q'));
+  await press(d, k(d, 'job:open:job-q'));
+  assert.deepEqual(d.opened, ['nest://needs', 'nest://task/t-1']);
+  assert.ok(!d.calls.some(c => c.mode === 'action'), 'the page answers nothing itself');
+});
+
+test('a video the factory could not make is a blocker that opens its task', async () => {
+  const { w } = await setup();
   const failed = { id: 'job_failed:job-z', kind: 'job_failed', tone: 'err', product: 'acme', at: iso(Date.now()), title_code: 'job_failed', title_args: { title: 'Video: hỏng' }, meta_code: 'job_failed_why', meta_args: { reason: null, error: 'Thiếu giọng đọc.' }, do: { label_code: 'open_job', task_id: 't-2' } };
-  const d = await desk(w, { view: today({ rows: [sent, unsent], partial: false }, [failed]) });
-  const m = main(d);
-  assert.match(m, /Video: ở xưởng.*Xưởng đang dựng\. Chưa xem được từng bước ở đây: Soot chưa cho plugin đọc việc đã gửi.*2 giờ 14 phút.*Mở việc/);
-  assert.match(m, /Video: chưa gửi.*Chưa gửi xưởng/);
-  assert.doesNotMatch(m, /Claude Code|null|undefined/);
-  await press(d, k(d, 'job:open:job-x'));
-  assert.deepEqual(d.opened, ['nest://task/t-1']);
-  assert.match(m, /Thiếu giọng đọc\..*Mở việc/);
+  const d = await desk(w, { view: today({ rows: [], partial: false }, [failed]) });
+  assert.match(main(d), /Thiếu giọng đọc\..*Mở việc/);
   await press(d, k(d, 'do:job_failed:job-z'));
-  assert.equal(d.opened.at(-1), 'nest://task/t-2');
+  assert.deepEqual(d.opened, ['nest://task/t-2']);
 });
