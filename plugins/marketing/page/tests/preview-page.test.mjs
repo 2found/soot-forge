@@ -146,7 +146,7 @@ test('hand-off: the steps stay, Gửi lại sửa and Bỏ qua and Lưu link are
 
 test('making and failed: the frame says so and the job opens its own chat; a failed one has Gửi lại sửa alone', async () => {
   const { w, making } = await setup();
-  const job = { key: 'job-1', title: 'Video: demo', product: 'acme', state: 'running', runtime_state: null, conversation_id: 'c-1', step: 'Dựng cảnh 7/12', minutes: 134, posts: [making] };
+  const job = { key: 'job-1', title: 'Video: demo', state: 'running', runtime_state: null, conversation_id: 'c-1', step: 'Dựng cảnh 7/12', minutes: 134, posts: [making] };
   const d = await desk(w, { view: (input, out) => (out.view === 'today' ? { ...out, jobs: { rows: [job], partial: false } } : out) });
   await tab(d, 'content');
   const row = d.all('.mk-row.click').find(r => /side-show/.test(text(r)));
@@ -306,8 +306,8 @@ test('Gửi lại sửa with no card pending asks the Editor in the viewer\'s ow
 // ---------- jobs ----------
 
 const jobs = {
-  run: { key: 'job-run', title: 'Video: đang dựng', product: 'acme', state: 'running', runtime_state: null, conversation_id: 'c-run', step: 'Dựng cảnh 7/12', minutes: 134, posts: [] },
-  wait: { key: 'job-wait', title: 'Video: chờ máy', product: 'acme', state: 'waiting', runtime_state: null, conversation_id: null, step: null, minutes: null, posts: [] },
+  run: { key: 'job-run', title: 'Video: đang dựng', state: 'running', runtime_state: null, conversation_id: 'c-run', step: 'Dựng cảnh 7/12', minutes: 134, posts: [] },
+  wait: { key: 'job-wait', title: 'Video: chờ máy', state: 'waiting', runtime_state: null, conversation_id: null, step: null, minutes: null, posts: [] },
 };
 const today = (jobsView, blockers = []) => (input, out) => (out.view === 'today' ? { ...out, jobs: jobsView, blockers: [...blockers, ...out.blockers], ...(jobsView?.partial ? { partial: true } : {}) } : out);
 
@@ -352,7 +352,7 @@ test('jobs that could not be read: a partial line with Thử lại that reads ag
 
 test('a failed job is a blocker with its reason and Mở phiên, and never goes to Cần bạn', async () => {
   const { w } = await setup();
-  const failed = { id: 'job_failed:job-x', kind: 'job_failed', tone: 'err', product: 'acme', at: iso(Date.now()), title_code: 'job_failed', title_args: { title: 'Video: hỏng' }, meta_code: 'job_failed_why', meta_args: { reason: 'timed_out', error: 'Dừng sau 90 phút.' }, do: { label_code: 'open_job', conversation_id: 'c-fail' } };
+  const failed = { id: 'job_failed:job-x', kind: 'job_failed', tone: 'err', at: iso(Date.now()), title_code: 'job_failed', title_args: { title: 'Video: hỏng' }, meta_code: 'job_failed_why', meta_args: { reason: 'timed_out', error: 'Dừng sau 90 phút.' }, do: { label_code: 'open_job', conversation_id: 'c-fail' } };
   const d = await desk(w, { view: today({ rows: [], partial: false }, [failed]) });
   const m = main(d);
   assert.match(m, /Vì sao bài chưa lên.*Video dựng lỗi: Video: hỏng.*Dừng sau 90 phút\./);
@@ -458,7 +458,7 @@ test('the page and the tools it was given are product-neutral and inside the siz
   assert.ok((await readFile(new URL('../desk.css', import.meta.url), 'utf8')).split('\n').length <= 800);
 });
 
-const atFactory = { key: 'job-x', title: 'Video: ở xưởng', product: 'acme', maker: 'factory', task_id: 't-1', state: 'running', runtime_state: null, conversation_id: null, step: null, minutes: 134, posts: [] };
+const atFactory = { key: 'job-x', title: 'Video: ở xưởng', maker: 'factory', task_id: 't-1', state: 'running', runtime_state: null, conversation_id: null, step: null, minutes: 134, posts: [] };
 
 test('a video at the factory says where it stands, in words, with the one thing to press', async () => {
   const { w } = await setup();
@@ -499,7 +499,7 @@ test('Chờ bạn shows the question and its options first, and is answered only
 
 test('a video the factory could not make is a blocker that opens its task', async () => {
   const { w } = await setup();
-  const failed = { id: 'job_failed:job-z', kind: 'job_failed', tone: 'err', product: 'acme', at: iso(Date.now()), title_code: 'job_failed', title_args: { title: 'Video: hỏng' }, meta_code: 'job_failed_why', meta_args: { reason: null, error: 'Thiếu giọng đọc.' }, do: { label_code: 'open_job', task_id: 't-2' } };
+  const failed = { id: 'job_failed:job-z', kind: 'job_failed', tone: 'err', at: iso(Date.now()), title_code: 'job_failed', title_args: { title: 'Video: hỏng' }, meta_code: 'job_failed_why', meta_args: { reason: null, error: 'Thiếu giọng đọc.' }, do: { label_code: 'open_job', task_id: 't-2' } };
   const d = await desk(w, { view: today({ rows: [], partial: false }, [failed]) });
   assert.match(main(d), /Thiếu giọng đọc\..*Mở việc/);
   await press(d, k(d, 'do:job_failed:job-z'));

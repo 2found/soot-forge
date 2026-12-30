@@ -1,7 +1,7 @@
 // Phase 2 of the desk (spec §12): the team and its plugins, setup, hubless publishing
 // to a site folder and hand-offs, community posts, newsletters, launch plugins,
 // TikTok links, replies, learning, counting live items, pre-tests and channels
-// the product cannot post to. Every path has a happy case and a refusal.
+// the team cannot post to. Every path has a happy case and a refusal.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -11,9 +11,9 @@ import { T0, MIN, H, DAY, world, BLOG, XPOST, saved, bundleOf, approve, hubX } f
 
 const iso = (ms) => new Date(ms).toISOString();
 const FB = { channel: 'facebook', lang: 'vi', text: 'Chín bộ tiên hiệp, đọc trên Acme.' };
-const products = (w, list) => writeFile(join(w.root, 'products.json'), JSON.stringify({ products: list }));
-const ACME = { id: 'acme', name: 'Acme Truyện', mark: 'AT', site: 'acme.example', hub_site: 'acme', video_channels: ['acme-video'], accounts: { facebook: 'Trang Acme' } };
-const WITH_TARGETS = { ...ACME, targets: [{ kind: 'reddit', sub: 'selfhosted' }, { kind: 'hn' }], newsletter: true, changelog: 'acme/CHANGELOG.md' };
+const declare = (w, setup) => writeFile(join(w.root, 'setup.json'), JSON.stringify(setup));
+const ACME = { name: 'Acme Truyện', site: 'acme.example', hub_site: 'acme', video_channels: ['acme-video'], accounts: { facebook: 'Trang Acme' } };
+const WITH_TARGETS = { ...ACME, targets: [{ kind: 'reddit', sub: 'selfhosted' }, { kind: 'hn' }], newsletter: true, changelog: 'CHANGELOG.md' };
 const tile = (v, id) => v.tiles.find(t => t.id === id);
 const plan = (it, ch) => it.plan.find(p => p.channel === ch);
 const itemOf = async (w, ref, extra = {}) => w.view({ view: 'item', ref, ...extra });
@@ -21,8 +21,8 @@ const rows = (w, t) => w.store.data[t] ?? [];
 
 /** A hubless item: a blog saved as files only, and its bundle (no hub ids, the item's revision). Social parts are P- drafts. */
 async function hublessBundle(w) {
-  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST, FB] });
-  return { s, b: { ref: s.ref, product: 'acme', posts: [
+  const s = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG], posts: [XPOST, FB] });
+  return { s, b: { ref: s.ref, posts: [
     { channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: s.revision, title: BLOG.title },
   ] } };
 }
@@ -45,44 +45,43 @@ test('summary names the team and what its plugins allow; both are null when the 
   assert.equal((await hubless.view({ view: 'summary' })).mode, 'hubless');
 });
 
-test('no product yet: the status is setup and every tile is null with why no_posts_yet; setup adds one', async () => {
+test('nothing told yet: the status is setup and every tile is null with why no_posts_yet; setup writes it', async () => {
   const w = await world({ hub: false });
-  await rm(join(w.root, 'products.json'));
+  await rm(w.root, { recursive: true });
+  await mkdir(w.root);
   const sum = await w.view({ view: 'summary', approvals: [] });
   assert.equal(sum.status.code, 'setup');
   assert.ok(sum.tiles.every(t => t.value === null && t.why === 'no_posts_yet'), JSON.stringify(sum.tiles));
-  const res = await w.act({ op: 'setup', product: { id: 'gamma', name: 'Gamma', site: 'gamma.dev', langs: ['en'], about: 'Một công cụ tự host.', blog: { dir: 'gamma/site/posts' }, channels: { x: '@gammadev', community: 'r/selfhosted, Hacker News, dev.to', newsletter: true } } });
-  assert.deepEqual([res.ok, res.id, res.files, res.site], [true, 'gamma', ['products.json', 'gamma/brand.md'], 'https://gamma.dev']);
-  const file = JSON.parse(await readFile(join(w.root, 'products.json'), 'utf8'));
-  const g = file.products.find(p => p.id === 'gamma');
+  const res = await w.act({ op: 'setup', setup: { name: 'Gamma', site: 'gamma.dev', langs: ['en'], about: 'Một công cụ tự host.', blog: { dir: 'www/posts' }, channels: { x: '@gammadev', community: 'r/selfhosted, Hacker News, dev.to', newsletter: true } } });
+  assert.deepEqual([res.ok, res.name, res.files], [true, 'Gamma', ['setup.json', 'brand.md']]);
+  const g = JSON.parse(await readFile(join(w.root, 'setup.json'), 'utf8'));
   assert.deepEqual(g.targets.map(t => t.kind), ['reddit', 'hn', 'devto']);
-  assert.deepEqual([g.site, g.accounts.x, g.newsletter, g.blog.dir], ['https://gamma.dev', '@gammadev', true, 'gamma/site/posts']);
-  assert.match(await readFile(join(w.root, 'gamma/brand.md'), 'utf8'), /^# Gamma\n\nMột công cụ tự host\./);
+  assert.deepEqual([g.site, g.accounts.x, g.newsletter, g.blog.dir], ['https://gamma.dev', '@gammadev', true, 'www/posts']);
+  assert.match(await readFile(join(w.root, 'brand.md'), 'utf8'), /^# Gamma\n\nMột công cụ tự host\./);
   const after = await w.view({ view: 'summary', approvals: [] });
   assert.notEqual(after.status.code, 'setup');
-  const gp = after.products.find(p => p.id === 'gamma');
-  assert.deepEqual([gp.blog, gp.blog_dir, gp.langs, gp.targets.map(t => t.label)], ['folder', 'gamma/site/posts', ['en'], ['r/selfhosted', 'Hacker News', 'dev.to']]);
-  // The same product again is a replay; a different one under the same id is refused.
-  const again = await w.act({ op: 'setup', product: { id: 'gamma', name: 'Gamma', site: 'gamma.dev', langs: ['en'], about: 'Một công cụ tự host.', blog: { dir: 'gamma/site/posts' }, channels: { x: '@gammadev', community: 'r/selfhosted, Hacker News, dev.to', newsletter: true } } });
+  const gp = after.setup;
+  assert.deepEqual([gp.blog, gp.blog_dir, gp.langs, gp.targets.map(t => t.label)], ['folder', 'www/posts', ['en'], ['r/selfhosted', 'Hacker News', 'dev.to']]);
+  // The same words again are a replay; a new name changes only the name.
+  const again = await w.act({ op: 'setup', setup: { name: 'Gamma', site: 'gamma.dev', langs: ['en'], about: 'Một công cụ tự host.', blog: { dir: 'www/posts' }, channels: { x: '@gammadev', community: 'r/selfhosted, Hacker News, dev.to', newsletter: true } } });
   assert.equal(again.replayed, true);
-  const clash = await w.act({ op: 'setup', product: { id: 'gamma', name: 'Gamma 2' } });
-  assert.equal(clash.error.code, 'product_exists');
+  assert.deepEqual((await w.act({ op: 'setup', setup: { name: 'Gamma 2' } })).files, ['setup.json']);
+  assert.deepEqual(JSON.parse(await readFile(join(w.root, 'setup.json'), 'utf8')), { ...g, name: 'Gamma 2' });
 });
 
 test('setup non-happy: a blog folder outside the library is bad_dir; no library root is needs_credential; an absolute folder inside is kept relative', async () => {
   const w = await world({ hub: false });
   for (const dir of ['/etc', '../outside', '']) {
-    const r = await w.act({ op: 'setup', product: { id: 'delta', name: 'Delta', blog: { dir } } });
+    const r = await w.act({ op: 'setup', setup: { name: 'Delta', blog: { dir } } });
     assert.equal(r.error?.code, 'bad_dir', dir);
   }
-  const bad = await w.act({ op: 'setup', product: { id: 'Delta!', name: 'Delta' } });
+  const bad = await w.act({ op: 'setup', setup: { name: 'x'.repeat(41) } });
   assert.equal(bad.error.code, 'invalid_request');
-  const none = await w.call('page_action', { op: 'setup', request_id: 'r-setup-0', product: { id: 'delta', name: 'Delta' } }, {}, { env: {} });
+  const none = await w.call('page_action', { op: 'setup', request_id: 'r-setup-0', setup: { name: 'Delta' } }, {}, { env: {} });
   assert.equal(none.error.code, 'needs_credential');
-  const ok = await w.act({ op: 'setup', product: { id: 'delta', name: 'Delta', blog: { dir: join(w.root, 'delta/posts') } } });
+  const ok = await w.act({ op: 'setup', setup: { name: 'Delta', blog: { dir: join(w.root, 'delta/posts') } } });
   assert.equal(ok.ok, true, JSON.stringify(ok));
-  const file = JSON.parse(await readFile(join(w.root, 'products.json'), 'utf8'));
-  assert.equal(file.products.find(p => p.id === 'delta').blog.dir, 'delta/posts');
+  assert.equal(JSON.parse(await readFile(join(w.root, 'setup.json'), 'utf8')).blog.dir, 'delta/posts');
 });
 
 // ---------- hubless: the site folder and hand-offs ----------
@@ -99,23 +98,22 @@ test('hubless: one approval writes the blog into the site folder at its slot; th
   assert.equal(done.ok, true, JSON.stringify(done));
   assert.deepEqual(rows(w, 'releases').map(r => [r.channel, r.state, r.outcome?.via]), [['blog', 'scheduled', 'folder']]);
   assert.deepEqual(rows(w, 'bundles')[0].posts.map(p => p.channel), ['blog']);
-  const before = (await w.view({ view: 'channels' })).rows.find(r => r.product === 'acme').cells.blog;
-  assert.deepEqual([before.dir, before.dir_ok], ['acme/site/posts', 'new'], 'a folder not made yet is made at the first write, not an error');
+  const before = (await w.view({ view: 'channels' })).cells.blog;
+  assert.deepEqual([before.dir, before.dir_ok], ['site/posts', 'new'], 'a folder not made yet is made at the first write, not an error');
   // At its slot release_due writes the post with front matter; written counts as live.
   w.now = Date.parse(rows(w, 'releases')[0].slot_at) + MIN;
   const due = await w.call('release_due', {});
   assert.deepEqual(due.released, [{ ref: s.ref, channel: 'blog', lang: 'vi', state: 'written' }]);
-  const md = await readFile(join(w.root, 'acme/site/posts/tien-hiep.md'), 'utf8');
+  const md = await readFile(join(w.root, 'site/posts/tien-hiep.md'), 'utf8');
   assert.match(md, /^---\ntitle: "Chín bộ tiên hiệp nên đọc"\ndescription: "Chín bộ đáng đọc, mỗi bộ một lý do\."\nslug: tien-hiep\nlang: vi\ndate: 2026-11-24\nref: MK-[0-9A-Z]{6}\n---\n\nBài viết về chín bộ tiên hiệp\./);
   const replay = await w.call('release_due', {});
   assert.equal(replay.released?.length ?? 0, 0, 'written once: nothing is left to write');
   const it = await itemOf(w, s.ref);
   assert.deepEqual([plan(it, 'blog').state, it.stage, it.state], ['written', 'live', 'written']);
   const ch = await w.view({ view: 'channels' });
-  const acme = ch.rows.find(r => r.product === 'acme');
-  assert.deepEqual([acme.cells.blog.state, acme.cells.blog.posted_7d, acme.cells.blog.dir_ok], ['folder', 1, true]);
-  // X was not chosen at setup (no account in products.json): the desk says Không dùng, not a missing account.
-  assert.deepEqual([acme.cells.x.state, acme.cells.x.why], ['off', 'not_chosen']);
+  assert.deepEqual([ch.cells.blog.state, ch.cells.blog.posted_7d, ch.cells.blog.dir_ok], ['folder', 1, true]);
+  // X was not chosen at setup (no account in setup.json): the desk says Không dùng, not a missing account.
+  assert.deepEqual([ch.cells.x.state, ch.cells.x.why], ['off', 'not_chosen']);
 });
 
 test('hubless non-happy: a blog changed after Duyệt is held, not written; a social part is retired', async () => {
@@ -128,7 +126,7 @@ test('hubless non-happy: a blog changed after Duyệt is held, not written; a so
   const due = await w.call('release_due', {});
   assert.deepEqual(due.held, [{ ref: s.ref, channel: 'blog', lang: 'vi', reason: 'changed' }]);
   assert.equal(due.needs[0].kind, 'changed');
-  assert.equal(existsSync(join(w.root, 'acme/site/posts/tien-hiep.md')), false);
+  assert.equal(existsSync(join(w.root, 'site/posts/tien-hiep.md')), false);
   // Missed: a slot more than 6 hours ago is never written late.
   const w2 = await world({ hub: false });
   const h2 = await hublessBundle(w2);
@@ -138,8 +136,8 @@ test('hubless non-happy: a blog changed after Duyệt is held, not written; a so
   assert.equal(late.held[0].reason, 'missed');
   assert.equal(rows(w2, 'releases')[0].state, 'missed');
   // A bundle of social parts only is refused as retired, hub or no hub: it never becomes no_channel rows.
-  const x = await w.call('item_save', { product: 'acme', slug: 'chi-x', format: 'social', posts: [XPOST] });
-  const none = await w.call('publish_bundle', { ref: x.ref, product: 'acme', posts: [{ channel: 'x', lang: 'vi', revision: x.revision, text: XPOST.text, link: XPOST.link }] });
+  const x = await w.call('item_save', { slug: 'chi-x', format: 'social', posts: [XPOST] });
+  const none = await w.call('publish_bundle', { ref: x.ref, posts: [{ channel: 'x', lang: 'vi', revision: x.revision, text: XPOST.text, link: XPOST.link }] });
   assert.equal(none.error.code, 'retired');
   // Paused: due rows wait, nothing is written.
   const w3 = await world({ hub: false });
@@ -149,19 +147,19 @@ test('hubless non-happy: a blog changed after Duyệt is held, not written; a so
   w3.now = Date.parse(rows(w3, 'releases')[0].slot_at) + MIN;
   const paused = await w3.call('release_due', {});
   assert.deepEqual([paused.paused, paused.held[0].reason], [true, 'paused']);
-  assert.equal(existsSync(join(w3.root, 'acme/site/posts/tien-hiep.md')), false);
+  assert.equal(existsSync(join(w3.root, 'site/posts/tien-hiep.md')), false);
 });
 
-// ---------- P2-7: a channel the product cannot post to ----------
+// ---------- P2-7: a channel the team cannot post to ----------
 
 test('hub: a Facebook part of an item whose page is not connected stays a file, the bundle is the blog alone, and the desk reads the channel as not connected', async () => {
   const w = await world();
-  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [BLOG], posts: [XPOST, FB] });
+  const s = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG], posts: [XPOST, FB] });
   assert.deepEqual(s.social.map(p => [p.channel, p.local]), [['x', true], ['facebook', true]]);
-  assert.ok(s.notes.some(n => /no facebook channel for acme/.test(n)));
+  assert.ok(s.notes.some(n => /no facebook channel/.test(n)));
   const b = await bundleOf(w, s.ref).catch(() => null);
   const blog = w.hub.cms.get('acme/tien-hiep');
-  const done = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: blog.revision, title: blog.title }] });
+  const done = await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: blog.revision, title: blog.title }] });
   assert.equal(done.ok, true, JSON.stringify(done));
   assert.deepEqual(rows(w, 'releases').map(r => r.channel), ['blog']);
   assert.equal(b, null, 'no X post was queued at the hub for the Editor to bundle');
@@ -171,12 +169,12 @@ test('hub: a Facebook part of an item whose page is not connected stays a file, 
 
 test('community: a Reddit post is one approval, then a hand-off; its link must be a thread in that subreddit and joins the replies watch', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS, { id: 'beta', name: 'Beta', hub_site: 'beta' }]);
+  await declare(w, WITH_TARGETS);
   const body = 'I built a self-hosted reader.\n\nFeedback welcome.';
-  const s = await w.call('item_save', { product: 'acme', slug: 'self-host', format: 'community', community: { target: 'reddit:selfhosted', title: 'I built a self-hosted novel reader', body, lang: 'en' } });
+  const s = await w.call('item_save', { slug: 'self-host', format: 'community', community: { target: 'reddit:selfhosted', title: 'I built a self-hosted novel reader', body, lang: 'en' } });
   assert.deepEqual([s.revision, s.community.target.sub], [1, 'selfhosted']);
   assert.equal(w.hub.calls.filter(c => c[0] === 'cms_save' || c[0] === 'social_queue').length, 0, 'a community post never goes to the hub');
-  const b = { ref: s.ref, product: 'acme', posts: [{ channel: 'community', lang: 'en', revision: 1, title: 'I built a self-hosted novel reader', body }] };
+  const b = { ref: s.ref, posts: [{ channel: 'community', lang: 'en', revision: 1, title: 'I built a self-hosted novel reader', body }] };
   const pre = await w.call('publish_bundle', b, { hook: 'tool.preflight' }, { env: {} });
   assert.match(pre.preview, /Cộng đồng tiếng Anh · r\/selfhosted · bạn đăng tay/);
   const done = await w.call('publish_bundle', b);
@@ -189,9 +187,8 @@ test('community: a Reddit post is one approval, then a hand-off; its link must b
   const bl = today.blockers.find(x => x.kind === 'handoff_community');
   assert.deepEqual([bl.title_args.n, bl.title_args.target, bl.do.label_code], [1, 'r/selfhosted', 'post_by_hand']);
   const ch = await w.view({ view: 'channels' });
-  const cell = ch.rows.find(r => r.product === 'acme').cells.community;
+  const cell = ch.cells.community;
   assert.deepEqual([cell.state, cell.targets.map(t => t.label), cell.waiting], ['by_hand', ['r/selfhosted', 'Hacker News'], 1]);
-  assert.equal(ch.rows.find(r => r.product === 'beta').cells.community.state, 'off');
   const other = await w.act({ op: 'confirm', ref: s.ref, outcome: 'posted', url: 'https://www.reddit.com/r/programming/comments/abc123/i_built' });
   assert.equal(other.error.code, 'bad_url', 'a thread in another subreddit');
   const ok = await w.act({ op: 'confirm', ref: s.ref, outcome: 'posted', url: 'https://www.reddit.com/r/selfhosted/comments/abc123/i_built?utm=x' });
@@ -204,16 +201,16 @@ test('community: a Reddit post is one approval, then a hand-off; its link must b
 
 test('community non-happy: a Show HN title over 80 characters, an unknown target, a body that moved since it was saved', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
-  const long = await w.call('item_save', { product: 'acme', slug: 'hn', format: 'community', community: { target: 'hn', title: 'S'.repeat(81), body: 'x' } });
+  await declare(w, WITH_TARGETS);
+  const long = await w.call('item_save', { slug: 'hn', format: 'community', community: { target: 'hn', title: 'S'.repeat(81), body: 'x' } });
   assert.equal(long.error.code, 'invalid_request');
   assert.match(long.error.message, /80/);
-  const unknown = await w.call('item_save', { product: 'acme', slug: 'hn', format: 'community', community: { target: 'reddit:nope', title: 'T', body: 'x' } });
+  const unknown = await w.call('item_save', { slug: 'hn', format: 'community', community: { target: 'reddit:nope', title: 'T', body: 'x' } });
   assert.equal(unknown.error.code, 'invalid_request');
-  const s = await w.call('item_save', { product: 'acme', slug: 'hn', format: 'community', community: { target: 'hn', title: 'Show HN: Acme', body: 'We built it.' } });
-  const moved = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'community', lang: s.community.lang, revision: 1, title: 'Show HN: Acme', body: 'Different.' }] });
+  const s = await w.call('item_save', { slug: 'hn', format: 'community', community: { target: 'hn', title: 'Show HN: Acme', body: 'We built it.' } });
+  const moved = await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'community', lang: s.community.lang, revision: 1, title: 'Show HN: Acme', body: 'Different.' }] });
   assert.equal(moved.error.code, 'moved');
-  const hnBad = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'community', lang: s.community.lang, revision: 1, title: 'Show HN: Acme', body: 'We built it.' }] });
+  const hnBad = await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'community', lang: s.community.lang, revision: 1, title: 'Show HN: Acme', body: 'We built it.' }] });
   assert.equal(hnBad.ok, true);
   const bad = await w.act({ op: 'confirm', ref: s.ref, outcome: 'posted', url: 'https://news.ycombinator.com/newest' });
   assert.equal(bad.error.code, 'bad_url');
@@ -225,20 +222,20 @@ test('community non-happy: a Show HN title over 80 characters, an unknown target
 
 test('newsletter: the count of subscribers, never an address; export after Duyệt writes html and txt; sent makes it live', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
-  await mkdir(join(w.root, 'acme/newsletter'), { recursive: true });
-  await writeFile(join(w.root, 'acme/newsletter/subscribers.csv'), 'email,name\nan@mail.test,An\nbinh@mail.test,Bình\n\ncuong@mail.test,Cường\n');
+  await declare(w, WITH_TARGETS);
+  await mkdir(join(w.root, 'newsletter'), { recursive: true });
+  await writeFile(join(w.root, 'newsletter/subscribers.csv'), 'email,name\nan@mail.test,An\nbinh@mail.test,Bình\n\ncuong@mail.test,Cường\n');
   const n = { subject: 'Tuần này ở Acme', preheader: 'Ba bộ mới', body: 'Chào bạn,\n\n**Ba bộ** mới tuần này: [đọc](https://acme.example/blog).' };
-  const s = await w.call('item_save', { product: 'acme', slug: 'ban-tin-w48', format: 'newsletter', newsletter: n });
+  const s = await w.call('item_save', { slug: 'ban-tin-w48', format: 'newsletter', newsletter: n });
   assert.equal(s.revision, 1);
   const early = await w.act({ op: 'export', ref: s.ref });
   assert.equal(early.error.code, 'conflict', 'export comes after Duyệt');
   let it = await itemOf(w, s.ref);
   assert.deepEqual([it.newsletter.subscribers, it.newsletter.subject], [3, 'Tuần này ở Acme']);
   const sum = await w.view({ view: 'summary', approvals: [] });
-  assert.equal(sum.products[0].subscribers, 3);
+  assert.equal(sum.setup.subscribers, 3);
   for (const v of [it, sum, await w.view({ view: 'channels' })]) assert.doesNotMatch(JSON.stringify(v), /mail\.test/, 'no address leaves the desk');
-  const b = { ref: s.ref, product: 'acme', posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] };
+  const b = { ref: s.ref, posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] };
   const pre = await w.call('publish_bundle', b, { hook: 'tool.preflight' }, { env: {} });
   assert.match(pre.preview, /Bản tin tiếng Việt · bạn gửi/);
   assert.equal((await w.call('publish_bundle', b)).ok, true);
@@ -248,7 +245,7 @@ test('newsletter: the count of subscribers, never an address; export after Duy�
   const bl = today.blockers.find(x => x.kind === 'handoff_newsletter');
   assert.deepEqual([bl.title_args.title, bl.do.label_code], ['Tuần này ở Acme', 'send_newsletter']);
   const ex = await w.act({ op: 'export', ref: s.ref });
-  assert.deepEqual(ex.files, ['acme/newsletter/out/ban-tin-w48.html', 'acme/newsletter/out/ban-tin-w48.txt']);
+  assert.deepEqual(ex.files, ['newsletter/out/ban-tin-w48.html', 'newsletter/out/ban-tin-w48.txt']);
   const html = await readFile(join(w.root, ex.files[0]), 'utf8');
   assert.match(html, /<h1>Tuần này ở Acme<\/h1>/);
   assert.match(html, /<strong>Ba bộ<\/strong> mới tuần này: <a href="https:\/\/acme\.example\/blog">đọc<\/a>\./);
@@ -266,26 +263,26 @@ test('newsletter: the count of subscribers, never an address; export after Duy�
   assert.deepEqual([it.stage, it.state], ['live', 'posted']);
   // With the email plugin the cell sends instead of exporting.
   const ch = await w.call('page_view', { view: 'channels' }, { miniapp: { plugins: ['email'] } });
-  assert.deepEqual([ch.rows[0].cells.newsletter.state, ch.rows[0].cells.newsletter.subscribers], ['email', 3]);
+  assert.deepEqual([ch.cells.newsletter.state, ch.cells.newsletter.subscribers], ['email', 3]);
   // Past ten addresses (one Nest approval each) the cell exports even with the email plugin.
-  await writeFile(join(w.root, 'acme/newsletter/subscribers.csv'), 'email\n' + Array.from({ length: 11 }, (_, i) => `p${i}@mail.test`).join('\n') + '\n');
+  await writeFile(join(w.root, 'newsletter/subscribers.csv'), 'email\n' + Array.from({ length: 11 }, (_, i) => `p${i}@mail.test`).join('\n') + '\n');
   const big = await w.call('page_view', { view: 'channels' }, { miniapp: { plugins: ['email'] } });
-  assert.deepEqual([big.rows[0].cells.newsletter.state, big.rows[0].cells.newsletter.via, big.rows[0].cells.newsletter.subscribers], ['export', 'export', 11]);
+  assert.deepEqual([big.cells.newsletter.state, big.cells.newsletter.via, big.cells.newsletter.subscribers], ['export', 'export', 11]);
 });
 
 test('newsletter non-happy: no list is no_list; a newsletter changed after Duyệt is not exported; sent needs a newsletter; the Editor\'s send shows sending', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
+  await declare(w, WITH_TARGETS);
   const ch = await w.view({ view: 'channels' });
-  assert.deepEqual([ch.rows[0].cells.newsletter.state, ch.rows[0].cells.newsletter.subscribers], ['no_list', null]);
+  assert.deepEqual([ch.cells.newsletter.state, ch.cells.newsletter.subscribers], ['no_list', null]);
   const n = { subject: 'Tuần này', body: 'Chào.' };
-  const s = await w.call('item_save', { product: 'acme', slug: 'ban-tin', format: 'newsletter', newsletter: n });
-  await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] });
+  const s = await w.call('item_save', { slug: 'ban-tin', format: 'newsletter', newsletter: n });
+  await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] });
   w.now += MIN;
-  await w.call('item_save', { ref: s.ref, product: 'acme', newsletter: { sending: true } });
+  await w.call('item_save', { ref: s.ref, newsletter: { sending: true } });
   let it = await itemOf(w, s.ref);
   assert.deepEqual([plan(it, 'newsletter').state, it.state], ['sending', 'sending']);
-  await w.call('item_save', { ref: s.ref, product: 'acme', newsletter: { subject: 'Tuần này', body: 'Chào, bản mới.' } });
+  await w.call('item_save', { ref: s.ref, newsletter: { subject: 'Tuần này', body: 'Chào, bản mới.' } });
   it = await itemOf(w, s.ref);
   assert.deepEqual([plan(it, 'newsletter').state, plan(it, 'newsletter').reason], ['held', 'changed']);
   const moved = await w.act({ op: 'export', ref: s.ref });
@@ -293,7 +290,7 @@ test('newsletter non-happy: no list is no_list; a newsletter changed after Duy�
   const notNews = await saved(w);
   const sent = await w.act({ op: 'confirm', ref: notNews.ref, outcome: 'sent' });
   assert.equal(sent.error.code, 'not_found');
-  const nobody = await w.call('item_save', { product: 'acme', slug: 'rong', format: 'newsletter', newsletter: { body: 'x' } });
+  const nobody = await w.call('item_save', { slug: 'rong', format: 'newsletter', newsletter: { body: 'x' } });
   assert.equal(nobody.error.code, 'invalid_request');
 });
 
@@ -301,14 +298,14 @@ test('newsletter non-happy: no list is no_list; a newsletter changed after Duy�
 
 test('launch: blog + X + Show HN in one approval; after Duyệt the Show HN is its own community hand-off', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
+  await declare(w, WITH_TARGETS);
   const show = { title: 'Show HN: Acme, a reader for long novels', body: 'Hi HN, we built Acme.' };
-  const s = await w.call('item_save', { product: 'acme', slug: 'ra-mat', format: 'launch', langs: [BLOG], posts: [XPOST], community: show });
+  const s = await w.call('item_save', { slug: 'ra-mat', format: 'launch', langs: [BLOG], posts: [XPOST], community: show });
   assert.deepEqual([s.format, s.community.target.kind, s.community.lang], ['launch', 'hn', 'en']);
   const blog = w.hub.cms.get('acme/ra-mat');
   await hubX(w, s.ref);
   const x = [...w.hub.social.values()][0];
-  const b = { ref: s.ref, product: 'acme', posts: [
+  const b = { ref: s.ref, posts: [
     { channel: 'blog', lang: 'vi', site: 'acme', slug: 'ra-mat', revision: blog.revision, title: blog.title },
     { channel: 'x', lang: 'vi', id: x.id, revision: x.revision, text: x.text, link: x.link },
     { channel: 'community', lang: 'en', revision: s.revision, ...show },
@@ -332,31 +329,30 @@ test('launch: blog + X + Show HN in one approval; after Duyệt the Show HN is i
 
 test('launch and create non-happy: a launch with no changelog to read, an unknown target; create names a launch and the week\'s newsletter itself', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
-  const paste = await w.act({ op: 'create', product: 'acme', format: 'launch', source: 'paste' });
+  await declare(w, WITH_TARGETS);
+  const paste = await w.act({ op: 'create', format: 'launch', source: 'paste' });
   assert.equal(paste.error.code, 'invalid_request');
-  const t = await w.act({ op: 'create', product: 'acme', format: 'community', topic: 'Reader', target: 'reddit:nope' });
+  const t = await w.act({ op: 'create', format: 'community', topic: 'Reader', target: 'reddit:nope' });
   assert.equal(t.error.code, 'invalid_request');
-  const wrongSource = await w.act({ op: 'create', product: 'acme', format: 'blog', topic: 'x', source: 'week' });
+  const wrongSource = await w.act({ op: 'create', format: 'blog', topic: 'x', source: 'week' });
   assert.equal(wrongSource.error.code, 'invalid_request');
-  const unread = await w.act({ op: 'create', product: 'acme', format: 'launch' });
+  const unread = await w.act({ op: 'create', format: 'launch' });
   assert.equal(unread.error.code, 'invalid_request', 'a CHANGELOG that is not there is said before the Writer is asked');
-  await mkdir(join(w.root, 'acme'), { recursive: true });
-  await writeFile(join(w.root, 'acme/CHANGELOG.md'), '# Changelog\n\n## [0.9.0] - 2026-11-20\n\n- Đọc offline.\n\n## [0.8.0]\n\n- Cũ.\n');
-  const launch = await w.act({ op: 'create', product: 'acme', format: 'launch' });
+  await writeFile(join(w.root, 'CHANGELOG.md'), '# Changelog\n\n## [0.9.0] - 2026-11-20\n\n- Đọc offline.\n\n## [0.8.0]\n\n- Cũ.\n');
+  const launch = await w.act({ op: 'create', format: 'launch' });
   assert.deepEqual([launch.ok, launch.channels, launch.target.label], [true, ['blog', 'x', 'community'], 'Hacker News']);
   assert.match(launch.ask_text, /Ra mắt Acme Truyện 0\.9\.0/);
   assert.match(launch.ask_text, /CHANGELOG 0\.9\.0/);
   // The notes ride in the ask: the Writer has no file tool.
   assert.match(launch.ask_text, /Ghi chú phát hành:\n- Đọc offline\.$/);
   assert.doesNotMatch(launch.ask_text, /Cũ/);
-  const news = await w.act({ op: 'create', product: 'acme', format: 'newsletter' });
+  const news = await w.act({ op: 'create', format: 'newsletter' });
   assert.match(news.ask_text, /Bản tin 2026-W48/);
-  const comm = await w.act({ op: 'create', product: 'acme', format: 'community', topic: 'Reader tự host', target: 'reddit:selfhosted' });
+  const comm = await w.act({ op: 'create', format: 'community', topic: 'Reader tự host', target: 'reddit:selfhosted' });
   assert.match(comm.ask_text, /Nơi đăng: r\/selfhosted/);
   const sum = await w.view({ view: 'summary', approvals: [] });
-  assert.equal(sum.products[0].changelog_version, '0.9.0');
-  const other = await w.act({ op: 'create', product: 'acme', format: 'community', topic: 'Diễn đàn', target: { kind: 'other', name: 'Diễn đàn Tinh Tế' } });
+  assert.equal(sum.setup.changelog_version, '0.9.0');
+  const other = await w.act({ op: 'create', format: 'community', topic: 'Diễn đàn', target: { kind: 'other', name: 'Diễn đàn Tinh Tế' } });
   assert.equal(other.target.label, 'Diễn đàn Tinh Tế');
 });
 
@@ -417,7 +413,7 @@ test('learn: pages and queries from Search Console, which a post already covers,
   const t = await w.view({ view: 'today', approvals: [] });
   const L = t.learn;
   assert.deepEqual([L.basis, L.read_at, L.data_to], ['gsc', iso(T0 - H), '2026-11-22']);
-  assert.deepEqual(L.top.map(x => [x.product, x.clicks, x.impressions]), [['acme', 7, 120]]);
+  assert.deepEqual(L.top.map(x => [x.clicks, x.impressions]), [[7, 120]]);
   assert.deepEqual(L.queries.map(q => [q.query, q.covered, q.position]), [['tiên hiệp nên đọc', true, 4], ['truyện đô thị hay', false, 12]]);
   assert.deepEqual([L.next.topic, L.next.why, L.next.format], ['truyện đô thị hay', 'uncovered_query', 'blog']);
   assert.deepEqual(L.inputs, []);
@@ -467,7 +463,7 @@ test('item: the revision moves with the words; a pre-test holds for its revision
   const s = await saved(w);
   const same = await saved(w);
   assert.deepEqual([s.revision, same.revision], [1, 1], 'the same words are the same revision');
-  await w.call('item_save', { ref: s.ref, product: 'acme', pretest: { state: 'done', verdict: 'go', n: 40, score: 7.46, reasons: ['Rõ ràng', ' '] } });
+  await w.call('item_save', { ref: s.ref, pretest: { state: 'done', verdict: 'go', n: 40, score: 7.46, reasons: ['Rõ ràng', ' '] } });
   let it = await itemOf(w, s.ref);
   assert.deepEqual([it.revision, it.pretest.verdict, it.pretest.score, it.pretest.reasons, it.pretest.revision, it.pretest.stale], [1, 'go', 7.5, ['Rõ ràng'], 1, undefined]);
   const moved = await saved(w, { langs: [{ ...BLOG, body: BLOG.body + '\n\nThêm một đoạn.' }] });
@@ -476,30 +472,30 @@ test('item: the revision moves with the words; a pre-test holds for its revision
   assert.deepEqual([it.revision, it.pretest.stale], [2, true]);
   const none = await w.call('page_view', { view: 'item', ref: s.ref }, { miniapp: { plugins: ['marketing'] } });
   assert.deepEqual(none.pretest, { state: 'unavailable' });
-  const bad = await w.call('item_save', { ref: s.ref, product: 'acme', pretest: { state: 'maybe' } });
+  const bad = await w.call('item_save', { ref: s.ref, pretest: { state: 'maybe' } });
   assert.equal(bad.error.code, 'invalid_request');
-  const badScore = await w.call('item_save', { ref: s.ref, product: 'acme', pretest: { state: 'done', score: 11 } });
+  const badScore = await w.call('item_save', { ref: s.ref, pretest: { state: 'done', score: 11 } });
   assert.equal(badScore.error.code, 'invalid_request');
 });
 
-test('channels: every product row has community and newsletter cells; a channel view takes them as keys', async () => {
+test('channels: community and newsletter have cells; a channel view takes them as keys', async () => {
   const w = await world();
   const ch = await w.view({ view: 'channels' });
-  for (const r of ch.rows) assert.deepEqual([r.cells.community.state, r.cells.newsletter.state], ['off', 'off']);
-  const one = await w.view({ view: 'channel', key: 'acme:community' });
+  assert.deepEqual([ch.cells.community.state, ch.cells.newsletter.state], ['off', 'off']);
+  const one = await w.view({ view: 'channel', key: 'community' });
   assert.equal(one.cell.channel, 'community');
-  const bad = await w.view({ view: 'channel', key: 'acme:mastodon' });
+  const bad = await w.view({ view: 'channel', key: 'mastodon' });
   assert.equal(bad.error.code, 'invalid_request');
 });
 
 test('stop takes back an exported newsletter: nothing is left to send', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
-  await mkdir(join(w.root, 'acme/newsletter'), { recursive: true });
-  await writeFile(join(w.root, 'acme/newsletter/subscribers.csv'), 'email\na@mail.test\n');
+  await declare(w, WITH_TARGETS);
+  await mkdir(join(w.root, 'newsletter'), { recursive: true });
+  await writeFile(join(w.root, 'newsletter/subscribers.csv'), 'email\na@mail.test\n');
   const n = { subject: 'S', body: 'B' };
-  const s = await w.call('item_save', { product: 'acme', slug: 'bt', format: 'newsletter', newsletter: n });
-  await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] });
+  const s = await w.call('item_save', { slug: 'bt', format: 'newsletter', newsletter: n });
+  await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] });
   await w.act({ op: 'export', ref: s.ref });
   const st = await w.act({ op: 'stop', ref: s.ref });
   assert.equal(st.stopped, 1);
@@ -510,13 +506,13 @@ test('stop takes back an exported newsletter: nothing is left to send', async ()
 
 test('hub mode with a site-folder blog: the blog never goes to the hub, release_due writes it into blog.dir; with no library root it waits', async () => {
   const w = await world();
-  await products(w, [{ ...ACME, blog: { dir: 'acme/www/posts' } }]);
+  await declare(w, { ...ACME, blog: { dir: 'www/posts' } });
   const s = await saved(w);
   assert.equal(w.hub.calls.filter(c => c[0] === 'cms_save').length, 0, 'the folder blog stays off the hub');
   assert.equal(s.blog[0].local, true);
   await hubX(w, s.ref);
   const x = [...w.hub.social.values()][0];
-  const b = { ref: s.ref, product: 'acme', posts: [
+  const b = { ref: s.ref, posts: [
     { channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: s.revision, title: BLOG.title },
     { channel: 'x', lang: 'vi', id: x.id, revision: x.revision, text: x.text, link: x.link },
   ] };
@@ -529,34 +525,34 @@ test('hub mode with a site-folder blog: the blog never goes to the hub, release_
   assert.equal(rows(w, 'releases')[0].state, 'scheduled');
   const due = await w.call('release_due', {});
   assert.ok(due.released.some(r => r.channel === 'blog' && r.state === 'written'), JSON.stringify(due));
-  assert.match(await readFile(join(w.root, 'acme/www/posts/tien-hiep.md'), 'utf8'), /^---\ntitle: "Chín bộ tiên hiệp nên đọc"/);
+  assert.match(await readFile(join(w.root, 'www/posts/tien-hiep.md'), 'utf8'), /^---\ntitle: "Chín bộ tiên hiệp nên đọc"/);
   assert.equal(w.hub.calls.filter(c => c[0] === 'cms_publish').length, 0);
   // X follows a blog the folder holds as it follows one the hub posted.
   w.now = Date.parse(rows(w, 'releases').find(r => r.channel === 'x').slot_at) + MIN;
   const xs = await w.call('release_due', {});
   assert.deepEqual(xs.released.map(r => [r.channel, r.state]), [['x', 'approved']]);
   const ch = await w.view({ view: 'channels' });
-  assert.deepEqual([ch.rows[0].cells.blog.state, ch.rows[0].cells.blog.dir], ['folder', 'acme/www/posts']);
+  assert.deepEqual([ch.cells.blog.state, ch.cells.blog.dir], ['folder', 'www/posts']);
 });
 
 // ---------- review fixes ----------
 
-test('a re-approved launch: the blog stays at the hub once products are indexed; the Show HN item takes the new words and the old hand-off is replaced', async () => {
+test('a re-approved launch: the blog stays at the hub once the setup is indexed; the Show HN item takes the new words and the old hand-off is replaced', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
+  await declare(w, WITH_TARGETS);
   await w.call('library_scan', { hub: false });
   const show = { title: 'Show HN: Acme, a reader for long novels', body: 'Hi HN, we built Acme.' };
-  const s = await w.call('item_save', { product: 'acme', slug: 'ra-mat', format: 'launch', langs: [BLOG], posts: [XPOST], community: show });
+  const s = await w.call('item_save', { slug: 'ra-mat', format: 'launch', langs: [BLOG], posts: [XPOST], community: show });
   const blog = w.hub.cms.get('acme/ra-mat');
-  const parts = (c, rev) => ({ ref: s.ref, product: 'acme', posts: [
+  const parts = (c, rev) => ({ ref: s.ref, posts: [
     { channel: 'blog', lang: 'vi', site: 'acme', slug: 'ra-mat', revision: blog.revision, title: blog.title },
     { channel: 'community', lang: 'en', revision: rev, ...c },
   ] });
   const first = await w.call('publish_bundle', parts(show, s.revision));
   assert.equal(first.ok, true, JSON.stringify(first));
-  assert.notEqual(rows(w, 'releases').find(r => r.channel === 'blog').outcome?.via, 'folder', 'an indexed product with no blog setting still posts through the hub');
+  assert.notEqual(rows(w, 'releases').find(r => r.channel === 'blog').outcome?.via, 'folder', 'an indexed setup with no blog setting still posts through the hub');
   const show2 = { title: 'Show HN: Acme, a reader for very long novels', body: 'Hi HN, we built Acme. Now with offline reading.' };
-  const s2 = await w.call('item_save', { ref: s.ref, product: 'acme', format: 'launch', community: show2 });
+  const s2 = await w.call('item_save', { ref: s.ref, format: 'launch', community: show2 });
   const second = await w.call('publish_bundle', parts(show2, s2.revision));
   assert.equal(second.ok, true, JSON.stringify(second));
   assert.equal(second.split, first.split, 'the same Show HN item');
@@ -568,10 +564,10 @@ test('a re-approved launch: the blog stays at the hub once products are indexed;
 
 test('confirm by hand: Hacker News keeps only the id, and a hand-off confirmed twice keeps its first answer', async () => {
   const h = await world();
-  await products(h, [WITH_TARGETS]);
-  const c = await h.call('item_save', { product: 'acme', slug: 'show', format: 'community', community: { target: 'hn', title: 'Show HN: Acme', body: 'Hi HN.', lang: 'en' } });
+  await declare(h, WITH_TARGETS);
+  const c = await h.call('item_save', { slug: 'show', format: 'community', community: { target: 'hn', title: 'Show HN: Acme', body: 'Hi HN.', lang: 'en' } });
   assert.equal(c.community.target.kind, 'hn');
-  const r = await h.call('publish_bundle', { ref: c.ref, product: 'acme', posts: [{ channel: 'community', lang: 'en', revision: 1, title: 'Show HN: Acme', body: 'Hi HN.' }] });
+  const r = await h.call('publish_bundle', { ref: c.ref, posts: [{ channel: 'community', lang: 'en', revision: 1, title: 'Show HN: Acme', body: 'Hi HN.' }] });
   assert.equal(r.ok, true, JSON.stringify(r));
   const ok = await h.act({ op: 'confirm', ref: c.ref, outcome: 'posted', url: 'https://news.ycombinator.com/item?id=4242&utm_source=x' });
   assert.equal(ok.url, 'https://news.ycombinator.com/item?id=4242');
@@ -583,14 +579,14 @@ test('confirm by hand: Hacker News keeps only the id, and a hand-off confirmed t
 
 test('item_save by ref needs no slug; a heading right above its text still exports as a heading', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
-  const s = await w.call('item_save', { product: 'acme', slug: 'ban-tin', format: 'newsletter', newsletter: { subject: 'Tuần này', body: '## Mới\nBa bộ mới.' } });
-  const pt = await w.call('item_save', { ref: s.ref, product: 'acme', pretest: { state: 'asked' } });
+  await declare(w, WITH_TARGETS);
+  const s = await w.call('item_save', { slug: 'ban-tin', format: 'newsletter', newsletter: { subject: 'Tuần này', body: '## Mới\nBa bộ mới.' } });
+  const pt = await w.call('item_save', { ref: s.ref, pretest: { state: 'asked' } });
   assert.equal(pt.ok ?? true, true, JSON.stringify(pt));
   assert.equal(rows(w, 'library').find(r => r.meta?.ref === s.ref).meta.pretest.state, 'asked');
-  await mkdir(join(w.root, 'acme/newsletter'), { recursive: true });
-  await writeFile(join(w.root, 'acme/newsletter/subscribers.csv'), 'email\na@mail.test\n');
-  const b = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'newsletter', lang: 'vi', revision: s.revision, subject: 'Tuần này', body: '## Mới\nBa bộ mới.' }] });
+  await mkdir(join(w.root, 'newsletter'), { recursive: true });
+  await writeFile(join(w.root, 'newsletter/subscribers.csv'), 'email\na@mail.test\n');
+  const b = await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'newsletter', lang: 'vi', revision: s.revision, subject: 'Tuần này', body: '## Mới\nBa bộ mới.' }] });
   assert.equal(b.ok, true, JSON.stringify(b));
   const ex = await w.act({ op: 'export', ref: s.ref });
   const html = await readFile(join(w.root, ex.files[0]), 'utf8');

@@ -1,5 +1,5 @@
 // TikTok is posted by the browser Publisher like X and Facebook: tiktok-<handle> channels carry the platform defaults
-// (video only, 2 a day, 240 minutes), name the browser profile in the signed claim, are created from the product's
+// (video only, 2 a day, 240 minutes), name the browser profile in the signed claim, are created from the team's
 // accounts, and wait for a sign-in. A person's "hand" stays theirs. video_brief picks the next source for a video and
 // answers exactly the input of claude-code_start, once per day.
 import { test } from 'node:test';
@@ -21,14 +21,14 @@ const MIN = 60_000, DAY = 86_400_000;
 const eq = (column, value) => ({ column, op: 'eq', value });
 const put = (root, rel, data) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data)); };
 
-const PRODUCTS = { products: [{ id: 'lohi', name: 'Lohi', site: 'lohi2.com', video_channels: ['lohi-truyen', 'hoa-long-chan-nhan'], goal: 'Nghe truyện audio', accounts: {
-  x: '@lohi2com', tiktok: [{ handle: 'lohi', video_channel: 'lohi-truyen', profile: 'tiktok-lohi' }, { handle: 'hoalongchannhan', video_channel: 'hoa-long-chan-nhan', profile: 'tiktok-hoalongchannhan' }] } }] };
+const SETUP = { name: 'Lohi', site: 'lohi2.com', video_channels: ['lohi-truyen', 'hoa-long-chan-nhan'], goal: 'Nghe truyện audio', accounts: {
+  x: '@lohi2com', tiktok: [{ handle: 'lohi', video_channel: 'lohi-truyen', profile: 'tiktok-lohi' }, { handle: 'hoalongchannhan', video_channel: 'hoa-long-chan-nhan', profile: 'tiktok-hoalongchannhan' }] } };
 
 /** <tmp>/repo/marketing is MARKETING_ROOT; the repo holds 2build/skills/marketing-video/SKILL.md. */
-function repo({ skill = true, products = PRODUCTS } = {}) {
+function repo({ skill = true, setup = SETUP } = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tt-')));
   const root = join(dir, 'marketing');
-  put(root, 'products.json', products);
+  put(root, 'setup.json', setup);
   mkdirSync(join(root, 'channels/lohi-truyen/campaigns'), { recursive: true });
   mkdirSync(join(root, 'channels/hoa-long-chan-nhan/campaigns'), { recursive: true });
   if (skill) put(dir, '2build/skills/marketing-video/SKILL.md', '# marketing-video\n');
@@ -66,31 +66,31 @@ test('TikTok accounts read from an array, an object or the older text; a bad han
   assert.deepEqual(tiktokAccounts(undefined), []);
 });
 
-test('channels_setup from_products creates one paused TikTok channel per account with its profile; again changes nothing and never unpauses', async () => {
+test('channels_setup from_setup creates one paused TikTok channel per account with its profile; again changes nothing and never unpauses', async () => {
   const { dir, root } = repo();
   try {
     const w = world(root);
-    const out = await w.call('channels_setup', { from_products: true, channels: [{ id: 'facebook-lohi', account: 'https://www.facebook.com/lohi' }] });
+    const out = await w.call('channels_setup', { from_setup: true, channels: [{ id: 'facebook-lohi', account: 'https://www.facebook.com/lohi' }] });
     const tt = out.channels.filter(c => c.id.startsWith('tiktok-'));
     assert.deepEqual(tt.map(c => [c.id, c.profile, c.paused, c.paused_reason, c.created]), [['tiktok-lohi', 'tiktok-lohi', true, 'signed_out', true], ['tiktok-hoalongchannhan', 'tiktok-hoalongchannhan', true, 'signed_out', true]]);
     const row = await w.row('tiktok-lohi');
     assert.deepEqual([row.kind, row.publisher, row.cap_per_day, row.spacing_min, row.reply_cap_per_day, row.account], ['video', 'browser', 2, 240, 0, '@lohi']);
-    assert.deepEqual([row.rules.profile, row.rules.product, row.rules.video_channel, row.rules.max_chars], ['tiktok-lohi', 'lohi', 'lohi-truyen', 2200]);
+    assert.deepEqual([row.rules.profile, row.rules.video_channel, row.rules.max_chars], ['tiktok-lohi', 'lohi-truyen', 2200]);
     // The sign-in card names the platform, the account and the profile to open.
     const view = await w.call('page_view', {}, { page: { page: 'queue' } });
     assert.match(JSON.stringify(view), /tiktok-lohi/);
     await w.page('resume', { channel: 'tiktok-lohi' });
     assert.equal((await w.row('tiktok-lohi')).paused, false);
-    const again = await w.call('channels_setup', { from_products: true, channels: [] });
+    const again = await w.call('channels_setup', { from_setup: true, channels: [] });
     assert.deepEqual(again.channels.filter(c => c.id.startsWith('tiktok-')).map(c => [c.id, c.created, c.paused]), [['tiktok-lohi', false, false], ['tiktok-hoalongchannhan', false, true]], 'no repeat creates, no re-pause');
-    // Older products.json text still creates the channels, without a profile.
-    const old = repo({ products: { products: [{ id: 'lohi', name: 'Lohi', accounts: { tiktok: 'lohi (lohi-truyen), hoalongchannhan (hoa-long-chan-nhan)' } }] } });
+    // Older setup.json text still creates the channels, without a profile.
+    const old = repo({ setup: { name: 'Lohi', accounts: { tiktok: 'lohi (lohi-truyen), hoalongchannhan (hoa-long-chan-nhan)' } } });
     try {
       const w2 = world(old.root);
-      const o2 = await w2.call('channels_setup', { from_products: true, channels: [] });
+      const o2 = await w2.call('channels_setup', { from_setup: true, channels: [] });
       assert.deepEqual(o2.channels.map(c => [c.id, c.profile]), [['tiktok-lohi', null], ['tiktok-hoalongchannhan', null]]);
     } finally { rmSync(old.dir, { recursive: true, force: true }); }
-    await assert.rejects(world(root, { MARKETING_ROOT: undefined }).call('channels_setup', { from_products: true, channels: [] }), /MARKETING_ROOT/);
+    await assert.rejects(world(root, { MARKETING_ROOT: undefined }).call('channels_setup', { from_setup: true, channels: [] }), /MARKETING_ROOT/);
     await assert.rejects(w.call('channels_setup', { channels: [{ id: 'tiktok-lohi', profile: '../etc' }] }), { code: 'invalid_request' });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -99,7 +99,7 @@ test('an old-default tiktok-<handle> row moves to the browser defaults, paused f
   const { dir, root } = repo();
   try {
     const w = world(root);
-    const old = { kind: 'video', publisher: 'hand', cap_per_day: 0, spacing_min: 0, reply_cap_per_day: 0, paused: false, paused_reason: null, rules: {}, account: null, platform: 'tiktok' };
+    const old = { kind: 'video', publisher: 'hand', cap_per_day: 0, spacing_min: 0, reply_cap_per_day: 0, paused: false, paused_reason: null, account: null, platform: 'tiktok' };
     await w.store.insert('channels', { key: 'tiktok-old', ...old });
     await w.store.insert('channels', { key: 'tiktok-hand', ...old, rules: { publisher_by: 'person' } });
     await w.store.insert('channels', { key: 'tiktok-capped', ...old, cap_per_day: 1 });
@@ -136,7 +136,7 @@ test('an old-default tiktok-<handle> row moves to the browser defaults, paused f
 
 // ---------- the legacy `tiktok` row (AC1.5) ----------
 
-const LEGACY = { key: 'tiktok', kind: 'video', publisher: 'hand', cap_per_day: 0, spacing_min: 0, reply_cap_per_day: 0, paused: false, paused_reason: null, rules: {}, account: null, platform: 'tiktok' };
+const LEGACY = { key: 'tiktok', kind: 'video', publisher: 'hand', cap_per_day: 0, spacing_min: 0, reply_cap_per_day: 0, paused: false, paused_reason: null, account: null, platform: 'tiktok' };
 const legacyPost = (w, ref, extra = {}) => w.store.insert('posts', { ref, kind: 'video', channel: 'tiktok', brief: { title: ref }, title: ref, body: `Video ${ref}`, state: 'scheduled', revision: 1, content_hash: `h-${ref}`, ...extra });
 
 test('channel("tiktok") is refused everywhere a post or a channel is made; no row is created', async () => {
@@ -168,7 +168,7 @@ test('the repair moves a legacy post only to the one account that matches, retir
     await legacyPost(w, 'P-00000000A2', { state: 'uncertain', brief: { title: 'B', campaign_dir: 'marketing/channels/lohi-truyen/campaigns/x' } });
     // No folder, and lohi has two accounts: ambiguous, so it stays where it is.
     await legacyPost(w, 'P-00000000A3', { brief: { title: 'C' } });
-    const out = await w.call('channels_setup', { from_products: true, channels: [] });
+    const out = await w.call('channels_setup', { from_setup: true, channels: [] });
     assert.ok(out.channels.length === 2);
     const post = ref => w.store.data.posts.find(p => p.ref === ref);
     assert.deepEqual([post('P-00000000A1').channel, post('P-00000000A2').channel, post('P-00000000A3').channel], ['tiktok-hoalongchannhan', 'tiktok-lohi', 'tiktok']);
@@ -198,13 +198,13 @@ test('the repair moves a legacy post only to the one account that matches, retir
     assert.equal(post('P-00000000A4').channel, 'tiktok');
     assert.equal(w.store.data.settings.find(s => s.key === 'legacy_tiktok').value.moved_n, 2);
     // The desk shows no line for the retired row.
-    const cell = (await w.call('page_view', { view: 'channel', key: 'lohi:tiktok' })).cell;
+    const cell = (await w.call('page_view', { view: 'channel', key: 'tiktok' })).cell;
     assert.deepEqual(cell.accounts.map(a => a.channel), ['tiktok-hoalongchannhan', 'tiktok-lohi']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('the repair: a product with one account takes a post with no folder; with no account known yet it waits; a store with no legacy row only gets the marker', async () => {
-  const one = repo({ products: { products: [{ id: 'lohi', name: 'Lohi', video_channels: ['lohi-truyen'], accounts: { tiktok: [{ handle: 'lohi', video_channel: 'lohi-truyen', profile: 'tiktok-lohi' }] } }] } });
+test('the repair: a team with one account takes a post with no folder; with no account known yet it waits; a store with no legacy row only gets the marker', async () => {
+  const one = repo({ setup: { name: 'Lohi', video_channels: ['lohi-truyen'], accounts: { tiktok: [{ handle: 'lohi', video_channel: 'lohi-truyen', profile: 'tiktok-lohi' }] } } });
   try {
     const w = world(one.root);
     await w.store.insert('channels', LEGACY);
@@ -223,7 +223,7 @@ test('the repair: a product with one account takes a post with no folder; with n
     assert.equal(w.store.data.settings.some(s => s.key === 'legacy_tiktok'), false);
     assert.equal((await w.row('tiktok')).paused_reason, null);
     w.env.MARKETING_ROOT = early.root;
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     assert.equal(w.store.data.posts.find(p => p.ref === 'P-00000000B2').channel, 'tiktok-lohi');
     assert.equal((await w.row('tiktok')).paused_reason, 'retired');
   } finally { rmSync(early.dir, { recursive: true, force: true }); }
@@ -236,11 +236,11 @@ test('the repair: a product with one account takes a post with no folder; with n
   } finally { rmSync(none.dir, { recursive: true, force: true }); }
 });
 
-test('the repair, non-happy: without products.json only a folder match moves a post; a failure part way through is finished by the next run', async () => {
+test('the repair, non-happy: without setup.json only a folder match moves a post; a failure part way through is finished by the next run', async () => {
   // due has no MARKETING_ROOT and only tiktok-lohi is stored: a post cut in another folder is not guessed onto it.
   const w = world('/nowhere/marketing', { MARKETING_ROOT: undefined });
   await w.store.insert('channels', LEGACY);
-  await w.store.insert('channels', { ...LEGACY, key: 'tiktok-lohi', account: '@lohi', rules: { product: 'lohi', video_channel: 'lohi-truyen' } });
+  await w.store.insert('channels', { ...LEGACY, key: 'tiktok-lohi', account: '@lohi', rules: { video_channel: 'lohi-truyen' } });
   await legacyPost(w, 'P-00000000C1', { brief: { title: 'F', campaign_dir: 'marketing/channels/hoa-long-chan-nhan/campaigns/k' } });
   await legacyPost(w, 'P-00000000C2', { brief: { title: 'G', campaign_dir: 'marketing/channels/lohi-truyen/campaigns/k' } });
   await legacyPost(w, 'P-00000000C3', { brief: { title: 'H' } });
@@ -253,7 +253,7 @@ test('the repair, non-happy: without products.json only a folder match moves a p
   // The post's own row moves last: a failure on it leaves the post findable, and the rerun moves it.
   const v = world('/nowhere/marketing', { MARKETING_ROOT: undefined });
   await v.store.insert('channels', LEGACY);
-  await v.store.insert('channels', { ...LEGACY, key: 'tiktok-lohi', account: '@lohi', rules: { product: 'lohi', video_channel: 'lohi-truyen' } });
+  await v.store.insert('channels', { ...LEGACY, key: 'tiktok-lohi', account: '@lohi', rules: { video_channel: 'lohi-truyen' } });
   await legacyPost(v, 'P-00000000C4', { brief: { title: 'I', campaign_dir: 'marketing/channels/lohi-truyen/campaigns/k' } });
   await v.store.insert('queue', { post: 'P-00000000C4', channel: 'tiktok', action: 'publish', scheduled_at: new Date(v.now).toISOString() });
   let broken = true;
@@ -271,9 +271,9 @@ test('the desk pauses and resumes one TikTok account row; due and claim read it;
   const { dir, root } = repo();
   try {
     const w = world(root);
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     // Both accounts start signed out: the cell is signed out and its steps act on the first signed-out row.
-    let v = await w.call('page_view', { view: 'channel', key: 'lohi:tiktok' });
+    let v = await w.call('page_view', { view: 'channel', key: 'tiktok' });
     assert.equal(v.cell.state, 'signed_out');
     assert.deepEqual(v.cell.accounts.map(a => [a.channel, a.account, a.state, a.video_channel]), [['tiktok-hoalongchannhan', '@hoalongchannhan', 'signed_out', 'hoa-long-chan-nhan'], ['tiktok-lohi', '@lohi', 'signed_out', 'lohi-truyen']]);
     const resume = v.steps.find(s => s.id === 'resume');
@@ -283,7 +283,7 @@ test('the desk pauses and resumes one TikTok account row; due and claim read it;
     const r = await w.page('resume', { scope: 'account', channel: resume.args.channel });
     assert.deepEqual([r.ok, r.scope, r.paused, r.was_signed_out], [true, 'account', false, true]);
     assert.equal((await w.row('tiktok-hoalongchannhan')).paused, false);
-    v = await w.call('page_view', { view: 'channel', key: 'lohi:tiktok' });
+    v = await w.call('page_view', { view: 'channel', key: 'tiktok' });
     assert.deepEqual(v.cell.accounts.map(a => a.state), ['ok', 'signed_out']);
     assert.equal(v.cell.state, 'signed_out', 'one signed-out account still needs fixing');
     // Pause, then resume: the round trip, as due's chain reads it.
@@ -298,9 +298,9 @@ test('the desk pauses and resumes one TikTok account row; due and claim read it;
     assert.deepEqual(await w.call('due', { channel: 'tiktok-hoalongchannhan' }), { id: 'P-00000000C1', action: 'publish' });
     // Non-happy: no such row, a malformed key.
     await assert.rejects(w.page('resume', { scope: 'account', channel: 'tiktok-nobody' }), { code: 'not_found' });
-    await assert.rejects(w.page('resume', { scope: 'account', channel: 'lohi:tiktok' }), { code: 'invalid_request' });
+    await assert.rejects(w.page('resume', { scope: 'account', channel: 'tiktok:x' }), { code: 'invalid_request' });
     // A desk pause on the TikTok cell would stop nothing: refused, the accounts pause one by one.
-    await assert.rejects(w.page('pause', { scope: 'channel', channel: 'lohi:tiktok' }), { code: 'invalid_request', message: /scope "account"/ });
+    await assert.rejects(w.page('pause', { scope: 'channel', channel: 'tiktok' }), { code: 'invalid_request', message: /scope "account"/ });
     // Pausing a signed-out account keeps it waiting for its sign-in (not a person's pause that hides its card).
     const still = await w.page('pause', { scope: 'account', channel: 'tiktok-lohi' });
     assert.equal(still.unchanged, true);
@@ -310,44 +310,39 @@ test('the desk pauses and resumes one TikTok account row; due and claim read it;
 
 // ---------- the misrouted video (repro) and per-account lines (AC1.4, AC1.6) ----------
 
-test('repro: a video folder named as its own product in campaign.json belongs to the product that owns the folder; one TikTok cell with a line per account', async () => {
+test('repro: a video item names the account its folder posts on; one TikTok cell with a line per account', async () => {
   const { dir, root } = repo();
   try {
-    // mvf writes the folder name as the product; products.json says lohi owns hoa-long-chan-nhan.
     for (const slug of ['k01-thien-thach', 't01-ngu-kiem-com']) {
-      put(root, `channels/hoa-long-chan-nhan/campaigns/${slug}/campaign.json`, { slug, product: 'hoa-long-chan-nhan', platforms: ['tiktok'] });
+      put(root, `channels/hoa-long-chan-nhan/campaigns/${slug}/campaign.json`, { slug, platforms: ['tiktok'] });
       put(root, `channels/hoa-long-chan-nhan/campaigns/${slug}/08-delivery/${slug}-final.mp4`, '');
     }
     const w = world(root);
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     await w.call('library_scan', {});
     const camps = w.store.data.library.filter(r => r.kind === 'campaign');
-    assert.deepEqual([...new Set(camps.map(r => r.product))], ['lohi']);
-    const sum = await w.call('page_view', { view: 'summary' });
-    assert.deepEqual(sum.products.map(p => p.id), ['lohi'], 'a video folder is no product of its own');
     const ch = await w.call('page_view', { view: 'channels' });
-    assert.deepEqual(ch.rows.map(r => r.product), ['lohi']);
-    const cell = ch.rows[0].cells.tiktok;
+    const cell = ch.cells.tiktok;
     assert.equal(cell.state, 'signed_out');
     assert.notEqual(cell.state, 'manual');
     assert.deepEqual(cell.accounts.map(a => a.account), ['@hoalongchannhan', '@lohi']);
     // The video item names the account its folder posts on, not every handle.
     const item = await w.call('page_view', { view: 'item', ref: camps.find(r => r.campaign === 'k01-thien-thach').ref });
-    assert.equal(item.item?.product ?? item.product ?? 'lohi', 'lohi');
     assert.equal(item.video.account, '@hoalongchannhan');
     assert.equal(item.video.channel_key, 'tiktok-hoalongchannhan');
     // Hôm nay: a signed-out TikTok account is a blocker that opens the cell's sheet, hubless as this desk is.
     const today = await w.call('page_view', { view: 'today' });
-    const b = today.blockers.find(x => x.id === 'signed_out:lohi:tiktok');
+    const b = today.blockers.find(x => x.id === 'signed_out:tiktok');
     assert.ok(b, JSON.stringify(today.blockers.map(x => x.id)));
-    assert.deepEqual(b.do, { label_code: 'fix_channel', sheet: { kind: 'channel', key: 'lohi:tiktok' } });
+    assert.deepEqual(b.do, { label_code: 'fix_channel', sheet: { kind: 'channel', key: 'tiktok' } });
     assert.equal(b.title_args.account, '@hoalongchannhan, @lohi');
     // Kênh cần sửa counts it with no hub: the desk knows its own browser rows.
+    const sum = await w.call('page_view', { view: 'summary' });
     const tile = sum.tiles.find(t => t.id === 'channels');
-    assert.deepEqual([tile.value, tile.why ?? null, tile.tone, tile.sub_args.key], [1, null, 'err', 'lohi:tiktok']);
+    assert.deepEqual([tile.value, tile.why ?? null, tile.tone, tile.sub_args.channel], [1, null, 'err', 'tiktok']);
     // Both accounts running: no blocker, nothing to fix.
     for (const k of ['tiktok-lohi', 'tiktok-hoalongchannhan']) await w.page('resume', { scope: 'account', channel: k });
-    assert.equal((await w.call('page_view', { view: 'today' })).blockers.some(x => x.id === 'signed_out:lohi:tiktok'), false);
+    assert.equal((await w.call('page_view', { view: 'today' })).blockers.some(x => x.id === 'signed_out:tiktok'), false);
     assert.equal((await w.call('page_view', { view: 'summary' })).tiles.find(t => t.id === 'channels').value, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -365,7 +360,7 @@ const TT_CAMP = 'marketing/channels/lohi-truyen/campaigns/nghe-thu';
 const TT_DIR = `${TT_CAMP}/08-delivery/s1/9x16/tiktok`;
 function tiktokCampaign(root) {
   const base = dirname(root);
-  put(base, `${TT_CAMP}/campaign.json`, { slug: 'nghe-thu', product: 'lohi' });
+  put(base, `${TT_CAMP}/campaign.json`, { slug: 'nghe-thu' });
   put(base, `${TT_CAMP}/05-scripts/s1.json`, { id: 's1', spine: { question: 'Nghe thử' }, beats: [{ role: 'hook', onscreen: 'Nghe thử một cảnh' }], variants: [{ id: 'H1', onscreen: 'Nghe thử một cảnh' }] });
   put(base, `${TT_CAMP}/06-pretest/r1/decision.json`, { method: 'simulated-panel', winner: 's1/H1', decided_at: '2026-11-23T02:00:00Z' });
   put(base, `${TT_CAMP}/06-pretest/r1/microfish/judge.json`, { sim: 'micro-fish', caveat: 'Panel mô phỏng.', stimuli: { A: { id: 's1/H1', kind: 'candidate', n: 40, watch_through: 44, intent_top2: 30 }, C: { id: 'control', kind: 'control', n: 40, watch_through: 22 } } });
@@ -380,7 +375,7 @@ test('video_import accepts a TikTok channel; the draft is checked, scheduled and
   try {
     tiktokCampaign(root);
     const w = world(root);
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     await w.page('resume', { channel: 'tiktok-lohi' });
     // A running campaign with a tiktok link: the video goes out with it.
     await w.store.insert('campaigns', { key: 'nov', name: 'Tháng 11', state: 'active', channels: ['x-lohi', 'tiktok'], starts: '2026-11-01', ends: '2026-11-30' });
@@ -408,11 +403,11 @@ test('video_import accepts a TikTok channel; the draft is checked, scheduled and
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('from_products makes account channels only, never a channel for the campaign link slug', async () => {
+test('from_setup makes account channels only, never a channel for the campaign link slug', async () => {
   const { dir, root } = repo();
   try {
     const w = world(root);
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     assert.equal(await w.row('tiktok'), null, 'no phantom sign-in card for the link slug');
     // campaign_save with the slug needs the api: the rule is pinned in campaigns.test.mjs; here the stored rows hold only account channels.
     assert.deepEqual(w.store.data.channels.map(c => c.key).sort(), ['tiktok-hoalongchannhan', 'tiktok-lohi']);
@@ -427,16 +422,16 @@ const article = (w, ref, title, state = 'published', url = 'https://blog.lohi2.c
 test('video_brief answers the exact claude-code_start input for the newest published post without a video, once a day', async () => {
   const { dir, root } = repo();
   try {
-    const w = await (async () => { const x = world(root); await x.call('channels_setup', { from_products: true, channels: [] }); return x; })();
+    const w = await (async () => { const x = world(root); await x.call('channels_setup', { from_setup: true, channels: [] }); return x; })();
     await article(w, 'P-000000000A', 'Bài cũ về truyện cổ', 'published');
     await w.store.update('posts', [eq('ref', 'P-000000000A')], { updated_at: new Date(T0 - 5 * DAY).toISOString() }).catch(() => {});
     await article(w, 'P-000000000B', 'Địa ngục cấm nói đời', 'published');
     await article(w, 'P-000000000C', 'Bản nháp chưa đăng', 'draft', null);
-    const input = { product: 'lohi', channels: ['tiktok-lohi'], maker: 'claude-code' };
+    const input = { channels: ['tiktok-lohi'], maker: 'claude-code' };
     const out = await w.call('video_brief', input);
     assert.deepEqual(Object.keys(out).sort(), START_KEYS);
     assert.match(out.key, /^[a-z0-9][a-z0-9._-]{0,63}$/);
-    assert.match(out.key, /^video-lohi-dia-nguc-cam-noi-doi-1124$/);
+    assert.match(out.key, /^video-dia-nguc-cam-noi-doi-1124$/);
     assert.ok(out.title.length <= 120 && out.title.includes('Địa ngục cấm nói đời'));
     assert.equal(out.dir, root, 'mvf runs in MARKETING_ROOT itself');
     assert.ok(out.prompt.length <= 20000);
@@ -445,7 +440,7 @@ test('video_brief answers the exact claude-code_start input for the newest publi
     assert.ok(!out.prompt.includes('Bản nháp chưa đăng'), 'a draft is no source');
     // The request id the prompt names fits video_import, which takes exactly {request_id, campaign, channels, parent}.
     assert.match(out.prompt, /"request_id": "vb-[0-9a-f]{12}"/);
-    // The same day: nothing more for this product and channel folder.
+    // The same day: nothing more for this channel folder.
     const again = await w.call('video_brief', input);
     assert.equal(again.done, true);
     assert.equal(again.key, undefined);
@@ -464,34 +459,33 @@ test('video_brief answers the exact claude-code_start input for the newest publi
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('video_brief, non-happy: no source is done; no skill file, no root or an unknown product is a thrown refusal (a chain fails loudly)', async () => {
+test('video_brief, non-happy: no source is done; no skill file, or no root is a thrown refusal (a chain fails loudly)', async () => {
   const { dir, root } = repo();
   try {
     const w = world(root);
-    assert.deepEqual(Object.keys(await w.call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['tiktok-lohi'] })), ['done', 'reason']);
-    assert.equal((await w.call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['tiktok-lohi'] })).reason, 'no_source');
+    assert.deepEqual(Object.keys(await w.call('video_brief', { maker: 'claude-code', channels: ['tiktok-lohi'] })), ['done', 'reason']);
+    assert.equal((await w.call('video_brief', { maker: 'claude-code', channels: ['tiktok-lohi'] })).reason, 'no_source');
     await article(w, 'P-000000000B', 'Một bài', 'published');
     // MVF_SKILL wins over the default path; a wrong one is an error answer, not a crash.
     const w2 = world(root, { MVF_SKILL: join(dir, 'nope.md') });
     await article(w2, 'P-000000000B', 'Một bài', 'published');
-    await assert.rejects(w2.call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['tiktok-lohi'] }), { code: 'not_configured', message: /MVF_SKILL/ });
-    await assert.rejects(world(root, { MARKETING_ROOT: undefined }).call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['tiktok-lohi'] }), { code: 'not_configured', message: /MARKETING_ROOT/ });
-    await assert.rejects(w.call('video_brief', { product: 'other', maker: 'claude-code', channels: ['tiktok-lohi'] }), { code: 'not_found', message: /products\.json/ });
-    for (const bad of [{ channels: [] }, { channels: ['blog-lohi'] }, { channels: ['tiktok-lohi', 'tiktok-hoalongchannhan'] }, { every_days: 0 }, { product: 'Lohi!' }, { source_state: 'draft' }])
-      await assert.rejects(w.call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['tiktok-lohi'], ...bad }), { code: 'invalid_request' }, JSON.stringify(bad));
+    await assert.rejects(w2.call('video_brief', { maker: 'claude-code', channels: ['tiktok-lohi'] }), { code: 'not_configured', message: /MVF_SKILL/ });
+    await assert.rejects(world(root, { MARKETING_ROOT: undefined }).call('video_brief', { maker: 'claude-code', channels: ['tiktok-lohi'] }), { code: 'not_configured', message: /MARKETING_ROOT/ });
+    for (const bad of [{ channels: [] }, { channels: ['blog-lohi'] }, { channels: ['tiktok-lohi', 'tiktok-hoalongchannhan'] }, { every_days: 0 }, { source_state: 'draft' }])
+      await assert.rejects(w.call('video_brief', { maker: 'claude-code', channels: ['tiktok-lohi'], ...bad }), { code: 'invalid_request' }, JSON.stringify(bad));
   } finally { rmSync(dir, { recursive: true, force: true }); }
   const none = repo({ skill: false });
   try {
     const w = world(none.root);
     await article(w, 'P-000000000B', 'Một bài', 'published');
-    await assert.rejects(w.call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['tiktok-lohi'] }), { code: 'not_configured', message: /marketing-video\/SKILL\.md/ });
+    await assert.rejects(w.call('video_brief', { maker: 'claude-code', channels: ['tiktok-lohi'] }), { code: 'not_configured', message: /marketing-video\/SKILL\.md/ });
   } finally { rmSync(none.dir, { recursive: true, force: true }); }
-  // A video channel folder that is not there, and a product with no TikTok account to cover.
-  const gone = repo({ products: { products: [{ id: 'lohi', name: 'Lohi', video_channels: ['nowhere'] }] } });
+  // A video channel folder that is not there, and a team with no TikTok account to cover.
+  const gone = repo({ setup: { name: 'Lohi', video_channels: ['nowhere'] } });
   try {
     const w = world(gone.root);
-    await assert.rejects(w.call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['x-lohi'] }), { code: 'not_found', message: /channels\/nowhere/ });
-    await assert.rejects(w.call('video_brief', { product: 'lohi', maker: 'claude-code' }), { code: 'not_found', message: /no TikTok account/ });
+    await assert.rejects(w.call('video_brief', { maker: 'claude-code', channels: ['x-lohi'] }), { code: 'not_found', message: /channels\/nowhere/ });
+    await assert.rejects(w.call('video_brief', { maker: 'claude-code' }), { code: 'not_found', message: /no TikTok account/ });
   } finally { rmSync(gone.dir, { recursive: true, force: true }); }
 });
 
@@ -500,8 +494,8 @@ test('video_brief is a write tool with a strict schema that names only what it t
   const t = JSON.parse(plugin).tools.find(x => x.name === 'video_brief');
   assert.equal(t.run.mode, 'write');
   assert.equal(t.parameters.additionalProperties, false);
-  assert.deepEqual(Object.keys(t.parameters.properties).sort(), ['ask_plan', 'channels', 'every_days', 'maker', 'product', 'send', 'source_state', 'to']);
-  assert.deepEqual(t.parameters.required, [], 'channels left out covers every TikTok account, product the one of the work');
+  assert.deepEqual(Object.keys(t.parameters.properties).sort(), ['ask_plan', 'channels', 'every_days', 'maker', 'send', 'source_state', 'to']);
+  assert.deepEqual(t.parameters.required, [], 'channels left out covers every TikTok account');
   assert.equal(t.run.env, undefined);
   assert.deepEqual(t.run.secret_env, { MARKETING_ROOT: '{{cred:MARKETING_ROOT}}' });
 });
@@ -512,29 +506,29 @@ test('video_brief with no channels briefs the account whose turn is next, one pe
   const { dir, root } = repo();
   try {
     const w = world(root);
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     await article(w, 'P-000000000B', 'Địa ngục cấm nói đời', 'published');
-    const first = await w.call('video_brief', { product: 'lohi', maker: 'claude-code' });
+    const first = await w.call('video_brief', { maker: 'claude-code' });
     assert.deepEqual(Object.keys(first).sort(), START_KEYS);
     assert.ok(first.prompt.includes('"channels": ["tiktok-hoalongchannhan"]') && first.prompt.includes('--channel hoa-long-chan-nhan'), 'never briefed: the first account by name');
-    const second = await w.call('video_brief', { product: 'lohi', maker: 'claude-code' });
+    const second = await w.call('video_brief', { maker: 'claude-code' });
     assert.ok(second.prompt.includes('"channels": ["tiktok-lohi"]') && second.prompt.includes('--channel lohi-truyen'), 'the next fire takes the other account');
-    assert.deepEqual([first.key, second.key], ['video-lohi-hoa-long-chan-nhan-dia-nguc-cam-noi-doi-1124', 'video-lohi-dia-nguc-cam-noi-doi-1124'], 'one job key per account: the second is never "already running"');
-    assert.deepEqual(await w.call('video_brief', { product: 'lohi', maker: 'claude-code' }), { done: true, reason: 'already_briefed' });
+    assert.deepEqual([first.key, second.key], ['video-hoa-long-chan-nhan-dia-nguc-cam-noi-doi-1124', 'video-dia-nguc-cam-noi-doi-1124'], 'one job key per account: the second is never "already running"');
+    assert.deepEqual(await w.call('video_brief', { maker: 'claude-code' }), { done: true, reason: 'already_briefed' });
     // The next day the account briefed longest ago goes first again, with a new post (a post briefed for a folder waits days).
     w.now = T0 + DAY;
     await article(w, 'P-000000000D', 'Kiếm khách cuối cùng', 'published');
-    const third = await w.call('video_brief', { product: 'lohi', maker: 'claude-code' });
+    const third = await w.call('video_brief', { maker: 'claude-code' });
     assert.ok(third.prompt.includes('"channels": ["tiktok-hoalongchannhan"]'));
     // An explicit channel keeps working and keeps its own slot.
-    assert.deepEqual(await w.call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['tiktok-hoalongchannhan'] }), { done: true, reason: 'already_briefed' });
+    assert.deepEqual(await w.call('video_brief', { maker: 'claude-code', channels: ['tiktok-hoalongchannhan'] }), { done: true, reason: 'already_briefed' });
     // A retired row is never an account to cover.
     await w.store.update('channels', [eq('key', 'tiktok-lohi')], { paused: true, paused_reason: 'retired' });
     w.now = T0 + 2 * DAY;
     await article(w, 'P-000000000E', 'Tiếng đàn trong núi', 'published');
-    const only = await w.call('video_brief', { product: 'lohi', maker: 'claude-code' });
+    const only = await w.call('video_brief', { maker: 'claude-code' });
     assert.ok(only.prompt.includes('"channels": ["tiktok-hoalongchannhan"]'));
-    assert.deepEqual(await w.call('video_brief', { product: 'lohi', maker: 'claude-code' }), { done: true, reason: 'already_briefed' });
+    assert.deepEqual(await w.call('video_brief', { maker: 'claude-code' }), { done: true, reason: 'already_briefed' });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -542,15 +536,15 @@ test('video_brief, non-happy: an account whose folder is missing never starves t
   const { dir, root } = repo();
   try {
     const w = world(root);
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     // tiktok-hoalongchannhan sorts first and points at a folder that is not there.
     const row = await w.row('tiktok-hoalongchannhan');
     await w.store.update('channels', [eq('key', 'tiktok-hoalongchannhan')], { rules: { ...row.rules, video_channel: 'missing-folder' } });
     await article(w, 'P-000000000B', 'Địa ngục cấm nói đời', 'published');
-    const out = await w.call('video_brief', { product: 'lohi', maker: 'claude-code' });
+    const out = await w.call('video_brief', { maker: 'claude-code' });
     assert.ok(out.prompt.includes('"channels": ["tiktok-lohi"]'), 'the configured account gets its brief');
     // Nothing left to brief: the broken account's refusal fails the chain loudly.
-    await assert.rejects(w.call('video_brief', { product: 'lohi', maker: 'claude-code' }), { code: 'not_found', message: /channels\/missing-folder/ });
+    await assert.rejects(w.call('video_brief', { maker: 'claude-code' }), { code: 'not_found', message: /channels\/missing-folder/ });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -558,7 +552,7 @@ test('due {platform: "tiktok"} picks the oldest due publish across every live ti
   const { dir, root } = repo();
   try {
     const w = world(root);
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     for (const c of ['tiktok-lohi', 'tiktok-hoalongchannhan']) await w.page('resume', { scope: 'account', channel: c });
     assert.deepEqual(await w.call('due', { schedule: true, platform: 'tiktok' }), { done: true });
     const queue = async (ref, channel, ago) => {
@@ -589,14 +583,14 @@ test('video_job records the start; a busy machine frees the brief for the next f
   const { dir, root } = repo();
   try {
     const w = world(root);
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     await article(w, 'P-000000000B', 'Địa ngục cấm nói đời', 'published');
-    const brief = await w.call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['tiktok-lohi'] });
+    const brief = await w.call('video_brief', { maker: 'claude-code', channels: ['tiktok-lohi'] });
     // claude-code_start's busy answer, as the chain hands it on: nothing started, the slot is freed.
     const busy = await w.call('video_job', { started: false, waiting: 'busy', key: brief.key, title: brief.title, running: [{ id: 'j-0', key: 'video-other', title: 'Video khác', minutes: 12 }] });
     assert.deepEqual(busy, { ok: true, state: 'waiting', key: brief.key, freed: true, notify: false });
-    assert.deepEqual((await ledger(w)).map(j => [j.key, j.state, j.product]), [[brief.key, 'waiting', 'lohi']]);
-    const again = await w.call('video_brief', { product: 'lohi', maker: 'claude-code', channels: ['tiktok-lohi'] });
+    assert.deepEqual((await ledger(w)).map(j => [j.key, j.state]), [[brief.key, 'waiting']]);
+    const again = await w.call('video_brief', { maker: 'claude-code', channels: ['tiktok-lohi'] });
     assert.equal(again.key, brief.key, 'the next fire briefs the same source again instead of losing the day');
     // The start: running with its id, log and start time; an `already` answer for the same job changes nothing.
     const started = await w.call('video_job', { started: true, id: 'j-1', key: brief.key, title: brief.title, log: '/jobs/j-1/log.jsonl', result_path: '/jobs/j-1/result.json' });
@@ -620,7 +614,7 @@ test('video_import records how the job ended: done with its drafts, a failed job
   try {
     tiktokCampaign(root);
     const w = world(root);
-    await w.call('channels_setup', { from_products: true, channels: [] });
+    await w.call('channels_setup', { from_setup: true, channels: [] });
     const key = 'video-lohi-nghe-thu-1124';
     await w.call('video_job', { started: true, id: 'j-1', key, title: 'Video: Nghe thử', log: '/jobs/j-1/log.jsonl' });
     // emit "job", success: {job, result}.

@@ -51,7 +51,7 @@ export function statusShown(code, tab) {
   return true;
 }
 
-/** The KPI tiles count things: before the first product or item, when each would only say "Chưa có", they are hidden. */
+/** The KPI tiles count things: before the first item, when each would only say "Chưa có", they are hidden. */
 export function showTiles(summary) {
   if (!summary) return true;
   if (['setup', 'empty'].includes(summary.status?.code)) return false;

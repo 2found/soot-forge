@@ -19,7 +19,7 @@ const put = (root, rel, data) => { const p = join(root, rel); mkdirSync(dirname(
 
 /** An mvf campaign: script s1 (hooks H1, H2), a pretest round, and the delivered x file under `folder` (campaign-relative). */
 function campaign({ folder = '08-delivery/s1-9x16', method = 'agent-panel', winner = 's1/H2', draft = false, video = true, base = CAMP, root = mkdtempSync(join(tmpdir(), 'mvf-root-')) } = {}) {
-  put(root, `${base}/campaign.json`, { slug: 'ep-1', product: 'acme' });
+  put(root, `${base}/campaign.json`, { slug: 'ep-1' });
   put(root, `${base}/05-scripts/s1.json`, { id: 's1', spine: { question: 'Nine demo stories' }, beats: [{ role: 'hook', onscreen: 'Hook one' }], variants: [{ id: 'H2', onscreen: 'Hook two' }] });
   const decision = { method, winner, decided_at: '2026-11-30T02:00:00Z', evidence: 'n=3', ...(method === 'agent-panel' ? { feed: { ranks: { reader1: ['s1/H2', 's1/H1', 'bench:x'] } } } : {}) };
   put(root, `${base}/06-pretest/r1/decision.json`, decision);

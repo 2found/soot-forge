@@ -1,5 +1,5 @@
 // M6a on the page: the founder's open question, caps only for channels that
-// post, Thêm sản phẩm and the missing marketing folder in setup, the TikTok and
+// post, Sửa phần khai báo and the missing marketing folder in setup, the TikTok and
 // newsletter hand-offs, the pasted recipient list, the reply toast and the
 // pre-test's prepared workspace.
 import { test } from 'node:test';
@@ -70,7 +70,7 @@ test('pre-test: unavailable and no_workspace say a prepared workspace is needed,
 test('an item the team asked about: Hôm nay shows Chờ bạn trả lời with the question, and the sheet points at Cần bạn', async () => {
   const w = await world({ hub: false });
   const s = await saved(w);
-  await w.call('item_save', { ref: s.ref, product: 'acme', waiting: 'Giá 49k còn đúng không?' });
+  await w.call('item_save', { ref: s.ref, waiting: 'Giá 49k còn đúng không?' });
   const d = await desk(w);
   assert.match(main(d), /Chờ bạn trả lời/);
   assert.match(main(d), /Giá 49k còn đúng không\?/);
@@ -82,18 +82,19 @@ test('an item the team asked about: Hôm nay shows Chờ bạn trả lời with 
   assert.equal(d.opened.at(-1), 'nest://needs');
 });
 
-test('setup: the sheet is Thêm sản phẩm once a product exists; a missing marketing folder is said on step 1 with its fix', async () => {
+test('setup: the sheet is Sửa phần khai báo once it was filled; a missing marketing folder is said on step 1 with its fix', async () => {
   const w = await world({ hub: false });
   const d = await desk(w);
   await tab(d, 'channels');
-  await press(d, d.find('[data-k="setup:add"]'));
-  assert.match(sheet(d), /Thêm sản phẩm/);
+  await press(d, d.find('[data-k="setup:edit"]'));
+  assert.match(sheet(d), /Sửa phần khai báo/);
   assert.doesNotMatch(sheet(d), /Bắt đầu marketing/);
   assert.equal(d.find('[data-k="su:root"]'), null, 'the folder is set: no notice');
 
   // The folder is not set: the server refuses with needs_credential, and step 1 says it in place.
   const none = await world({ hub: false });
-  await rm(join(none.root, 'products.json'));
+  await rm(none.root, { recursive: true });
+  await mkdir(none.root);
   const env = {};
   const e = await desk(none, async ({ mode, input }) => {
     if (mode === 'view' && input !== 'approvals') return none.call('page_view', input, {}, { env });
@@ -115,9 +116,9 @@ test('setup: the sheet is Thêm sản phẩm once a product exists; a missing ma
 
 test('TikTok hand-off: caption and file path to copy, the saved handle in the hint, TikTok as the only platform, the item title', async () => {
   const w = await world({ hub: false });
-  const products = JSON.parse(await readFile(join(w.root, 'products.json'), 'utf8'));
-  products.products[0].accounts.tiktok = '@acmetruyen';
-  await writeFile(join(w.root, 'products.json'), JSON.stringify(products));
+  const setup = JSON.parse(await readFile(join(w.root, 'setup.json'), 'utf8'));
+  setup.accounts.tiktok = '@acmetruyen';
+  await writeFile(join(w.root, 'setup.json'), JSON.stringify(setup));
   const cut = join(w.root, 'channels/acme-video/campaigns/ep-1/08-delivery/s1-vertical/tiktok');
   await mkdir(cut, { recursive: true });
   await writeFile(join(cut, 'ep-1.mp4'), '');
@@ -140,12 +141,12 @@ test('TikTok hand-off: caption and file path to copy, the saved handle in the hi
 
 test('newsletter: paste the recipients (only a count comes back), export, then Đã gửi xong is the one primary step', async () => {
   const w = await world({ hub: false });
-  const products = JSON.parse(await readFile(join(w.root, 'products.json'), 'utf8'));
-  products.products[0].newsletter = true;
-  await writeFile(join(w.root, 'products.json'), JSON.stringify(products));
+  const setup = JSON.parse(await readFile(join(w.root, 'setup.json'), 'utf8'));
+  setup.newsletter = true;
+  await writeFile(join(w.root, 'setup.json'), JSON.stringify(setup));
   const n = { subject: 'Tuần này ở Acme', body: 'Ba bộ mới tuần này.' };
-  const s = await w.call('item_save', { product: 'acme', slug: 'ban-tin', format: 'newsletter', newsletter: n });
-  assert.equal((await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] })).ok, true);
+  const s = await w.call('item_save', { slug: 'ban-tin', format: 'newsletter', newsletter: n });
+  assert.equal((await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] })).ok, true);
   const d = await desk(w, ({ mode, input }) => (mode === 'view' && input === 'abilities' ? { email: false } : null));
   await tab(d, 'content');
   await press(d, d.find('[data-k="stage:scheduled"]'));

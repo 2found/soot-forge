@@ -117,7 +117,7 @@ export function compactApprovals(out) {
     return row;
   });
 }
-const VIEW_KEYS = ['product', 'stage', 'cursor', 'ref', 'key', 'node', 'week', 'live', 'with_summary', 'cards', 'with_path'];
+const VIEW_KEYS = ['stage', 'cursor', 'ref', 'key', 'node', 'week', 'live', 'with_summary', 'cards', 'with_path'];
 /** A page_view body: the view, its own keys when set, and the approvals when they were read. */
 export function viewBody(view, opts = {}, approvals = null) {
   /** @type {Record<string, any>} */
@@ -162,7 +162,6 @@ const ERRORS = {
   hub_unauthorized: 'Máy chủ đăng bài từ chối khoá của bàn Marketing.',
   folder_refused: 'Không ghi được vào thư mục site. Kiểm lại thư mục ở Bắt đầu marketing.',
   no_root: 'Chưa chọn thư mục marketing. Chọn ở Kho khóa rồi thử lại.',
-  product_exists: 'Đã có sản phẩm tên này. Đặt tên khác hoặc sửa sản phẩm đang có.',
   path_refused: 'Thư mục marketing không cho ghi vào đường dẫn này.',
   approval_required: 'Việc này cần bạn duyệt trong Cần bạn.',
   rate_limited: 'Bấm hơi nhanh. Chờ vài giây rồi thử lại.',
@@ -221,31 +220,20 @@ export function profileUrl(channel, account) {
 /** Only https links reach soot.open from data. */
 export const safeLink = (v) => (typeof v === 'string' && /^https:\/\/[^\s/]+\.[^\s]*$/.test(v) && v.length <= 2048 ? v : null);
 
-// ---------- products ----------
-
-/** {id → {name, mark}} from a summary's products. */
-export function productMap(products) {
-  /** @type {Record<string, {id: string, name: string, mark: string, site: string | null}>} */
-  const m = {};
-  for (const p of products ?? []) m[p.id] = { id: p.id, name: p.name ?? p.id, mark: p.mark ?? String(p.name ?? p.id).slice(0, 2), site: p.site ?? null };
-  return m;
-}
-const pname = (ctx, id) => (id ? ctx.products?.[id]?.name ?? id : 'Kênh khác');
-
 // ---------- headline ----------
 
 /** The one line under the title: what matters now. */
 export function statusText(status, ctx) {
   const a = status?.args ?? {};
   const now = ctx.now;
-  const next = (n) => (n?.at ? ` Bài kế tiếp ${n.about ? 'khoảng ' : ''}${when(n.at, now)} trên ${CH[n.channel] ?? n.channel}${n.product && !ctx.product ? `, ${pname(ctx, n.product)}` : ''}.` : '');
+  const next = (n) => (n?.at ? ` Bài kế tiếp ${n.about ? 'khoảng ' : ''}${when(n.at, now)} trên ${CH[n.channel] ?? n.channel}.` : '');
   switch (status?.code) {
     case 'hub_busy': return { tone: 'wait', icon: 'clock', text: 'Máy chủ đăng bài đang hết lượt đọc trong phút này. Chờ một phút rồi tải lại; bài trên máy vẫn đủ.' };
     case 'hub_down': return { tone: 'err', icon: 'x_circle', text: 'Không đọc được máy chủ đăng bài. Bài trên đó chưa hiện; bài trên máy vẫn đủ.' };
-    case 'x_returns': return { tone: 'err', icon: 'x_circle', text: `${a.account ?? 'Tài khoản'} đã đăng xuất: ${a.n} bài của ${pname(ctx, a.product)} về nháp ${when(a.time, now) || 'sớm'} nếu chưa đăng nhập lại.` };
-    case 'signed_out': return { tone: 'err', icon: 'x_circle', text: `${a.account ?? CH[a.channel] ?? 'Một kênh'} của ${pname(ctx, a.product)} đã đăng xuất. Bài lên kênh này đang đứng.` };
+    case 'x_returns': return { tone: 'err', icon: 'x_circle', text: `${a.account ?? 'Tài khoản'} đã đăng xuất: ${a.n} bài về nháp ${when(a.time, now) || 'sớm'} nếu chưa đăng nhập lại.` };
+    case 'signed_out': return { tone: 'err', icon: 'x_circle', text: `${a.account ?? CH[a.channel] ?? 'Một kênh'} đã đăng xuất. Bài lên kênh này đang đứng.` };
     case 'paused': return { tone: 'warn', icon: 'pause', text: `Bạn đang tạm dừng mọi lượt đăng${a.since ? ` từ ${when(a.since, now)}` : ''}. Bài đã duyệt nằm chờ.` };
-    case 'setup': return { tone: '', icon: 'activity', text: 'Chưa có sản phẩm nào.' };
+    case 'setup': return { tone: '', icon: 'activity', text: 'Bàn chưa biết bạn làm gì.' };
     case 'empty': return { tone: '', icon: 'activity', text: 'Chưa có bài nào. Tạo bài đầu tiên, xong thì nó nằm ở đây chờ bạn duyệt.' };
     case 'approvals': return { tone: 'warn', icon: 'hourglass', text: `${a.n} bài chờ bạn duyệt${a.asks ? `, ${a.asks} câu hỏi chờ bạn trả lời` : ''}${a.cards ? `, ${a.cards} việc của đội chờ bạn trong Cần bạn` : ''}${a.replies ? `, ${a.replies} bình luận cần bạn trả lời` : ''}.${a.posted_today ? ` Hôm nay đã lên ${a.posted_today} bài.` : ''}${next(a.next)}` };
     case 'waits': {
@@ -290,11 +278,7 @@ export function tileText(tile, ctx) {
     case 'published_posts': sub = a.posts ? `${num(a.posts)} lượt đăng trên ${a.channels} kênh` : 'Chưa có lượt đăng nào'; break;
     case 'oldest_wait': sub = `Lâu nhất ${a.hours} giờ`; break;
     case 'next': sub = ctx.hubless && a.handoff ? `${a.handoff} bài chờ bạn đăng` : a.at ? `Kế tiếp lúc ${when(a.at, ctx.now).replace(/ hôm nay$/, '')}` : a.handoff ? `${a.handoff} bài chờ bạn đăng` : tile.value ? 'Chờ máy đăng hoặc chờ bạn' : 'Chưa có lịch'; break;
-    case 'first_fix': {
-      const [p, ch] = String(a.key ?? ':').split(':');
-      sub = `${pname(ctx, p)}: ${CH[ch] ?? ch} ${a.state === 'signed_out' ? 'đăng xuất' : 'tạm dừng'}`;
-      break;
-    }
+    case 'first_fix': sub = `${CH[a.channel] ?? a.channel} ${a.state === 'signed_out' ? 'đăng xuất' : 'tạm dừng'}`; break;
     case 'search_clicks': sub = 'Lượt bấm từ Google'; break;
     // P2: before Search Console, the desk's own UTM links still count clicks; say which number it is.
     case 'link_clicks': sub = 'Lượt bấm vào link Marketing gắn mã; chưa có số Google'; break;
@@ -419,7 +403,7 @@ export function planText(p, ctx, itemStateCode) {
     case 'exported': return { line: 'Đã xuất ra file; bạn gửi bằng công cụ của bạn', tag: 'Đã xuất', tone: 'idle' };
     case 'handoff': return { line: p.channel === 'tiktok' ? 'TikTok do bạn đăng tay' : p.channel === 'newsletter' ? 'Bạn bấm gửi hoặc xuất ra file' : p.channel === 'community' ? 'Bạn đăng rồi dán link' : 'Bạn đăng tay rồi dán link', tag: p.channel === 'newsletter' ? 'Chờ bạn gửi' : p.channel === 'community' ? 'Bạn đăng' : 'Bạn đăng tay', tone: 'idle' };
     case 'written': return { line: at('Đã ghi vào thư mục site') || 'Đã ghi vào thư mục site', tag: 'Đã ghi', tone: 'ok' };
-    case 'no_account': return { line: p.channel === 'blog' ? 'Sản phẩm chưa có blog, bài này không lên' : `Chưa có tài khoản ${ch}, bài này không lên`, tag: 'Bỏ qua', tone: 'wait' };
+    case 'no_account': return { line: p.channel === 'blog' ? 'Chưa có blog, bài này không lên' : `Chưa có tài khoản ${ch}, bài này không lên`, tag: 'Bỏ qua', tone: 'wait' };
     case 'channel_not_connected': return { line: `Có tài khoản ${p.account ?? ''} nhưng chưa nối, bài này không lên`, tag: 'Bỏ qua', tone: 'wait' };
     case 'held': {
       const why = {
@@ -440,7 +424,7 @@ export function planText(p, ctx, itemStateCode) {
 
 // ---------- channels ----------
 
-/** A product × channel cell: tone, state line and detail line. */
+/** A channel's cell: tone, state line and detail line. */
 export function cellText(c) {
   const acc = c.account ?? '';
   switch (c.state) {
@@ -483,7 +467,7 @@ export function signInText(si, now) {
 export function profileChoice(p, channel) {
   const taken = p.bound && p.bound.channel !== channel ? p.bound.account ?? 'một tài khoản khác' : null;
   const grant = p.granted === 'team' ? 'đã cấp cho đội' : p.granted === 'soot' ? `đã cấp cho ${num(p.allowed ?? 1)} Soot` : 'chưa cấp cho Soot nào';
-  return { label: `${p.name}${p.project ? ` (${p.project})` : ''} · ${taken ? `đang dùng cho ${taken}` : grant}`, taken };
+  return { label: `${p.name} · ${taken ? `đang dùng cho ${taken}` : grant}`, taken };
 }
 /** What choosing profile `p` means, under the picker: its TikTok sign-in, then whether a Soot can open it at all. */
 export function profileHint(p, now) {
@@ -518,11 +502,11 @@ export function accountText(a) {
   return { label: a.paused_reason === 'signed_in' ? 'Đã đăng nhập, chờ bật lại' : 'Bạn tạm dừng', tone: 'wait', action: { id: 'resume', label: 'Bật lại' } };
 }
 /** What a channel sheet says first about its state. */
-export function cellWhat(c, productName) {
+export function cellWhat(c) {
   const ch = CH[c.channel] ?? c.channel;
   switch (c.state) {
     case 'ok': return c.via === 'browser' ? 'Máy đăng bài trên Mac này đăng qua trình duyệt, theo nhịp bên dưới.' : c.channel === 'blog' ? 'Máy chủ đăng bài đưa bài blog đã duyệt lên theo nhịp bên dưới.' : 'Máy chủ đăng bài đăng thẳng bài đã duyệt theo nhịp bên dưới.';
-    case 'folder': return c.dir_ok === false ? `Thư mục site của ${productName} không ghi được. Sửa ở Bắt đầu marketing rồi bài duyệt xong mới ghi vào được.` : `Duyệt xong, bàn ghi bài blog thành file Markdown vào thư mục site của ${productName}. Bạn đưa trang lên như mọi khi; dán link bài khi trang đã lên để có số Google.`;
+    case 'folder': return c.dir_ok === false ? `Thư mục site không ghi được. Sửa ở Bắt đầu marketing rồi bài duyệt xong mới ghi vào được.` : `Duyệt xong, bàn ghi bài blog thành file Markdown vào thư mục site. Bạn đưa trang lên như mọi khi; dán link bài khi trang đã lên để có số Google.`;
     case 'by_hand': return c.channel === 'community' ? 'Đội soạn bài, bạn duyệt rồi tự đăng. Soot không đăng lên Reddit, Hacker News hay dev.to. Dán link bài Reddit thì Soot theo dõi bình luận.' : `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.`;
     case 'email': return 'Duyệt xong, bạn bấm Gửi bản tin; đội gửi qua email và app Soot hỏi bạn duyệt lần gửi đó một lần nữa. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
     case 'export': return 'Đội chưa có cách gửi email, nên duyệt xong bàn xuất bản tin ra file để bạn gửi bằng công cụ của bạn. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
@@ -530,10 +514,10 @@ export function cellWhat(c, productName) {
     case 'paused': return 'Bạn đang tạm dừng kênh này. Bài đã duyệt nằm chờ, không có gì tự lên.';
     case 'signed_out': return `Máy đăng mở ${ch} thì gặp trang đăng nhập. Máy đăng không tự đăng nhập, không gõ mật khẩu. Bài đã duyệt đang đứng; quá 48 giờ thì về nháp và cần duyệt lại.`;
     case 'not_connected': return `Tài khoản ${c.account ?? ''} có rồi nhưng chưa nối vào máy chủ đăng bài, nên chưa có bài nào lên kênh này.`;
-    case 'no_account': return `${productName} chưa có tài khoản ${ch} riêng.${c.drafts ? ` ${c.drafts} nháp đang chờ.` : ''}`;
-    case 'manual': return c.channel === 'tiktok' ? `Máy đăng chưa có tài khoản TikTok nào của ${productName}. Video xong thì bạn đăng rồi dán link vào đây.` : `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.`;
+    case 'no_account': return `Chưa có tài khoản ${ch}.${c.drafts ? ` ${c.drafts} nháp đang chờ.` : ''}`;
+    case 'manual': return c.channel === 'tiktok' ? `Máy đăng chưa có tài khoản TikTok nào. Video xong thì bạn đăng rồi dán link vào đây.` : `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.`;
     case 'unknown': return c.why === 'hubless' ? `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.` : 'Chưa đọc được máy chủ đăng bài, nên chưa biết kênh này ra sao.';
-    case 'off': return c.why === 'no_blog' ? `${productName} chưa có blog: đội chỉ soạn bài mạng xã hội, cộng đồng và bản tin.` : c.channel === 'community' ? 'Sản phẩm này chưa đăng lên cộng đồng nào. Thêm nơi đăng khi thiết lập sản phẩm.' : c.channel === 'newsletter' ? 'Sản phẩm này chưa có bản tin.' : c.why === 'not_chosen' ? `Lúc thiết lập bạn không chọn ${ch} cho ${productName}, nên đội không soạn bài cho kênh này.` : 'Sản phẩm này chưa dùng kênh này.';
+    case 'off': return c.why === 'no_blog' ? `Chưa có blog: đội chỉ soạn bài mạng xã hội, cộng đồng và bản tin.` : c.channel === 'community' ? 'Chưa đăng lên cộng đồng nào. Thêm nơi đăng ở Sửa phần khai báo.' : c.channel === 'newsletter' ? 'Chưa có bản tin.' : c.why === 'not_chosen' ? `Lúc thiết lập bạn không chọn ${ch}, nên đội không soạn bài cho kênh này.` : 'Chưa dùng kênh này.';
   }
   return '';
 }
@@ -547,7 +531,7 @@ export function stepText(s, c) {
     case 'budget': return { title: 'Cho máy đăng đủ ngân sách', hint: 'Bàn chưa đọc được ngân sách của máy đăng. Xem ở Cần bạn nếu nó báo hết.', button: 'Mở Cần bạn' };
     case 'resume': return { title: s.args?.account ? `Bật lại ${s.args.account}` : 'Bật lại kênh', hint: 'Máy đăng nhận bài ở lượt kế tiếp.', button: s.args?.channel ? 'Bật lại' : null };
     case 'connect': return { title: `Nối ${ch} vào máy chủ đăng bài`, hint: 'Đội soạn sẵn các bước cho bạn.', button: 'Nhờ đội' };
-    case 'create_account': return { title: `Tạo tài khoản ${ch} riêng`, hint: 'Tài khoản đang có chỉ đăng cho sản phẩm khác.', button: null };
+    case 'create_account': return { title: `Tạo tài khoản ${ch}`, hint: 'Tài khoản đang có trên máy chủ chỉ đăng cho trang khác.', button: null };
   }
   return { title: s.id, hint: '', button: null };
 }
@@ -568,7 +552,7 @@ export function cadenceText(cadence, cells) {
 }
 /** The publishing-server row of Kênh đăng. Unbound is a way of working (hubless), not a fault. */
 export function hubLine(hub, source, ctx) {
-  if (!hub || hub.error === 'not_configured') return { tone: 'idle', text: 'Chưa nối · bài blog ghi vào thư mục site của từng sản phẩm', fix: 'connect' };
+  if (!hub || hub.error === 'not_configured') return { tone: 'idle', text: 'Chưa nối · bài blog ghi vào thư mục site', fix: 'connect' };
   if (hub.ok) return { tone: 'ok', text: [`Đăng blog cho ${hub.sites?.length ?? 0} trang`, source?.ms ? `trả lời sau ${num(source.ms)} ms` : null].filter(Boolean).join(' · '), fix: null };
   const last = source?.last_ok_at ? ` · lần cuối đọc được ${when(source.last_ok_at, ctx.now)}` : '';
   if (hub.error === 'unauthorized') return { tone: 'err', text: `Từ chối khoá của bàn Marketing${last}`, fix: 'connect' };
@@ -600,10 +584,8 @@ export function whyText(code, args) {
 
 // ---------- library ----------
 
-export function nodeLabel(n, ctx) {
+export function nodeLabel(n) {
   switch (n.kind) {
-    case 'product': return n.label ?? pname(ctx, n.product);
-    case 'other': return 'Kênh khác';
     case 'posts': return 'Bài viết';
     case 'brand': return 'Giọng văn';
     case 'campaigns': return 'Chiến dịch';
@@ -612,12 +594,7 @@ export function nodeLabel(n, ctx) {
   }
   return n.label ?? n.id;
 }
-export const NODE_ICON = { posts: 'file', channel: 'clapper', series: 'layers', campaigns: 'folder', radar: 'radar', metrics: 'table', product: 'folder', brand: 'pen', other: 'folder' };
-/** The first node worth opening in a tree: the first product's posts. */
-export function firstNode(tree) {
-  for (const g of tree ?? []) for (const n of g.children ?? []) return n.id;
-  return null;
-}
+export const NODE_ICON = { posts: 'file', channel: 'clapper', series: 'layers', campaigns: 'folder', radar: 'radar', metrics: 'table', brand: 'pen' };
 /** Video stages from the campaign folders ("01-brief" …): label, done. */
 export function stageLabel(dir) {
   const m = /^(\d\d)-([a-z0-9-]+)$/.exec(dir ?? '');
@@ -725,22 +702,11 @@ export function pretestText(p, ctx) {
 }
 /** The setup wizard's steps. */
 export const SETUP_STEPS = [
-  { id: 'product', label: 'Sản phẩm' },
+  { id: 'about', label: 'Giới thiệu' },
   { id: 'blog', label: 'Blog' },
   { id: 'channels', label: 'Nơi đăng' },
   { id: 'done', label: 'Xem lại' },
 ];
-/** A product id from its name: lower-case ASCII, digits and dashes (the folder name too). */
-export function productId(name) {
-  return String(name ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
-}
-/** The two-letter mark of a product from its name. */
-export function productMark(name) {
-  const w = String(name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (!w.length) return '··';
-  return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).replace(/^./, c => c.toUpperCase());
-}
-
 // ---------- phase 2: what a sheet refuses before it sends (spec §6, §8.2) ----------
 
 /** The kinds grid of Tạo nội dung: six kinds, one choice. */
@@ -764,7 +730,7 @@ export function createProblem(f) {
 /** The create action's fields from the form (spec §12.2): target for community, source for newsletter and launch. */
 export function createFields(f) {
   const topic = String(f.topic ?? '').trim();
-  const out = { product: f.product, format: f.format, ...(topic ? { topic } : {}) };
+  const out = { format: f.format, ...(topic ? { topic } : {}) };
   if (!['community', 'newsletter'].includes(f.format) && Array.isArray(f.channels) && f.channels.length) out.channels = [...f.channels];
   if (f.format === 'video' && f.series) out.series = f.series;
   if (f.format === 'community') out.target = f.target === 'other' ? { kind: 'other', name: String(f.where ?? '').trim().slice(0, 80) } : f.target;
@@ -786,15 +752,11 @@ export function siteUrl(v) {
 }
 /**
  * The setup step's first problem, or null. key names the field (its hint turns
- * red); products are the summary's, so a name already on the desk is caught here
- * before the server's 409.
+ * red).
  */
-export function setupProblem(step, f, products = []) {
-  if (step === 'product') {
-    const name = String(f.name ?? '').trim();
-    const id = productId(name);
-    if (!name || !id) return { key: 'name', text: 'Ghi tên sản phẩm.' };
-    if (products.some(p => p.id === id || String(p.name ?? '').trim().toLowerCase() === name.toLowerCase())) return { key: 'name', text: 'Đã có sản phẩm tên này.' };
+export function setupProblem(step, f) {
+  if (step === 'about') {
+    if (!String(f.name ?? '').trim()) return { key: 'name', text: 'Ghi tên.' };
     if (siteUrl(f.site) === null) return { key: 'site', text: 'Chưa phải địa chỉ trang. Ví dụ: quabietnoi.vn' };
   }
   if (step === 'blog' && f.blog === 'folder') {
@@ -809,18 +771,17 @@ export function setupProblem(step, f, products = []) {
   }
   return null;
 }
-/** The setup action's product from the form (spec §12.2). */
-export function setupProduct(f) {
+/** The setup action's fields from the form (spec §12.2). */
+export function setupFields(f) {
   const name = String(f.name ?? '').trim();
-  const id = productId(name);
   const site = siteUrl(f.site);
   const about = String(f.about ?? '').trim();
   const channels = {};
   for (const c of ['x', 'facebook', 'tiktok', 'community']) if (f.ch?.[c]?.on && String(f.ch[c].value ?? '').trim()) channels[c] = String(f.ch[c].value).trim();
   if (f.ch?.newsletter?.on) channels.newsletter = true;
   return {
-    id, name, ...(site ? { site } : {}), langs: String(f.langs ?? 'vi').split(','), ...(about ? { about } : {}),
-    blog: f.blog === 'folder' ? { dir: String(f.dir ?? '').trim() || `${id}/site/posts` } : f.blog === 'hub' ? 'hub' : 'none',
+    name, ...(site ? { site } : {}), langs: String(f.langs ?? 'vi').split(','), ...(about ? { about } : {}),
+    blog: f.blog === 'folder' ? { dir: String(f.dir ?? '').trim() || 'site/posts' } : f.blog === 'hub' ? 'hub' : 'none',
     channels,
   };
 }

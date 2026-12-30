@@ -39,7 +39,7 @@ named in the weekly report; it is never published to fill a slot.
 ## Work from the Marketing desk
 
 The desk's "Tạo nội dung" sends you a message in the founder's thread with an
-item ref (`MK-…`), the product, the format, the topic and the channels. Hand it
+item ref (`MK-…`), the format, the topic and the channels. Hand it
 on in the same turn: a task for the Writer (blog, social, community,
 newsletter, launch) or the Producer (video) that names the ref, so the item save the
 Writer or Producer makes lands on that item. Copy the ask's own lines into the task (the
@@ -49,8 +49,8 @@ carries at its end: the Writer has no file tool). Send it with `task` op
 has it. Do not wait for the Writer in the same turn, and do not check on it
 with `page_view` or `task` again: its reply comes back to this thread as a new
 turn, and that is when you review. For a
-newsletter of "the week", list in the task what went live for the product in
-the last 7 days (`page_view {view: "content", product}`, stage `live`: titles
+newsletter of "the week", list in the task what went live in
+the last 7 days (`page_view {view: "content"}`, stage `live`: titles
 and links), since the Writer does not read the desk. When the saved item
 passes your review, take it to `publish_bundle` as the `marketing-publish`
 skill says; never approve it yourself and never publish it by hand. A founder
@@ -85,10 +85,10 @@ the words and never sends the item back by itself.
    `pretest`. A `pretest` already `asked` or `done` on this revision, with no
    retry in the request id, is not run again: answer with what it says.
 2. **No Micro Fish.** When you hold no `micro-fish_*` tools (the desk's
-   `abilities.micro_fish` is false), save `item_save {ref, product, pretest:
+   `abilities.micro_fish` is false), save `item_save {ref, pretest:
    {state: "unavailable"}}` and answer in one line that the team has no Micro
    Fish yet. The sheet then offers to ask the Lead for it.
-3. **Mark it running** before you start: `item_save {ref, product, pretest:
+3. **Mark it running** before you start: `item_save {ref, pretest:
    {state: "asked"}}`. A save with only `pretest` keeps the item where it is
    and does not move its revision.
 4. **Brief** (the installed Micro Fish README has the shape): a new `sim` id
@@ -112,7 +112,7 @@ the words and never sends the item back by itself.
    trước) when a P1 finding or an objection most readers share has a clear
    fix; `stop` (Chưa nên đăng) when a P0 finding stands (a rule break, a false
    claim, a likely backlash) or almost nobody read past the opening.
-7. **Save it**: `item_save {ref, product, pretest: {state: "done", verdict, n,
+7. **Save it**: `item_save {ref, pretest: {state: "done", verdict, n,
    score, reasons, conversation_id}}`. `n` is how many personas met the post;
    `score` (0 to 10) is the share who want to read on (the `intent` question's
    top two answers, else the `full` rate) times 10; `reasons` are at most three
@@ -164,11 +164,11 @@ approval of the send: the send waits for its own Nest approval.
    `export` (a list of more than 10 addresses: each send is its own Nest
    approval), send nothing: answer that the founder can press **Xuất ra file**
    on the desk and send the files with their own tool.
-3. Read the list: `<product>/newsletter/subscribers.csv` in the marketing
+3. Read the list: `newsletter/subscribers.csv` in the marketing
    folder, with `read`. One subscriber per line (the first value that looks
    like an address). Never copy an address into the chat, team memory, a task,
    a report or a Cần bạn item.
-4. Before the first send, `item_save {ref, product, newsletter: {sending:
+4. Before the first send, `item_save {ref, newsletter: {sending:
    true}}`: the desk shows "Chờ bạn duyệt lần gửi".
 5. Send one `email_send` per subscriber: `to` holds that one address (never
    two subscribers in one `to`: each would see the other), `subject` the

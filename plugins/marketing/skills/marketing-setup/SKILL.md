@@ -28,7 +28,7 @@ is also the one sign-in card `due` files; do not add a second.
 ## Keys are the plugin's, not a Soot's
 
 The posting server (`MARKETING_HUB`), the claim key (`MARKETING_CLAIM_KEY`)
-and the product API key (`PRODUCT_AGENT_KEY`, one per product) are plugin
+and the product API key (`PRODUCT_AGENT_KEY`, one per team) are plugin
 settings kept in the vault: one value serves every Soot of the machine that uses
 the plugin. They are entered once in the plugin's settings (Kho khóa), never
 per Soot and never in chat. A host that held them per Soot moves them with
@@ -61,7 +61,7 @@ Read what is already set first; give a task only for what is open.
    the signed-in profile only after the person grants it to the team or Soot.
 4. **TikTok** is posted the same way: each account is a channel
    `tiktok-<handle>` with its own profile (`marketing_channels_setup
-   {from_products: true}` makes them from the product's `accounts.tiktok` list,
+   {from_setup: true}` makes them from `accounts.tiktok` in `setup.json`,
    paused until the person signs in). The person can also add an account and
    pick its profile on the desk (the TikTok cell's sheet, its accounts part), so
    point there rather than asking for a handle in chat. A channel set to
@@ -76,39 +76,37 @@ Read what is already set first; give a task only for what is open.
    (`nest://settings/setup?key=GSC_GOOGLE`).
 6. **Which tools ask first**: the team's permissions (`nest://team/<id>/perms`).
 
-## A product added later
+## What the team markets
 
-`marketing_page_action {op: "setup", product: {id, name, site, about}}` writes
-the product. Leave `blog` out: with a publishing server the desk posts through
-it. Name `blog: {dir}` only when the person wants the posts as files in their
-own site's folder. Check with `marketing_cms_list {site: <id>}`: an answer means
-the server already has the site and nothing waits for the person; `unknown_site`
-means the site must be added to the server first, which is the one task to give
-them. To change a product that exists, send `change: true` with its `id` and only
-the fields that move, e.g. `{op: "setup", change: true, product: {id: "acme",
-blog: "hub"}}`. `about`, `voice` and `avoid` are the three parts of its brand
-sheet (`<id>/brand.md`): what it is, how it sounds, what it never says, plain
-lines; send only the part the person changed. They edit the same sheet in the
-Marketing app, Thư viện › Giọng văn. After `blog` moves, save its waiting
-drafts again (`marketing_item_save` with the same `ref`), so they reach the
-server too.
+One team markets one product. `marketing_page_action {op: "setup", setup: {name,
+site, about}}` writes it to `setup.json`. Leave `blog` out: with a publishing
+server the desk posts through it. Name `blog: {dir}` only when the person wants
+the posts as files in their own site's folder. Check with `marketing_cms_list
+{site}`: an answer means the server already has the site and nothing waits for the
+person; `unknown_site` means the site must be added to the server first, which is
+the one task to give them. To change it later, send only the fields that move,
+e.g. `{op: "setup", setup: {blog: "hub"}}`. `about`, `voice` and `avoid` are the
+three parts of the brand sheet (`brand.md`): what it is, how it sounds, what it
+never says, plain lines; send only the part the person changed. They edit the
+same sheet in the Marketing app, Thư viện › Giọng văn. After `blog` moves, save
+the waiting drafts again (`marketing_item_save` with the same `ref`), so they
+reach the server too.
 
-Its repeats come from this plugin's templates: `blog-week`, `publish-week`,
-`radar-week`, `seo-week`, `seo-refresh` and, for a product with text channels,
-`text-daily`, one `task` each: `{op: "create", title, project: "<id>",
+The writing repeats come from this plugin's templates: `blog-week`, `publish-week`,
+`radar-week`, `seo-week`, `seo-refresh` and, for a team with text channels,
+`text-daily`, one `task` each: `{op: "create", title,
 from_template: {plugin: "marketing", command: "blog-week"}, repeat: {}}`. The
 empty `repeat` takes the schedule, the instruction and the tool steps from the
 template; never write one of your own. `release_due`,
-`library_scan`, `measure`, `post-due`, `radar_read` and `replies` cover every
-product with one repeat: add no second one.
+`library_scan`, `measure`, `post-due`, `radar_read` and `replies` need one repeat
+each: add no second one.
 
 ## Repeats the desk needs
 
 The plugin's task templates (Deck: Từ mẫu, or `GET /v1/settings/templates`) are
 the team's repeats: `release-due`, `library-scan`, `post-due`, `radar-daily`,
 `measure-daily`, `video-import`, `replies`, and the Monday ones (`radar-week`,
-`seo-week`, `blog-week`, `publish-week`, `video-week`, `week-review`). A
-template marked with a product is one task per product.
+`seo-week`, `blog-week`, `publish-week`, `video-week`, `week-review`).
 
 The desk only stays current through three tool-only repeats on the editor:
 `release_due` every 5 minutes (sends approved posts when due), `library_scan`
@@ -138,12 +136,12 @@ and not by a Soot of this team: it has no `claude-code` plugin. Needed:
   only for a choice) and `video-import` (every ten minutes, no model: wakes you
   once for a finished video). A repeat made before they sent by themselves keeps the
   old steps: make it again from the template, and tell the plugin the factory
-  team once (`video_brief {product, send: true, to: "team:<id>"}`).
+  team once (`video_brief {send: true, to: "team:<id>"}`).
 
 How one video goes is in the marketing-video skill.
 
 Only on a machine with no factory and with the `claude-code` plugin: a chain a
-few times a day `marketing_video_brief {product, maker: "claude-code"}`,
+few times a day `marketing_video_brief {maker: "claude-code"}`,
 `claude-code_start`, `marketing_video_job` (each `input_from: "previous"`), and
 every 10 minutes `claude-code_watch {key_prefix: "video-", emit: "job"}`, then
 `marketing_video_import` with `wake_when {notify: true}`; `CLAUDE_CODE_DIRS`
@@ -159,7 +157,7 @@ or `channel` the answer is `{id, action}` or `{done: true}` and never carries
 
 ## The desk's own settings
 
-Products, channels and posting rules belong to the team: the editor changes them
+The setup, channels and posting rules belong to the team: the editor changes them
 with the desk's `page_action`. Anyone else (the Lead included) asks the editor
 with one `task`, and never edits the team's files.
 

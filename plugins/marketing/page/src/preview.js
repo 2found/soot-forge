@@ -3,8 +3,8 @@
 // opening-line test and one way back ("Gửi lại sửa"); for a text post, the post card. Bytes are asked for only when the
 // person presses play (soot.media, read in ranges by the host, 1 GB at most); until then the cover stands in. A frame
 // outlives the sheet's redraws (a redraw would stop the video), so one controller per open video keeps its own element.
-// `u` is the desk's small parts (h, ic, btn, kv, pm, cm, link, copyBtn, toast, ask, soot, media, S, ctx, redraw): this
-// file builds, app.js wires. No product, account or channel is named here: every name comes from the item.
+// `u` is the desk's small parts (h, ic, btn, kv, cm, link, copyBtn, toast, ask, soot, media, S, ctx, redraw): this
+// file builds, app.js wires. No account or channel is named here: every name comes from the item.
 import * as M from './model.js';
 import * as T from './text.js';
 import * as J from './jobs-ui.js';

@@ -20,7 +20,7 @@ after(() => api.close());
 function world({ env = {} } = {}) {
   const w = { now: T0 };
   w.store = fakeStore({ clock: () => w.now });
-  w.env = { PRODUCT_API_URL: api.url, PRODUCT_ADMIN_KEY: KEY, ...env };
+  w.env = { SOOT_TEAM: 'lohi', PRODUCT_API_URL: api.url, PRODUCT_ADMIN_KEY: KEY, ...env };
   w.call = (name, input, extra = {}) => run(name, { input, ...extra }, { store: w.store, now: w.now, env: w.env, fetchImpl: fetch, apiTimeoutMs: api.mode === 'hang' ? 300 : 10_000 });
   return w;
 }

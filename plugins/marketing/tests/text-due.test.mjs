@@ -7,7 +7,7 @@ import { MAX_WAITING } from '../tools/lib/text-due.mjs';
 const KEY = key => [{ column: 'key', op: 'eq', value: key }];
 const setup = async () => {
   const w = await world({ hub: false });
-  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: '@acme', rules: { product: 'acme' } }, { id: 'facebook-acme', account: 'Acme', rules: { product: 'acme' } }] });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: '@acme' }, { id: 'facebook-acme', account: 'Acme' }] });
   for (const k of ['x-acme', 'facebook-acme']) await w.store.update('channels', KEY(k), { paused: null, paused_reason: null });
   return w;
 };
@@ -21,13 +21,12 @@ test('an open channel wakes the run; a signed-out one is named, not written for'
   assert.deepEqual(out.skipped, [{ channel: 'facebook-acme', why: 'signed_out' }]);
 });
 
-test('nobody is woken: every channel signed out, a week of drafts waiting, or a product with no text channel', async () => {
+test('nobody is woken: every channel signed out, a week of drafts waiting, or no text channel at all', async () => {
   const w = await setup();
   await w.store.update('channels', KEY('facebook-acme'), { paused: '2026-11-20T00:00:00Z', paused_reason: 'signed_out' });
   for (let i = 0; i < MAX_WAITING; i++) await w.store.insert('posts', { ref: `P-000000000${i}`, kind: 'social', channel: 'x-acme', body: `t${i}`, state: i % 2 ? 'draft' : 'ready', revision: 1 });
-  const full = await w.call('text_due', { product: 'acme' });
+  const full = await w.call('text_due', {});
   assert.deepEqual([full.notify, full.reason, full.skipped.map(s => s.why).sort()], [false, 'no_channel_open', ['enough_waiting', 'signed_out']]);
-  const none = await w.call('text_due', { product: 'beta' });
+  const none = await (await world({ hub: false })).call('text_due', {});
   assert.deepEqual([none.notify, none.reason], [false, 'no_text_channel']);
-  assert.equal((await w.call('text_due', {})).error.code, 'invalid_request');
 });

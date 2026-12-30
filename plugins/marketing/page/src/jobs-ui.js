@@ -1,11 +1,11 @@
 // @ts-check
 // The background jobs that make videos, as the desk draws them: a row in Đang làm (Hôm nay and Nội dung), a job that
-// stopped as a blocker, and the block's own states (loading, could not read, none). Nothing here knows a product or a
+// stopped as a blocker, and the block's own states (loading, could not read, none). Nothing here knows a
 // channel. A video the factory makes says where it stands (phase, from the runtime) and opens the task it was sent as
 // (nest://task/<id>); one that waits for the person shows the question and opens Cần bạn (nest://needs), the only place it can be
 // answered: a page's word is never the person's. A claude-code one its own
 // conversation (nest://conversation/<id>), where the log is.
-// `u` is the desk's small parts (h, ic, btn, row, sq, pm, tag, notice, skRow, soot): this file builds, app.js wires.
+// `u` is the desk's small parts (h, ic, btn, row, sq, tag, notice, skRow, soot): this file builds, app.js wires.
 import * as T from './text.js';
 
 /** Why a job stopped, in a person's words, by the runtime's reason code. */
@@ -74,8 +74,8 @@ const wordsOf = (/** @type {Record<string, string>} */ map, /** @type {any} */ c
 
 /** A video at the factory, in the state the runtime says it is in. */
 function factoryRow(/** @type {any} */ j, /** @type {any} */ u, /** @type {string} */ title) {
-  const { h, ic, btn, row, pm, tag, sq } = u;
-  const line = (/** @type {any[]} */ ...parts) => [pm(j.product), h('span', null, ...parts)];
+  const { h, ic, btn, row, tag, sq } = u;
+  const line = (/** @type {any[]} */ ...parts) => [h('span', null, ...parts)];
   const task = j.task_id ? btn('Mở việc', () => openTask(u, j.task_id), { cls: 'quiet', aria: `Mở việc ${title}`, k: `job:open:${j.key}` }) : null;
   const end = (/** @type {any[]} */ ...parts) => h('span', { class: 'mk-jobend' }, ...parts);
   const still = (/** @type {string} */ tone) => sq(tone, 'clapper');
@@ -93,7 +93,7 @@ function factoryRow(/** @type {any} */ j, /** @type {any} */ u, /** @type {strin
     const ask = [q.title, q.missing].filter(Boolean);
     return row({
       lead: still('wait'), title, wrap: true, cls: 'mk-asks',
-      sub: [pm(j.product), h('span', { class: 'mk-ask' }, h('span', null, ask.length ? `Xưởng hỏi: ${ask.join('. ')}` : wordsOf(NEEDS, j.reason) ?? 'Xưởng dừng lại, chờ bạn xem'),
+      sub: [h('span', { class: 'mk-ask' }, h('span', null, ask.length ? `Xưởng hỏi: ${ask.join('. ')}` : wordsOf(NEEDS, j.reason) ?? 'Xưởng dừng lại, chờ bạn xem'),
         options.length ? h('span', { class: 'opts' }, `Lựa chọn: ${options.join(' · ')}`) : null)],
       end: end(tag('Chờ bạn', 'wait'), btn('Mở Cần bạn', () => openNeeds(u), { aria: `Mở Cần bạn để trả lời việc ${title}`, k: `job:needs:${j.key}` }), task),
     });
@@ -115,11 +115,11 @@ export function blockerText(/** @type {any} */ b) {
 
 /** One running or waiting job. `stale` is the runtime saying it has heard nothing from the job for a while. */
 export function jobRow(/** @type {any} */ j, /** @type {any} */ u) {
-  const { h, ic, btn, row, pm, tag } = u;
+  const { h, ic, btn, row, tag } = u;
   const title = T.plainTitle(j.title) || j.key;
   if (j.maker === 'factory') return factoryRow(j, u, title);
   if (j.state === 'waiting') {
-    return row({ lead: u.sq('', 'clapper'), title, wrap: true, sub: [pm(j.product), h('span', null, j.step || 'Chờ máy rảnh: mỗi lần dựng một video')], end: tag('Chờ máy rảnh', 'idle') });
+    return row({ lead: u.sq('', 'clapper'), title, wrap: true, sub: [h('span', null, j.step || 'Chờ máy rảnh: mỗi lần dựng một video')], end: tag('Chờ máy rảnh', 'idle') });
   }
   const stale = j.runtime_state === 'stale';
   const quiet = Number.isFinite(j.quiet_minutes) ? ` · ${T.elapsed(j.quiet_minutes)}` : '';
@@ -129,7 +129,7 @@ export function jobRow(/** @type {any} */ j, /** @type {any} */ u) {
     lead: h('span', { class: `mk-sq job${stale ? ' stale' : ''}`, title: 'Claude Code đang dựng' }, ic('clapper', 's14')),
     title, wrap: true,
     // A quiet job that never said a step is not given one it did not say.
-    sub: [pm(j.product), h('span', null, stale ? (j.step ? `Lần cuối: ${j.step}` : 'Chưa báo bước nào') : step)],
+    sub: [h('span', null, stale ? (j.step ? `Lần cuối: ${j.step}` : 'Chưa báo bước nào') : step)],
     end: h('span', { class: 'mk-jobend' }, stale ? tag(`Không thấy tin${quiet}`, 'wait') : h('span', { class: 'el' }, T.elapsed(j.minutes)), open),
   });
 }

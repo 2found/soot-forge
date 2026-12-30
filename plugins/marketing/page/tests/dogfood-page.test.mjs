@@ -12,7 +12,7 @@ import { mount, text } from './fake-dom.mjs';
 import { world, T0, DAY } from '../../tests/desk-world.mjs';
 
 const script = await readFile(new URL('../app.js', import.meta.url), 'utf8');
-const ctx = { now: T0, products: M.productMap([{ id: 'acme', name: 'Acme' }]), product: null };
+const ctx = { now: T0 };
 
 test('titles lose inline markdown, and keep a snake_case word', () => {
   assert.equal(T.plainTitle('What `2srv plan` cannot prove before deployment'), 'What 2srv plan cannot prove before deployment');
@@ -60,8 +60,8 @@ test('the KPI row waits for something to count', () => {
 
 // ---------- drawn ----------
 
-const SIGNED_OUT = { tone: 'err', code: 'signed_out', args: { product: 'acme', account: '@acme', channel: 'tiktok' } };
-const BLOCKER = { id: 'signed_out:acme:tiktok', kind: 'signed_out', tone: 'err', product: 'acme', channel: 'tiktok', count: 0, title_code: 'signed_out', title_args: { account: '@acme', channel: 'tiktok' }, meta_code: 'signed_out_since', meta_args: {}, do: { label_code: 'fix_channel', sheet: { kind: 'channel', key: 'acme:tiktok' } } };
+const SIGNED_OUT = { tone: 'err', code: 'signed_out', args: { account: '@acme', channel: 'tiktok' } };
+const BLOCKER = { id: 'signed_out:acme:tiktok', kind: 'signed_out', tone: 'err', channel: 'tiktok', count: 0, title_code: 'signed_out', title_args: { account: '@acme', channel: 'tiktok' }, meta_code: 'signed_out_since', meta_args: {}, do: { label_code: 'fix_channel', sheet: { kind: 'channel', key: 'tiktok' } } };
 /** A desk over a desk world; `patch` edits each view answer (real shape, one field changed). */
 async function desk(w, patch = (x) => x) {
   const d = mount(script, async ({ mode, input }) => {
@@ -87,7 +87,7 @@ test('drawn: a signed-out channel is said in Vì sao bài chưa lên on Hôm nay
   assert.equal(statusLine(d), null, 'no status line above the list that says it');
   assert.match(text(d.app), /@acme trên TikTok đã đăng xuất/);
   await press(d, d.find('[data-k="tab:content"]'));
-  assert.match(text(statusLine(d)), /@acme của Acme Truyện đã đăng xuất\. Bài lên kênh này đang đứng\./);
+  assert.match(text(statusLine(d)), /@acme đã đăng xuất\. Bài lên kênh này đang đứng\./);
 });
 
 test('drawn: 22-day-old TikTok hand-offs say their age and offer the list, which opens Sắp lên', async () => {
@@ -97,7 +97,7 @@ test('drawn: 22-day-old TikTok hand-offs say their age and offer the list, which
   for (const slug of ['ep-1', 'ep-2']) {
     const camp = join(w.root, 'channels/acme-video/campaigns', slug);
     await mkdir(join(camp, '08-delivery'), { recursive: true });
-    await writeFile(join(camp, 'campaign.json'), JSON.stringify({ slug, product: 'acme', platforms: ['tiktok'] }));
+    await writeFile(join(camp, 'campaign.json'), JSON.stringify({ slug, platforms: ['tiktok'] }));
     await writeFile(join(camp, `08-delivery/${slug}.mp4`), '');
     await utimes(join(camp, '08-delivery'), old, old);
   }
@@ -106,7 +106,7 @@ test('drawn: 22-day-old TikTok hand-offs say their age and offer the list, which
   const row = d.all('.mk-row.act').find(r => /video chờ bạn đăng TikTok/.test(text(r)));
   assert.ok(row, 'the hand-off line');
   assert.match(text(row), /Video cũ nhất đã chờ 22 ngày/);
-  const list = d.find('[data-k="list:handoff:acme"]');
+  const list = d.find('[data-k="list:handoff"]');
   assert.match(text(list), /^Xem cả 2 video$/);
   await press(d, list);
   assert.equal(d.find('[role="tab"][aria-selected="true"]')?.getAttribute('data-k'), 'tab:content');

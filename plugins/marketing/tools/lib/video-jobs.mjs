@@ -70,11 +70,11 @@ export async function noteBrief(store, now, entry) {
 /** The factory's entry of a request id, newest first; null when that video is not the factory's. */
 export const factoryJob = async (store, now, request_id) => (await readJobs(store, now)).find(j => atFactory(j) && j.request_id === request_id) ?? null;
 
-/** What the brief's memo (`<product>/<folder>` slots) says of a key: {product, parent, folder}, nulls when it is not there. */
+/** What the brief's memo (one slot a folder) says of a key: {parent, folder}, nulls when it is not there. */
 async function briefOf(store, key) {
   const memo = (await store.one('settings', [eq('key', 'video_brief')]))?.value ?? {};
-  const [slot, v] = Object.entries(memo.last ?? {}).find(([, v]) => v?.key === key) ?? [];
-  return slot ? { product: slot.split('/')[0], parent: v.parent ?? null, folder: slot.split('/')[1] } : { product: null, parent: null, folder: null };
+  const [folder, v] = Object.entries(memo.last ?? {}).find(([, v]) => v?.key === key) ?? [];
+  return folder ? { parent: v.parent ?? null, folder } : { parent: null, folder: null };
 }
 
 /** The factory's side of video_job: the task a brief was sent as, or why it was not sent (the brief is then free again). */
@@ -121,11 +121,11 @@ export async function video_job(input, { store, now }) {
   const jobs = await readJobs(store, now);
   const others = jobs.filter(j => j.key !== key), held = jobs.find(j => j.key === key);
   if (atFactory(held) && isOpen(held)) fail('made_elsewhere', `Xưởng đang giữ video ${key}: dừng phiên claude-code này, đừng dựng hai lần.`);
-  const from = await briefOf(store, key), product = held?.product ?? from.product;
+  const from = await briefOf(store, key);
   if (input.waiting === 'busy' && input.started !== true) {
     const running = (Array.isArray(input.running) ? input.running : []).slice(0, 4).map(r => ({ id: line(r?.id, 100), key: line(r?.key, 64), title: line(r?.title, 120), minutes: Number.isFinite(r?.minutes) ? r.minutes : null }));
     const freed = await freeBrief(store, key);
-    await writeJobs(store, [{ key, title, product, state: 'waiting', at: iso(now), running, request_id: requestIdOf(key) }, ...others], now);
+    await writeJobs(store, [{ key, title, state: 'waiting', at: iso(now), running, request_id: requestIdOf(key) }, ...others], now);
     return { ok: true, state: 'waiting', key, freed, notify: false };
   }
   if (input.started !== true && input.already !== true) fail('invalid_request', 'video_job takes claude-code_start\'s answer: {started, id, key, title, log, result_path}, {already: true, …} or {waiting: "busy", …}.');
@@ -134,7 +134,7 @@ export async function video_job(input, { store, now }) {
   // The runtime's job (what Nest shows in the chat that started it) is the start's own answer; a start without one (no
   // grant, an old runtime) keeps what an earlier answer for the same job held, and `runtime_job_error` says why none came.
   const runtime_job = runtimeJobOf(input.runtime_job) ?? was?.runtime_job ?? null;
-  const entry = { ...(from.parent ? { parent: from.parent, folder: from.folder } : {}), ...(was ?? {}), id: input.id, key, title, product, state: was?.state === 'done' || was?.state === 'failed' ? was.state : 'running',
+  const entry = { ...(from.parent ? { parent: from.parent, folder: from.folder } : {}), ...(was ?? {}), id: input.id, key, title, state: was?.state === 'done' || was?.state === 'failed' ? was.state : 'running',
     at: was?.at ?? iso(now), started_at: was?.started_at ?? iso(now), log: line(input.log, 1024), request_id: requestIdOf(key),
     ...(runtime_job ? { runtime_job } : {}), ...(!runtime_job && line(input.runtime_job_error, 40) ? { runtime_job_error: line(input.runtime_job_error, 40) } : {}) };
   await writeJobs(store, [entry, ...others], now);
@@ -146,7 +146,7 @@ export async function video_job(input, { store, now }) {
 async function freeBrief(store, key, own = null) {
   const memo = (await store.one('settings', [eq('key', 'video_brief')]))?.value;
   const hit = Object.entries(memo?.last ?? {}).find(([, v]) => v?.key === key);
-  const source = own?.parent && own?.folder ? `${own.parent}|${own.folder}` : hit ? `${hit[1].parent}|${hit[0].split('/')[1]}` : null;
+  const source = own?.parent && own?.folder ? `${own.parent}|${own.folder}` : hit ? `${hit[1].parent}|${hit[0]}` : null;
   if (!hit && !(source && memo?.parents?.[source])) return false;
   const last = { ...(memo.last ?? {}) };
   if (hit) delete last[hit[0]];
@@ -166,7 +166,7 @@ export async function recordEnd(store, now, { job, request_id, state, error, pos
   const key = typeof job?.key === 'string' && KEY.test(job.key) ? job.key : null;
   const i = jobs.findIndex(j => (job?.id && j.id === job.id) || (key && j.key === key && j.state !== 'done' && j.state !== 'failed') || (request_id && j.request_id === request_id && (j.state === 'running' || atFactory(j))));
   if (i < 0 && !key) return null;
-  const was = i >= 0 ? jobs[i] : { key, title: line(job?.title, 120) ?? key, product: (await briefOf(store, key)).product, at: iso(now), request_id: requestIdOf(key) };
+  const was = i >= 0 ? jobs[i] : { key, title: line(job?.title, 120) ?? key, at: iso(now), request_id: requestIdOf(key) };
   // Told twice (the ten-minute look, then the Soot): the same end, counted once.
   if (state === 'failed' && was.state === 'failed' && atFactory(was)) return was;
   const entry = { ...was, ...(typeof job?.id === 'string' && ID.test(job.id) ? { id: job.id } : {}), state, ended_at: iso(now),
@@ -190,13 +190,12 @@ export const makerOf = (j) => (atFactory(j) ? { maker: 'factory', task_id: j.tas
   ...(j.state === 'waiting' ? { sending: !!j.out, send_error: j.out?.why ?? j.send_error ?? null } : {}),
   ...(j.state === 'running' && j.sent_by !== 'plugin' ? { unread: 'sent_by_soot' } : {}) } : { maker: 'claude-code' });
 
-/** The desk's section of videos being made: the ledger for a product (or all), newest first, with the minutes a running job has run. */
-export function jobsView(jobs, { now, product = null }) {
-  const mine = jobs.filter(j => !product || !j.product || j.product === product);
-  if (!mine.length) return null;
-  const counts = Object.fromEntries(JOB_STATES.map(s => [s, mine.filter(j => j.state === s).length]));
-  const rows = mine.slice(0, 8).map(j => ({
-    id: j.id ?? null, key: j.key, title: j.title, product: j.product ?? null, ...makerOf(j), state: j.state, at: j.at, started_at: j.started_at ?? null, ended_at: j.ended_at ?? null,
+/** The desk's section of videos being made: the ledger, newest first, with the minutes a running job has run. */
+export function jobsView(jobs, { now }) {
+  if (!jobs.length) return null;
+  const counts = Object.fromEntries(JOB_STATES.map(s => [s, jobs.filter(j => j.state === s).length]));
+  const rows = jobs.slice(0, 8).map(j => ({
+    id: j.id ?? null, key: j.key, title: j.title, ...makerOf(j), state: j.state, at: j.at, started_at: j.started_at ?? null, ended_at: j.ended_at ?? null,
     minutes: j.state === 'running' && j.started_at ? Math.max(0, Math.round((now - Date.parse(j.started_at)) / 60000)) : null,
     conversation_id: j.runtime_job?.conversation_id ?? null, error: j.error ?? null, log_tail: j.log_tail ?? null, posts: j.posts ?? [], running: j.running ?? [],
   }));

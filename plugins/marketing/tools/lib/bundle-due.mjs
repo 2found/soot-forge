@@ -1,8 +1,7 @@
-// Whether a product has anything for the weekly publish run, asked before that run wakes a model: a draft nobody published, or
+// Whether the team has anything for the weekly publish run, asked before that run wakes a model: a draft nobody published, or
 // a post that went live lately for a topic the business team handed out (it wants to hear of it).
-import { fail, eq } from './store.mjs';
+import { eq } from './store.mjs';
 
-const PRODUCT = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const DAY = 86_400_000;
 /** The parts the weekly run publishes; a social post goes through the post chain. */
 const PARTS = ['blog', 'community', 'newsletter'];
@@ -11,13 +10,11 @@ export const DRAFT_DAYS = 28;
 export const LIVE_DAYS = 8;
 const TOPIC = /\bOP-[0-9A-F]{8}\b/;
 
-/** bundle_due {product?}: {notify, drafts: [{ref, title, revision}], live: [{ref, title, topic}], reason?}. Read only, no hub. */
-export async function bundle_due(input, { store, project = null, now }) {
-  const product = input.product ?? project;
-  if (!PRODUCT.test(String(product ?? ''))) fail('invalid_request', 'product is a product id (or run this in a run about one product).');
-  const items = await store.query('library', [eq('kind', 'item'), eq('product', product)], { order: 'mtime', desc: true, limit: 200 });
+/** bundle_due: {notify, drafts: [{ref, title, revision}], live: [{ref, title, topic}], reason?}. Read only, no hub. */
+export async function bundle_due(_input, { store, now }) {
+  const items = await store.query('library', [eq('kind', 'item')], { order: 'mtime', desc: true, limit: 200 });
   const out = new Map();
-  for (const r of await store.query('releases', [eq('product', product)], { order: 'updated_at', desc: true, limit: 200 })) {
+  for (const r of await store.query('releases', [], { order: 'updated_at', desc: true, limit: 200 })) {
     if (r.state === 'posted' || r.state === 'scheduled') out.set(r.ref, [...(out.get(r.ref) ?? []), r]);
   }
   const drafts = [], live = [];
@@ -29,5 +26,5 @@ export async function bundle_due(input, { store, project = null, now }) {
     if (topic && sent.some(r => r.state === 'posted' && now - Date.parse(r.slot_at ?? r.updated_at) < LIVE_DAYS * DAY)) live.push({ ref, title, topic });
   }
   const notify = drafts.length + live.length > 0;
-  return { notify, product, drafts: drafts.slice(0, 20), live: live.slice(0, 20), ...(notify ? {} : { reason: 'nothing_to_publish' }) };
+  return { notify, drafts: drafts.slice(0, 20), live: live.slice(0, 20), ...(notify ? {} : { reason: 'nothing_to_publish' }) };
 }

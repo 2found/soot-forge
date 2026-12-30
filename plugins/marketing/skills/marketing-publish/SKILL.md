@@ -33,23 +33,23 @@ When the team keeps a marketing library (`MARKETING_ROOT` is set) or the work
 is a desk item (`MK-…`), the founder approves each source and everything made
 from it once, and the plugin publishes it. Do not call `cms_publish` yourself
 for a desk item. The one exception is a blog on a site the founder's standing
-rule frees (an approval rule on `marketing_cms_autopublish` with `{product,
+rule frees (an approval rule on `marketing_cms_autopublish` with `{team,
 site}`): it goes live with `cms_autopublish` (below), and the bundle carries
 only the item's other parts.
 
 ### The weekly bundle
 
-The founder decides once a week per product, never once a day. The
+The founder decides once a week, never once a day. The
 `publish-week` task (Monday morning) is the only time you call
 `publish_bundle`:
 
-- Gather the week's work for the product: every blog and community part saved
+- Gather the week's work: every blog and community part saved
   since last Monday, and an older one never sent (`items`, `page_view`).
 - Review what nobody reviewed yet, first: a team with no Editor Soot does the
   review of `marketing-edit` here, in the same run. "Waiting for the Editor" is
   never a reason to skip a draft when no Soot holds that job.
 - One bundle per source item, at most eight posts each; the Deck shows the
-  week's bundles for a product together, so the founder approves them in one
+  week's bundles together, so the founder approves them in one
   press.
 - What is not ready on Monday waits for next Monday. Do not open a bundle on
   another day unless the founder asked for that item.
@@ -57,7 +57,7 @@ The founder decides once a week per product, never once a day. The
   re-file it. Next Monday's bundle carries what is still worth posting.
 
 1. When the Writer's item is reviewed, call `publish_bundle` once for the item:
-   `ref`, `product`, and `posts`, one entry per part, copied exactly from the
+   `ref` and `posts`, one entry per part, copied exactly from the
    Writer's save answer or `cms_read` (`page_view {view: "item", ref}` shows
    them too):
    - blog: `{channel: "blog", lang, site, slug, revision, title}`;
@@ -75,7 +75,7 @@ The founder decides once a week per product, never once a day. The
 3. After Duyệt the tool only records the approved set. The `release_due`
    schedule publishes each post at its slot with the approved revision, holds
    one whose words changed and never posts a missed slot late.
-   - **Skipped parts.** A post for a channel the product has no account on, or
+   - **Skipped parts.** A post for a channel the team has no account on, or
      one not connected, is left out of the approved set (`skipped` in the
      answer, `no_account` or `channel_not_connected`) and stays a draft. Say so
      in your reply. Once the channel works, call `publish_bundle` again for the
@@ -99,9 +99,9 @@ The founder decides once a week per product, never once a day. The
 5. A second tool-only schedule, `library_scan {hub: false}` every 30 minutes,
    keeps the desk's library in step with the folder.
 
-### A product whose blog is not on the hub
+### A blog that is not on the hub
 
-A product with `blog: {dir}` in `products.json` keeps its blog outside the hub, also
+A team with `blog: {dir}` in `setup.json` keeps its blog outside the hub, also
 on a team that has one. Its approved post is a Markdown file in that folder: that is
 a finished text, not a live page. When the team brief names who owns the site's code,
 send them one mail with the file's path, the slug, the title and the page it should
@@ -114,9 +114,9 @@ When `MARKETING_HUB` is not bound, the desk still works, and so does this flow:
 
 - The Writer's save writes every part as files; the bundle carries the item's
   revision and no hub ids.
-- A product's blog is `folder` (or `none`) in `products.json`. At its slot
+- The blog is `folder` (or `none`) in `setup.json`. At its slot
   `release_due` writes each approved blog as Markdown with front matter into
-  the product's `blog_dir`; that counts as Đã lên and the founder publishes
+  `blog_dir`; that counts as Đã lên and the founder publishes
   the site. `blog: none` has no blog part. Keep the `release_due` schedule even
   without a hub: it is what writes those files.
 - Nothing is published anywhere else; there is no `cms_publish` without a hub.
@@ -139,7 +139,7 @@ for it.
   `MARKETING_AUTOPUBLISH_SITES` is still set, a site it does not list is
   refused (`site_not_autopublish`, nothing published).
 - A post that went live without approval is listed for the founder once that
-  evening with a way to take it down (the product's daily digest task); taking
+  evening with a way to take it down (the daily digest task); taking
   it down is `cms_autopublish` with `status: archived`, only on the founder's
   answer.
 - **Counting.** What `cms_autopublish` and an approved bundle put live is counted
@@ -167,7 +167,7 @@ Do not publish an item, and ask in the hand-off below, when:
   it; the Writer puts its URL into the social drafts as their `link` (a new
   revision), and you schedule them.
 - **Connected site** → posted; note the URL.
-- **Not connected, or a site that is not the product's** → a person posts it.
+- **Not connected, or a site that is not the team's** → a person posts it.
   As the last call of your turn, after your report, call `report_blocker` once
   for all of this turn's hand-offs: `summary` "Cần đăng tay: <số> bài trên
   <kênh>, <kênh>" (the person reads it as a title: name channels and a count,

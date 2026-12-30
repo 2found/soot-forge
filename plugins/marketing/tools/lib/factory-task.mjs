@@ -13,9 +13,10 @@ const line = (s, max) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().
 const unsure = (why) => why === 'unreachable' || why === 'bad_answer' || why === 'reloading' || why === 'workspace_unavailable' || /^http_5\d\d$/.test(why) || why === 'internal_error' || why === 'internal';
 
 /** Sends one piece of work: {ok, task, duplicate} or {ok: false, why, unsure}. `guest` is always said: left out, the team could never open the files. */
-export async function sendTask(env, fetchImpl, { to, title, detail, project, request_id, guest }) {
+export async function sendTask(env, fetchImpl, { to, title, detail, request_id, guest }) {
   if (typeof guest !== 'boolean') throw new TypeError('guest is said for every source');
-  const r = await call(env, fetchImpl, 'POST', '/v1/runtime/tasks', { to, title, detail, ...(project ? { project } : {}), request_id, guest }, SEND_MS);
+  // `project` is what the factory files the work under today; it goes when the factory takes the asking team.
+  const r = await call(env, fetchImpl, 'POST', '/v1/runtime/tasks', { to, title, detail, project: env.SOOT_TEAM, request_id, guest }, SEND_MS);
   if (!r.ok) return { ok: false, why: r.why, unsure: unsure(r.why) };
   const id = r.data?.task?.id;
   if (typeof id !== 'string' || !ID.test(id)) return { ok: false, why: 'bad_answer', unsure: true };

@@ -37,9 +37,9 @@ next cycle uses.
    numbers in team memory (`counts`).
 2. Name what worked and what did not, each with the rows or URLs behind it.
 3. `learn` at most three lessons in team memory, one fact each (what to repeat
-   or stop, and the evidence), under the key `lessons.<product>`. Update an
-   earlier lesson instead of adding a near-copy. This period's counts, of
-   every product, are one fact under the key `counts`: it replaces last period's, never
+   or stop, and the evidence), under the key `lessons`. Update an
+   earlier lesson instead of adding a near-copy. This period's counts
+   are one fact under the key `counts`: it replaces last period's, never
    stands beside it. The report itself is your answer, not a memory.
 4. Report in a few lines: shipped, waiting, the lessons, and the one change you
    propose for the next period. A change to the budget, the schedule or the
@@ -47,9 +47,9 @@ next cycle uses.
 
 ## Weekly SEO lists
 
-Once a week per product, after `gsc_sync`, `seo_brief` gives the queries and
+Once a week, after `gsc_sync`, `seo_brief` gives the queries and
 the posts' numbers. Turn them into three short lists in team memory (key
-`seo.brief.<product>`, replaced each week), five lines at most each, every line with its numbers:
+`seo.brief`, replaced each week), five lines at most each, every line with its numbers:
 
 1. **Seen, not clicked**: queries with impressions and a click-through under
    1 %. The fix is the title and meta of the page that shows.
@@ -93,8 +93,8 @@ next. `inputs` names what is missing, at most two, most useful first:
 
 When the desk asks "Nối Search Console cho các trang blog của bàn Marketing
 (gsc_sync), rồi cho tôi biết cần làm gì." (request id `ask-gsc-connect`), call
-`gsc_sync {site, days: 3}` once for each product's Search Console property
-(`sc-domain:<domain>` of its site). Then answer in one or two plain lines:
+`gsc_sync {site, days: 3}` once for the site's Search Console property
+(`sc-domain:<domain>`). Then answer in one or two plain lines:
 read (how many rows), skipped because Google was never signed in (the founder
 signs in once with the account that owns the property; end the line with
 `nest://settings/setup?key=GSC_GOOGLE`, which Nest turns into the Đăng nhập

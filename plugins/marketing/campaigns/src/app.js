@@ -1,5 +1,5 @@
 // @ts-check
-// Bài viết, Hàng đợi and Chiến dịch (marketing plugin, the project's Marketing tab) and the
+// Bài viết, Hàng đợi and Chiến dịch (marketing plugin, the Marketing tab) and the
 // Kênh đăng bài settings mini app. One bundle serves the four mini apps (posts, queue, campaigns,
 // channels): the view tool answers for the mini app in its context. Plain DOM, no network:
 // every read and write goes through the app's kit (_kit/miniapp.js, window.soot).
@@ -59,7 +59,7 @@ async function act(/** @type {string} */ op, rest = {}) {
 /** "Nhờ viết bài": Nest opens a new task for the writer Soot (nest://new). */
 function askWriter(/** @type {any} */ d) {
   if (!d.writer) return null;
-  return button(S.t.askWrite, () => soot.open(M.writeLink(d.writer, d.project)), 'btn sm out');
+  return button(S.t.askWrite, () => soot.open(M.writeLink(d.writer)), 'btn sm out');
 }
 
 /** The one button of a next step (do: schedule, post_now, sign_in, …). @param {any} b @param {any} d @param {any} p */
@@ -70,7 +70,7 @@ function doNext(b, d, p) {
     case 'sign_in': return signIn(d, b.channel ?? p?.next?.channel_id, p?.next?.channel);
     case 'resume_channel': return void act('resume', { channel: b.channel ?? p.next.channel_id });
     case 'resume_all': return void act('resume');
-    case 'ask_writer': { const link = p?.id ? M.reviseLink(d.writer, p) : null; return soot.open(link ?? M.writeLink(d.writer, d.project)); }
+    case 'ask_writer': { const link = p?.id ? M.reviseLink(d.writer, p) : null; return soot.open(link ?? M.writeLink(d.writer)); }
     case 'open': return soot.open(p.url);
     case 'confirm': S.id = p.id; return void run(load);
   }
@@ -199,7 +199,7 @@ function queue(d) {
   const out = [];
   const head = M.queueHeadline(d);
   out.push(h('div', { class: `notice ${head.tone === 'err' ? 'err' : head.tone === 'warn' ? 'plain warn' : 'plain'}`, role: 'status' }, h('b', {}, head.tone === 'plain' ? 'Soot đang chạy' : 'Cần bạn'), h('span', {}, head.text),
-    head.button && button(head.button.label, () => (head.button.do === 'ask_writer' ? soot.open(M.writeLink(d.writer, d.project)) : doNext(head.button, d, {})), 'btn sm primary')));
+    head.button && button(head.button.label, () => (head.button.do === 'ask_writer' ? soot.open(M.writeLink(d.writer)) : doNext(head.button, d, {})), 'btn sm primary')));
   out.push(h('div', { class: 'card pad bar' },
     h('div', { class: 'line gap' }, toggle(t.pauseAll, !d.paused_all, () => void act(d.paused_all ? 'resume' : 'pause')), h('span', { class: 'muted' }, t.switchHint))));
   out.push(h('h3', {}, 'Kênh đăng'), h('ul', { class: 'list card' }, ...d.channels.map((/** @type {any} */ c) => channelRow(d, c))));
@@ -395,13 +395,13 @@ const kpi = (/** @type {string} */ k, /** @type {string} */ v, /** @type {string
 const n = (/** @type {number | null} */ v) => (v == null ? '—' : /** @type {string} */ (M.num(v)));
 
 function campaignDetail(/** @type {any} */ d) {
-  const c = d.campaign, t = d.totals, product = d.project ?? 'sản phẩm';
+  const c = d.campaign, t = d.totals;
   const back = h('button', { class: 'btn sm ghost back', type: 'button', onclick: () => { S.campaign = ''; S.notice = null; void run(load); } }, '← Tất cả chiến dịch');
   const failed = d.read && !d.read.ok;
-  const when = d.read?.ok ? `đọc số ${product} lúc ${M.hm(d.read.at)}` : d.read ? null : `chưa đọc số ${product}`;
+  const when = d.read?.ok ? `đọc số lúc ${M.hm(d.read.at)}` : d.read ? null : 'chưa đọc số';
   const head = h('div', { class: 'line' }, h('b', { class: 'title' }, c.name), h('span', { class: 'muted' }, ['', M.dayRange(c.starts, c.ends), when].filter(x => x !== null).join(' · ')));
   const out = [back];
-  if (failed) out.push(h('div', { class: 'notice plain', role: 'alert' }, h('b', {}, `Chưa đọc được số đăng ký từ ${product}`), h('span', {}, M.readFailLine(d.read)),
+  if (failed) out.push(h('div', { class: 'notice plain', role: 'alert' }, h('b', {}, 'Chưa đọc được số đăng ký'), h('span', {}, M.readFailLine(d.read)),
     h('span', {}, button('↻ Thử lại', () => void act('campaign_refresh', { campaign_id: c.id }), 'btn sm out'))));
   out.push(head);
   // The next step: links first (nothing can be tracked without them), then the first read of the numbers.

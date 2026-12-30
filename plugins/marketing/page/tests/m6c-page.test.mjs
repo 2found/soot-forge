@@ -65,14 +65,14 @@ test('TikTok from a chosen folder: the path as before, no folder offer', async (
 
 async function exported(teamFolder) {
   const w = await world({ hub: false, teamFolder });
-  const products = JSON.parse(await readFile(join(w.root, 'products.json'), 'utf8'));
-  products.products[0].newsletter = true;
-  await writeFile(join(w.root, 'products.json'), JSON.stringify(products));
-  await mkdir(join(w.root, 'acme/newsletter'), { recursive: true });
-  await writeFile(join(w.root, 'acme/newsletter/subscribers.csv'), 'email\nan@vidu.vn\n');
+  const setup = JSON.parse(await readFile(join(w.root, 'setup.json'), 'utf8'));
+  setup.newsletter = true;
+  await writeFile(join(w.root, 'setup.json'), JSON.stringify(setup));
+  await mkdir(join(w.root, 'newsletter'), { recursive: true });
+  await writeFile(join(w.root, 'newsletter/subscribers.csv'), 'email\nan@vidu.vn\n');
   const n = { subject: 'Tuần này ở Acme', body: 'Ba bộ mới tuần này.' };
-  const s = await w.call('item_save', { product: 'acme', slug: 'ban-tin', format: 'newsletter', newsletter: n });
-  assert.equal((await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] })).ok, true);
+  const s = await w.call('item_save', { slug: 'ban-tin', format: 'newsletter', newsletter: n });
+  assert.equal((await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'newsletter', lang: 'vi', revision: 1, ...n }] })).ok, true);
   const d = await desk(w, ({ mode, input }) => (mode === 'view' && input === 'abilities' ? { email: false } : null));
   await tab(d, 'content');
   await press(d, d.find('[data-k="stage:scheduled"]'));
@@ -94,7 +94,7 @@ test('newsletter export in the team folder: Ở đâu says it is hidden, paths t
 
 test('newsletter export in a chosen folder: the plain where, no folder offer', async () => {
   const d = await exported(false);
-  assert.match(sheet(d), /Thư mục bản tin của sản phẩm, trong thư mục marketing/);
+  assert.match(sheet(d), /Thư mục bản tin, trong thư mục marketing/);
   assert.doesNotMatch(sheet(d), /thư mục ẩn|⌘⇧G/);
   assert.ok(d.find('[data-k="nl:path:0"]'));
   assert.equal(d.find('[data-k="nl:root"]'), null);

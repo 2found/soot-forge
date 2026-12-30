@@ -2,7 +2,7 @@
 // Every view says which sources answered (`sources[]`), so the frame draws a partial failure without guessing. Approvals come from the frame, which read them through the mini app's approval query (I2) and passes them as `approvals`.
 //
 // One item = one source and everything made from it (spec ItemRow/Item):
-//   library items       content/<product>/<day>-<slug>/meta.json (item_save, create)
+//   library items       content/<day>-<slug>/meta.json (item_save, create)
 //   hub-only blog posts cms_list posts no item names (U10: "chưa có tệp")
 //   hub social posts    attached to their blog item by source site/slug, else on their own
 //   videos              mvf campaigns in the library (handoff until a link is in videos.csv)
@@ -12,7 +12,7 @@ import { fail, eq, gte } from './store.mjs';
 import { hubCall, hubBinding, hubSource } from './hub.mjs';
 import { libraryRoot, rootKind, readText, exists } from './root.mjs';
 import { PLATFORM_HOST, signInLink, readProfiles } from './profiles.mjs';
-import { loadProducts, libraryTree, libraryDetail, refFor, videoRows, askText, localId, tiktokChannelId, blogMode, targetLabel, subscriberCount, changelogVersion, blogDirOf, TITLE_MAX, TZ, ITEM_REF } from './library.mjs';
+import { loadSetup, libraryTree, libraryDetail, refFor, videoRows, askText, localId, tiktokChannelId, blogMode, targetLabel, subscriberCount, changelogVersion, blogDirOf, TITLE_MAX, TZ, ITEM_REF, CHANNEL_KEY } from './library.mjs';
 import { deskState, rulesFor, pausedFor, markHubOk, releaseKeyOf, DESK_CHANNELS } from './bundle.mjs';
 import { localDay, localDayStart } from './time.mjs';
 import { profileChoices } from './accounts.mjs';
@@ -57,7 +57,7 @@ export function approvalsIn(list) {
 }
 
 /** Read everything a view needs once: store rows, the library root, and (when asked) the hub. */
-export async function gather({ store, env, now, fetch: fetchImpl, soot, teams = null, plugins = null }, { hub = true, approvals = null, remember = false, profiles = true } = {}) {
+export async function gather({ store, env, now, fetch: fetchImpl, soot, team = null, teams = null, plugins = null }, { hub = true, approvals = null, remember = false, profiles = true } = {}) {
   const lr = await libraryRoot(env);
   const [state, lib, releases, bundles, queue, window] = await Promise.all([
     deskState(store),
@@ -66,23 +66,22 @@ export async function gather({ store, env, now, fetch: fetchImpl, soot, teams = 
     store.query('bundles', [], { order: 'approved_at', desc: true, limit: 200 }),
     store.query('queue', [], { order: 'scheduled_at', limit: 500 }), readWindow(store),
   ]);
-  const W = { now, state, queue, window, root: lr.ok ? lr.root : null, rootError: lr.ok ? null : lr.error, rootKind: rootKind(env), lib, releases, bundles, approvals, hub: { bound: hubBinding(env).ok, ok: false, results: [], channels: null, social: [], cms: new Map() } };
-  const campaignProducts = lib.filter(r => r.kind === 'campaign').map(r => r.product);
+  const W = { now, state, queue, window, root: lr.ok ? lr.root : null, rootError: lr.ok ? null : lr.error, rootKind: rootKind(env), setup: await loadSetup(lr.ok ? lr.root : null, team), lib, releases, bundles, approvals, hub: { bound: hubBinding(env).ok, ok: false, results: [], channels: null, social: [], blog: null } };
   if (hub && W.hub.bound) {
     const opts = { fetchImpl, soot };
     const [ch, social] = await Promise.all([hubCall(env, 'social_channels', {}, opts), hubCall(env, 'social_list', { limit: 50 }, opts)]);
     W.hub.results.push(ch, social);
     if (ch.ok) W.hub.channels = ch.data;
-    if (social.ok) W.hub.social = social.data.posts ?? [];
-    W.products = await loadProducts({ root: W.root, hubSites: ch.ok ? ch.data.sites ?? [] : [], campaignProducts });
-    const sites = [...new Set(W.products.map(p => p.hub_site).filter(s => (ch.ok ? (ch.data.sites ?? []).includes(s) : true)))];
-    const lists = await Promise.all(sites.map(site => hubCall(env, 'cms_list', { site, limit: 50 }, opts)));
-    sites.forEach((site, i) => { W.hub.results.push(lists[i]); if (lists[i].ok) W.hub.cms.set(site, lists[i].data.posts ?? []); });
+    if (social.ok) W.hub.social = (social.data.posts ?? []).filter(p => onOurSite(W, p));
+    const site = W.setup.hub_site;
+    if (site && (!ch.ok || (ch.data.sites ?? []).includes(site))) {
+      const posts = await hubCall(env, 'cms_list', { site, limit: 50 }, opts);
+      W.hub.results.push(posts);
+      if (posts.ok) W.hub.blog = posts.data.posts ?? [];
+    }
     W.hub.ok = W.hub.results.every(r => r.ok || r.error === 'refused');
     // page_view is a read tool: only a write tool (an action, release_due) records when the hub last answered.
     if (W.hub.ok && remember) await markHubOk(store, now);
-  } else {
-    W.products = await loadProducts({ root: W.root, campaignProducts });
   }
   W.hubless = (await store.query('posts', [], { order: 'updated_at', desc: true, limit: 200 })).filter(p => p.kind !== 'reply');
   // The plugin's own channels (a TikTok account is one) and the videos it posts, so a delivered mvf campaign shows what became of it.
@@ -96,15 +95,13 @@ export async function gather({ store, env, now, fetch: fetchImpl, soot, teams = 
   W.mode = W.hub.bound ? 'hub' : 'hubless';
   W.teams = Array.isArray(teams) ? teams : null;
   W.abilities = abilitiesOf(plugins);
-  // Per product: how many people its newsletter reaches (a count only) and whether its blog folder is there.
-  W.subscribers = new Map();
-  W.dirOk = new Map();
-  for (const p of W.products) {
-    W.subscribers.set(p.id, W.root ? await subscriberCount(W.root, p.id) : null);
-    if (blogMode(p, W.hub.bound) === 'folder') W.dirOk.set(p.id, W.root ? await exists(W.root, blogDirOf(p)).then(ok => ok || 'new', () => false) : null);
-  }
+  // How many people the newsletter reaches (a count only) and whether the blog folder is there.
+  W.subscribers = await subscriberCount(W.root);
+  W.dirOk = W.root && blogMode(W.setup, W.hub.bound) === 'folder' ? await exists(W.root, blogDirOf(W.setup)).then(ok => ok || 'new', () => false) : null;
   W.sources = sources(W);
   W.items = buildItems(W);
+  // Nothing told, made or connected yet: the desk opens on Bắt đầu marketing.
+  W.ready = W.setup.saved || W.items.length > 0 || (W.hub.channels?.sites ?? []).includes(W.setup.hub_site);
   return W;
 }
 
@@ -127,93 +124,90 @@ function sources(W) {
 
 // ---------- channels: who posts where ----------
 
-const productOf = (W, site) => W.products.find(p => p.hub_site === site)?.id ?? null;
-/** The hub accounts of a channel that post for a product's site. */
-function accountsFor(W, product, channel) {
-  const entry = W.hub.channels?.channels?.find(c => c.channel === channel);
-  if (!entry) return [];
-  const site = W.products.find(p => p.id === product)?.hub_site ?? product;
-  return (entry.accounts ?? []).filter(a => !a.sites || a.sites.includes(site));
+/** A hub social post that is ours: its source blog's site, else its account's only site, is not another team's. */
+function onOurSite(W, p) {
+  const entry = W.hub.channels?.channels?.find(c => c.channel === p.channel);
+  const sites = entry?.sites ?? (entry?.accounts?.length === 1 ? entry.accounts[0].sites : null);
+  const site = p.source?.site ?? (sites?.length === 1 ? sites[0] : null);
+  return !site || site === W.setup.hub_site;
 }
-/** Product × channel state (spec Cell). */
-export function cellFor(W, product, channel) {
-  const key = `${product}:${channel}`;
-  const prod = W.products.find(p => p.id === product);
-  const paused = pausedFor(W.state, key);
-  const waiting = W.releases.filter(r => r.product === product && r.channel === channel && ['scheduled', 'approved', 'held'].includes(r.state)).length;
+/** The hub accounts of a channel that post for the team's site. */
+function accountsFor(W, channel) {
+  const entry = W.hub.channels?.channels?.find(c => c.channel === channel);
+  return (entry?.accounts ?? []).filter(a => !a.sites || a.sites.includes(W.setup.hub_site));
+}
+/** A channel's state (spec Cell). */
+export function cellFor(W, channel) {
+  const setup = W.setup;
+  const paused = pausedFor(W.state, channel);
+  const releases = (ch, ...states) => W.releases.filter(r => r.channel === ch && states.includes(r.state));
+  const waiting = releases(channel, 'scheduled', 'approved', 'held').length;
   const posted7 = (since) => (channel === 'blog'
-    ? (W.hub.cms.get(prod?.hub_site) ?? []).filter(p => p.status === 'published' && t(p.published_at) >= since).length
-    : W.hub.social.filter(p => p.channel === channel && p.status === 'published' && postProduct(W, p) === product && t(p.published_at) >= since).length);
-  const base = { key, product, channel, waiting, ...(paused ? { paused: { scope: paused.scope, since: paused.since } } : {}) };
+    ? (W.hub.blog ?? []).filter(p => p.status === 'published' && t(p.published_at) >= since).length
+    : W.hub.social.filter(p => p.channel === channel && p.status === 'published' && t(p.published_at) >= since).length);
+  const base = { channel, waiting, ...(paused ? { paused: { scope: paused.scope, since: paused.since } } : {}) };
   if (channel === 'reddit') return { ...base, state: 'off', via: null };
   if (channel === 'community') {
-    const targets = (prod?.targets ?? []).map(x => ({ id: x.id, kind: x.kind, label: targetLabel(x) }));
-    const hand = W.releases.filter(r => r.product === product && r.channel === 'community' && r.state === 'handoff').length;
+    const targets = setup.targets.map(x => ({ id: x.id, kind: x.kind, label: targetLabel(x) }));
+    const hand = releases('community', 'handoff').length;
     return { ...base, state: targets.length ? 'by_hand' : 'off', via: 'hand', targets, waiting: hand };
   }
   if (channel === 'newsletter') {
-    const subscribers = W.subscribers?.get(product) ?? null;
+    const subscribers = W.subscribers;
     // The email plugin sends one message, so one Nest approval, per address: past a small list the founder exports instead.
-    const state = subscribers === null ? (prod?.newsletter ? 'no_list' : 'off') : W.abilities?.email && subscribers <= EMAIL_SEND_MAX ? 'email' : 'export';
-    return { ...base, state, via: state === 'email' ? 'send' : state === 'export' ? 'export' : null, subscribers, waiting: W.releases.filter(r => r.product === product && r.channel === 'newsletter' && ['handoff', 'exported'].includes(r.state)).length };
+    const state = subscribers === null ? (setup.newsletter ? 'no_list' : 'off') : W.abilities?.email && subscribers <= EMAIL_SEND_MAX ? 'email' : 'export';
+    return { ...base, state, via: state === 'email' ? 'send' : state === 'export' ? 'export' : null, subscribers, waiting: releases('newsletter', 'handoff', 'exported').length };
   }
-  if (channel === 'blog' && prod) {
-    const mode = blogMode(prod, W.hub.bound);
+  if (channel === 'blog') {
+    const mode = blogMode(setup, W.hub.bound);
     if (mode === 'none') return { ...base, state: 'off', via: null, why: 'no_blog' };
     if (mode === 'folder') {
-      const written = W.releases.filter(r => r.product === product && r.channel === 'blog' && r.state === 'written' && t(r.outcome?.at ?? r.slot_at) >= W.now - 7 * DAY).length;
-      return { ...base, state: paused ? 'paused' : 'folder', via: 'folder', ...((W.hub.channels?.sites ?? []).includes(prod.hub_site) ? { hub_ready: true } : {}), dir: blogDirOf(prod), dir_ok: W.dirOk?.get(product) ?? null, account: prod.site ?? null, posted_7d: written };
+      const written = releases('blog', 'written').filter(r => t(r.outcome?.at ?? r.slot_at) >= W.now - 7 * DAY).length;
+      return { ...base, state: paused ? 'paused' : 'folder', via: 'folder', ...((W.hub.channels?.sites ?? []).includes(setup.hub_site) ? { hub_ready: true } : {}), dir: blogDirOf(setup), dir_ok: W.dirOk, account: setup.site, posted_7d: written };
     }
   }
   if (['x', 'facebook'].includes(channel)) {
     // The plugin's own channel row (posts chain) and its profile's sign-in, ahead of the retired hub queue's account.
-    const own = browserCell(W, base, socialRows(W, product, channel));
+    const own = browserCell(W, base, socialRows(W, channel));
     if (own) return own;
   }
   if (!W.hub.bound && ['x', 'facebook'].includes(channel)) {
-    const declared = prod?.accounts?.[channel] ?? null;
-    const hand = W.releases.filter(r => r.product === product && r.channel === channel && r.state === 'handoff').length;
+    const declared = setup.accounts[channel] ?? null;
+    const hand = releases(channel, 'handoff').length;
     // A channel the founder did not pick at setup is not used, not missing an account.
     return declared ? { ...base, state: paused ? 'paused' : 'by_hand', via: 'hand', account: declared, waiting: hand } : { ...base, state: 'off', via: null, account: null, why: 'not_chosen' };
   }
   if (channel === 'tiktok') {
     // One line per TikTok account the Publisher drives (channel tiktok-<handle>, publisher browser), each with its own
     // state; the row is what due and claim read, so the desk's pause (settings.desk_pause) has no say here, only pause-all.
-    const own = browserCell(W, base, tiktokRows(W, product));
+    const own = browserCell(W, base, tiktokRows(W));
     if (own) return own;
-    const hand = (W.items ?? []).filter(i => i.product === product && i.format === 'video'); // W.items is still being built while items derive
+    const hand = (W.items ?? []).filter(i => i.format === 'video'); // W.items is still being built while items derive
     // The handle the founder named at setup (accounts.tiktok) is the account; video_channels are only library folders.
-    const declared = prod?.accounts?.tiktok ?? null;
-    const used = declared || hand.length || (prod?.video_channels ?? []).length;
-    return { ...base, state: used ? 'manual' : 'off', via: 'hand', account: declared ?? ((prod?.video_channels ?? []).join(', ') || null), waiting: hand.filter(i => i.state === 'handoff').length, ...(used ? {} : { why: 'not_chosen' }) };
+    const declared = setup.accounts.tiktok ?? null;
+    const used = declared || hand.length || setup.video_channels.length;
+    return { ...base, state: used ? 'manual' : 'off', via: 'hand', account: declared ?? (setup.video_channels.join(', ') || null), waiting: hand.filter(i => i.state === 'handoff').length, ...(used ? {} : { why: 'not_chosen' }) };
   }
   if (!W.hub.bound) return { ...base, state: channel === 'blog' ? 'manual' : 'unknown', via: channel === 'blog' ? 'hand' : null, why: 'hubless' };
   if (!W.hub.channels) return { ...base, state: 'unknown', via: 'hub', why: 'hub' };
   const since = W.now - 7 * DAY;
   if (channel === 'blog') {
-    const ok = (W.hub.channels.sites ?? []).includes(prod?.hub_site);
-    return { ...base, state: paused ? 'paused' : ok ? 'ok' : 'not_connected', via: 'hub', account: prod?.site ?? prod?.hub_site ?? null, posted_7d: ok && W.hub.cms.has(prod?.hub_site) ? posted7(since) : null };
+    const ok = (W.hub.channels.sites ?? []).includes(setup.hub_site);
+    return { ...base, state: paused ? 'paused' : ok ? 'ok' : 'not_connected', via: 'hub', account: setup.site ?? setup.hub_site, posted_7d: ok && W.hub.blog ? posted7(since) : null };
   }
-  const accounts = accountsFor(W, product, channel);
-  const declared = prod?.accounts?.[channel] ?? null;
-  if (!accounts.length) return { ...base, state: declared ? 'not_connected' : 'off', ...(declared ? {} : { why: 'not_chosen' }), via: null, account: declared, drafts: W.hub.social.filter(p => p.channel === channel && p.status === 'draft' && postProduct(W, p) === product).length };
+  const accounts = accountsFor(W, channel);
+  const declared = setup.accounts[channel] ?? null;
+  if (!accounts.length) return { ...base, state: declared ? 'not_connected' : 'off', ...(declared ? {} : { why: 'not_chosen' }), via: null, account: declared, drafts: W.hub.social.filter(p => p.channel === channel && p.status === 'draft').length };
   const a = accounts[0];
   const entry = W.hub.channels.channels.find(c => c.channel === channel);
   const via = a.kind === 'browser' ? 'browser' : 'api';
   const out = { ...base, via, account: a.handle ? `@${a.handle}` : a.page_name ?? a.account, profile: a.profile ?? null, ...(via === 'browser' ? { sign_in: signInOf(W, a.profile ?? null, channel) } : {}), max: entry?.max_length ?? null, posted_7d: posted7(since), poster_seen_at: entry?.poster_seen_at ?? null };
   if (via === 'browser') {
     // The Poster says why it did not post (social_release not_posted keeps the note on the approved post).
-    const signed = W.hub.social.filter(p => p.channel === channel && p.status === 'approved' && postProduct(W, p) === product && SIGNED_OUT.test(p.note ?? '') && W.now - t(p.updated_at) < X_APPROVAL_MS);
+    const signed = W.hub.social.filter(p => p.channel === channel && p.status === 'approved' && SIGNED_OUT.test(p.note ?? '') && W.now - t(p.updated_at) < X_APPROVAL_MS);
     if (signed.length) return { ...out, state: 'signed_out', since: signed.map(p => p.updated_at).sort()[0] };
   }
   return { ...out, state: paused ? 'paused' : 'ok' };
-}
-/** The product a hub social post belongs to: its source blog's site, else its account's only site. */
-function postProduct(W, p) {
-  if (p.source?.site) return productOf(W, p.source.site);
-  const entry = W.hub.channels?.channels?.find(c => c.channel === p.channel);
-  const sites = entry?.sites ?? (entry?.accounts?.length === 1 ? entry.accounts[0].sites : null);
-  return sites?.length === 1 ? productOf(W, sites[0]) : null;
 }
 
 // ---------- items ----------
@@ -231,21 +225,20 @@ function buildItems(W) {
   const add = (it) => { items.set(it.ref, it); return it; };
   for (const r of W.lib.filter(x => x.kind === 'item')) {
     const m = r.meta ?? {};
-    const it = add({ ref: r.ref, product: r.product ?? m.product ?? null, format: m.format ?? 'blog', title: m.title ?? r.title, by: m.by ?? null, to: m.to ?? null, source: m.source ?? null, dir: m.dir ?? r.path.replace(/\/meta\.json$/, ''), files: !m.planned, hub_only: false, meta: m, langs: [], posts: [], created_at: m.created_at ?? r.created_at ?? null, updated_at: m.updated_at ?? r.updated_at ?? null, topic: m.topic ?? null, channels_wanted: m.want ?? null, series: m.series ?? null });
+    const it = add({ ref: r.ref, format: m.format ?? 'blog', title: m.title ?? r.title, by: m.by ?? null, to: m.to ?? null, source: m.source ?? null, dir: m.dir ?? r.path.replace(/\/meta\.json$/, ''), files: !m.planned, hub_only: false, meta: m, langs: [], posts: [], created_at: m.created_at ?? r.created_at ?? null, updated_at: m.updated_at ?? r.updated_at ?? null, topic: m.topic ?? null, channels_wanted: m.want ?? null, series: m.series ?? null });
     for (const l of m.langs ?? []) { it.langs.push({ ...l }); claimed.add(`${l.site}/${l.slug}`); }
     for (const p of m.posts ?? []) { it.posts.push({ ...p }); if (p.id) claimed.add(p.id); }
   }
   // Hub blog posts: refresh what items hold, then group the rest by base slug (one item per pair).
-  for (const p of W.products) {
-    for (const post of W.hub.cms.get(p.hub_site) ?? []) {
-      const k = `${p.hub_site}/${post.slug}`;
-      const own = claimed.has(k) ? [...items.values()].find(i => i.langs.some(l => `${l.site}/${l.slug}` === k)) : null;
-      const it = own ?? items.get(refFor(`item:${p.id}:${baseSlug(post.slug)}`)) ?? add({ ref: refFor(`item:${p.id}:${baseSlug(post.slug)}`), product: p.id, format: 'blog', title: post.title, by: post.author ?? null, source: null, dir: null, files: false, hub_only: true, meta: {}, langs: [], posts: [], created_at: post.updated_at, updated_at: post.updated_at });
-      const l = it.langs.find(x => `${x.site}/${x.slug}` === k) ?? (it.langs.push({ lang: post.language, site: p.hub_site, slug: post.slug }), it.langs.at(-1));
-      Object.assign(l, { lang: post.language ?? l.lang, title: post.title, summary: post.summary, hub: { revision: post.revision, status: post.status, live: !!post.live, url: post.url ?? null, published_at: post.published_at ?? null, updated_at: post.updated_at ?? null } });
-      claimed.add(k);
-      if (t(post.updated_at) > t(it.updated_at) || !it.updated_at) it.updated_at = post.updated_at;
-    }
+  const site = W.setup.hub_site;
+  for (const post of W.hub.blog ?? []) {
+    const k = `${site}/${post.slug}`, ref = refFor(`item:${baseSlug(post.slug)}`);
+    const own = claimed.has(k) ? [...items.values()].find(i => i.langs.some(l => `${l.site}/${l.slug}` === k)) : null;
+    const it = own ?? items.get(ref) ?? add({ ref, format: 'blog', title: post.title, by: post.author ?? null, source: null, dir: null, files: false, hub_only: true, meta: {}, langs: [], posts: [], created_at: post.updated_at, updated_at: post.updated_at });
+    const l = it.langs.find(x => `${x.site}/${x.slug}` === k) ?? (it.langs.push({ lang: post.language, site, slug: post.slug }), it.langs.at(-1));
+    Object.assign(l, { lang: post.language ?? l.lang, title: post.title, summary: post.summary, hub: { revision: post.revision, status: post.status, live: !!post.live, url: post.url ?? null, published_at: post.published_at ?? null, updated_at: post.updated_at ?? null } });
+    claimed.add(k);
+    if (t(post.updated_at) > t(it.updated_at) || !it.updated_at) it.updated_at = post.updated_at;
   }
   // Hub social posts: onto their item by id, then by source blog, else an item of their own.
   for (const post of W.hub.social) {
@@ -253,7 +246,7 @@ function buildItems(W) {
     let it = [...items.values()].find(i => i.posts.some(x => x.id === post.id));
     if (!it && post.source?.site) it = [...items.values()].find(i => i.langs.some(l => l.site === post.source.site && l.slug === post.source.slug));
     if (!it) it = items.get(refFor(`social:${post.id}`));
-    if (!it) it = add({ ref: refFor(`social:${post.id}`), product: postProduct(W, post), format: 'social', title: firstLine(post.text), by: post.created_by ?? null, source: null, dir: null, files: false, hub_only: true, meta: {}, langs: [], posts: [], created_at: post.updated_at, updated_at: post.updated_at });
+    if (!it) it = add({ ref: refFor(`social:${post.id}`), format: 'social', title: firstLine(post.text), by: post.created_by ?? null, source: null, dir: null, files: false, hub_only: true, meta: {}, langs: [], posts: [], created_at: post.updated_at, updated_at: post.updated_at });
     const x = it.posts.find(q => q.id === post.id) ?? (it.posts.push({ channel: post.channel, lang: post.language, id: post.id }), it.posts.at(-1));
     Object.assign(x, { channel: post.channel, lang: post.language, hub: { revision: post.revision, status: post.status, text: post.text, link: post.link ?? null, url: post.url ?? null, note: post.note ?? null, published_at: post.published_at ?? null, updated_at: post.updated_at ?? null, approval_asked_at: post.approval_asked_at ?? null, length: post.length ?? null } });
   }
@@ -264,7 +257,7 @@ function buildItems(W) {
     const m = r.meta ?? {};
     // videos.csv names a posted video by its campaign (slug) or by its delivered file (script).
     const link = [r.campaign, ...(m.delivery ?? [])].map(k => posted.get(`${r.channel}/${k}`)).find(Boolean) ?? null;
-    add({ ref: r.ref, product: r.product ?? null, format: 'video', title: r.title, by: 'producer', source: null, dir: r.path.replace(/\/campaign\.json$/, ''), files: true, hub_only: false, meta: {}, langs: [], posts: [], channel_dir: r.channel, series: r.series, created_at: r.created_at, updated_at: m.delivered_at ?? r.updated_at,
+    add({ ref: r.ref, format: 'video', title: r.title, by: 'producer', source: null, dir: r.path.replace(/\/campaign\.json$/, ''), files: true, hub_only: false, meta: {}, langs: [], posts: [], channel_dir: r.channel, series: r.series, created_at: r.created_at, updated_at: m.delivered_at ?? r.updated_at,
       video: { stages: m.stages ?? [], delivered: (m.delivery ?? []).length > 0, delivery: m.delivery ?? [], owner: m.owner ?? null, ai_label: m.ai_label ?? null, platforms: m.platforms ?? [], url: link?.url ?? null, posted: link?.posted ?? null, tiktok: m.tiktok ?? null } });
   }
   // Hubless (G1): the plugin's own posts.
@@ -285,7 +278,7 @@ function derive(W, it) {
   const approval = ap[0] ?? null;
   it.approval = approval ? { id: approval.id, state: approval.state, created_at: approval.created_at, decided_at: approval.decided_at, expires_at: approval.expires_at, reason: approval.reason } : null;
   const plan = [];
-  const cell = (ch) => (it.product ? cellFor(W, it.product, ch) : null);
+  const cell = (ch) => cellFor(W, ch);
   const m = it.meta ?? {};
   const skip = (ch, lang) => (m.skipped ?? []).find(x => x.channel === ch && x.lang === lang)?.reason ?? null;
   for (const l of it.langs) {
@@ -384,7 +377,7 @@ function planRow(W, { channel, lang, account, r, hub, cell, hash = null, skipped
 
 /** The list form of an item (spec ItemRow). */
 export function itemRow(it) {
-  const row = { ref: it.ref, product: it.product, format: it.format, stage: it.stage, state: it.state, title: String(it.title ?? '').slice(0, 200), by: it.by ?? null, channels: it.channels ?? [] };
+  const row = { ref: it.ref, format: it.format, stage: it.stage, state: it.state, title: String(it.title ?? '').slice(0, 200), by: it.by ?? null, channels: it.channels ?? [] };
   for (const k of ['at', 'waiting_since', 'note', 'returns_at', 'expires_at', 'url']) if (it[k]) row[k] = it[k];
   if (it.hub_only) row.files = false;
   if (it.hubless) row.hubless = true;
@@ -395,27 +388,26 @@ export function itemRow(it) {
   if (it.plan?.length) row.plan = it.plan.map(p => ({ channel: p.channel, lang: p.lang, state: p.state, ...(p.at ? { at: p.at } : {}), ...(p.reason ? { reason: p.reason } : {}), ...(p.about ? { about: true } : {}), ...(p.via ? { via: p.via, account: p.account ?? null } : {}), ...(p.subscribers !== undefined ? { subscribers: p.subscribers } : {}), ...(p.split ? { split: p.split } : {}) }));
   return row;
 }
-const forProduct = (product) => (x) => !product || x.product === product;
 
 // ---------- blockers ----------
 
 /** Why posts are not out (spec Blocker): what blocks and the one step that fixes it. */
-export function blockers(W, product) {
+export function blockers(W) {
   const out = [];
-  const items = W.items.filter(forProduct(product));
-  // A signed-out browser channel: one line per product and channel, with what goes back to draft and when.
-  for (const p of W.products.filter(forProduct(product))) for (const ch of ['x', 'facebook', 'tiktok']) {
-    const c = cellFor(W, p.id, ch);
+  const items = W.items;
+  // A signed-out browser channel: one line per channel, with what goes back to draft and when.
+  for (const ch of ['x', 'facebook', 'tiktok']) {
+    const c = cellFor(W, ch);
     if (c.state !== 'signed_out') continue;
     // A TikTok cell names the accounts that are signed out, not every account it has.
     const account = c.accounts ? c.accounts.filter(a => a.state === 'signed_out').map(a => a.account ?? a.channel).join(', ') : c.account;
-    const held = items.filter(i => i.product === p.id).flatMap(i => (i.plan ?? []).filter(x => x.channel === ch && x.reason === 'signed_out').map(x => ({ ...x, ref: i.ref })));
+    const held = items.flatMap(i => (i.plan ?? []).filter(x => x.channel === ch && x.reason === 'signed_out').map(x => ({ ...x, ref: i.ref })));
     const at = held.map(x => x.returns_at).filter(Boolean).sort()[0] ?? null;
-    out.push({ id: `signed_out:${p.id}:${ch}`, kind: held.length ? 'returns_to_draft' : 'signed_out', tone: 'err', product: p.id, channel: ch, count: held.length, at, title_code: held.length ? 'returns' : 'signed_out', title_args: { n: held.length, product: p.id, account, time: at, channel: ch }, meta_code: 'signed_out_since', meta_args: { since: c.since }, do: { label_code: 'fix_channel', sheet: { kind: 'channel', key: `${p.id}:${ch}` } } });
+    out.push({ id: `signed_out:${ch}`, kind: held.length ? 'returns_to_draft' : 'signed_out', tone: 'err', channel: ch, count: held.length, at, title_code: held.length ? 'returns' : 'signed_out', title_args: { n: held.length, account, time: at, channel: ch }, meta_code: 'signed_out_since', meta_args: { since: c.since }, do: { label_code: 'fix_channel', sheet: { kind: 'channel', key: ch } } });
   }
-  if (W.state.pause.all) out.push({ id: 'paused:all', kind: 'paused', tone: 'idle', product: null, at: W.state.pause.all.since, title_code: 'paused_all', title_args: {}, meta_code: 'paused_since', meta_args: { since: W.state.pause.all.since }, do: { label_code: 'resume', action: { name: 'resume', input: { op: 'resume', scope: 'all' } } } });
+  if (W.state.pause.all) out.push({ id: 'paused:all', kind: 'paused', tone: 'idle', at: W.state.pause.all.since, title_code: 'paused_all', title_args: {}, meta_code: 'paused_since', meta_args: { since: W.state.pause.all.since }, do: { label_code: 'resume', action: { name: 'resume', input: { op: 'resume', scope: 'all' } } } });
   for (const it of items) {
-    const base = { product: it.product, ref: it.ref, title_args: { title: it.title, format: it.format } };
+    const base = { ref: it.ref, title_args: { title: it.title, format: it.format } };
     if (it.state === 'approval') {
       const waited = W.now - t(it.approval.created_at);
       const late = waited >= APPROVAL_LATE_MS || (it.approval.expires_at && t(it.approval.expires_at) - W.now < 2 * HOUR);
@@ -430,25 +422,21 @@ export function blockers(W, product) {
       }
     }
   }
-  // Hand-offs: one line per product, how many videos wait for the founder on TikTok.
-  const videos = items.filter(i => i.state === 'handoff' && i.format === 'video');
-  for (const p of [...new Set(videos.map(i => i.product ?? 'other'))]) {
-    const list = videos.filter(i => (i.product ?? 'other') === p).sort((a, b) => String(a.waiting_since).localeCompare(String(b.waiting_since)));
-    out.push({ id: `handoff:${p}`, kind: 'handoff', tone: 'wait', product: p === 'other' ? null : p, ref: list[0].ref, count: list.length, at: list[0].waiting_since, title_code: 'handoff', title_args: { n: list.length, product: p === 'other' ? null : p }, meta_code: 'oldest', meta_args: { at: list[0].waiting_since, title: list[0].title }, do: { label_code: 'post_by_hand', sheet: { kind: 'item', key: list[0].ref } } });
-  }
-  // Approved posts the founder carries out: one line per product × social channel, one per product for community
+  // Hand-offs: one line, how many videos wait for the founder on TikTok.
+  const videos = items.filter(i => i.state === 'handoff' && i.format === 'video').sort((a, b) => String(a.waiting_since).localeCompare(String(b.waiting_since)));
+  if (videos.length) out.push({ id: 'handoff', kind: 'handoff', tone: 'wait', ref: videos[0].ref, count: videos.length, at: videos[0].waiting_since, title_code: 'handoff', title_args: { n: videos.length }, meta_code: 'oldest', meta_args: { at: videos[0].waiting_since, title: videos[0].title }, do: { label_code: 'post_by_hand', sheet: { kind: 'item', key: videos[0].ref } } });
+  // Approved posts the founder carries out: one line per social channel, one for community
   // posts, one per newsletter. A split launch row is counted on its Show HN item, never twice.
-  const hand = items.flatMap(i => (i.plan ?? []).filter(x => !x.split && x.channel !== 'tiktok' && (x.state === 'handoff' || (x.state === 'exported' && x.channel === 'newsletter'))).map(x => ({ ...x, ref: i.ref, product: i.product, title: i.title })))
+  const hand = items.flatMap(i => (i.plan ?? []).filter(x => !x.split && x.channel !== 'tiktok' && (x.state === 'handoff' || (x.state === 'exported' && x.channel === 'newsletter'))).map(x => ({ ...x, ref: i.ref, title: i.title })))
     .sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')));
-  const group = (list, keyOf) => { const g = new Map(); for (const x of list) g.set(keyOf(x), [...(g.get(keyOf(x)) ?? []), x]); return g; };
-  for (const [k, list] of group(hand.filter(x => ['x', 'facebook'].includes(x.channel)), x => `${x.product}:${x.channel}`)) {
-    out.push({ id: `handoff_social:${k}`, kind: 'handoff_social', tone: 'wait', product: list[0].product, channel: list[0].channel, ref: list[0].ref, count: list.length, at: list[0].at, title_code: 'handoff_social', title_args: { n: list.length, channel: list[0].channel, product: list[0].product, account: list[0].account ?? null }, meta_code: 'oldest', meta_args: { at: list[0].at, title: list[0].title }, do: { label_code: 'post_by_hand', sheet: { kind: 'item', key: list[0].ref } } });
-  }
-  for (const [k, list] of group(hand.filter(x => x.channel === 'community'), x => x.product)) {
-    out.push({ id: `handoff_community:${k}`, kind: 'handoff_community', tone: 'wait', product: list[0].product, channel: 'community', ref: list[0].ref, count: list.length, at: list[0].at, title_code: 'handoff_community', title_args: { n: list.length, target: list[0].account ?? null, product: list[0].product }, meta_code: 'oldest', meta_args: { at: list[0].at, title: list[0].title }, do: { label_code: 'post_by_hand', sheet: { kind: 'item', key: list[0].ref } } });
+  for (const ch of ['x', 'facebook', 'community']) {
+    const list = hand.filter(x => x.channel === ch), first = list[0];
+    if (!first) continue;
+    const code = ch === 'community' ? 'handoff_community' : 'handoff_social';
+    out.push({ id: ch === 'community' ? code : `${code}:${ch}`, kind: code, tone: 'wait', channel: ch, ref: first.ref, count: list.length, at: first.at, title_code: code, title_args: { n: list.length, ...(ch === 'community' ? { target: first.account ?? null } : { channel: ch, account: first.account ?? null }) }, meta_code: 'oldest', meta_args: { at: first.at, title: first.title }, do: { label_code: 'post_by_hand', sheet: { kind: 'item', key: first.ref } } });
   }
   for (const x of hand.filter(y => y.channel === 'newsletter')) {
-    out.push({ id: `handoff_newsletter:${x.ref}`, kind: 'handoff_newsletter', tone: 'wait', product: x.product, channel: 'newsletter', ref: x.ref, count: 1, at: x.at, title_code: x.state === 'exported' ? 'handoff_newsletter_exported' : 'handoff_newsletter', title_args: { title: x.title, subscribers: x.subscribers ?? null }, meta_code: 'approved', meta_args: { at: x.at }, do: { label_code: x.state === 'exported' ? 'open_item' : 'send_newsletter', sheet: { kind: 'item', key: x.ref } } });
+    out.push({ id: `handoff_newsletter:${x.ref}`, kind: 'handoff_newsletter', tone: 'wait', channel: 'newsletter', ref: x.ref, count: 1, at: x.at, title_code: x.state === 'exported' ? 'handoff_newsletter_exported' : 'handoff_newsletter', title_args: { title: x.title, subscribers: x.subscribers ?? null }, meta_code: 'approved', meta_args: { at: x.at }, do: { label_code: x.state === 'exported' ? 'open_item' : 'send_newsletter', sheet: { kind: 'item', key: x.ref } } });
   }
   const rank = { err: 0, wait: 1, idle: 2 };
   // Within a tone: approvals first (one tap clears them), then hand-offs, then held posts.
@@ -465,16 +453,16 @@ function liveWeek(W, items) {
   const posts = live.flatMap(i => (i.plan ?? []).filter(p => OUT.includes(p.state) && !(t(p.at) < since)));
   return { live, posts: posts.length, channels: new Set(posts.map(p => p.channel)).size };
 }
-function tilesOf(W, product, metricsRows, clicksUtm = null) {
-  const items = W.items.filter(forProduct(product));
-  if (!W.products.length) return ['published', 'approval', 'scheduled', 'channels', 'reads'].map(id => ({ id, value: null, why: 'no_posts_yet', tone: 'idle' }));
+function tilesOf(W, metricsRows, clicksUtm = null) {
+  const items = W.items;
+  if (!W.ready) return ['published', 'approval', 'scheduled', 'channels', 'reads'].map(id => ({ id, value: null, why: 'no_posts_yet', tone: 'idle' }));
   const hubWhy = !W.hub.bound ? 'hubless' : !W.hub.ok ? 'hub' : null;
   // A desk with no hub still knows its own browser channels (TikTok accounts): Kênh cần sửa counts them.
   const ownRows = (W.channels ?? []).some(c => c.publisher === 'browser' && c.key !== 'tiktok' && c.paused_reason !== 'retired');
   const channelsWhy = hubWhy === 'hubless' && ownRows ? null : hubWhy;
   const since = W.now - 7 * DAY;
   const week = liveWeek(W, items);
-  const cells = W.products.filter(forProduct(product)).flatMap(p => ['blog', 'x', 'facebook', 'tiktok'].map(ch => cellFor(W, p.id, ch)));
+  const cells = ['blog', 'x', 'facebook', 'tiktok'].map(ch => cellFor(W, ch));
   const fix = cells.filter(c => ['signed_out', 'paused'].includes(c.state));
   const pending = W.approvals === null ? null : items.filter(i => i.state === 'approval');
   // Same count as the content tab's Sắp lên stage: items, hand-off videos included.
@@ -486,29 +474,29 @@ function tilesOf(W, product, metricsRows, clicksUtm = null) {
         : { id: 'published', value: week.live.length, sub_code: 'published_posts', sub_args: { posts: week.posts, channels: week.channels }, tone: 'ok' },
     pending === null ? { id: 'approval', value: null, why: 'approvals_unread', tone: 'idle' } : { id: 'approval', value: pending.length, sub_code: pending.length ? 'oldest_wait' : 'none', sub_args: { hours: pending.length ? Math.floor((W.now - Math.min(...pending.map(i => t(i.approval.created_at)))) / HOUR) : 0 }, tone: pending.length ? 'wait' : 'ok' },
     { id: 'scheduled', value: scheduled.length, sub_code: 'next', sub_args: { at: scheduled.map(i => i.at).filter(a => a && t(a) >= W.now).sort()[0] ?? null, handoff: scheduled.filter(i => i.state === 'handoff').length }, tone: 'ok' },
-    channelsWhy ? { id: 'channels', value: null, why: channelsWhy, tone: 'idle' } : { id: 'channels', value: fix.length, sub_code: fix.length ? 'first_fix' : 'none', sub_args: fix[0] ? { key: fix[0].key, state: fix[0].state } : {}, tone: fix.some(c => c.state === 'signed_out') ? 'err' : fix.length ? 'wait' : 'ok' },
+    channelsWhy ? { id: 'channels', value: null, why: channelsWhy, tone: 'idle' } : { id: 'channels', value: fix.length, sub_code: fix.length ? 'first_fix' : 'none', sub_args: fix[0] ? { channel: fix[0].channel, state: fix[0].state } : {}, tone: fix.some(c => c.state === 'signed_out') ? 'err' : fix.length ? 'wait' : 'ok' },
     clicks !== null ? { id: 'reads', value: clicks, sub_code: 'search_clicks', sub_args: {}, tone: 'ok' }
       : clicksUtm !== null ? { id: 'reads', value: clicksUtm, sub_code: 'link_clicks', sub_args: {}, tone: 'ok' }
         : { id: 'reads', value: null, why: 'search_console_not_connected', also: 'hub_counts_published_only', tone: 'idle' },
   ];
 }
 
-function statusOf(W, product, bl, replies = 0) {
-  if (!W.products.length) return { tone: 'idle', code: 'setup', args: {} };
+function statusOf(W, bl, replies = 0) {
+  if (!W.ready) return { tone: 'idle', code: 'setup', args: {} };
   const hub = W.sources[0];
   if (hub.error === 'rate_limited') return { tone: 'wait', code: 'hub_busy', args: { host: hub.host } };
   if (hub.error && hub.error !== 'not_configured') return { tone: 'err', code: 'hub_down', args: { host: hub.host } };
   const ret = bl.find(b => b.kind === 'returns_to_draft' && b.channel);
-  if (ret) return { tone: 'err', code: 'x_returns', args: { n: ret.count, product: ret.product, time: ret.at, account: ret.title_args.account } };
+  if (ret) return { tone: 'err', code: 'x_returns', args: { n: ret.count, time: ret.at, account: ret.title_args.account } };
   const so = bl.find(b => b.kind === 'signed_out');
-  if (so) return { tone: 'err', code: 'signed_out', args: { product: so.product, account: so.title_args.account, channel: so.channel } };
+  if (so) return { tone: 'err', code: 'signed_out', args: { account: so.title_args.account, channel: so.channel } };
   if (W.state.pause.all) return { tone: 'idle', code: 'paused', args: { since: W.state.pause.all.since } };
-  const items = W.items.filter(forProduct(product));
+  const items = W.items;
   if (!items.length) return W.cards ? { tone: 'wait', code: 'waits', args: { asks: 0, handoffs: 0, other: 0, replies: 0, cards: W.cards, posted_today: 0, next: null } } : { tone: 'idle', code: 'empty', args: {} };
   const todayKey = localDay(W.now, TZ);
   const today = items.flatMap(i => (i.plan ?? []).filter(p => p.state === 'posted' && p.at && localDay(t(p.at), TZ) === todayKey));
-  const next = items.flatMap(i => (i.plan ?? []).filter(p => p.state === 'scheduled' && p.at && t(p.at) >= W.now).map(p => ({ ...p, product: i.product }))).sort((a, b) => a.at.localeCompare(b.at))[0] ?? null;
-  const nextArg = next ? { at: next.at, channel: next.channel, product: next.product, about: !!next.about } : null;
+  const next = items.flatMap(i => (i.plan ?? []).filter(p => p.state === 'scheduled' && p.at && t(p.at) >= W.now)).sort((a, b) => a.at.localeCompare(b.at))[0] ?? null;
+  const nextArg = next ? { at: next.at, channel: next.channel, about: !!next.about } : null;
   const waiting = bl.filter(b => b.kind === 'approval' || b.kind === 'approval_late').length;
   // Everything else the desk knows waits on the founder: a team question, a hand-off, a held or unsure post, a comment.
   // Cần bạn cards the team raised outside the desk arrive as a count from the mini app's team_waits query.
@@ -522,15 +510,11 @@ function statusOf(W, product, bl, replies = 0) {
   return { tone: 'ok', code: 'healthy', args: { n: today.length, next: nextArg } };
 }
 
-async function productRows(W, bl) {
-  const out = [];
-  for (const p of W.products) {
-    out.push({ id: p.id, name: p.name, mark: p.mark, site: p.site, blockers: bl.filter(b => b.product === p.id).length,
-      blog: blogMode(p, W.hub.bound), blog_dir: blogMode(p, W.hub.bound) === 'folder' ? p.blog_dir : null, langs: p.langs,
-      targets: p.targets.map(x => ({ ...x, label: targetLabel(x) })), subscribers: W.subscribers.get(p.id) ?? null,
-      changelog: p.changelog, changelog_version: p.changelog ? await changelogVersion(W.root, p.changelog) : null });
-  }
-  return out;
+/** The team's setup as the pages read it. */
+async function setupView(W) {
+  const s = W.setup, blog = blogMode(s, W.hub.bound);
+  return { ready: W.ready, saved: s.saved, name: s.name, site: s.site, langs: s.langs, blog, blog_dir: blog === 'folder' ? s.blog_dir : null, targets: s.targets.map(x => ({ ...x, label: targetLabel(x) })), subscribers: W.subscribers,
+    changelog: s.changelog, changelog_version: s.changelog ? await changelogVersion(W.root, s.changelog) : null };
 }
 /** Search Console as the desk shows it: ok, stale (no read in 3 days), needs_person (sign in / no access) or off. */
 async function gscOf(store, now) {
@@ -549,60 +533,50 @@ async function utmClicks(store) {
   return { total: reports.reduce((n, r) => n + r.clicks.reduce((m, c) => m + (Number(c.clicks) || 0), 0), 0), rows };
 }
 
-async function summaryView(W, input, store) {
-  const bl = blockers(W, input.product);
+async function summaryView(W, store) {
+  const bl = blockers(W);
   const metrics = await store.query('metrics', [eq('source', 'gsc'), gte('day', new Date(W.now - 8 * DAY).toISOString().slice(0, 10))], { limit: 500 }).catch(() => []);
-  const blAll = input.product ? blockers(W, null) : bl;
-  const other = W.items.some(i => !i.product);
   const utm = await utmClicks(store);
   const team = W.teams?.length ? { id: typeof W.teams[0] === 'string' ? W.teams[0] : W.teams[0]?.id ?? null } : null;
-  return { view: 'summary', now: iso(W.now), mode: W.mode, team: team?.id ? team : null, abilities: W.abilities, gsc: await gscOf(store, W.now), status: statusOf(W, input.product, bl, W.products.length ? (await repliesOf(W, store, input.product)).need_total : 0), products: await productRows(W, blAll), other, tiles: tilesOf(W, input.product, metrics, utm?.total ?? null), sources: W.sources };
+  return { view: 'summary', now: iso(W.now), mode: W.mode, team: team?.id ? team : null, abilities: W.abilities, gsc: await gscOf(store, W.now), status: statusOf(W, bl, W.ready ? (await repliesOf(store, W.now)).need_total : 0), setup: await setupView(W), tiles: tilesOf(W, metrics, utm?.total ?? null), sources: W.sources };
 }
 
-async function todayView(W, input, store) {
-  const items = W.items.filter(forProduct(input.product));
+async function todayView(W, store) {
+  const items = W.items;
   const start = localDayStart(W.now, TZ), end = start + DAY;
   const timeline = [];
   for (const i of items) for (const p of i.plan ?? []) {
     if (!p.at || t(p.at) < start || t(p.at) >= end) continue;
-    timeline.push({ at: p.at, kind: 'post', product: i.product, channel: p.channel, lang: p.lang, ref: i.ref, title: i.title, state: p.state, ...(p.reason ? { reason: p.reason } : {}), ...(p.about ? { about: true } : {}), ...(rowReview(i) ? { review: rowReview(i) } : {}) });
+    timeline.push({ at: p.at, kind: 'post', channel: p.channel, lang: p.lang, ref: i.ref, title: i.title, state: p.state, ...(p.reason ? { reason: p.reason } : {}), ...(p.about ? { about: true } : {}), ...(rowReview(i) ? { review: rowReview(i) } : {}) });
   }
   timeline.sort((a, b) => a.at.localeCompare(b.at));
   const making = items.filter(i => i.stage === 'making' && i.state !== 'stopped').sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
   const live = items.filter(i => i.stage === 'live').sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return { view: 'today', now: iso(W.now), day: localDay(W.now, TZ), blockers: blockers(W, input.product), making: making.slice(0, 6).map(itemRow), making_total: making.length, timeline: timeline.slice(0, 40), live: live.slice(0, 6).map(itemRow), live_total: live.length,
-    replies: await repliesOf(W, store, input.product), learn: await learnOf(W, store, input.product), sources: W.sources };
+  return { view: 'today', now: iso(W.now), day: localDay(W.now, TZ), blockers: blockers(W), making: making.slice(0, 6).map(itemRow), making_total: making.length, timeline: timeline.slice(0, 40), live: live.slice(0, 6).map(itemRow), live_total: live.length,
+    replies: await repliesOf(store, W.now), learn: await learnOf(W, store), sources: W.sources };
 }
 
-/** The product a reply belongs to: the community post whose thread it is in, else the channel key's product suffix. */
-function replyProduct(W, r) {
-  const rel = W.releases.find(x => x.url && x.url === r.thread_url);
-  if (rel) return rel.product;
-  const m = /^[a-z]+-([a-z0-9-]+)$/.exec(r.channel ?? '');
-  if (m && W.products.some(p => p.id === m[1])) return m[1];
-  return W.products.length === 1 ? W.products[0].id : null;
-}
 /** Comments that need the founder, replies drafted and waiting, and how many were answered this week. */
-async function repliesOf(W, store, product) {
+async function repliesOf(store, now) {
   const rows = await store.query('replies', [], { order: 'created_at', desc: true, limit: 200 }).catch(() => []);
   const drafts = await store.query('posts', [eq('kind', 'reply')], { order: 'updated_at', desc: true, limit: 100 }).catch(() => []);
   const byRef = new Map(rows.map(r => [r.ref, r]));
-  const need = rows.filter(r => r.state === 'needs_person').map(r => ({ ref: r.ref, product: replyProduct(W, r), channel: r.channel, class: r.class, author: r.author_handle ?? null, at: r.created_at ?? null, text: String(r.text ?? '').slice(0, 600), ...(r.reply_url ? { reply_url: r.reply_url } : {}), ...(r.thread_url ? { thread_url: r.thread_url } : {}) }))
-    .filter(forProduct(product)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const need = rows.filter(r => r.state === 'needs_person').map(r => ({ ref: r.ref, channel: r.channel, class: r.class, author: r.author_handle ?? null, at: r.created_at ?? null, text: String(r.text ?? '').slice(0, 600), ...(r.reply_url ? { reply_url: r.reply_url } : {}), ...(r.thread_url ? { thread_url: r.thread_url } : {}) }))
+    .sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const drafted = drafts.filter(p => !['published', 'removed', 'pulled'].includes(p.state)).map(p => {
     const r = byRef.get(p.parent) ?? {};
-    return { ref: p.ref, product: replyProduct(W, r), channel: p.channel, author: r.author_handle ?? null, text: String(p.body ?? '').slice(0, 600), state: p.state };
-  }).filter(forProduct(product));
-  const since = W.now - 7 * DAY;
-  const answered = rows.filter(r => ['answered', 'done'].includes(r.state) && t(r.updated_at) >= since).filter(r => forProduct(product)({ product: replyProduct(W, r) })).length;
+    return { ref: p.ref, channel: p.channel, author: r.author_handle ?? null, text: String(p.body ?? '').slice(0, 600), state: p.state };
+  });
+  const since = now - 7 * DAY;
+  const answered = rows.filter(r => ['answered', 'done'].includes(r.state) && t(r.updated_at) >= since).length;
   return { need: need.slice(0, 20), need_total: need.length, drafted: drafted.slice(0, 20), answered_week: answered };
 }
 
 const words = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').split(/[^a-z0-9]+/).filter(w => w.length > 1);
 /** What the numbers say and what to make next: Search Console pages and queries, the UTM clicks of campaigns, the
- *  plan's chosen topic. null while there is nothing to learn from (no product, no item). */
-async function learnOf(W, store, product) {
-  if (!W.products.length || !W.items.length) return null;
+ *  plan's chosen topic. null while there is nothing to learn from (no item). */
+async function learnOf(W, store) {
+  if (!W.items.length) return null;
   const gsc = await gscOf(store, W.now);
   const since = new Date(W.now - 28 * DAY).toISOString().slice(0, 10);
   const metrics = await store.query('metrics', [eq('source', 'gsc'), gte('day', since)], { limit: 500 }).catch(() => []);
@@ -612,47 +586,45 @@ async function learnOf(W, store, product) {
   const byUrl = new Map();
   for (const i of W.items) for (const p of i.plan ?? []) if (p.url) byUrl.set(p.url, i);
   for (const i of W.items) for (const l of i.langs ?? []) if (l.hub?.url) byUrl.set(l.hub.url, i);
-  const hostProduct = (url) => { try { const h = new URL(url).host; return W.products.find(p => p.site && h === String(p.site).replace(/^https?:\/\//, '').replace(/\/.*$/, ''))?.id ?? null; } catch { return null; } };
   const weekFrom = new Date(W.now - 8 * DAY).toISOString().slice(0, 10);
   const pages = new Map();
   for (const r of metrics.filter(x => x.query === '' && x.day >= weekFrom)) {
     const it = byUrl.get(r.url) ?? null;
     const k = it?.ref ?? r.url;
-    const cur = pages.get(k) ?? { ...(it ? { ref: it.ref } : {}), product: it?.product ?? hostProduct(r.url), title: it?.title ?? r.url, clicks: 0, impressions: 0 };
+    const cur = pages.get(k) ?? { ...(it ? { ref: it.ref } : {}), title: it?.title ?? r.url, clicks: 0, impressions: 0 };
     cur.clicks += r.clicks ?? 0; cur.impressions += r.impressions ?? 0;
     pages.set(k, cur);
   }
-  let top = [...pages.values()].filter(forProduct(product)).sort((a, b) => b.clicks - a.clicks || b.impressions - a.impressions).slice(0, 3);
-  if (!top.length && basis === 'utm') top = utm.rows.filter(c => c.report?.ok).map(c => ({ product: null, title: c.name ?? c.key, clicks: c.report.clicks.reduce((n, x) => n + (Number(x.clicks) || 0), 0) })).sort((a, b) => b.clicks - a.clicks).slice(0, 3);
+  let top = [...pages.values()].sort((a, b) => b.clicks - a.clicks || b.impressions - a.impressions).slice(0, 3);
+  if (!top.length && basis === 'utm') top = utm.rows.filter(c => c.report?.ok).map(c => ({ title: c.name ?? c.key, clicks: c.report.clicks.reduce((n, x) => n + (Number(x.clicks) || 0), 0) })).sort((a, b) => b.clicks - a.clicks).slice(0, 3);
   const qs = new Map();
   for (const r of metrics.filter(x => x.query)) {
-    const cur = qs.get(r.query) ?? { query: r.query, product: hostProduct(r.url), impressions: 0, pos: 0 };
+    const cur = qs.get(r.query) ?? { query: r.query, impressions: 0, pos: 0 };
     cur.impressions += r.impressions ?? 0; cur.pos += (r.position ?? 0) * (r.impressions ?? 0);
     qs.set(r.query, cur);
   }
-  const titles = W.items.map(i => ({ product: i.product, w: new Set(words(i.title)) }));
-  const queries = [...qs.values()].filter(forProduct(product)).sort((a, b) => b.impressions - a.impressions).slice(0, 5).map(q => {
+  const titles = W.items.map(i => new Set(words(i.title)));
+  const queries = [...qs.values()].sort((a, b) => b.impressions - a.impressions).slice(0, 5).map(q => {
     const qw = words(q.query);
-    return { product: q.product, query: q.query, impressions: q.impressions, position: q.impressions ? Math.round((q.pos / q.impressions) * 10) / 10 : null, covered: qw.length > 0 && titles.some(x => (!q.product || x.product === q.product) && qw.every(w => x.w.has(w))) };
+    return { query: q.query, impressions: q.impressions, position: q.impressions ? Math.round((q.pos / q.impressions) * 10) / 10 : null, covered: qw.length > 0 && titles.some(x => qw.every(w => x.has(w))) };
   });
   const planned = (await store.one('settings', [eq('key', 'plan_topic')]).catch(() => null))?.value ?? null;
-  const firstProduct = product ?? W.products[0].id;
   const gap = queries.find(q => !q.covered);
-  const next = planned?.query ? { product: firstProduct, format: 'blog', topic: planned.query, why: 'plan_topic', why_args: { awareness: planned.awareness ?? null } }
-    : gap ? { product: gap.product ?? firstProduct, format: 'blog', topic: gap.query, why: 'uncovered_query', why_args: { impressions: gap.impressions, position: gap.position } } : null;
+  const next = planned?.query ? { format: 'blog', topic: planned.query, why: 'plan_topic', why_args: { awareness: planned.awareness ?? null } }
+    : gap ? { format: 'blog', topic: gap.query, why: 'uncovered_query', why_args: { impressions: gap.impressions, position: gap.position } } : null;
   const inputs = [];
   if (gsc.state === 'off') inputs.push({ code: 'gsc_not_connected' });
   else if (gsc.state === 'needs_person') inputs.push({ code: 'gsc_sign_in', at: gsc.at });
   else if (gsc.state === 'stale') inputs.push({ code: 'gsc_stale', at: gsc.at });
   if (!basis) inputs.push({ code: 'no_signals' });
-  const videos = W.items.filter(i => i.format === 'video' && i.state === 'handoff').filter(forProduct(product)).sort((a, b) => String(a.waiting_since).localeCompare(String(b.waiting_since)));
+  const videos = W.items.filter(i => i.format === 'video' && i.state === 'handoff').sort((a, b) => String(a.waiting_since).localeCompare(String(b.waiting_since)));
   if (videos.length) inputs.push({ code: 'video_links', n: videos.length, first: videos[0].ref });
   return { read_at: gsc.at, data_to: metrics.map(r => r.day).sort().at(-1) ?? null, basis, top, queries, next, inputs: inputs.slice(0, 2) };
 }
 
 const STAGE_ORDER = { approval: 0, scheduled: 1, making: 2, idea: 3, live: 4 };
 function contentView(W, input) {
-  const items = W.items.filter(forProduct(input.product));
+  const items = W.items;
   const stages = Object.fromEntries(STAGES.map(s => {
     const list = items.filter(i => i.stage === s);
     const sub = s === 'making' ? { asked: list.filter(i => i.state === 'asked').length, revising: list.filter(i => i.state === 'revising').length, stopped: list.filter(i => i.state === 'stopped').length }
@@ -707,33 +679,30 @@ async function itemView(W, input, { env, fetchImpl, soot, store }) {
     const target = m.community.target ?? null;
     out.community = { lang: m.community.lang, target: target ? { ...target, label: targetLabel(target) } : null, title: m.community.title, title_max: TITLE_MAX[target?.kind] ?? null, body: (await fileBody(m.community.file)) ?? m.community.body ?? null, revision: m.community.revision ?? null, ...(m.split ? { split: m.split } : {}), ...(m.parent ? { parent: m.parent } : {}) };
   }
-  if (m.newsletter) out.newsletter = { lang: m.newsletter.lang, subject: m.newsletter.subject, preheader: m.newsletter.preheader ?? null, subscribers: W.subscribers.get(it.product) ?? null, body: await fileBody(m.newsletter.file), revision: m.newsletter.revision ?? null, export: m.newsletter.export ? { ...m.newsletter.export, paths: W.root ? (m.newsletter.export.files ?? []).map(f => join(W.root, f)) : [] } : null, sending_at: m.newsletter.sending_at ?? null };
+  if (m.newsletter) out.newsletter = { lang: m.newsletter.lang, subject: m.newsletter.subject, preheader: m.newsletter.preheader ?? null, subscribers: W.subscribers, body: await fileBody(m.newsletter.file), revision: m.newsletter.revision ?? null, export: m.newsletter.export ? { ...m.newsletter.export, paths: W.root ? (m.newsletter.export.files ?? []).map(f => join(W.root, f)) : [] } : null, sending_at: m.newsletter.sending_at ?? null };
   if (it.format === 'video' && it.state === 'handoff') {
-    const line = W.items.filter(i => i.format === 'video' && i.state === 'handoff' && i.product === it.product).sort((a, b) => String(a.waiting_since).localeCompare(String(b.waiting_since)) || a.ref.localeCompare(b.ref));
+    const line = W.items.filter(i => i.format === 'video' && i.state === 'handoff').sort((a, b) => String(a.waiting_since).localeCompare(String(b.waiting_since)) || a.ref.localeCompare(b.ref));
     const pos = line.findIndex(i => i.ref === it.ref);
     out.queue = { pos: pos + 1, total: line.length, next: line[pos + 1]?.ref ?? null };
   }
   if (it.video) {
     // The TikTok hand-off: the delivered file's full path on this machine (for "Chép đường dẫn"), its caption, and the
     // TikTok account the founder named at setup.
-    const prod = W.products.find(p => p.id === it.product);
     const tk = it.video.tiktok;
     const acct = videoAccount(W, it);
-    out.video = { ...it.video, dir: it.dir, channel: it.channel_dir, account: acct?.account ?? (acct ? null : prod?.accounts?.tiktok ?? null), ...(acct ? { channel_key: acct.channel } : {}),
+    out.video = { ...it.video, dir: it.dir, channel: it.channel_dir, account: acct?.account ?? (acct ? null : W.setup.accounts.tiktok ?? null), ...(acct ? { channel_key: acct.channel } : {}),
       tiktok: tk ? { file: tk.file, path: W.root ? join(W.root, ...tk.file.split('/')) : null, caption: tk.caption ?? null } : null, ...(await videoMedia(W, it)) };
   }
   if (it.topic) out.topic = it.topic;
   if (it.to) out.to = it.to;
   // A desk item still waiting on its first save: the page can resend the same ask (same words, same ask-<ref>).
   if (it.state === 'asked' && it.meta?.by === 'desk' && it.topic) {
-    const prod = W.products.find(p => p.id === it.product);
-    out.ask_text = askText({ ref: it.ref, to: it.to ?? 'writer', format: it.format, product: prod?.name ?? it.product, topic: it.topic, channels: it.channels_wanted ?? [], tiktok: (prod?.tiktok_accounts ?? []).map(a => tiktokChannelId(a.handle)), series: it.series ?? null, target: it.meta?.target ?? null, source: it.meta?.source_kind ?? null, changelog: it.meta?.version ?? null, notes: it.meta?.changelog ?? null });
+    out.ask_text = askText({ ref: it.ref, to: it.to ?? 'writer', format: it.format, topic: it.topic, channels: it.channels_wanted ?? [], tiktok: W.setup.tiktok_accounts.map(a => tiktokChannelId(a.handle)), series: it.series ?? null, target: it.meta?.target ?? null, source: it.meta?.source_kind ?? null, changelog: it.meta?.version ?? null, notes: it.meta?.changelog ?? null });
   }
   return addReview(out, W, it, store);
 }
 
-function channelsView(W, input) {
-  const products = W.products.filter(forProduct(input.product));
+function channelsView(W) {
   const xEntry = W.hub.channels?.channels?.find(c => c.channel === 'x');
   return {
     view: 'channels',
@@ -743,18 +712,15 @@ function channelsView(W, input) {
       paused: W.state.pause.all ? { since: W.state.pause.all.since } : null,
       window: W.window,
     },
-    rows: products.map(p => ({ product: p.id, name: p.name, cadence: Object.fromEntries(['blog', 'x', 'facebook'].map(ch => [ch, rulesFor(W.state, `${p.id}:${ch}`)])), cells: Object.fromEntries(DESK_CHANNELS.map(ch => [ch, cellFor(W, p.id, ch)])) })),
+    cadence: Object.fromEntries(['blog', 'x', 'facebook'].map(ch => [ch, rulesFor(W.state, ch)])), cells: Object.fromEntries(DESK_CHANNELS.map(ch => [ch, cellFor(W, ch)])),
     sources: W.sources,
   };
 }
 
-const KEY = /^([a-z0-9][a-z0-9-]{0,31}):(blog|x|facebook|tiktok|reddit|community|newsletter)$/;
 function channelView(W, input) {
-  const m = KEY.exec(input.key ?? '');
-  if (!m) fail('invalid_request', 'key is <product>:<channel>.');
-  const [, product, channel] = m;
-  if (!W.products.some(p => p.id === product)) fail('not_found', `No product ${product}.`);
-  const cell = cellFor(W, product, channel);
+  const channel = input.key;
+  if (!CHANNEL_KEY.test(channel ?? '')) fail('invalid_request', 'key is a channel: blog, x, facebook, tiktok, reddit, community or newsletter.');
+  const cell = cellFor(W, channel);
   // A TikTok cell's steps act on one account row (tiktok-<handle>): the first signed-out one, else the first paused one.
   const line = (cell.accounts ?? []).find(a => a.state === 'signed_out') ?? (cell.accounts ?? []).find(a => a.state === 'paused') ?? null;
   const row = line ? { channel: line.channel } : {};
@@ -764,9 +730,9 @@ function channelView(W, input) {
       : cell.state === 'not_connected' ? [{ id: 'connect', done: false, ask: true }]
         : cell.state === 'no_account' || (cell.state === 'off' && cell.why === 'not_chosen' && W.hub.bound && ['x', 'facebook'].includes(channel)) ? [{ id: 'create_account', done: false }, { id: 'connect', done: false, ask: true }]
           : [];
-  const waiting = W.items.filter(i => i.product === product && (i.plan ?? []).some(p => p.channel === channel && ['scheduled', 'held', 'after_approval', 'handoff', 'no_account', 'channel_not_connected'].includes(p.state)));
+  const waiting = W.items.filter(i => (i.plan ?? []).some(p => p.channel === channel && ['scheduled', 'held', 'after_approval', 'handoff', 'no_account', 'channel_not_connected'].includes(p.state)));
   // A TikTok cell binds its accounts to Nest's browser profiles on the desk (T3): the profiles it may offer.
-  return { view: 'channel', key: input.key, cell, steps, rules: rulesFor(W.state, input.key), waiting: waiting.slice(0, 20).map(itemRow), sources: W.sources,
+  return { view: 'channel', key: channel, cell, steps, rules: rulesFor(W.state, channel), waiting: waiting.slice(0, 20).map(itemRow), sources: W.sources,
     ...(channel === 'tiktok' ? { profiles: profileChoices(W, 'tiktok') } : {}) };
 }
 
@@ -774,9 +740,8 @@ async function libraryView(W, input) {
   if (!W.root && !W.lib.length) return { view: 'library', tree: [], why: W.rootError === 'not_configured' ? 'library_not_configured' : 'library_unreadable', sources: W.sources };
   const items = W.items.filter(i => i.format !== 'video').map(itemRow);
   if (!input.node) {
-    // A product's Bài viết counts what its node lists: items with files and hub-only ones.
-    const tree = libraryTree(W.lib, W.products);
-    for (const p of tree) for (const n of p.children ?? []) if (n.kind === 'posts') n.count = items.filter(i => i.product === p.product).length;
+    // Bài viết counts what its node lists: items with files and hub-only ones.
+    const tree = libraryTree(W.lib).map(n => (n.kind === 'posts' ? { ...n, count: items.length } : n));
     return { view: 'library', tree, sources: W.sources };
   }
   return { view: 'library', node: input.node, detail: await libraryDetail(input.node, { rows: W.lib, root: W.root, items }), sources: W.sources };
@@ -819,34 +784,28 @@ async function numbersView(W, input, store) {
   const channelsWhy = hubWhy === 'hubless' && ownRows ? null : hubWhy;
   const gsc = await store.query('metrics', [eq('source', 'gsc'), gte('day', new Date(prev.from).toISOString().slice(0, 10))], { limit: 500 }).catch(() => []);
   const rows = [];
-  const metricsFiles = W.lib.filter(r => r.kind === 'metrics');
-  for (const p of W.products.filter(forProduct(input.product))) {
-    const site = p.hub_site;
-    const count = (ch, r) => (ch === 'blog'
-      ? (W.hub.cms.get(site) ?? []).filter(x => x.status === 'published' && t(x.published_at) >= r.from && t(x.published_at) < r.to).length
-      : W.hub.social.filter(x => x.channel === ch && x.status === 'published' && postProduct(W, x) === p.id && t(x.published_at) >= r.from && t(x.published_at) < r.to).length);
-    for (const ch of ['blog', 'x', 'facebook']) {
-      const cell = cellFor(W, p.id, ch);
-      if (ch !== 'blog' && ['no_account', 'off'].includes(cell.state)) continue;
-      const row = { product: p.id, channel: ch, published: hubWhy ? null : count(ch, week), prev: hubWhy ? null : count(ch, prev), views: null, clicks: null, why: hubWhy };
-      if (!hubWhy && ch === 'blog') {
-        const urls = new Set((W.hub.cms.get(site) ?? []).map(x => x.url).filter(Boolean));
-        const mine = gsc.filter(r => r.query === '' && urls.has(r.url) && t(r.day) >= week.from - DAY && t(r.day) < week.to);
-        if (mine.length) { row.views = mine.reduce((n, r) => n + (r.impressions ?? 0), 0); row.clicks = mine.reduce((n, r) => n + (r.clicks ?? 0), 0); row.views_kind = 'impressions'; }
-        else row.why = 'search_console_not_connected';
-      } else if (!hubWhy) row.why = cell.state === 'signed_out' ? 'signed_out' : 'not_read_yet';
-      rows.push(row);
-    }
-    // TikTok: videos.csv of the product's channels, the one place the founder records a posted video.
-    const files = metricsFiles.filter(r => r.product === p.id);
-    if (files.length || W.items.some(i => i.product === p.id && i.format === 'video')) {
-      const posted = files.flatMap(r => r.meta?.slugs ?? []);
-      const inWeek = (r) => posted.filter(s => s.posted && t(`${s.posted}T12:00:00Z`) >= r.from && t(`${s.posted}T12:00:00Z`) < r.to);
-      const wk = inWeek(week);
-      const views = wk.map(s => s.views_7d).filter(v => v !== null && v !== undefined);
-      const delivered = W.items.filter(i => i.product === p.id && i.state === 'handoff').length;
-      rows.push({ product: p.id, channel: 'tiktok', published: files.length ? wk.length : null, prev: files.length ? inWeek(prev).length : null, views: views.length ? views.reduce((a, b) => a + b, 0) : null, clicks: null, why: !files.length ? 'no_metrics_file' : delivered ? 'no_posted_links' : views.length ? null : 'not_read_yet', why_args: delivered ? { n: delivered } : undefined });
-    }
+  const count = (ch, r) => (ch === 'blog' ? W.hub.blog ?? [] : W.hub.social.filter(x => x.channel === ch)).filter(x => x.status === 'published' && t(x.published_at) >= r.from && t(x.published_at) < r.to).length;
+  for (const ch of ['blog', 'x', 'facebook']) {
+    const cell = cellFor(W, ch);
+    if (ch !== 'blog' && ['no_account', 'off'].includes(cell.state)) continue;
+    const row = { channel: ch, published: hubWhy ? null : count(ch, week), prev: hubWhy ? null : count(ch, prev), views: null, clicks: null, why: hubWhy };
+    if (!hubWhy && ch === 'blog') {
+      const urls = new Set((W.hub.blog ?? []).map(x => x.url).filter(Boolean));
+      const mine = gsc.filter(r => r.query === '' && urls.has(r.url) && t(r.day) >= week.from - DAY && t(r.day) < week.to);
+      if (mine.length) { row.views = mine.reduce((n, r) => n + (r.impressions ?? 0), 0); row.clicks = mine.reduce((n, r) => n + (r.clicks ?? 0), 0); row.views_kind = 'impressions'; }
+      else row.why = 'search_console_not_connected';
+    } else if (!hubWhy) row.why = cell.state === 'signed_out' ? 'signed_out' : 'not_read_yet';
+    rows.push(row);
+  }
+  // TikTok: videos.csv of the video channels, the one place the founder records a posted video.
+  const files = W.lib.filter(r => r.kind === 'metrics');
+  if (files.length || W.items.some(i => i.format === 'video')) {
+    const posted = files.flatMap(r => r.meta?.slugs ?? []);
+    const inWeek = (r) => posted.filter(s => s.posted && t(`${s.posted}T12:00:00Z`) >= r.from && t(`${s.posted}T12:00:00Z`) < r.to);
+    const wk = inWeek(week);
+    const views = wk.map(s => s.views_7d).filter(v => v !== null && v !== undefined);
+    const delivered = W.items.filter(i => i.state === 'handoff').length;
+    rows.push({ channel: 'tiktok', published: files.length ? wk.length : null, prev: files.length ? inWeek(prev).length : null, views: views.length ? views.reduce((a, b) => a + b, 0) : null, clicks: null, why: !files.length ? 'no_metrics_file' : delivered ? 'no_posted_links' : views.length ? null : 'not_read_yet', why_args: delivered ? { n: delivered } : undefined });
   }
   return { view: 'numbers', week: { id: week.id, from: iso(week.from), to: iso(week.to - 1), prev: isoWeek(week.from - DAY) }, rows, sources: W.sources };
 }
@@ -856,26 +815,25 @@ async function numbersView(W, input, store) {
 export async function deskView(input, deps) {
   const view = input.view;
   if (!VIEWS.includes(view)) fail('invalid_request', `view is one of ${VIEWS.join(', ')}.`);
-  if (input.product !== undefined && !/^[a-z0-9][a-z0-9-]{0,31}$/.test(input.product)) fail('invalid_request', 'product is a product id.');
   const approvals = approvalsIn(input.approvals);
   // with_summary: the tab and the header from one read, so a refresh costs the hub's rate budget once, not twice.
   const withSummary = input.with_summary === true && view !== 'summary';
-  const W = await gather(deps, { hub: withSummary || view !== 'library' || !input.node || /^posts:/.test(input.node), approvals, profiles: withSummary || !['content', 'library'].includes(view) });
+  const W = await gather(deps, { hub: withSummary || view !== 'library' || !input.node || input.node === 'posts', approvals, profiles: withSummary || !['content', 'library'].includes(view) });
   W.cards = cardsIn(input.cards);
   // A TikTok cell's account picker lists every profile, even before any row names one.
-  if (view === 'channel' && !W.profiles && /:tiktok$/.test(input.key ?? '')) W.profiles = await readProfiles(deps.env, deps.fetch);
+  if (view === 'channel' && !W.profiles && input.key === 'tiktok') W.profiles = await readProfiles(deps.env, deps.fetch);
   const out = await viewOf(view, W, input, deps);
-  if (withSummary) out.summary = await summaryView(W, { ...input, view: 'summary' }, deps.store);
+  if (withSummary) out.summary = await summaryView(W, deps.store);
   return out;
 }
 function viewOf(view, W, input, deps) {
   switch (view) {
-    case 'summary': return summaryView(W, input, deps.store);
-    case 'today': return todayView(W, input, deps.store).then(v => withJobs(v, W, input, deps));
+    case 'summary': return summaryView(W, deps.store);
+    case 'today': return todayView(W, deps.store).then(v => withJobs(v, W, deps));
     // The Claude Code jobs that make videos (the ledger video_job and video_import keep), with the first page only.
-    case 'content': return (input.cursor === undefined ? contentJobs(deps, W.now, input.product ?? null) : Promise.resolve(null)).then(claude_code => ({ ...contentView(W, input), claude_code }));
+    case 'content': return (input.cursor === undefined ? contentJobs(deps, W.now) : Promise.resolve(null)).then(claude_code => ({ ...contentView(W, input), claude_code }));
     case 'item': return itemView(W, input, { env: deps.env, fetchImpl: deps.fetch, soot: deps.soot, store: deps.store });
-    case 'channels': return channelsView(W, input);
+    case 'channels': return channelsView(W);
     case 'channel': return channelView(W, input);
     case 'library': return libraryView(W, input).then(v => ({ ...v, root: rootBlock(W, input) }));
     case 'numbers': return numbersView(W, input, deps.store);

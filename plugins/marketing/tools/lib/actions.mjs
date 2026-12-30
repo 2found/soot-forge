@@ -8,7 +8,7 @@ import { fail, eq } from './store.mjs';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { libraryRoot, readText, writeText, exists, segments } from './root.mjs';
 import { saveBrand } from './brand-sheet.mjs';
-import { itemRow, putItem, refFor, itemDir, slugify, markRadar, appendVideo, refreshIndex, loadProducts, askText, tiktokChannelId, normalProduct, targetOf, targetLabel, changelogSection, TZ, FORMATS, ITEM_REF, CHANNEL_KEY, PRODUCT_ID } from './library.mjs';
+import { itemRow, putItem, refFor, itemDir, slugify, markRadar, appendVideo, refreshIndex, loadSetup, askText, tiktokChannelId, normalTarget, targetOf, targetLabel, changelogSection, TZ, FORMATS, ITEM_REF, CHANNEL_KEY } from './library.mjs';
 import { fold as foldAccents } from './guard.mjs';
 import { setPause, setRules, deskState, rulesFor, stopReleases, holdApproved, LOCAL_ID } from './bundle.mjs';
 import { gather, cellFor, isoWeek } from './desk.mjs';
@@ -47,9 +47,9 @@ export async function deskAction(input, deps) {
       const scope = input.scope;
       if (!['all', 'channel', 'account'].includes(scope)) fail('invalid_request', 'scope is all, channel or account.');
       if (scope === 'account') return accountPause(input, deps);
-      if (scope === 'channel' && !CHANNEL_KEY.test(input.channel ?? '')) fail('invalid_request', 'channel is <product>:<channel>.');
+      if (scope === 'channel' && !CHANNEL_KEY.test(input.channel ?? '')) fail('invalid_request', 'channel is blog, x, facebook, tiktok, community or newsletter.');
       // A TikTok cell's state is its accounts' rows: a desk pause on the cell would show nowhere and stop nothing.
-      if (scope === 'channel' && input.channel.endsWith(':tiktok')) fail('invalid_request', 'TikTok pauses per account: use scope "account" with the tiktok-<handle> row.');
+      if (scope === 'channel' && input.channel === 'tiktok') fail('invalid_request', 'TikTok pauses per account: use scope "account" with the tiktok-<handle> row.');
       const paused = input.op === 'pause';
       const at = await setPause(store, { scope, channel: input.channel }, paused, now);
       if (paused) {
@@ -61,8 +61,7 @@ export async function deskAction(input, deps) {
       let still = false;
       if (scope === 'channel' && hubBinding(deps.env).ok) {
         const W = await gather(deps, { hub: true, remember: true });
-        const [product, channel] = input.channel.split(':');
-        still = cellFor(W, product, channel).state === 'signed_out';
+        still = cellFor(W, input.channel).state === 'signed_out';
       }
       return { ok: true, op: input.op, scope, ...(scope === 'channel' ? { channel: input.channel } : {}), paused: false, ...(still ? { still_signed_out: true } : {}) };
     }
@@ -79,7 +78,7 @@ export async function deskAction(input, deps) {
       // The founder's "Quét lại" in Thư viện: the same index refresh library_scan runs, without the hub read.
       const lr = await libraryRoot(deps.env);
       if (!lr.ok) fail('needs_credential', 'Scanning reads the marketing library: set MARKETING_ROOT first.');
-      const { fresh, added, changed, removed } = await refreshIndex(store, lr.root, now);
+      const { fresh, added, changed, removed } = await refreshIndex(store, lr.root, now, deps.team);
       return { ok: true, op: 'scan', files: fresh.length, added, changed, removed };
     }
   }
@@ -114,8 +113,8 @@ async function stop(input, deps) {
     const it = W.items.find(i => i.ref === input.ref);
     if (!it) fail('not_found', `No item ${input.ref} on the desk.`);
     try {
-      await store.insert('library', { path: `planned/${input.ref}`, kind: 'item', product: it.product, channel: null, series: null, campaign: null, title: String(it.title ?? '').slice(0, 300), mtime: stamp, sha: null, ref: input.ref,
-        meta: { ref: input.ref, product: it.product, format: it.format, title: it.title, state: 'stopped', stopped_at: stamp, planned: true, hub_only: true, langs: it.langs.map(({ hub, ...l }) => l), posts: it.posts.map(({ hub, ...p }) => p) } });
+      await store.insert('library', { path: `planned/${input.ref}`, kind: 'item', channel: null, series: null, campaign: null, title: String(it.title ?? '').slice(0, 300), mtime: stamp, sha: null, ref: input.ref,
+        meta: { ref: input.ref, format: it.format, title: it.title, state: 'stopped', stopped_at: stamp, planned: true, hub_only: true, langs: it.langs.map(({ hub, ...l }) => l), posts: it.posts.map(({ hub, ...p }) => p) } });
     } catch (e) { if (e.code !== 'conflict') throw e; }
   }
   const posts = await pullPending(store, input.ref, now);
@@ -126,7 +125,7 @@ async function stop(input, deps) {
 
 async function rules(input, { store }) {
   const key = input.channel;
-  if (!CHANNEL_KEY.test(key ?? '')) fail('invalid_request', 'channel is <product>:<channel>.');
+  if (!CHANNEL_KEY.test(key ?? '')) fail('invalid_request', 'channel is blog, x, facebook, tiktok, community or newsletter.');
   const int = (v, lo, hi, name) => { if (!Number.isInteger(v) || v < lo || v > hi) fail('invalid_request', `${name} is a whole number from ${lo} to ${hi}.`); return v; };
   const s = await deskState(store);
   const cur = rulesFor(s, key);
@@ -160,10 +159,10 @@ async function confirm(input, deps) {
     if (!lr.ok) fail('needs_credential', 'Recording a posted video writes videos.csv: set MARKETING_ROOT first.');
     const delivered = video.meta?.delivery?.[0] ?? null;
     const res = await appendVideo(lr.root, video.channel, { slug: video.campaign, script: delivered, series: video.series ?? '', url: input.url.replace(/\?.*$/, ''), posted: localDay(now, TZ) });
-    await refreshIndex(store, lr.root, now);
+    await refreshIndex(store, lr.root, now, deps.team);
     // The next video waiting for its link, so the sheet can go straight on to it.
     const W = await gather(deps, { hub: false });
-    const line = W.items.filter(i => i.format === 'video' && i.state === 'handoff' && i.product === video.product).sort((a, b) => String(a.waiting_since).localeCompare(String(b.waiting_since)) || a.ref.localeCompare(b.ref));
+    const line = W.items.filter(i => i.format === 'video' && i.state === 'handoff').sort((a, b) => String(a.waiting_since).localeCompare(String(b.waiting_since)) || a.ref.localeCompare(b.ref));
     return { ok: true, op: 'confirm', ref: input.ref, state: 'posted', file: res.file, changed: res.changed, row: res.row, queue: { left: line.length, next: line[0]?.ref ?? null } };
   }
   const local = await confirmLocal(input, deps);
@@ -304,7 +303,7 @@ async function exportNewsletter(input, { store, env, now }) {
   if (r.text_hash && n.hash !== r.text_hash) fail('moved', `${input.ref} changed after it was approved; it needs a new approval before export.`);
   let md;
   try { md = (await readText(lr.root, `${row.meta.dir}/${n.file ?? 'newsletter.md'}`)).replace(/^---\n[\s\S]*?\n---\n?/, '').trim(); } catch { fail('not_found', `${row.meta.dir}/newsletter.md is missing; save the newsletter again.`); }
-  const base = `${row.meta.product}/newsletter/out/${row.meta.slug}`;
+  const base = `newsletter/out/${row.meta.slug}`;
   const html = `<!doctype html>\n<html lang="${n.lang}">\n<head><meta charset="utf-8"><title>${esc(n.subject)}</title></head>\n<body>\n${n.preheader ? `<span style="display:none">${esc(n.preheader)}</span>\n` : ''}<h1>${esc(n.subject)}</h1>\n${mdHtml(md)}\n</body>\n</html>\n`;
   const txt = `${n.subject}\n\n${n.preheader ? `${n.preheader}\n\n` : ''}${mdText(md)}\n`;
   await writeText(lr.root, `${base}.html`, html);
@@ -320,15 +319,13 @@ async function exportNewsletter(input, { store, env, now }) {
 
 // A local part never starts with = + - (a spreadsheet would read the cell as a formula).
 const ADDRESS = /^(?![=+\-])[^\s@,;<>"']{1,64}@[^\s@,;<>"'.][^\s@,;<>"']{0,189}\.[A-Za-z]{2,24}$/;
+const SUBSCRIBERS_FILE = 'newsletter/subscribers.csv';
 export const SUBSCRIBERS_MAX_CHARS = 100000;
-/** subscribers {product, list}: writes <product>/newsletter/subscribers.csv (one address per line, replacing the old
+/** subscribers {list}: writes newsletter/subscribers.csv (one address per line, replacing the old
  *  list) and answers only how many: the desk never shows an address back. */
 async function subscribers(input, { env }) {
-  if (!PRODUCT_ID.test(input.product ?? '')) fail('invalid_request', 'product is a product id.');
   const lr = await libraryRoot(env);
   if (!lr.ok) fail('needs_credential', 'The recipient list is a file in the marketing library: set MARKETING_ROOT first.');
-  const products = await loadProducts({ root: lr.root });
-  if (!products.some(p => p.id === input.product)) fail('invalid_request', `product "${input.product}" is not in products.json.`);
   if (typeof input.list !== 'string' || input.list.length > SUBSCRIBERS_MAX_CHARS) fail('invalid_request', `list is the pasted addresses, at most ${SUBSCRIBERS_MAX_CHARS} characters.`);
   const seen = new Set();
   let skipped = 0;
@@ -340,11 +337,11 @@ async function subscribers(input, { env }) {
     for (const a of found) seen.add(a.toLowerCase());
   }
   if (!seen.size) fail('no_addresses', 'No e-mail address in the list.');
-  await writeText(lr.root, `${input.product}/newsletter/subscribers.csv`, `email\n${[...seen].join('\n')}\n`);
-  return { ok: true, op: 'subscribers', product: input.product, count: seen.size, skipped, file: `${input.product}/newsletter/subscribers.csv` };
+  await writeText(lr.root, SUBSCRIBERS_FILE, `email\n${[...seen].join('\n')}\n`);
+  return { ok: true, op: 'subscribers', count: seen.size, skipped, file: SUBSCRIBERS_FILE };
 }
 
-// ---------- setup (a product from the desk) ----------
+// ---------- setup (what the team tells the desk about itself) ----------
 
 /** "r/selfhosted, Hacker News, dev.to" as targets. */
 function parseTargets(v) {
@@ -379,78 +376,50 @@ async function blogDirOf(root, dir) {
   return rel.split(sep).join('/').replace(/\/+$/, '');
 }
 
-/** Adds a product to products.json, or with `change` rewrites the given fields of one that is there. */
-async function setup(input, { store, env, now }) {
+/** Writes setup.json and brand.md from `setup`: only the given fields move, the rest of the files stays as it is. */
+async function setup(input, { store, env, now, team }) {
   const lr = await libraryRoot(env);
-  if (!lr.ok) fail('needs_credential', 'Adding a product writes products.json: set MARKETING_ROOT first.');
-  let p = input.product;
-  const change = input.change === true;
-  if (!p || typeof p !== 'object' || Array.isArray(p)) fail('invalid_request', 'product is {id, name, site?, langs?, about?, blog?, channels?}.');
-  if (!PRODUCT_ID.test(p.id ?? '')) fail('invalid_request', 'product.id is lower-case letters, digits and "-" (up to 32).');
-  const current = change ? (await loadProducts({ root: lr.root })).find(x => x.id === p.id) : null;
-  if (change && !current) fail('not_found', `products.json has no product ${p.id}; add it with setup and no "change".`);
-  if (change && p.name === undefined) p = { ...p, name: current.name };
-  const name = typeof p.name === 'string' ? p.name.trim() : '';
-  if (!name || name.length > 40) fail('invalid_request', 'product.name is 1 to 40 characters.');
+  if (!lr.ok) fail('needs_credential', 'The setup is a file in the marketing library: set MARKETING_ROOT first.');
+  const p = input.setup;
+  if (!p || typeof p !== 'object' || Array.isArray(p)) fail('invalid_request', 'setup is {name, site?, langs?, about?, voice?, avoid?, blog?, channels?}.');
+  let have = {};
+  if (await exists(lr.root, 'setup.json')) {
+    try { have = JSON.parse(await readText(lr.root, 'setup.json', 64 * 1024)); } catch { have = null; }
+    if (!have || typeof have !== 'object' || Array.isArray(have)) fail('conflict', 'setup.json is not a JSON object; fix it by hand first.');
+  }
+  const name = (typeof p.name === 'string' ? p.name : p.name === undefined ? String(have.name ?? '') : '').trim();
+  if (!name || name.length > 40) fail('invalid_request', 'setup.name is 1 to 40 characters.');
   let site = typeof p.site === 'string' && p.site.trim() ? p.site.trim().replace(/\/+$/, '') : null;
   if (site && !/^https?:\/\//.test(site)) site = `https://${site}`;
-  if (site) { try { const u = new URL(site); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw new Error('host'); } catch { fail('invalid_request', 'product.site is a domain (acme.dev) or an https:// address.'); } }
-  const langs = Array.isArray(p.langs) && p.langs.length ? [...new Set(p.langs)] : ['vi'];
-  if (langs.some(l => !['vi', 'en'].includes(l)) || langs.length > 2) fail('invalid_request', 'product.langs is vi and/or en.');
+  if (site) { try { const u = new URL(site); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw new Error('host'); } catch { fail('invalid_request', 'setup.site is a domain (acme.dev) or an https:// address.'); } }
+  const langs = Array.isArray(p.langs) && p.langs.length ? [...new Set(p.langs)] : have.langs ?? ['vi'];
+  if (p.langs !== undefined && (langs.some(l => !['vi', 'en'].includes(l)) || langs.length > 2)) fail('invalid_request', 'setup.langs is vi and/or en.');
   const about = typeof p.about === 'string' ? p.about.trim() : '';
-  if (about.length > 600) fail('invalid_request', 'product.about is at most 600 characters.');
-  // The brand sheet's parts: given ones replace that part of <id>/brand.md.
+  if (about.length > 600) fail('invalid_request', 'setup.about is at most 600 characters.');
+  // The brand sheet's parts: given ones replace that part of brand.md.
   const sheet = {};
   for (const k of ['voice', 'avoid']) {
     if (p[k] === undefined) continue;
-    if (typeof p[k] !== 'string' || p[k].trim().length > 1500 || /^#{1,2}\s/m.test(p[k])) fail('invalid_request', `product.${k} is plain lines, at most 1500 characters, with no heading.`);
+    if (typeof p[k] !== 'string' || p[k].trim().length > 1500 || /^#{1,2}\s/m.test(p[k])) fail('invalid_request', `setup.${k} is plain lines, at most 1500 characters, with no heading.`);
     sheet[k] = p[k].trim();
   }
   if (about) sheet.about = about;
-  const blog = p.blog === undefined || p.blog === null ? null : p.blog === 'hub' || p.blog === 'none' ? p.blog : typeof p.blog === 'object' ? { dir: await blogDirOf(lr.root, p.blog.dir) } : fail('invalid_request', 'product.blog is "hub", "none" or {dir}.');
+  const blog = p.blog === undefined || p.blog === null ? null : p.blog === 'hub' || p.blog === 'none' ? p.blog : typeof p.blog === 'object' ? { dir: await blogDirOf(lr.root, p.blog.dir) } : fail('invalid_request', 'setup.blog is "hub", "none" or {dir}.');
   const ch = p.channels && typeof p.channels === 'object' ? p.channels : {};
   const account = (v, k) => (v === undefined || v === null || v === '' || v === false ? null : typeof v === 'string' && v.trim().length <= 80 ? v.trim() : fail('invalid_request', `channels.${k} is the account name (up to 80 characters).`));
   const accounts = Object.fromEntries(['x', 'facebook', 'tiktok'].map(k => [k, account(ch[k], k)]).filter(([, v]) => v));
-  const targets = parseTargets(ch.community).map(t => normalProduct({ id: p.id, targets: [t] }).targets[0]).filter(Boolean);
+  const targets = parseTargets(ch.community).map(normalTarget).filter(Boolean);
   if (ch.community && !targets.length) fail('invalid_request', 'channels.community names no place the desk knows (r/<sub>, Hacker News, dev.to, or a name).');
-  const entry = { id: p.id, name, ...(site ? { site } : {}), langs, ...(about ? { about } : {}), ...(blog ? { blog } : {}), ...(Object.keys(accounts).length ? { accounts } : {}), ...(targets.length ? { targets } : {}), ...(ch.newsletter === true ? { newsletter: true } : {}) };
-  // products.json keeps its shape (a list, or {products: [...]}) and every other entry as it is.
-  let raw = { products: [] };
-  if (await exists(lr.root, 'products.json')) {
-    try { raw = JSON.parse(await readText(lr.root, 'products.json', 64 * 1024)); } catch { fail('conflict', 'products.json is not valid JSON; fix it by hand first.'); }
-  }
-  const list = Array.isArray(raw) ? raw : Array.isArray(raw?.products) ? raw.products : fail('conflict', 'products.json is not a list of products; fix it by hand first.');
-  const files = ['products.json', `${p.id}/brand.md`];
-  const have = list.find(x => x?.id === p.id);
-  if (have && change) {
-    // Only what was given moves: a field left out, and one this desk does not know, stay as they are.
-    const given = { ...entry };
-    if (!Array.isArray(p.langs)) delete given.langs;
-    if (given.accounts) given.accounts = { ...(have.accounts && typeof have.accounts === 'object' ? have.accounts : {}), ...given.accounts };
-    const next = { ...have, ...given };
-    if (blog) delete next.blog_dir;
-    const replayed = JSON.stringify(next) === JSON.stringify(have);
-    if (!replayed) {
-      list[list.indexOf(have)] = next;
-      await writeText(lr.root, 'products.json', JSON.stringify(Array.isArray(raw) ? list : { ...raw, products: list }, null, 2) + '\n');
-      await refreshIndex(store, lr.root, now);
-    }
-    const said = Object.keys(sheet).length > 0 && await saveBrand(lr.root, p.id, name, sheet);
-    return { ok: true, op: 'setup', id: p.id, name, files: said ? files : ['products.json'], changed: true, ...(replayed && !said ? { replayed: true } : {}) };
-  }
-  if (have) {
-    if (JSON.stringify(have) === JSON.stringify(entry)) return { ok: true, op: 'setup', id: p.id, name, files, replayed: true };
-    fail('product_exists', `products.json already has ${p.id}: pass change: true to edit it, or pick another id.`);
-  }
-  if (list.length >= 12) fail('invalid_request', 'The desk shows at most 12 products.');
-  list.push(entry);
-  await writeText(lr.root, 'products.json', JSON.stringify(Array.isArray(raw) ? list : { ...raw, products: list }, null, 2) + '\n');
-  if (!(await exists(lr.root, `${p.id}/brand.md`))) {
-    await writeText(lr.root, `${p.id}/brand.md`, `# ${name}\n\n${about || 'Sản phẩm này làm gì, cho ai.'}\n\n## Giọng\n\n- \n\n## Không nói\n\n- \n`);
-    if (sheet.voice || sheet.avoid) await saveBrand(lr.root, p.id, name, sheet);
-  }
-  await refreshIndex(store, lr.root, now);
-  return { ok: true, op: 'setup', id: p.id, name, files, site };
+  const next = { ...have, name, langs, ...(site ? { site } : {}), ...(about ? { about } : {}), ...(blog ? { blog } : {}), ...(Object.keys(accounts).length ? { accounts: { ...(have.accounts && typeof have.accounts === 'object' ? have.accounts : {}), ...accounts } } : {}), ...(targets.length ? { targets } : {}), ...(ch.newsletter === true ? { newsletter: true } : {}) };
+  if (blog) delete next.blog_dir;
+  const wrote = JSON.stringify(next) !== JSON.stringify(have);
+  if (wrote) await writeText(lr.root, 'setup.json', JSON.stringify(next, null, 2) + '\n');
+  const template = !(await exists(lr.root, 'brand.md'));
+  if (template) await writeText(lr.root, 'brand.md', `# ${name}\n\n${about || 'Làm gì, cho ai.'}\n\n## Giọng\n\n- \n\n## Không nói\n\n- \n`);
+  const said = Object.keys(sheet).length > 0 && await saveBrand(lr.root, name, sheet);
+  if (wrote) await refreshIndex(store, lr.root, now, team);
+  const files = [...(wrote ? ['setup.json'] : []), ...(template || said ? ['brand.md'] : [])];
+  return { ok: true, op: 'setup', name, files, ...(files.length ? {} : { replayed: true }) };
 }
 
 // ---------- pause / resume one account row ----------
@@ -476,12 +445,12 @@ async function accountPause(input, deps) {
 
 // ---------- mark (radar Onboard?) ----------
 
-async function mark(input, { store, env, now }) {
+async function mark(input, { store, env, now, team }) {
   const lr = await libraryRoot(env);
   if (!lr.ok) fail('needs_credential', 'Marking a radar row writes the library: set MARKETING_ROOT first.');
   const onboard = input.onboard === undefined ? null : input.onboard;
   const res = await markRadar(lr.root, input.file, input.row, onboard);
-  if (res.changed) await refreshIndex(store, lr.root, now);
+  if (res.changed) await refreshIndex(store, lr.root, now, team);
   return { ok: true, op: 'mark', file: input.file, row: res.row, onboard: res.onboard, changed: res.changed };
 }
 
@@ -489,50 +458,46 @@ async function mark(input, { store, env, now }) {
 
 const CREATE_CHANNELS = ['blog', 'x', 'facebook', 'tiktok', 'community', 'newsletter'];
 const DEFAULT_CHANNELS = { community: ['community'], newsletter: ['newsletter'], launch: ['blog', 'x', 'community'] };
-async function create(input, { store, env, now }) {
-  const product = input.product;
-  if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(product ?? '')) fail('invalid_request', 'product is a product id.');
+async function create(input, { store, env, now, team }) {
   if (!FORMATS.has(input.format)) fail('invalid_request', `format is ${[...FORMATS].join(', ')}.`);
   const format = input.format;
   const lr = await libraryRoot(env);
-  const products = await loadProducts({ root: lr.ok ? lr.root : null, hubSites: [product] });
-  const prod = products.find(p => p.id === product);
-  if (!prod) fail('invalid_request', `product "${product}" is not in products.json.`);
-  // Where a community post goes: one of the product's targets, or a place the founder names.
-  const target = format === 'community' ? targetOf(input.target, prod) ?? prod.targets[0] ?? fail('invalid_request', `target is one of ${product}'s community places, or {kind: "other", name}; ${product} has none yet.`)
+  const setup = await loadSetup(lr.ok ? lr.root : null, team);
+  // Where a community post goes: one of the team's targets, or a place the founder names.
+  const target = format === 'community' ? targetOf(input.target, setup) ?? setup.targets[0] ?? fail('invalid_request', 'target is one of the team\'s community places, or {kind: "other", name}; there is none yet.')
     : format === 'launch' ? { id: 'hn', kind: 'hn' } : input.target !== undefined ? fail('invalid_request', 'target belongs to a community item.') : null;
   const SOURCES = { newsletter: ['week', 'topic'], launch: ['changelog', 'paste'] };
   if (input.source !== undefined && !SOURCES[format]?.includes(input.source)) fail('invalid_request', SOURCES[format] ? `source is ${SOURCES[format].join(' or ')}.` : 'source belongs to a newsletter or a launch item.');
-  const source = format === 'newsletter' ? input.source ?? 'week' : format === 'launch' ? input.source ?? (prod.changelog ? 'changelog' : 'paste') : null;
-  if (format === 'launch' && source === 'changelog' && !prod.changelog) fail('invalid_request', `${product} names no changelog in products.json; paste the release notes (source: "paste").`);
+  const source = format === 'newsletter' ? input.source ?? 'week' : format === 'launch' ? input.source ?? (setup.changelog ? 'changelog' : 'paste') : null;
+  if (format === 'launch' && source === 'changelog' && !setup.changelog) fail('invalid_request', 'setup.json names no changelog; paste the release notes (source: "paste").');
   const notes = typeof input.changelog === 'string' ? input.changelog.trim() : '';
   if (notes.length > 20000) fail('invalid_request', 'changelog is at most 20000 characters.');
   if (format === 'launch' && source === 'paste' && !notes) fail('invalid_request', 'A launch from pasted notes needs changelog (the release notes).');
-  const section = format === 'launch' && source === 'changelog' ? await changelogSection(lr.ok ? lr.root : null, prod.changelog) : null;
-  if (format === 'launch' && source === 'changelog' && !section) fail('invalid_request', `${prod.changelog} has no release section to read; paste the release notes (source: "paste").`);
+  const section = format === 'launch' && source === 'changelog' ? await changelogSection(lr.ok ? lr.root : null, setup.changelog) : null;
+  if (format === 'launch' && source === 'changelog' && !section) fail('invalid_request', `${setup.changelog} has no release section to read; paste the release notes (source: "paste").`);
   const version = section?.version ?? null;
   // A launch or the week's newsletter can be asked for without a topic: the desk names it.
   let topic = typeof input.topic === 'string' ? input.topic.trim() : '';
-  if (!topic && format === 'launch') topic = `Ra mắt ${prod.name}${version ? ` ${version}` : ''}`;
+  if (!topic && format === 'launch') topic = `Ra mắt ${setup.name ?? 'bản mới'}${version ? ` ${version}` : ''}`;
   if (!topic && format === 'newsletter' && source === 'week') topic = `Bản tin ${isoWeek(now)}`;
   if (!topic || topic.length > 1000) fail('invalid_request', 'topic is 1 to 1000 characters.');
   const asked = Array.isArray(input.channels) ? [...new Set(input.channels)].filter(c => CREATE_CHANNELS.includes(c)).slice(0, 6) : [];
   const channels = asked.length ? asked : DEFAULT_CHANNELS[format] ?? [];
   const series = typeof input.series === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(input.series) ? input.series : null;
   const day = localDay(now, TZ);
-  // Keyed on what was asked: the same product, format and topic on the same day is one item.
-  const ref = refFor(`create:${product}:${input.format}:${fold(topic)}:${day}`);
+  // Keyed on what was asked: the same format and topic on the same day is one item.
+  const ref = refFor(`create:${input.format}:${fold(topic)}:${day}`);
   const to = input.format === 'video' ? 'producer' : 'writer';
   const title = topic.split(/\n|:\s/)[0].trim().slice(0, 120);
   let row = await itemRow(store, ref);
   const replayed = !!row;
   if (!row) {
     const slug = slugify(title.split(/\s+/).slice(0, 8).join(' '));
-    const meta = { ref, product, format: input.format, slug, day, dir: itemDir(product, day, slug), title, topic, series, want: channels, state: 'asked', to, asked_at: new Date(now).toISOString(), created_at: new Date(now).toISOString(), by: 'desk', langs: [], posts: [],
+    const meta = { ref, format: input.format, slug, day, dir: itemDir(day, slug), title, topic, series, want: channels, state: 'asked', to, asked_at: new Date(now).toISOString(), created_at: new Date(now).toISOString(), by: 'desk', langs: [], posts: [],
       ...(target ? { target } : {}), ...(source ? { source_kind: source } : {}), ...(notes || section ? { changelog: notes || section.text } : {}), ...(version ? { version } : {}) };
     row = await putItem(store, lr.ok ? lr.root : null, meta, { now });
   }
   const m = row.meta ?? {};
-  const ask_text = askText({ ref, to, format: input.format, product: prod.name, topic, channels, series, tiktok: (prod.tiktok_accounts ?? []).map(a => tiktokChannelId(a.handle)), target: m.target ?? target, source: m.source_kind ?? source, changelog: m.version ?? null, notes: m.changelog ?? null });
+  const ask_text = askText({ ref, to, format: input.format, topic, channels, series, tiktok: setup.tiktok_accounts.map(a => tiktokChannelId(a.handle)), target: m.target ?? target, source: m.source_kind ?? source, changelog: m.version ?? null, notes: m.changelog ?? null });
   return { ok: true, op: 'create', ref, to, stage: 'making', state: 'asked', ask_text, channels, ...(target ? { target: { ...target, label: targetLabel(target) } } : {}), ...(replayed ? { replayed: true } : {}), dir: row.meta?.dir ?? null };
 }

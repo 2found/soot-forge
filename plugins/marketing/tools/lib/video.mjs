@@ -231,7 +231,7 @@ async function importVideo(input, deps) {
   if (/^H[0-9]{1,2}$/.test(delivery?.hook ?? '')) hook = delivery.hook;
   // The pretest judged the hook mvf rendered; a different one has no score.
   if (pretest.passed && pretest.chosen !== hook) Object.assign(pretest, { passed: false, reason: `Video dựng câu mở đầu ${hook}, nhưng Micro Fish chọn ${pretest.chosen}; vẫn là nháp.` });
-  const title = String(input.title ?? script?.spine?.question ?? camp.product ?? sid).slice(0, 200);
+  const title = String(input.title ?? script?.spine?.question ?? sid).slice(0, 200);
   const key = `${campaign}#${sid}/${hook}/${canvas}`;
   const out = [];
   // A TikTok video goes out with the running campaign's TikTok link (its short link, utm_source=tiktok) unless the caption already holds it.

@@ -6,8 +6,6 @@ import { MarketingError, eq } from './store.mjs';
 import { gsc_sync, setSetting } from './ops.mjs';
 import { campaign_report } from './campaign.mjs';
 import { video_stats } from './stats.mjs';
-import { libraryRoot } from './root.mjs';
-import { loadProducts } from './library.mjs';
 import { geoOwed } from './geo.mjs';
 import { localDay } from './time.mjs';
 
@@ -32,20 +30,13 @@ function detail(name, out) {
   return { rows: out.rows, videos: out.videos, ...(out.top?.length ? { top: out.top.slice(0, 5) } : {}), ...(out.why ? { why: out.why } : {}) };
 }
 
-/** The products named in products.json, or none when the library cannot be read. */
-async function productIds(env) {
-  const lr = await libraryRoot(env);
-  if (!lr.ok) return [];
-  return (await loadProducts({ root: lr.root }).catch(() => [])).map(p => p.id);
-}
-
 /**
  * measure {days?}: reads all three inputs. `ok` is true when no part failed; `missing` lists the inputs that are not set up.
- * Notifies once a week (what changed, what is missing) and when a campaign has something to record, and names, in the
- * first week of a month, the products whose GEO check is still owed (`geo_due`, recorded with geo_record).
+ * Notifies once a week (what changed, what is missing) and when a campaign has something to record, and says, in the
+ * first week of a month, whether the GEO check is still owed (`geo_due`, recorded with geo_record).
  */
 export async function measure(input, deps) {
-  const { store, now, env } = deps;
+  const { store, now } = deps;
   const gsc = await part('gsc', () => gsc_sync(input.days ? { days: input.days } : {}, deps));
   const campaign = await part('campaign', () => campaign_report({}, deps));
   const video = await part('video_stats', () => video_stats({}, deps));
@@ -55,12 +46,12 @@ export async function measure(input, deps) {
   const today = localDay(now);
   const settings = (await store.one('settings', [eq('key', 'measure')]))?.value ?? {};
   const weekly = !settings.notified_at || now - Date.parse(settings.notified_at) >= WEEK;
-  const geo_due = Number(today.slice(8, 10)) <= 7 ? await geoOwed(store, await productIds(env), now).catch(() => []) : [];
-  const geoNew = geo_due.length > 0 && settings.geo_month !== today.slice(0, 7);
+  const geo_due = Number(today.slice(8, 10)) <= 7 && await geoOwed(store, now).catch(() => false);
+  const geoNew = geo_due && settings.geo_month !== today.slice(0, 7);
   const act = campaign.outcomes?.length > 0 || campaign.tell?.length > 0 || campaign.tokens_due?.length > 0;
   const notify = (input.schedule === true && (weekly || geoNew)) || act;
   if (notify) await setSetting(store, 'measure', { notified_at: weekly && input.schedule === true ? new Date(now).toISOString() : settings.notified_at ?? null, geo_month: geoNew ? today.slice(0, 7) : settings.geo_month ?? null }).catch(() => {});
   return { ok: Object.values(parts).every(p => p.ok), missing, ...parts, geo_due,
     ...(needs ? { needs_person: needs.needs_person } : {}), notify, wake: notify,
-    ...(notify ? { summary: `Weekly read: ${missing.length ? `missing inputs ${missing.join(', ')} (reported as data, not a blocker); ` : ''}${geo_due.length ? `GEO check due for ${geo_due.join(', ')} (ask each fixed customer question, record with geo_record); ` : ''}write what worked into the Editor's plan.` } : {}) };
+    ...(notify ? { summary: `Weekly read: ${missing.length ? `missing inputs ${missing.join(', ')} (reported as data, not a blocker); ` : ''}${geo_due ? 'GEO check due (ask each fixed customer question, record with geo_record); ' : ''}write what worked into the Editor's plan.` } : {}) };
 }

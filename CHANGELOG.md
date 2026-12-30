@@ -11,6 +11,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 - **Team templates.** Chăm sóc khách, Nội dung và blog, Theo khách mua hàng, Canh trang web: each names its assistants, plugins, repeats and what it needs from you, so the app can walk you through the setup. They ship as `cards.json` and one `.sootteam` each. An older Soot ignores them.
 
 - **A plugin's product is the team it runs in** (`SOOT_TEAM`). crm, voc, marketing, product-loop and small-business no longer read `SOOT_PROJECT`, and marketing's standing rule names `team` and `site`.
+- **marketing: a team markets one product, and nobody picks it.** The product bar, "Thêm sản phẩm" and every `product` input are gone; Kênh đăng is one card of the team's channels, and "Sửa phần khai báo" there changes what you told it. The library holds one `setup.json` (was `products.json`), `brand.md` and `radar.json` at its root and items in `content/<day>-<slug>/`: a library made before needs its folders moved.
 - **Task templates name no product.** `product:` is gone from every template, and `${product}` is `${team}`. This needs the Soot version that has one team per product.
 
 **Update Soot first.** The customer chats screen needs the Soot version that serves a team's desk (mini app level 6); an older one shows no tab.

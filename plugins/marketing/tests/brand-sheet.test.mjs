@@ -1,7 +1,7 @@
 // The brand sheet: three parts the person and the team's assistant edit, everything else on the page kept.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { world } from './desk-world.mjs';
 import { readBrand, writeBrand } from '../tools/lib/brand-sheet.mjs';
@@ -23,16 +23,15 @@ test('a page with no title or sections, or none at all, gets them', () => {
 
 test('setup writes the sheet, the library shows it, and the same words twice write once', async () => {
   const w = await world({ hub: false });
-  const file = join(w.root, 'acme', 'brand.md');
-  await mkdir(join(w.root, 'acme'), { recursive: true });
+  const file = join(w.root, 'brand.md');
   await writeFile(file, '# Acme\n\nCũ.\n\n## Ghi chú\n\nGiữ.\n');
-  const save = { op: 'setup', change: true, product: { id: 'acme', about: 'Truyện cho người bận.', voice: 'gần gũi', avoid: 'không hứa' } };
+  const save = { op: 'setup', setup: { about: 'Truyện cho người bận.', voice: 'gần gũi', avoid: 'không hứa' } };
   const out = await w.act(save);
-  assert.deepEqual([out.ok, out.files, out.replayed], [true, ['products.json', 'acme/brand.md'], undefined], JSON.stringify(out));
+  assert.deepEqual([out.ok, out.files, out.replayed], [true, ['setup.json', 'brand.md'], undefined], JSON.stringify(out));
   assert.match(await readFile(file, 'utf8'), /^# Acme\n\nTruyện cho người bận\.\n\n## Ghi chú\n\nGiữ\.\n\n## Giọng\n\ngần gũi\n\n## Không nói\n\nkhông hứa\n$/);
   assert.equal((await w.act(save)).replayed, true);
-  const d = (await w.view({ view: 'library', node: 'brand:acme' })).detail;
-  assert.deepEqual([d.kind, d.product, d.about, d.voice, d.avoid], ['brand', 'acme', 'Truyện cho người bận.', 'gần gũi', 'không hứa']);
-  assert.equal((await w.act({ ...save, product: { id: 'acme', voice: '## Giọng\nx' } })).error.code, 'invalid_request');
-  assert.equal((await w.act({ ...save, product: { id: 'acme', voice: 'x'.repeat(1501) } })).error.code, 'invalid_request');
+  const d = (await w.view({ view: 'library', node: 'brand' })).detail;
+  assert.deepEqual([d.kind, d.about, d.voice, d.avoid], ['brand', 'Truyện cho người bận.', 'gần gũi', 'không hứa']);
+  assert.equal((await w.act({ ...save, setup: { voice: '## Giọng\nx' } })).error.code, 'invalid_request');
+  assert.equal((await w.act({ ...save, setup: { voice: 'x'.repeat(1501) } })).error.code, 'invalid_request');
 });

@@ -52,35 +52,35 @@ function tasksRuntime({ scopes = ['tasks.send', 'tasks.read'], teams = ['team:xu
   return rt;
 }
 
-async function setup(t, { articles = 1, product = 'acme', accounts = ['acme'], title = 'Demo story', env = runtimeEnv(), ...o } = {}) {
+async function setup(t, { articles = 1, accounts = ['acme'], title = 'Demo story', env = runtimeEnv(), ...o } = {}) {
   const data = realpathSync(mkdtempSync(join(tmpdir(), 'factory-send-')));
   t.after(() => rmSync(data, { recursive: true, force: true }));
   const w = { now: T0, root: join(data, 'MARKETING_ROOT'), work: join(data, 'work'), rt: tasksRuntime(o) };
-  put(w.root, 'products.json', { products: [{ id: product, name: 'Acme', video_channels: accounts.map(a => `${a}-video`), accounts: { tiktok: accounts.map(a => ({ handle: a, video_channel: `${a}-video` })) } }] });
+  put(w.root, 'setup.json', { name: 'Acme', video_channels: accounts.map(a => `${a}-video`), accounts: { tiktok: accounts.map(a => ({ handle: a, video_channel: `${a}-video` })) } });
   for (const a of accounts) put(w.root, `channels/${a}-video/AGENTS.md`, '# Video\n');
   mkdirSync(w.work, { recursive: true });
   w.store = fakeStore({ clock: () => w.now });
-  w.env = { MARKETING_ROOT: w.root, WORK_FILES: w.work, ...env };
+  w.env = { SOOT_TEAM: 'growth', MARKETING_ROOT: w.root, WORK_FILES: w.work, ...env };
   w.call = (name, input) => run(name, { input }, { store: w.store, now: w.now, env: w.env, fetchImpl: w.rt.fetch });
   w.jobs = () => w.store.data.settings.find(s => s.key === 'video_jobs')?.value.jobs ?? [];
-  w.send = (more = {}) => w.call('video_brief', { product, send: true, to: 'team:xuong', ...more });
+  w.send = (more = {}) => w.call('video_brief', { send: true, to: 'team:xuong', ...more });
   w.follow = () => w.call('video_job', { follow: true });
-  w.article = (i, name = `${title} ${i}`) => w.store.insert('posts', { ref: `P-00000000A${i}`, kind: 'article', channel: `blog-${product}`, title: name, brief: { title: name }, body: 'A story.', state: 'published', revision: 1, content_hash: 'h', url: `https://acme.example/${i}` });
+  w.article = (i, name = `${title} ${i}`) => w.store.insert('posts', { ref: `P-00000000A${i}`, kind: 'article', channel: 'blog-acme', title: name, brief: { title: name }, body: 'A story.', state: 'published', revision: 1, content_hash: 'h', url: `https://acme.example/${i}` });
   w.row = async (view = 'today') => { const v = await w.call('page_view', { view }); return (view === 'today' ? v.jobs : v.claude_code)?.rows[0]; };
-  await w.call('channels_setup', { from_products: true, channels: [] });
+  await w.call('channels_setup', { from_setup: true, channels: [] });
   for (const a of accounts) await w.store.update('channels', [eq('key', `tiktok-${a}`)], { paused: false, paused_reason: null });
   for (let i = 1; i <= articles; i++) await w.article(i);
   return w;
 }
-const signal = (w) => w.store.insert('signals', { ref: 'RS-0000000A', product: 'acme', state: 'kept', action: 'video', score: 3, title: 'Outside headline', summary: 'Outside words', url: 'https://news.example/1', found_at: new Date(T0).toISOString() });
-const planned = (w) => w.store.insert('library', { kind: 'item', path: 'acme/items/ep', product: 'acme', meta: { ref: 'MK-0000A1', product: 'acme', format: 'video', to: 'producer', state: 'asked', title: 'Episode one', topic: 'A scene', asked_at: new Date(T0).toISOString() } });
+const signal = (w) => w.store.insert('signals', { ref: 'RS-0000000A', state: 'kept', action: 'video', score: 3, title: 'Outside headline', summary: 'Outside words', url: 'https://news.example/1', found_at: new Date(T0).toISOString() });
+const planned = (w) => w.store.insert('library', { kind: 'item', path: 'content/ep/meta.json', meta: { ref: 'MK-0000A1', format: 'video', to: 'producer', state: 'asked', title: 'Episode one', topic: 'A scene', asked_at: new Date(T0).toISOString() } });
 const failed = { state: 'failed', reason: 'reply_failed', reply: { state: 'done', summary: 'outcome: failed\nThiếu giọng đọc.', at: new Date(T0 + H).toISOString() } };
 const done = { state: 'done', reason: 'reply_done', reply: { state: 'done', summary: 'outcome: done\nXong.', at: new Date(T0 + H).toISOString() }, files: ['s1.mp4'] };
 
 function handed(base, at, request_id) {
   const d = `${at}/08-delivery/s1-9x16`;
   put(base, `${at}/result.json`, { request_id });
-  put(base, `${at}/campaign.json`, { slug: 'demo', product: 'acme' });
+  put(base, `${at}/campaign.json`, { slug: 'demo' });
   put(base, `${at}/05-scripts/s1.json`, { id: 's1', spine: { question: 'Demo' }, beats: [{ role: 'hook', onscreen: 'Nghe thử' }] });
   put(base, `${at}/06-pretest/r1/decision.json`, { method: 'agent-panel', winner: 's1/H1', decided_at: '2026-12-30T02:00:00Z' });
   put(base, `${d}/delivery.json`, { script: 's1', hook: 'H1', canvas: '9x16', files: { tiktok: { video: '08-delivery/s1-9x16/tiktok/s1.mp4', fails: 0, qa: [] } } });
@@ -98,12 +98,13 @@ test('the schedule sends the whole brief itself; a rerun sends nothing more', as
   assert.deepEqual([out.ok, out.notify, out.sent.length, out.sent[0].task], [true, false, 1, 'task-1']);
   const [post] = w.rt.posts;
   assert.deepEqual(Object.keys(post).sort(), ['detail', 'guest', 'project', 'request_id', 'title', 'to']);
+  assert.equal(post.project, 'growth', 'the asking team');
   assert.ok(post.detail.includes('Demo story 1') && post.detail.includes(`{"request_id": "${post.request_id}"}`), 'the brief as it is');
   assert.deepEqual(w.jobs().map(j => [j.state, j.task, j.sent_by, j.out]), [['running', 'task-1', 'plugin', undefined]]);
   assert.deepEqual([(await w.send()).reason, w.rt.works.length], ['already_briefed', 1]);
   // The address was said once.
   w.now += DAY; await w.article(2);
-  assert.equal((await w.call('video_brief', { product: 'acme', send: true })).sent.length, 1);
+  assert.equal((await w.call('video_brief', { send: true })).sent.length, 1);
 });
 
 test('one call covers every account; a signed-out one and one with three videos waiting get none', async (t) => {
@@ -118,13 +119,13 @@ test('one call covers every account; a signed-out one and one with three videos 
 test('guest: every source says whose words it carries', async (t) => {
   const w = await setup(t);
   await signal(w); await planned(w);
-  await w.store.insert('releases', { key: 'BL-1', bundle: 'B-1', ref: 'BL-1', product: 'acme', channel: 'blog', state: 'posted', url: 'https://acme.example/live', title: 'Live post', slot_at: new Date(T0).toISOString() });
-  const all = await videoSources(w.store, { product: 'acme', sourceState: 'published', articles: rows => rows.filter(p => p.kind === 'article') });
+  await w.store.insert('releases', { key: 'BL-1', bundle: 'B-1', ref: 'BL-1', channel: 'blog', state: 'posted', url: 'https://acme.example/live', title: 'Live post', slot_at: new Date(T0).toISOString() });
+  const all = await videoSources(w.store, { sourceState: 'published', articles: rows => rows.filter(p => p.kind === 'article') });
   assert.deepEqual(all.map(s => [s.ref, s.guest]), [['MK-0000A1', false], ['RS-0000000A', true], ['BL-1', false], ['P-00000000A1', false]]);
 });
 
 test('guest: a plan item, a live post and an article are sent with false, which is what opens the video for the team', async (t) => {
-  for (const [name, add, articles] of [['plan', planned, 0], ['live', (w) => w.store.insert('releases', { key: 'BL-1', bundle: 'B-1', ref: 'BL-1', product: 'acme', channel: 'blog', state: 'posted', url: 'https://acme.example/live', title: 'Live post', slot_at: new Date(T0).toISOString() }), 0], ['article', () => {}, 1]]) {
+  for (const [name, add, articles] of [['plan', planned, 0], ['live', (w) => w.store.insert('releases', { key: 'BL-1', bundle: 'B-1', ref: 'BL-1', channel: 'blog', state: 'posted', url: 'https://acme.example/live', title: 'Live post', slot_at: new Date(T0).toISOString() }), 0], ['article', () => {}, 1]]) {
     const w = await setup(t, { articles });
     await add(w);
     assert.equal((await w.send()).sent.length, 1, name);
@@ -150,7 +151,7 @@ test('guest: a Radar signal never goes through the plugin; the Soot gets the bri
   await signal(w);
   const out = await w.send();
   assert.deepEqual([out.notify, out.needs, out.why, out.sent.length, w.rt.posts.length], [true, 'send', 'outside_words', 0, 0]);
-  assert.deepEqual(Object.keys(out.brief).sort(), ['detail', 'key', 'project', 'request_id', 'title']);
+  assert.deepEqual(Object.keys(out.brief).sort(), ['detail', 'key', 'request_id', 'title']);
   assert.ok(out.brief.detail.includes('Outside headline'));
   await w.follow();
   assert.equal(w.rt.posts.length, 0);
@@ -202,13 +203,13 @@ test('an unknown team: the address is forgotten and asked for again, then the ke
   assert.match(no.error, /mail_unknown_target/);
   const id = w.jobs()[0].request_id;
   assert.deepEqual((await w.follow()).unsent.map(x => x.why), ['mail_unknown_target']);
-  assert.equal((await w.call('video_brief', { product: 'acme', send: true })).needs, 'to');
+  assert.equal((await w.call('video_brief', { send: true })).needs, 'to');
   assert.deepEqual((await w.send()).sent.map(x => x.request_id), [id]);
   await assert.rejects(w.send({ to: 'team:xuong@mac' }), { code: 'invalid_request', message: /another machine/ });
 });
 
 test('request_id: after a failure the one retry is new work under a new id, also when the key is cut; a second failure ends it', async (t) => {
-  for (const o of [{}, { product: 'a-product-with-a-very-long-name1', title: 'Một tiêu đề rất dài để chắc chắn bị cắt ở giữa chừng khi làm khóa' }]) {
+  for (const o of [{}, { title: 'Một tiêu đề rất dài để chắc chắn bị cắt ở giữa chừng khi làm khóa' }]) {
     const w = await setup(t, o);
     const [one] = (await w.send()).sent;
     w.rt.set(0, failed);

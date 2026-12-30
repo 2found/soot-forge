@@ -85,9 +85,9 @@ test('the preview limit counts bytes, as the host does: Vietnamese text under 39
   const plugin = async (ch, slug) => {
     const t = ch.repeat(190), body = ch.repeat(900);
     const langs = ['vi', 'en'].map(lang => ({ lang, title: t, summary: 's', body: 'Nội dung.', slug: `${slug}-${lang}` }));
-    const s = await w.call('item_save', { product: 'acme', slug, format: 'launch', langs, community: { target: { kind: 'other', name: 'Diễn đàn' }, title: ch.repeat(290), body } });
+    const s = await w.call('item_save', { slug, format: 'launch', langs, community: { target: { kind: 'other', name: 'Diễn đàn' }, title: ch.repeat(290), body } });
     assert.equal(s.ok, true, JSON.stringify(s));
-    return { ref: s.ref, product: 'acme', posts: [
+    return { ref: s.ref, posts: [
       ...langs.map(l => ({ channel: 'blog', lang: l.lang, site: 'acme', slug: l.slug, revision: s.blog.find(b => b.lang === l.lang).revision, title: t })),
       { channel: 'community', lang: s.community.lang, revision: s.community.revision, title: ch.repeat(290), body },
     ] };
@@ -124,7 +124,7 @@ test('pausing takes back an X post the hub already queued for the Poster; resumi
   w.now = Date.parse(x.slot_at) + MIN;
   await w.call('release_due', {});
   assert.equal([...w.hub.social.values()][0].status, 'approved');
-  const paused = await w.act({ op: 'pause', scope: 'channel', channel: 'acme:x' });
+  const paused = await w.act({ op: 'pause', scope: 'channel', channel: 'x' });
   assert.equal(paused.withdrawn, 1, JSON.stringify(paused));
   assert.equal([...w.hub.social.values()][0].status, 'draft');
   assert.equal(w.hub.poster('published'), null, 'the Poster has nothing to take while paused');
@@ -132,7 +132,7 @@ test('pausing takes back an X post the hub already queued for the Poster; resumi
   w.now += 5 * MIN;
   const held = await w.call('release_due', {});
   assert.deepEqual(held.held.map(h => h.reason), ['paused']);
-  await w.act({ op: 'resume', scope: 'channel', channel: 'acme:x' });
+  await w.act({ op: 'resume', scope: 'channel', channel: 'x' });
   await w.call('release_due', {});
   assert.equal(w.store.data.releases[1].state, 'approved', 'released again with the revision the hub now holds');
   assert.equal(w.store.data.releases[1].reason, null, 'the pause reason does not outlive the pause');

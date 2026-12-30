@@ -41,21 +41,21 @@ test('measure notifies once a week and tolerates the extra keys a schedule step 
   assert.equal((await w.call('measure', {})).notify, false, 'only the schedule carries the weekly note');
 });
 
-test('measure names the products whose GEO check is owed in the first week of a month, once, and not later in the month', async () => {
+test('measure says the GEO check is owed in the first week of a month, once, and not later in the month', async () => {
   const root = mkdtempSync(join(tmpdir(), 'geo-'));
-  writeFileSync(join(root, 'products.json'), JSON.stringify([{ id: 'alpha' }, { id: 'beta' }]));
+  writeFileSync(join(root, 'setup.json'), JSON.stringify({ name: 'Alpha' }));
   const w = world({ ...gone, MARKETING_ROOT: root }, FIRST_WEEK);
   const out = await w.call('measure', { schedule: true });
-  assert.deepEqual(out.geo_due, ['alpha', 'beta']);
-  assert.match(out.summary, /GEO check due for alpha, beta/);
-  await w.call('geo_record', { product: 'alpha', engine: 'chatgpt', question: 'Truyện nào hay?', mentioned: true });
-  assert.deepEqual((await w.call('measure', { schedule: true })).geo_due, ['beta'], 'a recorded product is no longer owed');
-  assert.deepEqual((await world({ ...gone, MARKETING_ROOT: root }, T0).call('measure', { schedule: true })).geo_due, [], 'mid-month owes nothing');
+  assert.equal(out.geo_due, true);
+  assert.match(out.summary, /GEO check/);
+  await w.call('geo_record', { engine: 'chatgpt', question: 'Truyện nào hay?', mentioned: true });
+  assert.equal((await w.call('measure', { schedule: true })).geo_due, false, 'a recorded check is no longer owed');
+  assert.equal((await world({ ...gone, MARKETING_ROOT: root }, T0).call('measure', { schedule: true })).geo_due, false, 'mid-month owes nothing');
 });
 
 test('measure non-happy: a failing part is reported as that part and never throws; a revoked Google sign-in raises the sign-in signal', async () => {
   const root = mkdtempSync(join(tmpdir(), 'gsc-'));
-  writeFileSync(join(root, 'products.json'), JSON.stringify([{ id: 'alpha', site: 'alpha.example' }]));
+  writeFileSync(join(root, 'setup.json'), JSON.stringify({ name: 'Alpha', site: 'alpha.example' }));
   const w = world({ ...gone, GSC_GOOGLE: 'not json', MARKETING_ROOT: root });
   await w.store.insert('settings', { key: 'gsc', value: { state: 'ok' } });
   const out = await w.call('measure', { schedule: true });
@@ -65,9 +65,9 @@ test('measure non-happy: a failing part is reported as that part and never throw
   assert.equal(out.campaign.ok, true, 'the other parts still ran');
 });
 
-test('geo_record keeps one row per product, engine, question and day; a rerun replays, a changed rerun updates', async () => {
+test('geo_record keeps one row per engine, question and day; a rerun replays, a changed rerun updates', async () => {
   const w = world();
-  const a = { product: 'alpha', engine: 'perplexity', question: 'Đọc truyện chữ ở đâu?', mentioned: false, cited: ['https://a.example/x'] };
+  const a = { engine: 'perplexity', question: 'Đọc truyện chữ ở đâu?', mentioned: false, cited: ['https://a.example/x'] };
   const first = await w.call('geo_record', a);
   assert.deepEqual([first.ok, first.recorded], [true, true]);
   const again = await w.call('geo_record', a);
@@ -83,11 +83,10 @@ test('geo_record keeps one row per product, engine, question and day; a rerun re
 
 test('geo_record non-happy: bad input is refused, a preflight writes nothing', async () => {
   const w = world();
-  await assert.rejects(() => w.call('geo_record', { product: 'Alpha!', engine: 'x', question: 'q', mentioned: true }), /product/);
-  await assert.rejects(() => w.call('geo_record', { product: 'alpha', engine: 'x', question: '  ', mentioned: true }), /question/);
-  await assert.rejects(() => w.call('geo_record', { product: 'alpha', engine: 'x', question: 'q' }), /mentioned/);
-  await assert.rejects(() => w.call('geo_record', { product: 'alpha', engine: 'x', question: 'q', mentioned: true, day: '2026-13-45' }), /day/);
-  const pre = await run('geo_record', { input: { product: 'alpha', engine: 'x', question: 'q', mentioned: true }, hook: 'tool.preflight' }, { store: w.store, now: T0, env: {} });
+  await assert.rejects(() => w.call('geo_record', { engine: 'x', question: '  ', mentioned: true }), /question/);
+  await assert.rejects(() => w.call('geo_record', { engine: 'x', question: 'q' }), /mentioned/);
+  await assert.rejects(() => w.call('geo_record', { engine: 'x', question: 'q', mentioned: true, day: '2026-13-45' }), /day/);
+  const pre = await run('geo_record', { input: { engine: 'x', question: 'q', mentioned: true }, hook: 'tool.preflight' }, { store: w.store, now: T0, env: {} });
   assert.equal(pre.ok, true);
   assert.equal((await w.store.query('geo_checks', [], { limit: 10 })).length, 0);
 });

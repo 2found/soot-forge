@@ -18,21 +18,21 @@ const PULLED = 'storage/team/xuong/Task results/Video demo';
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2000, 7), Buffer.from([0xff, 0xd9])]);
 const MP4 = Buffer.from('fake mp4 bytes');
 const put = (root, rel, data) => { const p = join(root, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data)); };
-const PRODUCTS = { products: [{ id: 'acme', name: 'Acme', video_channels: ['acme-video'], accounts: { tiktok: [{ handle: 'acme', video_channel: 'acme-video' }] } }] };
-const ASK = { product: 'acme', channels: ['tiktok-acme'] };
+const SETUP = { name: 'Acme', video_channels: ['acme-video'], accounts: { tiktok: [{ handle: 'acme', video_channel: 'acme-video' }] } };
+const ASK = { channels: ['tiktok-acme'] };
 
 async function setup(t, { articles = 1 } = {}) {
   const data = realpathSync(mkdtempSync(join(tmpdir(), 'factory-video-')));
   t.after(() => rmSync(data, { recursive: true, force: true }));
   const w = { now: T0, data, root: join(data, 'team-folders/growth/MARKETING_ROOT'), work: join(data, 'work') };
-  put(w.root, 'products.json', PRODUCTS);
+  put(w.root, 'setup.json', SETUP);
   put(w.root, 'channels/acme-video/AGENTS.md', '# Acme video\nGiọng kể chậm, không nhạc dồn.\n');
   mkdirSync(w.work, { recursive: true });
   w.store = fakeStore({ clock: () => w.now });
   w.env = { MARKETING_ROOT: w.root, WORK_FILES: w.work };
   w.call = (name, input) => run(name, { input }, { store: w.store, now: w.now, env: w.env, fetchImpl: async () => { throw new Error('no network'); } });
   w.jobs = () => w.store.data.settings.find(s => s.key === 'video_jobs')?.value.jobs ?? [];
-  await w.call('channels_setup', { from_products: true, channels: [] });
+  await w.call('channels_setup', { from_setup: true, channels: [] });
   for (let i = 1; i <= articles; i++) await w.store.insert('posts', { ref: `P-00000000A${i}`, kind: 'article', channel: 'blog-acme', title: `Demo story ${i}`, brief: { title: `Demo story ${i}` }, body: 'A demo story to hear tonight.', state: 'published', revision: 1, content_hash: 'h', url: `https://acme.example/${i}` });
   return w;
 }
@@ -41,7 +41,7 @@ async function setup(t, { articles = 1 } = {}) {
 function handed(base, at, request_id, { result = {}, video = MP4 } = {}) {
   const d = `${at}/08-delivery/s1-9x16`;
   put(base, `${at}/result.json`, { request_id, ...result });
-  put(base, `${at}/campaign.json`, { slug: 'demo', product: 'acme' });
+  put(base, `${at}/campaign.json`, { slug: 'demo' });
   put(base, `${at}/05-scripts/s1.json`, { id: 's1', spine: { question: 'Demo story' }, beats: [{ role: 'hook', onscreen: 'Nghe thử' }] });
   put(base, `${at}/06-pretest/r1/decision.json`, { method: 'agent-panel', winner: 's1/H1', decided_at: '2026-12-30T02:00:00Z' });
   put(base, `${d}/delivery.json`, { script: 's1', hook: 'H1', canvas: '9x16', files: { tiktok: { video: '08-delivery/s1-9x16/tiktok/s1.mp4', fails: 0, qa: [] } } });
@@ -54,8 +54,8 @@ function handed(base, at, request_id, { result = {}, video = MP4 } = {}) {
 test('the brief is the work to send: task op send\'s own fields, self-contained, with no skill path or claude-code word', async (t) => {
   const w = await setup(t);
   const out = await w.call('video_brief', ASK);
-  assert.deepEqual(Object.keys(out).sort(), ['detail', 'key', 'project', 'request_id', 'title']);
-  assert.deepEqual([out.key, out.project], ['video-acme-demo-story-1-1230', 'acme']);
+  assert.deepEqual(Object.keys(out).sort(), ['detail', 'key', 'request_id', 'title']);
+  assert.equal(out.key, 'video-demo-story-1-1230');
   assert.ok(out.title.length <= 200 && out.request_id.length <= 31 && out.detail.length <= 20_000);
   for (const must of ['Demo story 1', 'https://acme.example/1', 'Giọng kể chậm', `{"request_id": "${out.request_id}"}`, 'campaign.json', 'delivery.json', 'captions.srt', 'tmp/', `at most ${HANDED_MAX} files`, 'NEVER post', 'DONE WHEN', `${w.root}/channels/acme-video/campaigns/demo-story-1-1230/`]) assert.ok(out.detail.includes(must), must);
   assert.doesNotMatch(out.detail, /claude-code|MVF_SKILL|SKILL\.md|undefined|null/);
@@ -145,13 +145,13 @@ test('one source, one maker: neither way takes a video the other is making, howe
   // Past every_days and the three days after which an unanswered brief used to be offered again.
   w.now += 6 * DAY;
   for (const maker of ['factory', 'claude-code']) {
-    w.env.MVF_SKILL = join(w.root, 'products.json');
+    w.env.MVF_SKILL = join(w.root, 'setup.json');
     assert.deepEqual(await w.call('video_brief', { ...ASK, maker }), { done: true, reason: 'all_sources_have_videos' }, maker);
   }
   await assert.rejects(w.call('video_job', { started: true, id: 'cc-1', key: b.key, title: 'x' }), { code: 'made_elsewhere' });
 
   const w2 = await setup(t);
-  w2.env.MVF_SKILL = join(w2.root, 'products.json');
+  w2.env.MVF_SKILL = join(w2.root, 'setup.json');
   const c = await w2.call('video_brief', { ...ASK, maker: 'claude-code' });
   assert.deepEqual(Object.keys(c).sort(), ['dir', 'key', 'prompt', 'title']);
   await w2.call('video_job', { started: true, id: 'cc-1', key: c.key, title: c.title });

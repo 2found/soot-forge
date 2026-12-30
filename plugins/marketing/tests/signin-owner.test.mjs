@@ -217,11 +217,11 @@ test('AC2.1 desk: an account line shows its profile\'s sign-in from Nest; withou
   try {
     const lib = join(dir, 'marketing');
     mkdirSync(lib, { recursive: true });
-    writeFileSync(join(lib, 'products.json'), JSON.stringify({ products: [{ id: 'lohi', name: 'Lohi', site: 'lohi2.com', accounts: { tiktok: [{ handle: 'lohi', profile: 'tiktok-lohi' }] } }] }));
+    writeFileSync(join(lib, 'setup.json'), JSON.stringify({ name: 'Lohi', site: 'lohi2.com', accounts: { tiktok: [{ handle: 'lohi', profile: 'tiktok-lohi' }] } }));
     const desk = async (w) => {
       w.env = { ...w.env, MARKETING_ROOT: lib };
-      await w.call('channels_setup', { from_products: true, channels: [] });
-      return w.call('page_view', { view: 'channel', key: 'lohi:tiktok' }, { soot: 'lohi-editor' });
+      await w.call('channels_setup', { from_setup: true, channels: [] });
+      return w.call('page_view', { view: 'channel', key: 'tiktok' }, { soot: 'lohi-editor' });
     };
     const w = world();
     w.rt.signIn('tiktok-lohi', 'tiktok.com', T0 - 60 * MIN);

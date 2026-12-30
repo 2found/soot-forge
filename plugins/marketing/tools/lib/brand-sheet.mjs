@@ -1,4 +1,4 @@
-// A product's brand sheet (<product>/brand.md): what it is, how it sounds, what it never says. The person and the
+// The team's brand sheet (brand.md): what it makes, how it sounds, what it never says. The person and the
 // team's assistant edit those three parts; any other section somebody wrote by hand stays where it is.
 import { exists, readText, writeText } from './root.mjs';
 
@@ -44,12 +44,12 @@ export function writeBrand(text, name, parts) {
   return `${t.replace(/\n{3,}/g, '\n\n').trimEnd()}\n`;
 }
 
-const file = (id) => `${id}/brand.md`;
-export const brandText = async (root, id) => (await exists(root, file(id)) ? readText(root, file(id), 64 * 1024) : '');
+const FILE = 'brand.md';
+export const brandText = async (root) => (await exists(root, FILE) ? readText(root, FILE, 64 * 1024) : '');
 /** Writes the parts; false when the sheet already says so. */
-export async function saveBrand(root, id, name, parts) {
-  const before = await brandText(root, id), after = writeBrand(before, name, parts);
+export async function saveBrand(root, name, parts) {
+  const before = await brandText(root), after = writeBrand(before, name, parts);
   if (after === before) return false;
-  await writeText(root, file(id), after);
+  await writeText(root, FILE, after);
   return true;
 }

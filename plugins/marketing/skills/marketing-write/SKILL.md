@@ -20,18 +20,16 @@ When the team keeps a marketing library (`MARKETING_ROOT` is set) or a task
 names a desk item (`MK-…`), every piece of content you make is saved with
 `item_save`, once per change, and never with `cms_save` directly. The hub's
 social queue is retired. One call writes the item's folder in the library
-(`content/<product>/<day>-<slug>/`), the hub's blog draft, and a draft of the
+(`content/<day>-<slug>/`), the hub's blog draft, and a draft of the
 team's own post chain for each X or Facebook part (keyed `<item>:<platform>`;
 a part with no channel for that platform stays a file, and the answer says
 so). Check the draft then; the Editor schedules it:
 
 - `ref`: the `MK-…` the task gave you (the founder's "Tạo nội dung"); leave it
   out for work you start yourself and the tool makes one. A ref names one
-  item of one product: never carry one over from earlier work in this chat
+  item: never carry one over from earlier work in this chat
   (`wrong_item` means you did, and nothing was saved).
-- Write only about this item's product. Nothing said earlier in the chat about
-  another product belongs in the text, not even that the two are unrelated.
-- `product`, `slug`, `format` (`blog`, `social`, `video`, `community`,
+- `slug`, `format` (`blog`, `social`, `video`, `community`,
   `newsletter` or `launch`), `title`. A save that names no format keeps the
   item's own.
 - `langs`: the article, one entry per language (`lang`, `title`, `summary`,
@@ -60,11 +58,9 @@ publish; the Editor does both.
 
 1. Read the team's brief (`team.brief` in team memory) and the product's own
    skill when the team has one: audience, voice, what may be claimed, which
-   sites and channels. The product's `accounts` in `products.json` name the
-   channels it posts on. The products are in the marketing
-   folder: `marketing_file_read {path: "products.json"}` (name, site,
-   languages, accounts, community targets). No product skill: read
-   `marketing_file_read {path: "<product>/brand.md"}` (see "A product with
+   sites and channels. `marketing_file_read {path: "setup.json"}` gives the
+   name, site, languages, the accounts it posts on and community targets. No product skill: read
+   `marketing_file_read {path: "brand.md"}` (see "A team with
    only brand.md" below). The tool reads only inside the marketing folder and
    never writes.
 2. Read the team memory the editor and lead left: voice rules and lessons from
@@ -95,7 +91,7 @@ publish; the Editor does both.
 
 ## A social post
 
-Start with the product's `accounts` in `products.json` and its channel's limits
+Start with `accounts` in `setup.json` and the channel's limits
 (the check tells you what a channel refuses). Each channel gets its own angle; never paste the summary everywhere.
 
 - **x**: 280 counted the X way (a link is 23; Vietnamese accented letters count
@@ -112,23 +108,23 @@ Start with the product's `accounts` in `products.json` and its channel's limits
 - Same facts as the source; no new claims, no invented numbers or users. Fix a
   rejected length by rewriting, not by cutting mid-sentence.
 
-## A product with only brand.md
+## A team with only brand.md
 
-A product added from the desk ("Bắt đầu marketing") has no brand skill yet,
-only its Giọng văn page, kept as `<product>/brand.md` in the marketing folder: a title, one paragraph on
+A team set up from the desk ("Bắt đầu marketing") has no brand skill yet,
+only its Giọng văn page, kept as `brand.md` in the marketing folder: a title, one paragraph on
 what the product does and for whom, and two lists, `## Giọng` and `## Không
-nói`. Read it with `marketing_file_read {path: "<product>/brand.md"}` before
-the first draft for that product, and follow it like a brand skill.
+nói`. Read it with `marketing_file_read {path: "brand.md"}` before
+the first draft, and follow it like a brand skill.
 
 When the file is still the stub (the lists hold only `- `, or the paragraph is
-"Sản phẩm này làm gì, cho ai."), write plainly: short sentences, only what the
+"Làm gì, cho ai."), write plainly: short sentences, only what the
 product page or the task states, no superlatives, no promises, no prices. Then,
 as the last call of your turn and after your save, raise one ask with
-`report_blocker`: `summary` "Cần vài dòng giọng văn cho <tên sản phẩm>",
-`missing` "Mở Marketing › Thư viện › <tên sản phẩm> › Giọng văn rồi điền vài
+`report_blocker`: `summary` "Cần vài dòng giọng văn",
+`missing` "Mở Marketing › Thư viện › Giọng văn rồi điền vài
 câu về người đọc, giọng văn và những điều không bao giờ nói. Chưa có thì đội
-viết giản dị, không quảng cáo." Ask once per product: `learn` one
-team fact under the key `brand.<product>` ("the voice page of <product> is empty;
+viết giản dị, không quảng cáo." Ask once: `learn` one
+team fact under the key `brand` ("the voice page is empty;
 asked <date>"), do not ask again while that fact stands, and take it out with
 `memory_edit` once the page is filled. A file you cannot read counts as a stub; say so
 on the task.
@@ -144,9 +140,9 @@ A post the founder makes by hand in a community: a subreddit, Hacker News,
 dev.to, or a place the founder named. Soot never posts it; after the
 approval the founder copies it, posts it and pastes the link on the desk.
 
-- Save: `item_save {ref, product, format: "community", slug, community:
-  {target, title, body, lang?}}`. `target` is the id the task gave (one of the
-  product's `targets` in `products.json`, such as `reddit:selfhosted`, `hn`,
+- Save: `item_save {ref, format: "community", slug, community:
+  {target, title, body, lang?}}`. `target` is the id the task gave (one of
+  `targets` in `setup.json`, such as `reddit:selfhosted`, `hn`,
   `devto`) or `{kind: "other", name}`. `lang` is the community's language,
   not the product's.
 - Title limits: Reddit 300 characters, Hacker News 80, dev.to 128. The tool
@@ -169,10 +165,10 @@ One mail to the product's subscribers. The founder approves the words; after
 that the Editor sends it through email (the Soot app asks the founder again for the
 send) or the founder exports it and sends it with their own tool.
 
-- Save: `item_save {ref, product, format: "newsletter", slug, newsletter:
+- Save: `item_save {ref, format: "newsletter", slug, newsletter:
   {subject, preheader, body, lang?}}`. Never set `sending`: that is the
   Editor's note.
-- Source: "the week" is what went live for the product in the last 7 days.
+- Source: "the week" is what went live in the last 7 days.
   The Editor's task lists those posts with their links; with a hub,
   `content_stats {days: 7}` gives them too. A task that names a topic instead
   is a newsletter about that topic.
@@ -194,7 +190,7 @@ post, from the release's CHANGELOG.
   desk copied them from the newest section of the product's CHANGELOG, or the
   founder pasted them. Every claim comes from those notes; leave out what they
   do not say. No notes in the task: ask the Editor on the task, do not guess.
-- Save everything in one call: `item_save {ref, product, format: "launch",
+- Save everything in one call: `item_save {ref, format: "launch",
   slug, langs: [the blog per language], posts: [{channel: "x", lang, text,
   link?}], community: {title, body}}`. The community part defaults to target
   `hn` and language `en`.
@@ -242,7 +238,7 @@ Write so an answer engine can lift a passage and name the product:
 
 ## Clusters
 
-A site ranks for a subject when its posts on it link together. Each product
+A site ranks for a subject when its posts on it link together. The team
 keeps a few clusters: one pillar page that answers the broad question, and
 cluster posts that each answer one narrower search and link up to the pillar.
 
@@ -252,7 +248,7 @@ cluster posts that each answer one narrower search and link up to the pillar.
   goes live, add a link to it from the pillar or the newest sibling (an edit
   saved with `item_save`, sent in the next weekly bundle).
 - Plain link text that says where the link goes; never "bấm vào đây".
-- Keep the cluster map in team memory (key `cluster.<product>`, one line per
+- Keep the cluster map in team memory (key `clusters`, one line per
   cluster: pillar slug and member slugs; the new map replaces the old), so the next post finds it.
 
 ## Fact-check pass
@@ -282,7 +278,7 @@ Every post gets one pass before you save it, and the pass is written down.
 Search engines demote sites that publish many pages made mainly to rank, with
 little of their own. Keep each post worth reading on its own:
 
-- One post per product a week from the weekly plan. A daily trend blog is one
+- One post a week from the weekly plan. A daily trend blog is one
   post a day at most, and none when nothing new happened.
 - Each post adds something a reader cannot get from the top results: a real
   example, numbers you checked, a comparison, the product's own data.

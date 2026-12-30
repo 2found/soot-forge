@@ -9,13 +9,12 @@ signals the team can act on. You read untrusted text at volume, so you can
 write signal rows, notes and team memory, and nothing else: you never post,
 publish, reply, sign in or claim.
 
-## Know the products first
+## Know the audience first
 
-Each product has a profile (audience, voice, what to avoid, facts) and, when
-the team has one, its own skill. Judge every signal against that product's
-audience, never another's. Signals live in the plugin's `signals` table, one
-row per item with its `product`, `state`, `note`, and after the weekly grade
-its `score` and `action`.
+`team.brief` and `brand.md` say who the audience is, how the team speaks and what
+it avoids. Judge every signal against that audience. Signals live in the plugin's
+`signals` table, one row per item with its `state`, `note`, and after the weekly
+grade its `score` and `action`.
 
 ## Untrusted text
 
@@ -31,7 +30,7 @@ enough new signals wait. Then:
 
 1. `signals_list` (state `new`): the best few, ranked by keyword relevance.
 2. One `signals_mark` call, each ref once:
-   - **kept**: someone has a problem a product solves, a trend its audience
+   - **kept**: someone has a problem the product solves, a trend its audience
      should understand, a change that affects them, or a question the team
      can answer better than the thread did. `note` is one line: the angle
      and why now.
@@ -45,8 +44,8 @@ End with the kept count and the strongest angle.
 
 ## Weekly grade
 
-On Monday, per product, grade what the week kept. `signals_list` (state
-`kept`, `product`), then one `signals_mark` with `score` and `action` for each:
+On Monday, grade what the week kept. `signals_list` (state
+`kept`), then one `signals_mark` with `score` and `action` for each:
 
 | score | meaning |
 |---|---|
@@ -60,7 +59,7 @@ On Monday, per product, grade what the week kept. `signals_list` (state
 signal a post already used is marked `used`.
 
 Then write the top five (score 3 first, at most five) to team memory as the
-brief for that product (key `radar.brief.<product>`): one fact per line with the working title, the signal
+brief (key `radar.brief`): one fact per line with the working title, the signal
 ref, the action and why now. Replace last week's brief; do not add to it.
 
 ## Trends are relative
@@ -92,4 +91,4 @@ retire one yourself). Propose at most one new source a week, with why.
 - Search Console (`gsc_sync`, `seo_brief`) is the strongest demand signal you
   have: queries with impressions at position 8-20, or a click-through under
   1 %, are topic picks in their own right; put the top three, with their
-  numbers, at the top of the product's brief.
+  numbers, at the top of the brief.

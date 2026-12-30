@@ -4,7 +4,7 @@
 // kinds grid, setup sheet and community hand-off drawn from real answers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, writeFile, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import * as M from '../src/model.js';
@@ -18,9 +18,9 @@ const actionOK = ajv.compile(plugin.tools.find(t => t.name === 'page_action').pa
 const script = await readFile(new URL('app.js', page), 'utf8');
 const H = 3600_000;
 const c = { now: T0 };
-const ACME = { id: 'acme', name: 'Acme Truyện', mark: 'AT', site: 'acme.example', hub_site: 'acme', video_channels: ['acme-video'], accounts: { facebook: 'Trang Acme' } };
-const WITH_TARGETS = { ...ACME, targets: [{ kind: 'reddit', sub: 'selfhosted' }, { kind: 'hn' }], newsletter: true, changelog: 'acme/CHANGELOG.md' };
-const products = (w, list) => writeFile(join(w.root, 'products.json'), JSON.stringify({ products: list }));
+const ACME = { name: 'Acme Truyện', site: 'acme.example', hub_site: 'acme', video_channels: ['acme-video'], accounts: { facebook: 'Trang Acme' } };
+const WITH_TARGETS = { ...ACME, targets: [{ kind: 'reddit', sub: 'selfhosted' }, { kind: 'hn' }], newsletter: true, changelog: 'CHANGELOG.md' };
+const declare = (w, setup) => writeFile(join(w.root, 'setup.json'), JSON.stringify(setup));
 
 // ---------- wording made from codes ----------
 
@@ -62,7 +62,7 @@ test('plan rows: hand-off, sending, exported, written and no_account read as the
   assert.equal(p('exported', { channel: 'newsletter' }).line, 'Đã xuất ra file; bạn gửi bằng công cụ của bạn');
   assert.match(p('written', { channel: 'blog', at: new Date(T0 - H).toISOString() }).line, /^Đã ghi vào thư mục site /);
   assert.equal(p('no_account', { channel: 'x' }).line, 'Chưa có tài khoản X, bài này không lên');
-  assert.equal(p('no_account', { channel: 'blog' }).line, 'Sản phẩm chưa có blog, bài này không lên');
+  assert.equal(p('no_account', { channel: 'blog' }).line, 'Chưa có blog, bài này không lên');
   // After approval, with no hub: the founder posts by hand, the folder is written, the newsletter waits for a press.
   const a = (via) => M.planText({ state: 'after_approval', channel: 'x', via }, c, 'approval').line;
   assert.deepEqual([a('hand'), a('folder'), a('send')], ['Duyệt xong thì bạn đăng tay rồi dán link', 'Duyệt xong thì bàn ghi bài vào thư mục site', 'Duyệt xong thì bạn bấm gửi']);
@@ -108,7 +108,7 @@ test('glossary: no internal name (Hub, Poster, Writer, Editor, Builder) in any c
 // ---------- what a sheet refuses before it sends ----------
 
 test('kinds: community "Nơi khác" needs a name, launch paste needs text, a topic is optional where the spec says so', () => {
-  const p = (f) => M.createProblem({ product: 'acme', topic: '', ...f });
+  const p = (f) => M.createProblem({ topic: '', ...f });
   assert.deepEqual(p({ format: 'community', target: 'other', where: '  ', topic: 'x' }), { field: 'f-where', text: 'Ghi tên nơi đăng trước đã.' });
   assert.deepEqual(p({ format: 'launch', source: 'paste', changelog: '' }), { field: 'f-cl', text: 'Dán nội dung bản thay đổi trước đã.' });
   assert.deepEqual(p({ format: 'blog' }), { field: 'f-topic', text: 'Ghi đề tài trước đã.' });
@@ -119,11 +119,11 @@ test('kinds: community "Nơi khác" needs a name, launch paste needs text, a top
   // The fields that go out pass page_action.
   const rid = M.requestId('mk');
   const bodies = [
-    M.createFields({ product: 'acme', format: 'community', target: 'other', where: ' Indie Hackers ', topic: 'Tự host', channels: ['community'] }),
-    M.createFields({ product: 'acme', format: 'community', target: 'reddit:selfhosted', topic: 'Tự host' }),
-    M.createFields({ product: 'acme', format: 'newsletter', source: 'week', topic: '' }),
-    M.createFields({ product: 'acme', format: 'launch', source: 'paste', changelog: '## 2.0\n- mới', topic: '', channels: ['blog', 'x', 'community'] }),
-    M.createFields({ product: 'acme', format: 'video', topic: 'ep', channels: ['tiktok'], series: 'hay' }),
+    M.createFields({ format: 'community', target: 'other', where: ' Indie Hackers ', topic: 'Tự host', channels: ['community'] }),
+    M.createFields({ format: 'community', target: 'reddit:selfhosted', topic: 'Tự host' }),
+    M.createFields({ format: 'newsletter', source: 'week', topic: '' }),
+    M.createFields({ format: 'launch', source: 'paste', changelog: '## 2.0\n- mới', topic: '', channels: ['blog', 'x', 'community'] }),
+    M.createFields({ format: 'video', topic: 'ep', channels: ['tiktok'], series: 'hay' }),
   ];
   assert.deepEqual(bodies[0].target, { kind: 'other', name: 'Indie Hackers' });
   assert.equal('channels' in bodies[0], false, 'a community post has no channel list');
@@ -132,24 +132,22 @@ test('kinds: community "Nơi khác" needs a name, launch paste needs text, a top
   for (const b of bodies) { const x = M.actionBody('create', b, rid); assert.ok(actionOK(x), `${JSON.stringify(x)} ${JSON.stringify(actionOK.errors)}`); }
 });
 
-test('setup: a name, a real site, a folder inside, an account for a checked channel; the product passes page_action', () => {
+test('setup: a name, a real site, a folder inside, an account for a checked channel; the whole passes page_action', () => {
   assert.deepEqual(['', 'quabietnoi.vn', 'https://acme.example/', 'http://a.io', 'acme', 'not a site', 'x.y', 'quà.vn', 'shop.acme.dev/vi'].map(M.siteUrl),
     ['', 'https://quabietnoi.vn', 'https://acme.example', 'http://a.io', null, null, null, null, 'https://shop.acme.dev/vi']);
-  const sp = (step, f, list = [{ id: 'acme', name: 'Acme Truyện' }]) => M.setupProblem(step, f, list);
-  assert.deepEqual(sp('product', { name: '  ' }), { key: 'name', text: 'Ghi tên sản phẩm.' });
-  assert.deepEqual(sp('product', { name: 'acme truyện' }), { key: 'name', text: 'Đã có sản phẩm tên này.' });
-  assert.deepEqual(sp('product', { name: 'Quà biết nói', site: 'quà' }), { key: 'site', text: 'Chưa phải địa chỉ trang. Ví dụ: quabietnoi.vn' });
-  assert.equal(sp('product', { name: 'Quà biết nói', site: '' }), null, 'a site is optional');
+  const sp = (step, f) => M.setupProblem(step, f);
+  assert.deepEqual(sp('about', { name: '  ' }), { key: 'name', text: 'Ghi tên.' });
+  assert.deepEqual(sp('about', { name: 'Quà biết nói', site: 'quà' }), { key: 'site', text: 'Chưa phải địa chỉ trang. Ví dụ: quabietnoi.vn' });
+  assert.equal(sp('about', { name: 'Quà biết nói', site: '' }), null, 'a site is optional');
   assert.equal(sp('blog', { blog: 'folder', dir: '../ngoai' }).key, 'dir');
   assert.equal(sp('blog', { blog: 'folder', dir: '' }).key, 'dir');
   assert.equal(sp('blog', { blog: 'none' }), null);
   assert.deepEqual(sp('channels', { ch: { x: { on: true, value: '' } } }), { key: 'ch-x', text: 'Ghi tài khoản X, hoặc bỏ chọn kênh này.' });
   assert.deepEqual(sp('channels', { ch: { community: { on: true, value: ' ' } } }), { key: 'ch-community', text: 'Ghi nơi đăng, hoặc bỏ chọn Cộng đồng.' });
   assert.equal(sp('channels', { ch: { newsletter: { on: true, value: '' }, x: { on: false, value: '' } } }), null);
-  assert.equal(M.productId('Quà biết nói'), 'qua-biet-noi');
-  const prod = M.setupProduct({ name: 'Quà biết nói', site: 'quabietnoi.vn', langs: 'vi,en', about: 'Quà kèm giọng nói.', blog: 'folder', dir: '', ch: { x: { on: true, value: '@qua' }, facebook: { on: false, value: 'bỏ' }, community: { on: true, value: 'r/selfhosted, Hacker News' }, newsletter: { on: true } } });
-  assert.deepEqual(prod, { id: 'qua-biet-noi', name: 'Quà biết nói', site: 'https://quabietnoi.vn', langs: ['vi', 'en'], about: 'Quà kèm giọng nói.', blog: { dir: 'qua-biet-noi/site/posts' }, channels: { x: '@qua', community: 'r/selfhosted, Hacker News', newsletter: true } });
-  assert.ok(actionOK(M.actionBody('setup', { product: prod }, M.requestId('mk'))), JSON.stringify(actionOK.errors));
+  const fields = M.setupFields({ name: 'Quà biết nói', site: 'quabietnoi.vn', langs: 'vi,en', about: 'Quà kèm giọng nói.', blog: 'folder', dir: '', ch: { x: { on: true, value: '@qua' }, facebook: { on: false, value: 'bỏ' }, community: { on: true, value: 'r/selfhosted, Hacker News' }, newsletter: { on: true } } });
+  assert.deepEqual(fields, { name: 'Quà biết nói', site: 'https://quabietnoi.vn', langs: ['vi', 'en'], about: 'Quà kèm giọng nói.', blog: { dir: 'site/posts' }, channels: { x: '@qua', community: 'r/selfhosted, Hacker News', newsletter: true } });
+  assert.ok(actionOK(M.actionBody('setup', { setup: fields }, M.requestId('mk'))), JSON.stringify(actionOK.errors));
 });
 
 test('pasted links: TikTok and each community kind keep their own shape', () => {
@@ -194,7 +192,7 @@ const acts = (d, op) => d.calls.filter(c => c.mode === 'action' && (!op || c.inp
 
 test('Tạo nội dung: six kinds in a radio group, arrows move the choice, and each kind refuses what it is missing', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
+  await declare(w, WITH_TARGETS);
   const d = await desk(w);
   await press(d, d.find('[data-k="create"]'));
   const radios = d.all('[role="radio"]');
@@ -209,12 +207,12 @@ test('Tạo nội dung: six kinds in a radio group, arrows move the choice, and 
   assert.equal(d.find('[aria-checked="true"]')?.getAttribute('data-k'), 'cf:kind:launch');
   assert.equal(d.all('[role="radio"]').filter(r => r.getAttribute('tabindex') === '0').length, 1, 'one tab stop in the group');
   // Gói ra mắt: the CHANGELOG is the default; pasting needs text.
-  assert.match(sheet(d), /Đội đọc phần trên cùng của CHANGELOG Acme Truyện/);
+  assert.match(sheet(d), /Đội đọc phần trên cùng của CHANGELOG/);
   await press(d, d.find('[data-k="cf:Bản thay đổi:paste"]'));
   await press(d, d.find('[data-k="cf:send"]'));
   assert.equal(acts(d).length, 0, 'nothing written');
   assert.match(text(d.app.children[2]), /Dán nội dung bản thay đổi trước đã\./);
-  // Bài cộng đồng: the product's places, then "Nơi khác…", which needs a name.
+  // Bài cộng đồng: the team's places, then "Nơi khác…", which needs a name.
   await press(d, d.find('[data-k="cf:kind:community"]'));
   const sel = d.find('#f-target');
   assert.deepEqual(d.all('option').map(o => text(o)), ['r/selfhosted', 'Hacker News', 'Nơi khác…']);
@@ -236,14 +234,15 @@ test('Tạo nội dung: six kinds in a radio group, arrows move the choice, and 
 
 test('Bắt đầu marketing: four steps refuse an empty name and a checked channel with no account, save once, end on the done panel', async () => {
   const w = await world({ hub: false });
-  await rm(join(w.root, 'products.json'));
+  await rm(w.root, { recursive: true });
+  await mkdir(w.root);
   const d = await desk(w);
   assert.match(main(d), /Bắt đầu marketing/);
-  assert.match(main(d), /Chưa có/, 'the tiles stay, blind');
+  assert.match(main(d), /Bàn chưa biết bạn làm gì/);
   await press(d, d.find('[data-k="setup:start"]'));
   assert.match(sheet(d), /Bước 1\/4/);
   await press(d, d.find('[data-k="su:next"]'));
-  assert.match(sheet(d), /Ghi tên sản phẩm\./);
+  assert.match(sheet(d), /Ghi tên\./);
   assert.equal(d.find('#su-name').getAttribute('aria-invalid'), 'true');
   type(d.find('#su-name'), 'Quà biết nói');
   type(d.find('#su-site'), 'quà');
@@ -255,7 +254,7 @@ test('Bắt đầu marketing: four steps refuse an empty name and a checked chan
   assert.match(sheet(d), /Bước 2\/4/);
   assert.equal(d.find('[data-k="su:blog:hub"]').disabled, true);
   assert.equal(d.find('[data-k="su:blog:folder"]').getAttribute('aria-checked'), 'true');
-  assert.equal(d.find('#su-dir').value, 'qua-biet-noi/site/posts');
+  assert.equal(d.find('#su-dir').value, 'site/posts');
   await press(d, d.find('[data-k="su:next"]'));
   // Nơi đăng: X checked with no account is refused in place.
   await press(d, d.find('[data-k="su:ch:x"]'));
@@ -267,7 +266,7 @@ test('Bắt đầu marketing: four steps refuse an empty name and a checked chan
   await press(d, d.find('[data-k="su:next"]'));
   assert.match(sheet(d), /Bước 4\/4/);
   assert.match(sheet(d), /X \(@quabietnoi\), Bản tin/);
-  assert.equal(acts(d).length, 0, 'nothing is written before Lưu sản phẩm');
+  assert.equal(acts(d).length, 0, 'nothing is written before Lưu');
   // Closing a filled form asks first.
   await press(d, d.find('[aria-label="Đóng"]'));
   assert.match(sheet(d), /Bỏ phần đã nhập\?/);
@@ -275,34 +274,27 @@ test('Bắt đầu marketing: four steps refuse an empty name and a checked chan
   await press(d, d.find('[data-k="su:save"]'));
   const setup = acts(d, 'setup');
   assert.equal(setup.length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(setup[0].input.product)), { id: 'qua-biet-noi', name: 'Quà biết nói', site: 'https://quabietnoi.vn', langs: ['vi'], blog: { dir: 'qua-biet-noi/site/posts' }, channels: { x: '@quabietnoi', newsletter: true } });
-  assert.match(sheet(d), /Đã thêm Quà biết nói/);
+  assert.deepEqual(JSON.parse(JSON.stringify(setup[0].input.setup)), { name: 'Quà biết nói', site: 'https://quabietnoi.vn', langs: ['vi'], blog: { dir: 'site/posts' }, channels: { x: '@quabietnoi', newsletter: true } });
+  assert.match(sheet(d), /Đã lưu/);
   // The team is the growth template's job, not a step of this sheet.
   assert.doesNotMatch(sheet(d), /Nhờ Lead|đội growth/);
   assert.equal(d.find('[data-k="su:lead"]'), null);
   assert.equal(d.opened.length, 0);
-  // The same name again is caught before the server, and the sheet now says it adds a product.
+  // Now it is filled: the channels tab opens the same sheet with what was saved.
   await press(d, d.find('[data-k="su:close"]'));
-  await d.flush();
-  const again = d.find('[data-k="setup:add"]');
-  if (again) {
-    await press(d, again);
-    await d.flush();
-    assert.match(sheet(d), /Thêm sản phẩm/);
-    assert.doesNotMatch(sheet(d), /Bắt đầu marketing/);
-    type(d.find('#su-name'), 'quà biết nói');
-    await press(d, d.find('[data-k="su:next"]'));
-    assert.match(sheet(d), /Đã có sản phẩm tên này\./);
-  }
+  await press(d, d.find('[data-k="tab:channels"]'));
+  await press(d, d.find('[data-k="setup:edit"]'));
+  assert.match(sheet(d), /Sửa phần khai báo/);
+  assert.equal(d.find('#su-name').value, 'Quà biết nói');
   assert.equal(acts(d, 'setup').length, 1);
 });
 
 test('community hand-off: four steps, a wrong link is refused before a call, a thread of that subreddit is saved', async () => {
   const w = await world();
-  await products(w, [WITH_TARGETS]);
+  await declare(w, WITH_TARGETS);
   const body = 'I built a self-hosted reader.\n\nFeedback welcome.';
-  const s = await w.call('item_save', { product: 'acme', slug: 'self-host', format: 'community', community: { target: 'reddit:selfhosted', title: 'I built a self-hosted novel reader', body, lang: 'en' } });
-  assert.equal((await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [{ channel: 'community', lang: 'en', revision: 1, title: 'I built a self-hosted novel reader', body }] })).ok, true);
+  const s = await w.call('item_save', { slug: 'self-host', format: 'community', community: { target: 'reddit:selfhosted', title: 'I built a self-hosted novel reader', body, lang: 'en' } });
+  assert.equal((await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'community', lang: 'en', revision: 1, title: 'I built a self-hosted novel reader', body }] })).ok, true);
   const d = await desk(w);
   assert.match(main(d), /1 bài cộng đồng chờ bạn đăng lên r\/selfhosted/);
   await press(d, d.find('[data-k="tab:content"]'));
@@ -333,11 +325,11 @@ test('community hand-off: four steps, a wrong link is refused before a call, a t
 test('hubless: a Facebook part is no bundle part now; the blog approves alone and the desk offers no Facebook hand-off', async () => {
   const w = await world({ hub: false });
   const FB = { channel: 'facebook', lang: 'vi', text: 'Chín bộ tiên hiệp, đọc trên Acme.' };
-  const s = await w.call('item_save', { product: 'acme', slug: 'tien-hiep', langs: [{ lang: 'vi', title: 'Chín bộ tiên hiệp nên đọc', summary: 'x', body: 'y' }], posts: [FB] });
+  const s = await w.call('item_save', { slug: 'tien-hiep', langs: [{ lang: 'vi', title: 'Chín bộ tiên hiệp nên đọc', summary: 'x', body: 'y' }], posts: [FB] });
   const blog = { channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: s.revision, title: 'Chín bộ tiên hiệp nên đọc' };
-  const refused = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [blog, { channel: 'facebook', lang: 'vi', revision: s.revision, text: FB.text }] });
+  const refused = await w.call('publish_bundle', { ref: s.ref, posts: [blog, { channel: 'facebook', lang: 'vi', revision: s.revision, text: FB.text }] });
   assert.equal(refused.error.code, 'retired');
-  const done = await w.call('publish_bundle', { ref: s.ref, product: 'acme', posts: [blog] });
+  const done = await w.call('publish_bundle', { ref: s.ref, posts: [blog] });
   assert.equal(done.ok, true, JSON.stringify(done));
   const d = await desk(w);
   assert.doesNotMatch(main(d), /Chưa nối marketing hub/);
