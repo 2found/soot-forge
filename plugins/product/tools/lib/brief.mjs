@@ -7,7 +7,7 @@ import { eq, fail, inList, iso, setState, getState, textOf, webUrl } from './bas
 
 export const HOW = ['factory', 'ci', 'person', 'none'];
 const PLACE = /^[a-z0-9][a-z0-9._-]{0,63}$/, MAX_REPOS = 20;
-const GIT = /^(https:\/\/[^\s@]+|ssh:\/\/[^\s:@]+@[^\s]+|[\w.-]+@[\w.-]+:[^\s]+)$/;
+export const GIT = /^(https:\/\/[^\s@]+|ssh:\/\/[^\s:@]+@[^\s]+|[\w.-]+@[\w.-]+:[^\s]+)$/;
 const list = (v, max, name) => { if (v === undefined || v === null) return []; if (!Array.isArray(v) || v.length > max) fail('invalid_request', `${name} là danh sách tối đa ${max} dòng.`); return v; };
 
 /** A repository or a folder as it is kept; refuses what the factory could not use and what must not be written down. */

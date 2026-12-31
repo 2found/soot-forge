@@ -45,6 +45,25 @@ function row(i) {
 const rows = list => el('ul', { class: 'rows' }, ...list.map(row));
 
 // ---------- forms ----------
+/** The team's assistant writes the request out: how it is now, what is wanted, and how to tell it is done. It fills the form; only the
+ *  owner saves or gives it. What it still has to know stands under the fields. */
+async function help() {
+  const d = S.draft;
+  if (S.helping) return;
+  if (!d.title.trim()) { say('Ghi việc cần làm trước đã.', true); $('f-title').focus(); return; }
+  S.helping = true; ui.draw(); say('Trợ lý đang viết rõ yêu cầu. Bạn cứ làm việc khác, xong thì chữ hiện ở đây.');
+  try {
+    const out = await soot.ask({ text: W.WRITE, data: { title: d.title, kind: d.kind, detail: d.detail, done_when: d.done_when, repo: d.repo || d.only || null } }), r = out?.reply?.data, text = v => (Array.isArray(v) ? v.join('\n') : typeof v === 'string' ? v : '').trim();
+    if (S.draft !== d) say('Trợ lý đã viết xong, nhưng bạn đã đóng việc này. Bài viết ở trong trò chuyện của đội.');
+    else {
+      const asks = text(r?.questions);
+      for (const [k, max] of [['title', 140], ['detail', 4000], ['done_when', 1000]]) if (text(r?.[k])) d[k] = text(r[k]).slice(0, max);
+      d.said = asks ? `Trợ lý cần bạn nói thêm. Viết vào “Nói rõ hơn” rồi bấm lại:\n${asks}` : r ? '' : text(out?.reply?.text); S.wide = true;
+      say('Trợ lý đã viết xong. Xem lại, sửa nếu cần, rồi giao.');
+    }
+  } catch (e) { say(e?.code === 'unsupported' ? 'Soot trên máy này còn bản cũ nên chưa nhờ được trợ lý từ đây.' : 'Trợ lý chưa viết được. Thử lại sau, hoặc tự ghi thêm chi tiết.', true); }
+  S.helping = false; ui.draw();
+}
 function itemForm() {
   const isNew = !S.form.ref, save = toFactory => {
     const { kind, title, detail, done_when, version, only } = S.draft, repo = S.draft.repo || (isNew && !S.wide && CODE.includes(kind) ? only : '');
@@ -56,7 +75,10 @@ function itemForm() {
     el('div', { class: 'chips', role: 'group', 'aria-label': 'Loại việc' }, ...Object.entries(W.KIND).map(([k, t]) => button(t, '', () => { S.draft.kind = k; ui.draw(); }, { 'aria-pressed': String(S.draft.kind === k) }))),
     S.wide ? [field('detail', 'Nói rõ hơn', 'textarea', { maxlength: '4000' }), field('done_when', 'Xong khi (mỗi dòng một điều)', 'textarea', { placeholder: 'Bạn nhìn vào đâu để biết là xong', maxlength: '1000' }),
       el('div', { class: 'pair' }, choose('version', 'Phiên bản', [['', 'Chưa xếp'], ...open().map(v => [v.id, v.name])]), choose('repo', 'Kho mã', [['', S.data.repos.length ? 'Để xưởng chọn' : 'Chưa khai kho nào'], ...S.data.repos.map(r => [r.place, r.place])]))] : null,
+    CODE.includes(S.draft.kind) && !S.data.repos.some(r => r.factory) ? el('p', { class: 'small muted' }, 'Xưởng chưa nối kho mã nào của đội. Nối ở tab Kho mã trước thì việc này mới gộp và phát hành được.') : null,
+    S.draft.said ? el('div', { class: 'ask', role: 'status' }, el('p', { class: 'small raw' }, S.draft.said)) : null,
     el('div', { class: 'buttons' }, isNew || EDITABLE.includes(S.draft.state) ? button('Lưu và giao xưởng', 'primary', () => save(true)) : null, button('Lưu', '', () => save(false)),
+      ...can(button(S.helping ? 'Trợ lý đang viết…' : 'Nhờ trợ lý viết rõ', '', help, S.helping ? { disabled: true } : {})),
       S.wide ? null : button('Thêm chi tiết', 'quiet', () => { S.wide = true; ui.draw(); }), cancel()));
 }
 const openVersion = v => openForm('version', v?.id, { name: '', goal: '', target: '', ...v }, { focus: 'name' });

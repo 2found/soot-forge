@@ -18,8 +18,10 @@ export const cases = {
     await add('Tên món bị cắt ở màn hình nhỏ', { item: { kind: 'bug' } });
     await add('Video giới thiệu bản 1.2', { item: { kind: 'video', version: undefined } });
     const settings = { flow: 'develop', base: 'develop', production: 'main', merge: 'auto', approve: 'ask', by: 'ci', when: 'manual', version: 'semver', tag: 'v' }, at = '2026-12-30T10:00:00Z';
-    await w.event('release', { place: 'web', repo: 'shop/web', pr: true, settings, live: { version: '1.1.0', at }, next: { version: '1.2.0', changes: [{ line: 'feat: trả tiền bằng mã QR' }, { line: 'fix: giỏ hàng trống sau khi tải lại' }] }, out: [{ version: '1.1.0', state: 'live', at, changes: [{ line: 'feat: tìm món' }] }] });
-    await w.event('release', { place: 'api', repo: 'shop/api', settings: { base: 'main', production: 'main', merge: 'auto' } });
+    await w.event('release', { place: 'web', repo: 'shop/web', state: 'ready', pr: true, settings: { ...settings, check: 'pnpm test' }, live: { version: '1.1.0', at }, next: { version: '1.2.0', changes: [{ line: 'feat: trả tiền bằng mã QR' }, { line: 'fix: giỏ hàng trống sau khi tải lại' }] }, out: [{ version: '1.1.0', state: 'live', at, changes: [{ line: 'feat: tìm món' }] }] });
+    await w.event('release', { place: 'api', repo: 'shop/api', state: 'failed', why: 'clone_auth', settings: { base: 'main', production: 'main', merge: 'auto' } });
+    await w.event('factory', { places: ['web', 'api'] });
+    await w.act({ op: 'repo_connect', source: 'https://git.example/shop/app' });
     await w.tool('items_watch');
   }),
 };

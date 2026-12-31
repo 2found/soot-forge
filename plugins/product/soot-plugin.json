@@ -396,7 +396,8 @@
             "enum": [
               "brief",
               "work",
-              "release"
+              "release",
+              "factory"
             ]
           },
           {
@@ -472,7 +473,8 @@
             "act": {
               "tool": "product_action"
             }
-          }
+          },
+          "ask": true
         },
         "bundle": "page/"
       }
@@ -551,6 +553,8 @@
               "profile_save",
               "repo_save",
               "repo_remove",
+              "repo_connect",
+              "repo_ask",
               "offer_take",
               "offer_drop",
               "release_ask",
@@ -603,8 +607,21 @@
             "type": "string",
             "enum": [
               "release",
-              "settings"
-            ]
+              "settings",
+              "connect",
+              "remove",
+              "pull"
+            ],
+            "description": "What is asked of place, or taken back."
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "A git address, a folder of the factory's machine, or the name of a new repository."
+          },
+          "fresh": {
+            "type": "boolean",
+            "description": "source names a repository to make."
           }
         },
         "required": [

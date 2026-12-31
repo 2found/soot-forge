@@ -4,8 +4,9 @@ import { eq, fail, inList, insertNumbered, iso, onPage, short, textOf } from './
 import { answerOf, readWork, sendWork, stateOfWork } from './factory.mjs';
 import { requestText } from './request.mjs';
 import { dropOffer, matched, profileOf, refreshBrief, saveRepo, takeOffer } from './brief.mjs';
-import { askRelease, askSettings, withdraw } from './asks.mjs';
+import { askRelease, askSettings } from './asks.mjs';
 import { known, placeNamed, readPlaces } from './releases.mjs';
+import { REPO_OPS } from './repos.mjs';
 
 export const KINDS = ['feature', 'bug', 'video', 'content', 'other'], STATES = ['idea', 'planned', 'sent', 'asking', 'stopped', 'landed', 'live', 'done', 'dropped'];
 export const ENDED = ['live', 'done', 'dropped'], WITH_FACTORY = ['sent', 'asking'], SEND_MAX = 20;
@@ -104,7 +105,7 @@ const OPS = {
   },
   async release_ask(p, d) { await askRelease(d, await placeNamed(d.store, p.place)); await refreshBrief(d); return {}; },
   async settings_ask(p, d) { const asked = await askSettings(d, await placeNamed(d.store, p.place), p.settings); await refreshBrief(d); return { asked }; },
-  async ask_withdraw(p, d) { if (!['release', 'settings'].includes(p.what)) fail('invalid_request', 'Không có gì để rút lại.'); await withdraw(d, String(p.place ?? ''), p.what); await refreshBrief(d); return {}; },
+  ...REPO_OPS,
   async sync(_, d) { const { events, changed } = await d.look(d); return { news: events.taken + changed.length }; },
   async version_remove(p, d) { const v = await versionOf(d.store, p.id); mustBe(v, ['planned', 'active'], 'Phiên bản này đã ra rồi.'); if ((await d.store.query('items', [eq('version', v.ref)], { limit: 1 })).length) fail('open_items', 'Phiên bản này còn việc. Chuyển hết sang chỗ khác rồi xóa.'); await d.store.remove('versions', v.id); await refreshBrief(d); return {}; },
   async profile_save(p, d) { await refreshBrief(d, profileOf(p.profile)); return {}; },

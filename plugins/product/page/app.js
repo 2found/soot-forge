@@ -2,15 +2,9 @@
 // merged and released. soot.view('view') reads product_view, soot.run('act') runs product_action.
 'use strict';
 (() => {
-const W = words, { S, $, el, say, button, can, needs, act, closeForm, mark, refocus } = ui;
+const W = words, { S, $, el, say, button, can, closeForm, mark, refocus } = ui;
 const TABS = { versions, releases, repos };
 
-/** The page is as old as the last look at the factory: say so when nothing looks by itself. */
-function unwatched() {
-  if (S.data.watching || !S.data.can_act || !(S.data.items.length || S.data.repos.length)) return null;
-  return el('section', { class: 'card', 'aria-label': 'Chưa tự cập nhật' }, el('div', { class: 'row' }, el('div', { class: 'grow' }, el('div', {}, 'Trang này chưa tự cập nhật từ xưởng'), el('div', { class: 'small muted' }, 'Bật việc lặp “Theo dõi việc sản phẩm ở xưởng” ở Cần bạn thì mỗi 10 phút trang tự hỏi xưởng một lần.')),
-    el('div', { class: 'buttons' }, needs(''), button('Hỏi xưởng ngay', '', () => act({ op: 'sync' }, out => (out.news ? 'Đã cập nhật.' : 'Xưởng chưa có gì mới.'))))));
-}
 function head() {
   const { product, factory: f } = S.data;
   const tab = ([id, t]) => { const n = t.waits(); return button(t.label, '', () => { S.tab = id; closeForm(); say(''); ui.draw(); }, { 'aria-pressed': String(S.tab === id), ...(n ? { 'aria-label': `${t.label}, ${n} chờ bạn` } : {}) }); };
@@ -25,7 +19,7 @@ ui.draw = () => {
   const at = S.busy ? null : S.at ?? mark();
   if (S.sure && !S.form) S.sure = '';
   head();
-  $('body').replaceChildren(...[unwatched(), ...TABS[S.tab].draw()].filter(Boolean));
+  $('body').replaceChildren(...[setup.draw(), ...TABS[S.tab].draw()].filter(Boolean));
   if (at) { S.at = null; refocus(at); }
 };
 /** Read again. By itself (`live`) it leaves a page nobody changed, and a form somebody types in, as they stand. */
@@ -40,5 +34,5 @@ ui.load = async (live = false) => {
     ui.draw();
   } catch (e) { say(`Chưa đọc được trang: ${e.message}`, true); }
 };
-soot.ready(() => { const kept = soot.cached('view'); if (kept?.repos?.every(r => 'factory' in r)) { S.data = kept; ui.draw(); } soot.live(() => ui.load(true)); });
+soot.ready(() => { const kept = soot.cached('view'); if (kept?.setup && kept.repos?.every(r => 'factory' in r)) { S.data = kept; ui.draw(); } soot.live(() => ui.load(true)); });
 })();

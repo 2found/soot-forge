@@ -3,7 +3,8 @@ import { getState, inList, onPage, short } from './base.mjs';
 import { ENDED } from './items.mjs';
 import { matched, missingOf, readBrief, readOffer } from './brief.mjs';
 import { factoryTeam } from './factory.mjs';
-import { readPlaces } from './releases.mjs';
+import { readFactory } from './releases.mjs';
+import { setupOf } from './setup.mjs';
 
 /** The watch runs every 10 minutes; past this it is off, or was never allowed. */
 const WATCH = 40 * 60_000;
@@ -11,23 +12,23 @@ const pick = (o, keys) => Object.fromEntries(keys.map(k => [k, o[k] ?? null]));
 const REPO = ['place', 'remote', 'folder', 'machine', 'about', 'base', 'production', 'checks', 'deploy_how', 'deploy_steps', 'environments', 'rollback', 'needs'];
 
 async function load(store) {
-  const [open, over, versions, repos, releases, brief, offer, factory, places, watched] = await Promise.all([
+  const [open, over, versions, repos, releases, brief, offer, factory, told, watched] = await Promise.all([
     store.query('items', [inList('state', ['idea', 'planned', 'sent', 'asking', 'stopped', 'landed'])], { order: 'no', limit: 300 }), store.query('items', [inList('state', ENDED)], { order: 'no', desc: true, limit: 200 }),
-    store.query('versions', [], { order: 'no', desc: true, limit: 60 }), store.query('repos', [], { order: 'place' }), store.query('releases', [], { order: 'at', desc: true, limit: 60 }), readBrief(store), readOffer(store), getState(store, 'factory'), readPlaces(store), getState(store, 'watched')]);
-  return { items: [...open, ...over], versions, repos, releases, brief, offer, factory, places, watched };
+    store.query('versions', [], { order: 'no', desc: true, limit: 60 }), store.query('repos', [], { order: 'place' }), store.query('releases', [], { order: 'at', desc: true, limit: 60 }), readBrief(store), readOffer(store), getState(store, 'factory'), readFactory(store), getState(store, 'watched')]);
+  return { items: [...open, ...over], versions, repos, releases, brief, offer, factory, places: told.places, heard: told.heard, askedOf: told.askedOf, watched };
 }
 
 /** What the factory says of one repository, with its last releases; null: it does not know it. */
 const told = (d, p) => p && { ...p, releases: d.releases.filter(x => x.place === p.place).slice(0, 8).map(x => pick(x, ['version', 'at', 'url', 'items', 'state'])) };
 
 export async function product_view(_input, { store, env, ctx, now }) {
-  const d = await load(store), theirs = matched(d.repos, d.places), open = d.versions.filter(v => v.state !== 'out').sort((a, b) => (b.state === 'active') - (a.state === 'active') || a.no - b.no);
+  const d = await load(store), theirs = matched(d.repos, d.places), watching = !!d.watched && now - Date.parse(d.watched) < WATCH, open = d.versions.filter(v => v.state !== 'out').sort((a, b) => (b.state === 'active') - (a.state === 'active') || a.no - b.no);
   return {
     can_act: onPage(ctx), team: env.SOOT_TEAM ?? null, product: { ...pick(d.brief ?? {}, ['product', 'about', 'version_now', 'version_rule']), name: d.brief?.product ?? env.SOOT_TEAM ?? 'Sản phẩm' },
-    factory: { team: factoryTeam(env), ...(d.factory ?? { ok: null }) }, missing: missingOf(d.brief, d.repos, d.places), offer: d.offer, watching: !!d.watched && now - Date.parse(d.watched) < WATCH,
+    factory: { team: factoryTeam(env), ...(d.factory ?? { ok: null }) }, missing: missingOf(d.brief, d.repos, d.places), offer: d.offer, watching, setup: setupOf({ env, factory: d.factory, watching, heard: d.heard }),
     current: open[0]?.ref ?? null, versions: [...open, ...d.versions.filter(v => v.state === 'out')].map(v => ({ id: v.ref, ...pick(v, ['name', 'goal', 'state', 'target', 'out_at', 'number']) })),
     items: d.items.map(i => ({ ...pick(i, ['ref', 'kind', 'title', 'state', 'version', 'source', 'repo', 'work', 'note', 'detail', 'done_when', 'release']) })),
-    repos: [...d.repos.map(r => ({ ...pick(r, REPO), written: true, factory: told(d, theirs.get(r.place)) ?? null })), ...d.places.filter(p => ![...theirs.values()].includes(p)).map(p => ({ ...pick({ place: p.place }, REPO), written: false, factory: told(d, p) }))],
+    repos: [...d.repos.map(r => ({ ...pick(r, REPO), written: true, factory: told(d, theirs.get(r.place)) ?? null, asked: d.askedOf(r.place) })), ...d.places.filter(p => ![...theirs.values()].includes(p)).map(p => ({ ...pick({ place: p.place }, REPO), written: false, factory: told(d, p) }))],
   };
 }
 

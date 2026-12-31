@@ -20,6 +20,19 @@ const words = (() => {
     folder: 'thư mục này không có git', needs_flow: 'chưa chọn mã đi đường nào', same_branch: 'nhánh làm việc và nhánh khách dùng đang là một', no_reviewer: 'xưởng chưa có người duyệt',
     release_empty: 'chưa có gì mới để phát hành', release_busy: 'đang có bản khác trên đường ra', release_no_flow: 'chưa chọn mã đi đường nào', not_understood: 'xưởng không hiểu đề nghị này, có thể cần cập nhật Soot trên máy xưởng',
   };
+  Object.assign(REFUSED, {
+    taken: 'kho hoặc tên này đang thuộc đội khác, hoặc trên máy xưởng đã có thư mục trùng tên', no_source: 'máy xưởng không thấy thư mục này, hoặc địa chỉ kho chưa đúng', not_ours: 'xưởng không có kho này của đội',
+    in_use: 'còn Soot trên máy xưởng đang được giao kho này, gỡ ở Cài đặt của đội xưởng trước',
+  });
+  /** Where the copy at the factory stands, and why it could not be fetched. */
+  const COPY = { ready: ['Xưởng đã nối', 'success'], cloning: ['Đang tải về máy xưởng', ''], failed: ['Chưa tải được', 'warning'] };
+  const WHY_COPY = {
+    clone_auth: 'Địa chỉ sai, hoặc kho riêng tư mà máy xưởng chưa đăng nhập GitHub.', auth_refused: 'Máy xưởng chưa đăng nhập được vào kho này.', clone_not_found: 'Không thấy kho ở địa chỉ này.', network: 'Máy xưởng chưa vào được mạng.',
+    clone_interrupted: 'Máy xưởng tắt giữa lúc tải.', not_cloned: 'Bản tải về không còn trên máy xưởng.',
+    folder_missing: 'Không còn thấy thư mục này trên máy xưởng.', pull_failed: 'Lần tải gần nhất không được, xưởng đang dùng bản trước đó.',
+  };
+  /** What the assistant is asked to do with a request (skills/product). */
+  const WRITE = 'Viết rõ yêu cầu dưới đây để xưởng làm được mà không phải hỏi lại, theo phần “Writing a request out” của skill product. Trả lời bằng miniapp_reply {title, detail, done_when, questions}. Không gửi việc, không ghi đề xuất mới.';
   const FROM = { person: 'Bạn', soot: 'Trợ lý của đội', business: 'Bạn chọn ở Kinh doanh', voc: 'Khách phản ánh', factory: 'Bạn nhắn ở phòng xưởng' };
   const HOW = { factory: 'Xưởng triển khai', ci: 'Kho mã tự triển khai khi có bản mới', person: 'Người của đội tự triển khai', none: 'Không cần triển khai' };
   const MISSING = { repos: 'kho mã', source: 'địa chỉ kho', deploy: 'cách triển khai', version: 'bản đang chạy' };
@@ -43,9 +56,9 @@ const words = (() => {
   /** Settings as lines [name, value]; `pr`: work goes in through pull requests. */
   const settingLines = (s, pr) => [
     ['Mã đi đường nào', FLOW[s.flow] ? `${FLOW[s.flow].way(s.base, s.production)} (${FLOW[s.flow].name})` : s.base && `Chưa chọn. Việc xong gộp trên máy xưởng vào ${s.base}`],
-    [pr ? 'Pull request tự gộp' : 'Việc xong tự gộp', MERGE[s.merge]], ['Tự phát hành', APPROVE[s.approve]], ['Khi nào ra', whenLine(s)], ['Đánh số', NUMBER[s.version]], ['Dựng bản ở', BY[s.by]],
+    [pr ? 'Pull request tự gộp' : 'Việc xong tự gộp', MERGE[s.merge]], ['Tự phát hành', APPROVE[s.approve]], ['Khi nào ra', whenLine(s)], ['Đánh số', NUMBER[s.version]], ['Dựng bản ở', BY[s.by]], ['Lệnh phải đạt trước khi gộp', s.check?.split('\n').join('; ')],
   ].filter(([, v]) => v);
-  const NAME = { flow: 'mã đi đường nào', base: 'nhánh làm việc', production: 'nhánh khách dùng', merge: 'tự gộp', approve: 'tự phát hành', when: 'khi nào ra', on: 'ngày ra', at: 'giờ ra', version: 'cách đánh số', tag: 'chữ đứng trước số', by: 'nơi dựng bản' };
-  return { day, time, KIND, STATE, IN, GOING, BLOCKED, REFUSED, FROM, HOW, MISSING, FLOW, TWO, DAYS, MERGE, APPROVE, WHEN, BY, NUMBER, NAME, whenLine, settingLines };
+  const NAME = { flow: 'mã đi đường nào', base: 'nhánh làm việc', production: 'nhánh khách dùng', merge: 'tự gộp', approve: 'tự phát hành', when: 'khi nào ra', on: 'ngày ra', at: 'giờ ra', version: 'cách đánh số', tag: 'chữ đứng trước số', by: 'nơi dựng bản', check: 'lệnh phải đạt trước khi gộp' };;
+  return { day, time, KIND, STATE, IN, GOING, BLOCKED, REFUSED, COPY, WHY_COPY, WRITE, FROM, HOW, MISSING, FLOW, TWO, DAYS, MERGE, APPROVE, WHEN, BY, NUMBER, NAME, whenLine, settingLines };
 })();
 if (typeof module !== 'undefined') module.exports = words;

@@ -81,3 +81,8 @@ details[open] > summary { margin-bottom: 10px; }
   .line button.open { flex-basis: 100%; }
 }
 @media (pointer: coarse) { button, select, input { min-height: 44px; } button.open { min-height: 32px; } }
+.checks { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.checks li { display: flex; gap: 8px; align-items: baseline; }
+.checks li.done { color: var(--kit-muted); }
+.ask.row { flex-direction: row; }
+.raw { white-space: pre-wrap; }

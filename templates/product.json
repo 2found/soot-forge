@@ -11,16 +11,16 @@
   },
   "gives": [
     {
+      "vi": "Tab Sản phẩm: tính năng, phiên bản, kho mã và bản phát hành, giao xưởng làm bằng một lần bấm",
+      "en": "A Product tab: features, versions, repositories and releases, given to the factory in one press"
+    },
+    {
       "vi": "Tab Chat khách: trả lời theo tài liệu của bạn, việc cần người thì chuyển cho bạn",
       "en": "A Customer chats tab: answers from your documents and brings you what needs a person"
     },
     {
-      "vi": "Tab Marketing: chọn chủ đề, viết bài, đăng sau khi bạn duyệt",
-      "en": "A Marketing tab: picks topics, writes, and posts once you approve"
-    },
-    {
-      "vi": "Tab Kinh doanh: mục tiêu, tiến độ và vài việc đáng làm mỗi tuần",
-      "en": "A Business tab: goals, pace and a few things worth doing each week"
+      "vi": "Tab Marketing và Kinh doanh: bài đăng sau khi bạn duyệt, mục tiêu và vài việc đáng làm mỗi tuần",
+      "en": "Marketing and Business tabs: posts once you approve, goals and a few things worth doing each week"
     },
     {
       "vi": "Ghi lại khách hỏi gì, kêu gì, và báo khi trang ngừng chạy",
@@ -77,6 +77,7 @@
       "main"
     ],
     "plugins": [
+      "product:owner",
       "small-business",
       "live-chat",
       "voc",

@@ -5,7 +5,7 @@ import { ProductError, eq, inList, insertNumbered, isNull, iso, lte, setState, s
 import { ENDED, KINDS, WITH_FACTORY, finishedAs, settle } from './items.mjs';
 import { readWork } from './factory.mjs';
 import { offer, readBrief, readOffer, refreshBrief } from './brief.mjs';
-import { known, takeReleases } from './releases.mjs';
+import { known, takeFactory, takeReleases } from './releases.mjs';
 
 const GROUP = 'product:waiting', KEEP_EVENTS = 30 * 86_400_000;
 const TOLD = { given: 'sent', doing: 'sent', asking: 'asking', stopped: 'stopped', done: 'finished', dropped: 'dropped' };
@@ -23,7 +23,7 @@ const EVENTS = {
     const version = b.version ? await store.one('versions', [eq('name', String(b.version))]) : null;
     await insertNumbered(store, 'items', 'P', { title: textOf(b.title, 200, 'title') ?? request, kind, repo, version: version && version.state !== 'out' ? version.ref : null, source: 'factory', request, tries: 1, sent_at: iso(now), ...set });
   },
-  release: takeReleases,
+  release: takeReleases, factory: takeFactory,
 };
 
 async function takeEvents(deps) {
@@ -51,6 +51,7 @@ async function followWork(deps) {
     const s = await settle(store, i, got.task, ended => ({ ended_at: ended ? iso(deps.now) : null }));
     if (s.state !== i.state || s.note !== i.note) changed.push(i.ref);
   }
+  if (!items.length) { const got = await readWork(deps, 'none'); status = got.gone ? { ok: true } : got.why ? { ok: false, why: got.why, note: got.note } : null; } // may this page read at all?
   // An unanswered call is passing; the page keeps the last word on rights and the factory's address.
   if (status && status.why !== 'unknown') await setState(store, 'factory', { ...status, at: iso(deps.now) });
   return changed;

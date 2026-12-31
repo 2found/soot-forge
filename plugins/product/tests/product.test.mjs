@@ -287,3 +287,48 @@ test('a watch with nothing new writes no item, makes the card the factory reads,
   await w.act({ op: 'sync' });
   assert.deepEqual([w.item('P-1').updated_at, w.store.data.factory_events.length, (await w.view()).watching], [at, 0, false]);
 });
+
+test('a team with no repository gets to a release: connect, build, land, out, with the yes of a person told back each time', async () => {
+  const w = world(), brief = () => w.store.data.brief[0], word = async (places, told = []) => { w.now += 1000; await w.event('factory', { places, asks: told }); };
+  await w.act({ op: 'sync' });
+  assert.deepEqual([(await w.view()).setup.hear, (await w.view()).setup.send], [false, true]);
+  await word([]);
+  assert.equal((await w.view()).setup.hear, true, 'the factory listens, seen before the watch took it in');
+  for (const bad of ['', 'web', 'http://x/y', '../x']) assert.equal(await w.code(w.act({ op: 'repo_connect', source: bad })), 'invalid_request', bad);
+  const { place: name } = await w.act({ op: 'repo_connect', source: 'https://github.com/Acme/Shop.Web.git' });
+  await w.act({ op: 'repo_connect', source: 'https://github.com/acme/shop.web' });
+  assert.deepEqual([name, asks(w), (await w.view()).repos.length], ['shop-web', [{ place: 'shop-web', do: 'connect', source: 'https://github.com/Acme/Shop.Web.git' }], 1]);
+  await word([], [{ id: brief().asks[0].id, do: 'connect', state: 'waits' }]);
+  assert.equal((await w.view()).repos[0].asked.open[0].waits, true);
+  const id = brief().asks[0].id;
+  await w.event('release', { place: 'shop-web', repo: 'acme/shop.web', state: 'cloning', settings: FLOW }); await word(['shop-web'], [{ id, do: 'connect', state: 'yes' }]);
+  await w.tool('items_watch');
+  const at = async () => (await w.view()).repos[0].factory;
+  assert.deepEqual([asks(w), (await at()).state, (await w.act({ op: 'repo_connect', place: 'shop-web' })).asked], [[], 'cloning', false]);
+  const { ref: version } = await w.act({ op: 'version_add', version: { name: '1.1' } });
+  await w.act({ op: 'add', send: true, item: item('Trả tiền một chạm', { repo: 'shop-web', version }) });
+  w.f.set(answered('done', 'Xong.'), 'P-1'); await w.tool('items_watch');
+  const a = w.f.tasks[0].id;
+  await w.event('release', { place: 'shop-web', repo: 'acme/shop.web', state: 'ready', settings: FLOW, next: { version: '1.1.0', changes: [change(a)] } }); await w.tool('items_watch');
+  await w.act({ op: 'release_ask', place: 'shop-web' });
+  await w.event('release', { place: 'shop-web', repo: 'acme/shop.web', state: 'ready', settings: FLOW, live: { version: '1.1.0' }, out: [{ version: '1.1.0', state: 'live', at: '2026-12-31T08:00:00Z', changes: [change(a)] }], asks: [{ id: brief().asks[0].id, do: 'release', state: 'yes' }] }); await w.tool('items_watch');
+  await w.act({ op: 'version_out', id: version });
+  const page = await w.view();
+  assert.deepEqual([page.items[0].state, page.items[0].release, page.versions[0].state, page.versions[0].number, page.repos[0].factory.live.version, asks(w)], ['live', '1.1.0', 'out', '1.1.0', '1.1.0', []]);
+});
+
+test('a new repository, one let go, and one that cannot be: each wish ends with what the factory said', async () => {
+  const w = world(), word = (places, told = []) => w.event('factory', { places, asks: told }), last = () => w.store.data.brief[0].asks.at(-1).id;
+  await w.act({ op: 'repo_connect', source: 'Thiệp Đẹp', fresh: true });
+  assert.deepEqual(asks(w), [{ place: 'thiep-dep', do: 'connect' }]);
+  assert.equal(await w.code(w.act({ op: 'repo_connect', source: 'thiep dep', fresh: true })), 'invalid_request');
+  await word([], [{ id: last(), do: 'connect', state: 'refused', why: 'taken' }]);
+  assert.equal((await w.view()).repos[0].asked.refused.why, 'taken');
+  await w.act({ op: 'repo_connect', place: 'thiep-dep' }); await w.event('release', { place: 'thiep-dep', repo: 'thiep-dep', settings: FLOW }); await word(['thiep-dep'], [{ id: last(), do: 'connect', state: 'yes' }]); await w.tool('items_watch');
+  await w.act({ op: 'add', item: item('A', { repo: 'thiep-dep' }) });
+  assert.equal(await w.code(w.act({ op: 'repo_ask', place: 'thiep-dep', what: 'remove' })), 'open_items');
+  await w.act({ op: 'drop', ref: 'P-1' }); await w.act({ op: 'repo_ask', place: 'thiep-dep', what: 'pull' }); await w.act({ op: 'repo_ask', place: 'thiep-dep', what: 'remove' });
+  assert.deepEqual(asks(w).map(a => a.do), ['pull', 'remove']);
+  await word([], w.store.data.brief[0].asks.map(a => ({ id: a.id, do: a.do, state: 'yes' }))); await w.tool('items_watch');
+  assert.deepEqual([(await w.view()).repos, asks(w)], [[], []]);
+});

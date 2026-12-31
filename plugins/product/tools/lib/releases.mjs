@@ -1,7 +1,7 @@
 // What the factory says of a repository, whole each time: its git and release settings, what customers use, what is going out, what
 // gathers for the next one, and what went out before. The numbers are the factory's; a version of this plugin is the owner's plan
 // and never sets one.
-import { answered, asksOf, settingsOf, takeAnswers } from './asks.mjs';
+import { NONE, allAsks, answered, settingsOf, takeAnswers } from './asks.mjs';
 import { eq, fail, inList, isNull, iso, setState, short, textOf, webUrl } from './base.mjs';
 
 const PLACE = 'place:', CHANGES = 60, LINES = 8, PLANNED = ['sent', 'asking', 'stopped', 'landed'];
@@ -20,10 +20,13 @@ function releaseOf(r) {
 /** The factory's word of one repository. Refused when it names none, or says nothing of it. */
 export function placeOf(b) {
   const place = textOf(b.place, 64, 'place'), out = some(b.out, 10).map(releaseOf).filter(r => r?.version && r.at && ['live', 'rolled_back'].includes(r.state));
-  const p = { place, repo: text(b.repo, 200), folder: b.folder === true, pr: b.pr === true, settings: settingsOf(b.settings), asks: some(b.asks, 20).map(a => ({ id: text(a?.id, 64), state: code(a?.state), why: code(a?.why) })), live: releaseOf(b.live), going: releaseOf(b.going), next: releaseOf(b.next), out };
+  const p = { place, repo: text(b.repo, 200), folder: b.folder === true, pr: b.pr === true, settings: settingsOf(b.settings), asks: asksIn(b), state: code(b.state), why: code(b.why), fetched: when(b.fetched), live: releaseOf(b.live), going: releaseOf(b.going), next: releaseOf(b.next), out };
   if (!place || !(p.repo || p.live || p.going || p.next || out.length)) fail('invalid_request', 'release');
   return p;
 }
+
+const asksIn = b => some(b.asks, 20).map(a => ({ id: text(a?.id, 64), state: code(a?.state), why: code(a?.why) }));
+const placesIn = b => some(b.places, 64).filter(p => typeof p === 'string');
 
 const byWork = (items, r) => items.filter(i => r.changes.some(c => c.id && (c.id === i.work || c.id === i.request)));
 /** As it is kept for the page: how much is in a release and its first lines, a line of an item by the item's own title. */
@@ -37,15 +40,37 @@ function kept({ place, out, asks, ...p }, items, at) {
 }
 const theirItems = store => store.query('items', [inList('state', [...PLANNED, 'live'])], { order: 'no', desc: true, limit: 500 });
 
-/** Each repository the factory told of, with what is asked of it here. A word nobody took in yet counts already. */
-export async function readPlaces(store) {
-  const [states, waiting] = await Promise.all([store.query('state', []), store.query('factory_events', [eq('kind', 'release'), isNull('taken_at')], { limit: 100 })]);
-  const places = new Map(states.filter(s => s.key.startsWith(PLACE) && s.value).map(s => [s.key.slice(PLACE.length), { ...s.value, asked: asksOf(states, s.key.slice(PLACE.length)) }]));
-  const items = waiting.length ? await theirItems(store) : [];
+const HEARD = 'heard';
+/** What the factory told: its repositories of this team, each with what is asked of it here, when it said last that it listens
+ *  (`heard`), and what is asked of any other repository (`askedOf`). A word nobody took in yet counts already. */
+export async function readFactory(store) {
+  const [states, waiting] = await Promise.all([store.query('state', []), store.query('factory_events', [inList('kind', ['release', 'factory']), isNull('taken_at')], { order: 'at', limit: 100 })]);
+  const places = new Map(states.filter(s => s.key.startsWith(PLACE) && s.value).map(s => [s.key.slice(PLACE.length), s.value])), asks = allAsks(states), items = waiting.some(e => e.kind === 'release') ? await theirItems(store) : [];
+  let heard = states.find(s => s.key === HEARD)?.value ?? null;
   for (const e of waiting) {
-    try { const p = placeOf(e.body ?? {}); places.set(p.place, { ...kept(p, items, e.at), asked: answered(places.get(p.place)?.asked ?? asksOf(states, p.place), p.asks, e.at) }); } catch { /* the watch says it is a bad row */ }
+    if (e.kind === 'factory') {
+      const list = placesIn(e.body ?? {}), told = asksIn(e.body ?? {});
+      heard = e.at;
+      for (const name of [...places.keys()]) if (!list.includes(name)) places.delete(name);
+      for (const [name, a] of asks) asks.set(name, answered(a, told, e.at));
+      continue;
+    }
+    try { const p = placeOf(e.body ?? {}); places.set(p.place, kept(p, items, e.at)); asks.set(p.place, answered(asks.get(p.place) ?? NONE, p.asks, e.at)); } catch { /* the watch says it is a bad row */ }
   }
-  return [...places].map(([place, p]) => ({ place, ...p, settings: p.settings ?? {} })).sort((a, b) => a.place.localeCompare(b.place));
+  const askedOf = name => asks.get(name) ?? NONE;
+  return { heard, askedOf, places: [...places].map(([place, p]) => ({ place, ...p, settings: p.settings ?? {}, asked: askedOf(place) })).sort((a, b) => a.place.localeCompare(b.place)) };
+}
+export const readPlaces = async store => (await readFactory(store)).places;
+/** The factory's word that it listens: which repositories it has now, and what became of what was asked of them. */
+export async function takeFactory(e, { store, now }) {
+  const list = placesIn(e.body), told = asksIn(e.body), states = await store.query('state', []);
+  for (const [name, a] of allAsks(states)) {
+    const gone = a.open.find(x => x.do === 'remove' && x.row && told.some(t => t.id === x.id && t.state === 'yes')), row = gone && await store.one('repos', [eq('place', gone.row)]);
+    await takeAnswers(store, name, told, iso(now));
+    if (row) await store.remove('repos', row.id);
+  }
+  for (const s of states) if (s.key.startsWith(PLACE) && s.value && !list.includes(s.key.slice(PLACE.length))) await setState(store, s.key, null);
+  await setState(store, HEARD, iso(now));
 }
 export const placeNamed = async (store, name) => (await readPlaces(store)).find(p => p.place === name) ?? fail('not_found', 'Xưởng chưa báo gì về kho này.');
 /** A repository of this team, written here or told by the factory. */

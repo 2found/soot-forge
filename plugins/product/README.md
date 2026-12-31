@@ -30,6 +30,20 @@ doing. Each works without the other. Product loop still carries the changes appr
 there. **Only the owner sends.** A Soot proposes (`item_propose`) or fills in the code's details (`product_propose`), and
 both wait on the page.
 
+## From a wish to a release
+
+1. **Nối với xưởng**, once: the page says what is missing between this team and the factory, and one press writes it to the Lead.
+2. **Nối kho mã**: an address, a folder of the factory's machine, or *Chưa có mã, tạo kho mới*. A card in Cần bạn, one yes. The page
+   says when it is downloading, connected, or could not be fetched and why, with **Tải lại**.
+3. Type what is wanted. **Nhờ trợ lý viết rõ** has the team's assistant fill in how it is now, how it should be and how to tell it is
+   done; what only you can decide it asks under the form.
+4. **Lưu và giao xưởng**. A question or a plan that needs you is in Cần bạn, and the item says so.
+5. The work lands and gathers for a release, by the settings below. The release goes out with your yes or by itself, as you set it.
+6. The item reads *Đã ra ở bản …*, and **Phiên bản này đã ra** closes the version.
+
+**Gỡ khỏi xưởng** lets a repository go: a downloaded copy is deleted on the factory's machine, your own folder never. Files copied into
+each job, library installs and cleaning up copies are in the Soot app; the page has a button that opens them.
+
 ## Git and release settings
 
 The factory's machine holds them; the page shows them and asks for others. **Đổi** on a repository opens three questions:
@@ -40,9 +54,9 @@ The factory's machine holds them; the page shows them and asks for others. **Đ�
 | Pull request tự gộp? | yes, once its checks pass; or it waits for a person |
 | Được tự phát hành cho khách? | no, you are asked first; the factory's reviewer looks instead of you; or it goes out by the schedule. One answer for all repositories of the team |
 
-The schedule, how versions are counted and where they are built are under them. **Đề nghị đổi** changes nothing by itself: within two
+The schedule, how versions are counted, where they are built and the commands that must pass before work goes in are under them. **Đề nghị đổi** changes nothing by itself: within two
 minutes the factory puts a card in Cần bạn that says what becomes what, and your yes there changes it. **Rút lại** takes the wish
-back while nobody answered. The repository must be one the factory works in; for any other the page says so.
+back while nobody answered. The repository must be one the factory works in; any other has a button to connect it.
 
 ## A version, a release and its number
 
@@ -78,8 +92,10 @@ branch, url}], rollback, needs}}`. These are the team's words, not orders: conne
 released stays with a person, on the factory's side.
 
 `asks` is what the owner asks for on the page: `{id, place, do: release}` or `{id, place, do: settings, set: {flow, base, production,
-merge, approve, when, on, at, version, tag, by}}` with only what should change. It stays there until the factory names its `id` in a
-word of kind `release`. A share of `brief` that lists `fields` must list `asks` too, or the factory never hears of it.
+merge, approve, when, on, at, version, tag, by, check}}` with only what should change (`check` is a command a line, `none` for no command).
+Of the repositories themselves it is `{id, place, do: connect, source?}` (an address or a folder; none asks for a new repository),
+`{id, place, do: remove}` or `{id, place, do: pull}`. It stays there until the factory names its `id` in a
+word of kind `release`, or `factory` for these three. A share of `brief` that lists `fields` must list `asks` too, or the factory never hears of it.
 
 `factory_events` takes rows `{kind, request_id, body, at}` and is folded by `items_watch`:
 
@@ -87,7 +103,8 @@ word of kind `release`. A share of `brief` that lists `fields` must list `asks` 
 | --- | --- | --- |
 | `brief` | `{product?, about?, version_now?, version_rule?, repos?: [{place, …}]}` with the columns of `repos` | shown on the page; kept when you press Nhận |
 | `work` | `{title, kind?, place?, version?, state?: given\|doing\|asking\|stopped\|done\|dropped, note?}` | an item, one for each `request_id` |
-| `release` | `{place, repo?, folder?, pr?, settings?, asks?: [{id, do, state: waits\|yes\|no\|refused, why?}], live?, going?, next?, out?: []}`, each release `{version, state, at?, url?, waits?, problem?, due?, changes: [{id?, line?}], more?}` | the whole of one repository, each time something changed: the last word stands. A change is an item when its `id` is the item's work at the factory or its `request_id` |
+| `factory` | `{places: [], asks?: [{id, do, state, why?}]}` | the factory listens; `places` are all its repositories of this team, and one that is not among them any more leaves the page |
+| `release` | `{place, repo?, folder?, state?: ready\|cloning\|failed, why?, fetched?, pr?, settings?, asks?: [{id, do, state: waits\|yes\|no\|refused, why?}], live?, going?, next?, out?: []}`, each release `{version, state, at?, url?, waits?, problem?, due?, changes: [{id?, line?}], more?}` | the whole of one repository, each time something changed: the last word stands. A change is an item when its `id` is the item's work at the factory or its `request_id` |
 
 ## Keys
 
@@ -96,14 +113,16 @@ where it is.
 
 ## Setting it up
 
+The page checks these and **Nhờ Lead nối giúp** asks for what is missing. By hand:
+
 1. Select `product:owner` for the team's main assistant, and start the task template `items-watch` (every 10 minutes, no model).
 2. Grant the plugin `tasks.send` and `tasks.read` (`grants.plugins.product.runtime`).
 3. The factory is the team `factory`; set `FACTORY_TEAM` when it has another id or is on another machine (`<team>@<machine>`).
-4. Add the two shares above when you also write to the factory directly.
+4. Add the two shares above: without them the factory hears nothing this page asks for, and the page hears of no release.
 
 Needs a Soot release later than 0.34.0, for `tasks.send` and `tasks.read`. Reading the record
 needs a Soot with `soot factory about` on the factory's machine. Numbers on items, the releases, the git and
-release settings and what the page asks for need a Soot there that tells teams of its releases (later than 0.37.0) and the share
+release settings and what the page asks for need a Soot there that tells teams of its releases (from 0.37.0) and the share
 `product_from_factory`; without it an item reads *Xong, chờ phát hành* and you press **Đã phát hành**.
 
 ## Tests
