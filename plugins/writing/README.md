@@ -51,8 +51,7 @@ deployment qua env hoặc file:
 ```
 
 Store root do operator sở hữu — model không chọn scope. Layout store:
-`objects/<sha2>/<sha>` và `meta/<id>.json`; plugin `email` đọc cùng layout để gửi
-tệp đính kèm. Writer giữ `.forge-artifacts.lock` khi tạo reference. Kho bận quá
+`objects/<sha2>/<sha>` và `meta/<id>.json`. Writer giữ `.forge-artifacts.lock` khi tạo reference. Kho bận quá
 một giây thì từ chối trước khi ghi artifact; không xoá lockfile.
 Protocol này dùng `flock` trên Linux/macOS; writer bên ngoài/cũ cần phối hợp riêng.
 

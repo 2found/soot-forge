@@ -305,33 +305,6 @@
       }
     }
   },
-  "website": {
-    "group": "grow",
-    "line": {
-      "vi": "Viết và cập nhật trang web của bạn",
-      "en": "Writes and updates your website"
-    },
-    "gives": [
-      {
-        "vi": "Soạn bài blog, lưu nháp chờ bạn đọc",
-        "en": "Drafts blog posts for you to read first"
-      },
-      {
-        "vi": "Đọc lại trang đã đăng và chỉ ra chỗ cũ",
-        "en": "Re-reads what is live and points out what is out of date"
-      }
-    ],
-    "jobs": {
-      "page-check": {
-        "vi": "Xem trang web còn đúng không",
-        "en": "Check that the website is still right"
-      },
-      "post-week": {
-        "vi": "Viết một bài blog nháp",
-        "en": "Draft one blog post"
-      }
-    }
-  },
   "writing": {
     "group": "grow",
     "line": {
@@ -367,23 +340,6 @@
       {
         "vi": "Tạo và sửa tài liệu, bảng tính, bài trình bày",
         "en": "Makes and edits documents, sheets and slides"
-      }
-    ]
-  },
-  "google-workspace": {
-    "group": "documents",
-    "line": {
-      "vi": "Làm việc với Google Docs, Sheets và Drive của bạn",
-      "en": "Works with your Google Docs, Sheets and Drive"
-    },
-    "gives": [
-      {
-        "vi": "Đọc và viết tài liệu, bảng tính",
-        "en": "Reads and writes documents and sheets"
-      },
-      {
-        "vi": "Tìm, tải và lưu tệp trên Drive",
-        "en": "Finds, downloads and saves files on Drive"
       }
     ]
   },
@@ -448,23 +404,6 @@
       {
         "vi": "Bạn xem và cầm lái cùng lúc",
         "en": "You watch and take the wheel at any time"
-      }
-    ]
-  },
-  "email": {
-    "group": "web",
-    "line": {
-      "vi": "Gửi email qua tài khoản của bạn",
-      "en": "Sends email from your own account"
-    },
-    "gives": [
-      {
-        "vi": "Soạn và gửi email, kèm tệp",
-        "en": "Writes and sends email with files"
-      },
-      {
-        "vi": "Giữ biên nhận của từng email đã gửi",
-        "en": "Keeps a receipt for every email sent"
       }
     ]
   },
@@ -533,23 +472,6 @@
       }
     ]
   },
-  "video-editor": {
-    "group": "media",
-    "line": {
-      "vi": "Dựng video ngắn có phụ đề và âm thanh",
-      "en": "Cuts short videos with captions and sound"
-    },
-    "gives": [
-      {
-        "vi": "Cắt ghép và thêm phụ đề",
-        "en": "Cuts, joins and captions"
-      },
-      {
-        "vi": "Cân âm lượng trước khi xuất",
-        "en": "Levels the sound before export"
-      }
-    ]
-  },
   "tts": {
     "group": "media",
     "line": {
@@ -608,23 +530,6 @@
       {
         "vi": "Kiểm thử trên trình duyệt trước khi giao",
         "en": "Browser checks before anything is handed over"
-      }
-    ]
-  },
-  "claude-code": {
-    "group": "product",
-    "line": {
-      "vi": "Giao việc dài cho Claude Code trên máy bạn",
-      "en": "Hands long jobs to Claude Code on your computer"
-    },
-    "gives": [
-      {
-        "vi": "Chạy bằng gói Claude của bạn",
-        "en": "Runs on your own Claude plan"
-      },
-      {
-        "vi": "Báo lại khi xong và nối kết quả vào việc đang làm",
-        "en": "Reports back and carries the result on"
       }
     ]
   },

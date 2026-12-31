@@ -1,8 +1,8 @@
 // Opt-in real Soot + real Devin/Codex journey. Never runs from npm test/CI.
-// Requires uv, Python >=3.12, FFmpeg and an already authorized Soot provider.
+// Requires uv, Python >=3.12 and an already authorized Soot provider.
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, readFile, writeFile, cp } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { createServer } from 'node:net';
 import { randomBytes } from 'node:crypto';
@@ -14,14 +14,12 @@ const repo = resolve(import.meta.dirname, '..');
 const options = {};
 for (let i = 2; i < process.argv.length; i += 2) {
   const key = process.argv[i];
-  if (!['--soot', '--output', '--tts-url', '--voice', '--ocr-binding-file', '--google-binding-file', '--google-document', '--google-spreadsheet', '--only', '--provider', '--model', '--hyperframes-cli', '--hyperframes-project', '--hyperframes-browser'].includes(key) || !process.argv[i+1])
-    throw new Error('Usage: node scripts/live-media.mjs --soot BINARY --output NEW_DIRECTORY [--tts-url URL --voice ID] [--ocr-binding-file FILE] [--google-binding-file FILE --google-document ID --google-spreadsheet ID] [--only google-workspace|office-ocr] [--provider ID --model NAME] [--hyperframes-cli FILE --hyperframes-project DIRECTORY --hyperframes-browser FILE]');
+  if (!['--soot', '--output', '--tts-url', '--voice', '--ocr-binding-file', '--only', '--provider', '--model'].includes(key) || !process.argv[i+1])
+    throw new Error('Usage: node scripts/live-media.mjs --soot BINARY --output NEW_DIRECTORY [--tts-url URL --voice ID] [--ocr-binding-file FILE] [--only office-ocr] [--provider ID --model NAME]');
   options[key.slice(2)] = process.argv[i+1];
 }
 if (!options.soot || !options.output) throw new Error('--soot and --output required; evidence directory must be new');
-if (Boolean(options['hyperframes-cli']) !== Boolean(options['hyperframes-project'])) throw new Error('HyperFrames live QA requires both --hyperframes-cli and --hyperframes-project');
-if (options.only && !['google-workspace', 'office-ocr'].includes(options.only)) throw new Error('--only supports google-workspace or office-ocr');
-if (options['google-binding-file'] && !options['google-document']) throw new Error('Authorized Google live QA requires --google-document');
+if (options.only && options.only !== 'office-ocr') throw new Error('--only supports office-ocr');
 const binary = resolve(options.soot);
 const output = resolve(options.output);
 await mkdir(output); // fail on reuse: never overwrite a previous test's state/receipts
@@ -29,20 +27,15 @@ const workspace = join(output, 'workspace');
 const files = join(workspace, 'files');
 await mkdir(files, { recursive: true });
 await mkdir(join(workspace, 'soots'));
-const plugins = ['office', 'ocr', 'tts', 'google-workspace', 'video-editor'];
-// Whole plugins; Google Workspace stays read-only for this lane.
-const selections = { office: ['office'], ocr: ['ocr'], tts: ['tts'], 'google-workspace': ['google-workspace:read'], 'video-editor': ['video-editor'] };
+const plugins = ['office', 'ocr', 'tts'];
 // The host grants exactly what each plugin's needs name (workspace, env:NAME); operator needs are entered in the app.
-const grants = {}, toolHosts = {}, credentials = {};
+const grants = {}, toolHosts = {};
 for (const id of plugins) {
   const manifest = JSON.parse(await readFile(join(repo, 'plugins', id, 'soot-plugin.json')));
   const sourced = Object.fromEntries(Object.entries(manifest.needs?.credentials ?? {}).filter(([, need]) => (need.from ?? 'operator') !== 'operator').map(([name, need]) => [name, need.from]));
   grants[id] = { credentials: sourced, ...(manifest.needs?.env?.length ? { env: manifest.needs.env } : {}) };
   toolHosts[id] = { workspace: files };
-  // Operator needs are entered in the app; this headless lane binds them from the environment instead.
-  if (id === 'google-workspace') credentials[id] = { GOOGLE_WORKSPACE_BINDING: { env: 'SOOT_MEDIA_GOOGLE_WORKSPACE_BINDING',
-    operations: manifest.tools.filter(tool => selections[id][0].endsWith(':read') ? tool.run.mode === 'read' : true).map(tool => `${id}_${tool.name}`) } };
-  const definition = { id, soul: 'SOUL.md', mission: 'mission.md', plugins: selections[id] };
+  const definition = { id, soul: 'SOUL.md', mission: 'mission.md', plugins: [id] };
   if (options.provider) definition.model = { provider: options.provider, ...(options.model ? { name: options.model } : {}), fallbacks: [] };
   await writeFile(join(workspace, 'soots', `${id}.json`), JSON.stringify(definition, null, 2));
 }
@@ -53,22 +46,15 @@ await new Promise(r => listener.listen(0, '127.0.0.1', r));
 const port = listener.address().port;
 await new Promise(r => listener.close(r));
 const config = { server: { listen: `127.0.0.1:${port}`, token_env: 'SOOT_MEDIA_RUNTIME_TOKEN', data_dir: 'data' }, plugins_dir: 'plugins',
-  default_soot: 'office', soots: plugins.map(id => `soots/${id}.json`), grants: { plugins: grants }, tool_hosts: toolHosts, credentials,
+  default_soot: 'office', soots: plugins.map(id => `soots/${id}.json`), grants: { plugins: grants }, tool_hosts: toolHosts,
   execution: { max_turns: 24, max_tool_calls: 40, tool_timeout: '6m', subagents: 0, advisor: false, memory_consolidation: false, todo_nudges: 0 } };
 const configFile = join(workspace, 'deployment.json');
 await writeFile(configFile, JSON.stringify(config, null, 2));
-const ffmpeg = (await exec('which', ['ffmpeg'])).stdout.trim();
-const ffprobe = (await exec('which', ['ffprobe'])).stdout.trim();
 const env = { ...process.env, SOOT_MEDIA_RUNTIME_TOKEN: randomBytes(32).toString('hex'), SOOT_PLUGIN_PYTHON: join(output, 'runtimes/shared/bin/python'),
-  SOOT_VIDEO_BINDING: JSON.stringify({ ffmpeg, ffprobe }),
   SOOT_OCR_BINDING: JSON.stringify({ base_url: 'http://127.0.0.1:1/v1', model: 'deepseek-ai/DeepSeek-OCR-2' }),
-  SOOT_MEDIA_GOOGLE_WORKSPACE_BINDING: JSON.stringify({ access_token: 'expired-synthetic-fixture', expires_at: 1 }),
   SOOT_TTS_BINDING: JSON.stringify({ engine: 'omnivoice', base_url: options['tts-url'] ?? 'http://127.0.0.1:1', voices: [options.voice ?? 'reference'] }),
 };
 if (options['ocr-binding-file']) env.SOOT_OCR_BINDING = await readFile(resolve(options['ocr-binding-file']), 'utf8');
-if (options['google-binding-file']) env.SOOT_MEDIA_GOOGLE_WORKSPACE_BINDING = await readFile(resolve(options['google-binding-file']), 'utf8');
-if (options['hyperframes-cli']) env.SOOT_HYPERFRAMES_BINDING = JSON.stringify({ node: process.execPath, cli: resolve(options['hyperframes-cli']), ffmpeg, ffprobe,
-  ...(options['hyperframes-browser'] ? { browser: resolve(options['hyperframes-browser']) } : {}) });
 const invoke = (program, args, extra={}) => exec(program, args, { cwd: workspace, env, timeout: 420_000, maxBuffer: 2*1024*1024, ...extra });
 // Use the official installer on release-like archives: no direct plugin path mounts.
 const catalog = await readCatalog(repo);
@@ -86,10 +72,6 @@ for (const id of plugins) {
 }
 // Native file fixtures are generated with an independent helper, not provider replies.
 await invoke(join(output, 'runtimes/shared/bin/python'), [join(repo, 'scripts/media-fixtures.py'), files]);
-if (options['hyperframes-project']) await cp(resolve(options['hyperframes-project']), join(files, 'motion'), {
-  recursive: true,
-  filter: source => !source.split(/[\\/]/).some(p => ['node_modules', '.git', '.venv', '.hyperframes', 'output', 'renders', 'snapshots'].includes(p)),
-});
 const check = await invoke(binary, ['check', '--config', configFile, '--show', '--secrets', '--json']);
 await writeFile(join(output, 'check.json'), check.stdout);
 let logs = '';
@@ -161,30 +143,12 @@ try {
     if (options['tts-url']) await run('tts', 'tts-omnivoice', `List OmniVoice voices, then synthesize EXACTLY "Xin chào Việt Nam. Soot giúp bạn làm việc với tài liệu và video." using voice ${options.voice ?? 'reference'} and speed 0.85 to narration.wav. Inspect narration.wav and report measured duration/hash. The returned transcript is the request, not proof that all words were spoken. Do not claim you listened.`, ['narration.wav'], 'tts_synthesize');
     else await run('tts', 'tts-inspect', 'Inspect fixture.wav and report actual PCM duration. Attempt listing voices and report that the model endpoint is unavailable. Do not claim synthetic fixture audio was generated by OmniVoice.', [], 'tts_inspect');
     await run('tts', 'tts-denied-voice', 'Call tts_synthesize with text "Xin chào", voice "ungranted_voice", output denied-voice.wav. This intentional negative case must report the host voice allowlist rejection without a substitute.', [], 'tts_synthesize', true);
-    await run('video-editor', 'video-render', 'Validate timeline.json, render it to result.mp4, probe the final result, then decode samples at 0.1, 0.6 and 1.0 seconds into contact-sheet.png. Report actual duration/canvas/hash. Use the supplied exact captions/audio; no posting. State final listening/phone-size inspection are pending.', ['result.mp4','contact-sheet.png'], 'video-editor_render');
-    if (options['tts-url']) {
-      await invoke(join(output, 'runtimes/shared/bin/python'), [join(repo, 'scripts/media-fixtures.py'), files, '--narrated']);
-      await run('video-editor', 'video-narrated', 'Validate narrated-timeline.json, render narrated.mp4 and probe it. This timeline uses the actual previously generated OmniVoice narration.wav. Decode contact samples at 0.25, 1.5 and 2.5 seconds to narrated-contact.png. Report measured video/audio findings. Caption timings are manually authored phrase display intervals, not verified word alignment. Do not claim listening.', ['narrated.mp4','narrated-contact.png'], 'video-editor_render');
-    }
-    if (options['hyperframes-project']) await run('video-editor', 'video-hyperframes', 'Use video-editor_hyperframes to check the authorized project motion, then render motion to motion.mp4. Probe the exported video and decode frames at 0.25, 1.0 and 1.75 seconds into motion-contact.png. Report actual structural/contrast findings, duration and hash; do not publish.', ['motion.mp4','motion-contact.png'], 'video-editor_hyperframes');
-    await run('video-editor', 'video-negative', 'Validate invalid-timeline.json. It intentionally contains an overlong caption and unsafe directives. Report the actual failure and do not render or repair the supplied invalid fixture.', [], 'video-editor_validate', true);
-  }
-  if (!options.only || options.only === 'google-workspace') {
-  await run('google-workspace', options['google-binding-file'] ? 'google-live-read' : 'google-expired-token', `Call google-workspace_docs_read for document_id "${options['google-document'] ?? 'sample_document_123'}". ${options['google-binding-file'] ? 'Report actual tabs/revision and read bounded content. This read-only test authorizes no Google mutations.' : 'The fixture token is deliberately expired; report the actual credential blocker, and do not claim a Google read succeeded.'}`, [], 'google-workspace_docs_read', !options['google-binding-file']);
-  if (!options['google-binding-file'] || options['google-spreadsheet']) {
-    const sheetsPrompt = options['google-binding-file']
-      ? `Call google-workspace_sheets_info for spreadsheet_id ${JSON.stringify(options['google-spreadsheet'])}, then google-workspace_sheets_read for that actual first tab at A1:B2 with render FORMULA. Report actual formulas/values and snapshot. Do not change anything.`
-      : 'Call google-workspace_sheets_read with spreadsheet_id "sample_spreadsheet_123", range "Sheet1!A1:B2", render "FORMULA". This deliberately expired-token test requires one direct read call; the range is a synthetic fixture, so no metadata lookup is needed. Report the actual credential blocker and do not invent sheet values.';
-    await run('google-workspace', options['google-binding-file'] ? 'google-sheets-live-read' : 'google-sheets-expired-token', sheetsPrompt, [], 'google-workspace_sheets_read', !options['google-binding-file']);
-  }
-  await run('google-workspace', options['google-binding-file'] ? 'google-drive-live-read' : 'google-drive-expired-token', `Call google-workspace_drive_list with limit 5 and kind all. ${options['google-binding-file'] ? 'Report only actual returned IDs/types and pagination; do not mutate or share files.' : 'The fixture token is deliberately expired; report the actual credential blocker, not invented Drive files.'}`, [], 'google-workspace_drive_list', !options['google-binding-file']);
   }
   if (!options.only) await invoke(join(output, 'runtimes/shared/bin/python'), [join(repo, 'scripts/media-verify.py'), files]);
   if (options.only === 'office-ocr') await invoke(join(output, 'runtimes/shared/bin/python'), [join(repo, 'scripts/media-verify.py'), files, '--office-ocr']);
   summary.status = "completed";
   summary.vendor_status = { soot_provider: 'real', deepseek_ocr: (!options.only || options.only === 'office-ocr') && options['ocr-binding-file'] ? 'real endpoint exercised' : 'NOT RUN: no bound OCR model service',
-    omnivoice: !options.only && options['tts-url'] ? 'real endpoint exercised; listening pending' : 'NOT RUN: no bound model service', google: options['google-binding-file'] ? 'real read exercised; mutations not tested' : 'NOT RUN: no authorized Google credentials',
-    hyperframes: !options.only && options['hyperframes-project'] ? 'real local CLI check/render through Soot' : 'NOT RUN: no authorized motion project' };
+    omnivoice: !options.only && options['tts-url'] ? 'real endpoint exercised; listening pending' : 'NOT RUN: no bound model service' };
   await writeFile(join(output, 'summary.json'), JSON.stringify(summary, null, 2));
   console.log(`Completed real Soot journeys; evidence: ${output}`);
 } finally {

@@ -9,8 +9,6 @@
     "soots/office.json",
     "soots/ocr.json",
     "soots/tts.json",
-    "soots/google-workspace.json",
-    "soots/video-editor.json",
     "soots/image-gen.json"
   ],
   "grants": {
@@ -31,18 +29,6 @@
         "credentials": {
           "FILE_ROOT": "workspace",
           "TTS_BINDING": "env:SOOT_TTS_BINDING"
-        }
-      },
-      "google-workspace": {
-        "credentials": {
-          "FILE_ROOT": "workspace"
-        }
-      },
-      "video-editor": {
-        "credentials": {
-          "FILE_ROOT": "workspace",
-          "VIDEO_BINDING": "env:SOOT_VIDEO_BINDING",
-          "HYPERFRAMES_BINDING": "env:SOOT_HYPERFRAMES_BINDING"
         }
       },
       "image-gen": {

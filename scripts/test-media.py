@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Real file/FFmpeg tests plus transport fixtures; no model or Google claims.
+"""Real file tests plus transport fixtures; no model claims.
 
-Run with the prepared Office plugin interpreter. Missing dependencies, fonts or
-FFmpeg are prerequisites that fail, never silently skipped. Network fixtures
+Run with the prepared Office plugin interpreter. Missing dependencies or fonts
+are prerequisites that fail, never silently skipped. Network fixtures
 replace only service transport; production validation/receipts still execute.
 """
 import base64
@@ -28,12 +28,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 REPO = Path(__file__).resolve().parent.parent
 MODULES = {}
-for plugin in ("office", "ocr", "tts", "google-workspace", "video-editor"):
+for plugin in ("office", "ocr", "tts"):
     spec = importlib.util.spec_from_file_location(plugin.replace("-", "_"), REPO / "plugins" / plugin / "tools/runner.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     MODULES[plugin] = module
-office, ocr, tts, google, video = (MODULES[p] for p in ("office", "ocr", "tts", "google-workspace", "video-editor"))
+office, ocr, tts = (MODULES[p] for p in ("office", "ocr", "tts"))
 from common import ToolError, Uncertain
 
 
@@ -350,13 +350,13 @@ class MediaTests(unittest.TestCase):
     def test_http_mutation_oversized_success_is_unknown_not_safe_to_retry(self):
         with service(lambda r: (200, b"x"*1025, {})) as (url, calls):
             with self.assertRaises(Uncertain):
-                google.http(url, method="POST", data={}, maximum=1024, mutation=True)
+                tts.http(url, method="POST", data={}, maximum=1024, mutation=True)
         self.assertEqual(len(calls), 1)
 
     def test_http_408_mutation_is_unknown_and_never_replayed(self):
         with service(lambda r: (408, b"private vendor diagnostic", {})) as (url, calls):
             with self.assertRaises(Uncertain) as result:
-                google.http(url, method="POST", data={}, mutation=True)
+                tts.http(url, method="POST", data={}, mutation=True)
             self.assertNotIn("private", str(result.exception))
         self.assertEqual(len(calls), 1)
 
@@ -412,254 +412,6 @@ class MediaTests(unittest.TestCase):
         with self.assertRaises(ToolError):
             tts.inspect({"path": "truncated.wav"})
 
-    def google_token(self):
-        return patch.dict(os.environ, {"GOOGLE_WORKSPACE_BINDING": json.dumps({"account_id": "test@example.invalid", "access_token": "synthetic-test-token", "expires_at": time.time()+3600})})
-
-    def test_google_tabs_nested_content_utf16_and_pagination(self):
-        data = {"title": "Tài liệu", "revisionId": "rev-actual", "tabs": [{"tabProperties": {"tabId": "t1", "title": "One"},
-                    "childTabs": [{"tabProperties": {"tabId": "t2", "title": "Two"}, "documentTab": {"body": {"content": [
-                        {"startIndex": 1, "endIndex": 6, "paragraph": {"elements": [{"textRun": {"content": "😀 Việt"}}]}}]}}}]}]}
-        with self.google_token(), patch.object(google, "http", return_value=(json.dumps(data).encode(), {})) as transport:
-            result = google.docs_read({"document_id": "sample_document_123", "tab_id": "t2", "limit": 1})
-        self.assertEqual(result["content"][0]["text"], "😀 Việt")
-        self.assertEqual(result["revision_id"], "rev-actual")
-        self.assertEqual(len(result["tabs"]), 2)
-        self.assertIn("includeTabsContent=true", transport.call_args.args[0])
-        self.assertIn("UTF-16", result["index_unit"])
-
-    def test_google_expired_credentials_fail_before_transport(self):
-        with patch.dict(os.environ, {"GOOGLE_WORKSPACE_BINDING": json.dumps({"access_token": "synthetic", "expires_at": 1})}), patch.object(google, "http") as transport:
-            with self.assertRaises(ToolError):
-                google.docs_read({"document_id": "sample_document_123"})
-        transport.assert_not_called()
-
-    def test_google_create_durable_duplicate_and_request_conflict(self):
-        response = {"documentId": "new_document_123", "title": "Title"}
-        with self.google_token(), patch.object(google, "http", return_value=(json.dumps(response).encode(), {})) as transport:
-            first = google.docs_create({"title": "Title", "action_id": "create-1"})
-            second = google.docs_create({"title": "Title", "action_id": "create-1"})
-            with self.assertRaises(ToolError):
-                google.docs_create({"title": "Other", "action_id": "create-1"})
-        self.assertEqual(first["document_id"], second["document_id"])
-        self.assertTrue(second["replayed_receipt"])
-        self.assertEqual(transport.call_count, 1)
-
-    def test_google_unknown_write_never_resends_on_next_process_state(self):
-        with self.google_token(), patch.object(google, "http", side_effect=Uncertain("synthetic disconnect")) as transport:
-            with self.assertRaises(Uncertain):
-                google.docs_create({"title": "Title", "action_id": "uncertain-1"})
-        # Fresh call, persisted pending state, different transport: it must not execute.
-        with self.google_token(), patch.object(google, "http") as transport:
-            with self.assertRaises(Uncertain):
-                google.docs_create({"title": "Title", "action_id": "uncertain-1"})
-        transport.assert_not_called()
-
-    def test_google_receipts_are_account_scoped_and_tokens_can_rotate(self):
-        response = {"documentId":"new_document_123", "title":"Title"}
-        cfg = {"account_id":"first@example.invalid", "access_token":"synthetic-1", "expires_at":time.time()+3600}
-        with patch.object(google, "http", return_value=(json.dumps(response).encode(), {})) as transport:
-            with patch.dict(os.environ, {"GOOGLE_WORKSPACE_BINDING":json.dumps(cfg)}):
-                google.docs_create({"title":"Title", "action_id":"same-action"})
-            cfg["access_token"] = "synthetic-rotated"
-            with patch.dict(os.environ, {"GOOGLE_WORKSPACE_BINDING":json.dumps(cfg)}):
-                self.assertTrue(google.docs_create({"title":"Title", "action_id":"same-action"})["replayed_receipt"])
-            cfg["account_id"] = "second@example.invalid"
-            with patch.dict(os.environ, {"GOOGLE_WORKSPACE_BINDING":json.dumps(cfg)}):
-                self.assertNotIn("replayed_receipt", google.docs_create({"title":"Title", "action_id":"same-action"}))
-        self.assertEqual(transport.call_count, 2)
-
-    def test_google_wrong_success_identity_remains_pending_and_never_resends(self):
-        s = self.spec({"requests":[{"insertText":{"endOfSegmentLocation":{"tabId":"t1"}, "text":"Xin chào"}}]})
-        args = {"document_id":"sample_document_123", "revision_id":"current", "spec":s, "action_id":"wrong-success"}
-        with self.google_token(), patch.object(google, "http", return_value=(b'{"documentId":"wrong_document_123","replies":[]}', {})) as transport:
-            with self.assertRaises(Uncertain):
-                google.docs_batch_update(args)
-            with self.assertRaises(Uncertain):
-                google.docs_batch_update(args)
-        self.assertEqual(transport.call_count, 1)
-
-    def test_google_batch_requires_revision_precise_mask_and_tab(self):
-        req = {"insertText": {"endOfSegmentLocation": {"tabId": "t1"}, "text": "Xin chào\n"}}
-        s = self.spec({"requests": [req]})
-        with self.google_token(), patch.object(google, "http", return_value=(b'{"documentId":"sample_document_123","replies":[{}],"writeControl":{"requiredRevisionId":"next"}}', {})) as transport:
-            google.docs_batch_update({"document_id": "sample_document_123", "revision_id": "current", "spec": s, "action_id": "edit-1"})
-        self.assertEqual(transport.call_args.kwargs["data"]["writeControl"], {"requiredRevisionId": "current"})
-        for bad in ({"insertText": {"text": "x", "location": {"index": 1}}},
-                    {"updateTextStyle": {"range": {"tabId": "t1", "startIndex": 1}, "fields": "*"}},
-                    {"replaceAllText": {"containsText": {"text": "x"}, "replaceText": "y"}},
-                    {"deleteNamedRange": {"name": "x"}}):
-            s = self.spec({"requests": [bad]})
-            with self.subTest(bad=bad), self.assertRaises(ToolError):
-                google.docs_batch_update({"document_id": "sample_document_123", "revision_id": "current", "spec": s, "action_id": "bad"})
-
-    def test_google_export_rejects_html_and_is_bounded_to_drive_endpoint(self):
-        with self.google_token(), patch.object(google, "http", return_value=(b"<html>login</html>", {})) as transport:
-            with self.assertRaises(ToolError):
-                google.docs_export({"document_id": "sample_document_123", "format": "pdf", "output": "bad.pdf"})
-        self.assertTrue(transport.call_args.args[0].startswith("https://www.googleapis.com/drive/v3/files/"))
-        self.assertFalse((self.root/"bad.pdf").exists())
-
-    def video_config(self):
-        ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
-        if not ffmpeg or not ffprobe:
-            raise RuntimeError("FFmpeg and FFprobe are required, not skipped")
-        return patch.dict(os.environ, {"VIDEO_BINDING": json.dumps({"ffmpeg": ffmpeg, "ffprobe": ffprobe})})
-
-    def test_sheets_bounded_formula_read_preserves_unicode_and_trailing_blank_snapshot(self):
-        payload = {"range":"'Chi phí'!A1:B2", "values":[["Mục","=SUM(B2:B3)"],[125]]}
-        with self.google_token(), patch.object(google,"http",return_value=(json.dumps(payload).encode(),{})) as transport:
-            result = google.sheets_read({"spreadsheet_id":"spreadsheet_123", "range":"'Chi phí'!A1:B2"})
-        self.assertEqual(result["values"][0][1],"=SUM(B2:B3)")
-        self.assertEqual(result["render"],"FORMULA")
-        self.assertEqual(len(result["snapshot_sha256"]),64)
-        self.assertIn("sheets.googleapis.com/v4/spreadsheets/",transport.call_args.args[0])
-        self.assertIn("%27Chi%20ph%C3%AD%27%21A1%3AB2",transport.call_args.args[0])
-        blank_explicit = {"values":[["Mục","=SUM(B2:B3)"],[125,""]]}
-        with self.google_token(),patch.object(google,"http",return_value=(json.dumps(blank_explicit).encode(),{})):
-            second = google.sheets_read({"spreadsheet_id":"spreadsheet_123","range":"'Chi phí'!A1:B2"})
-        self.assertEqual(second["snapshot_sha256"],result["snapshot_sha256"])
-        for value in ('A:A','Sheet1','Sheet1!A1:ZZZ9999','Sheet1!A0:B2','Sheet1!B2:A1'):
-            with self.subTest(range=value), self.assertRaises(ToolError):google.a1(value)
-
-    def test_sheets_exact_update_preflight_raw_literal_and_duplicate_receipt(self):
-        read={"values":[["old",125]]}
-        update={"spreadsheetId":"spreadsheet_123","updatedRange":"Sheet1!A1:B1","updatedRows":1,"updatedCells":2}
-        with self.google_token(),patch.object(google,"http",return_value=(json.dumps(read).encode(),{})):
-            snapshot=google.sheets_read({"spreadsheet_id":"spreadsheet_123","range":"Sheet1!A1:B1"})["snapshot_sha256"]
-        spec=self.spec({"values":[["=literal",250]]})
-        args={"spreadsheet_id":"spreadsheet_123","range":"Sheet1!A1:B1","spec":spec,"expected_snapshot":snapshot,"action_id":"update-sheet"}
-        with self.google_token(),patch.object(google,"http",side_effect=[(json.dumps(read).encode(),{}),(json.dumps(update).encode(),{})]) as transport:
-            result=google.sheet_write(args)
-            duplicate=google.sheet_write(args)
-        self.assertEqual(transport.call_count,2)
-        self.assertTrue(duplicate["replayed_receipt"])
-        self.assertIn("valueInputOption=RAW",transport.call_args.args[0])
-        self.assertEqual(transport.call_args.kwargs["method"],"PUT")
-        self.assertEqual(transport.call_args.kwargs["data"]["values"][0][0],"=literal")
-        self.assertIn("non-atomic",result["concurrency"])
-
-    def test_sheets_stale_snapshot_never_writes_and_unknown_append_never_replays(self):
-        spec=self.spec({"values":[["x"]]})
-        args={"spreadsheet_id":"spreadsheet_123","range":"Sheet1!A1","spec":spec,"expected_snapshot":"0"*64,"action_id":"stale-sheet"}
-        with self.google_token(),patch.object(google,"http",return_value=(b'{"values":[["changed"]]}',{})) as transport:
-            with self.assertRaises(ToolError):google.sheet_write(args)
-        self.assertEqual(transport.call_count,1)
-        self.assertEqual(transport.call_args.kwargs["method"],"GET")
-        args.pop("expected_snapshot");args["action_id"]="append-unknown"
-        with self.google_token(),patch.object(google,"http",side_effect=Uncertain("disconnect")) as transport:
-            with self.assertRaises(Uncertain):google.sheet_write(args,True)
-            with self.assertRaises(Uncertain):google.sheet_write(args,True)
-        self.assertEqual(transport.call_count,1)
-
-    def test_sheets_create_append_actual_range_and_input_validation(self):
-        create={"spreadsheetId":"spreadsheet_123"}
-        with self.google_token(),patch.object(google,"http",return_value=(json.dumps(create).encode(),{})) as transport:
-            google.sheets_create({"title":"Ngân sách","tabs":["Chi phí","Tổng"],"action_id":"sheet-create"})
-        self.assertEqual(transport.call_args.kwargs["data"]["sheets"][1]["properties"]["title"],"Tổng")
-        spec=self.spec({"values":[["=SUM(B2:B3)"]],"input_option":"USER_ENTERED"})
-        response={"spreadsheetId":"spreadsheet_123","updates":{"updatedRange":"Sheet1!A21","updatedRows":1}}
-        with self.google_token(),patch.object(google,"http",return_value=(json.dumps(response).encode(),{})) as transport:
-            result=google.sheet_write({"spreadsheet_id":"spreadsheet_123","range":"Sheet1!A1:A20","spec":spec,"action_id":"sheet-append"},True)
-        self.assertEqual(result["updates"]["updatedRange"],"Sheet1!A21")
-        self.assertIn("insertDataOption=INSERT_ROWS",transport.call_args.args[0])
-        for value in ([[None]],[[float('nan')]],[["=IMPORTXML(\"https://example.invalid\")"]]):
-            with self.subTest(value=value),self.assertRaises(ToolError):google.matrix(value,1,1,input_option="USER_ENTERED")
-
-    def test_drive_listing_is_paginated_scoped_and_query_is_not_model_input(self):
-        with self.google_token(),patch.object(google,"http",return_value=(b'{"files":[],"nextPageToken":"next"}',{})) as transport:
-            result=google.drive_list({"parent_id":"folder_resource_123","kind":"sheets","limit":5,"page_token":"opaque"})
-        from urllib.parse import urlsplit,parse_qs
-        query=parse_qs(urlsplit(transport.call_args.args[0]).query)
-        self.assertEqual(query["pageSize"],["5"])
-        self.assertIn("'folder_resource_123' in parents",query['q'][0])
-        self.assertEqual(result["nextPageToken"],"next")
-        with self.assertRaises(ToolError):google.drive_list({"q":"name contains 'secret'"})
-
-    def test_drive_binary_download_verifies_checksum_and_export_routes_native_sheets(self):
-        raw=b'file bytes'
-        meta={"id":"file_resource_123","mimeType":"text/plain","size":str(len(raw)),"md5Checksum":hashlib.md5(raw).hexdigest(),"version":"12"}
-        with self.google_token(),patch.object(google,"http",side_effect=[(json.dumps(meta).encode(),{}),(raw,{})]):
-            google.drive_download({"file_id":"file_resource_123","output":"download.txt"})
-        self.assertEqual((self.root/'download.txt').read_bytes(),raw)
-        with self.google_token(),patch.object(google,"http",side_effect=[(json.dumps(meta).encode(),{}),(b'wrongbytes',{})]):
-            with self.assertRaises(ToolError):google.drive_download({"file_id":"file_resource_123","output":"corrupt.txt"})
-        self.assertFalse((self.root/'corrupt.txt').exists())
-        from openpyxl import Workbook
-        workbook=Workbook();workbook.active["A1"]="Báo cáo";stream=io.BytesIO();workbook.save(stream);workbook.close()
-        meta={"id":"spreadsheet_123","mimeType":"application/vnd.google-apps.spreadsheet"}
-        with self.google_token(),patch.object(google,"http",side_effect=[(json.dumps(meta).encode(),{}),(stream.getvalue(),{})]) as transport:
-            google.drive_export({"file_id":"spreadsheet_123","format":"xlsx","output":"export.xlsx"})
-        self.assertIn("/export?",transport.call_args.args[0])
-        self.assertEqual(office.inspect({"path":"export.xlsx","range":"A1:A1"})["rows"],[["Báo cáo"]])
-
-    def test_drive_multipart_upload_preserves_bytes_metadata_and_deduplicates(self):
-        raw='Nội dung chính xác\r\n'.encode();(self.root/'source.txt').write_bytes(raw)
-        response={"id":"file_resource_123","name":"Báo cáo.txt"}
-        args={"path":"source.txt","name":"Báo cáo.txt","parent_id":"folder_resource_123","action_id":"upload-one"}
-        with self.google_token(),patch.object(google,"http",return_value=(json.dumps(response).encode(),{})) as transport:
-            result=google.drive_upload(args);duplicate=google.drive_upload(args)
-        self.assertEqual(transport.call_count,1)
-        self.assertTrue(duplicate["replayed_receipt"])
-        from email.parser import BytesParser
-        from email.policy import default
-        mime=BytesParser(policy=default).parsebytes(('Content-Type: '+transport.call_args.kwargs['headers']['Content-Type']+'\r\nMIME-Version: 1.0\r\n\r\n').encode()+transport.call_args.kwargs['data'])
-        parts=list(mime.iter_parts())
-        metadata=json.loads(parts[0].get_payload(decode=True))
-        self.assertEqual(metadata['name'],'Báo cáo.txt')
-        self.assertEqual(metadata['parents'],['folder_resource_123'])
-        self.assertEqual(parts[1].get_payload(decode=True),raw)
-        self.assertEqual(result['source_sha256'],hashlib.sha256(raw).hexdigest())
-
-    def test_drive_invalid_office_export_is_not_published(self):
-        import zipfile
-        meta={"id":"spreadsheet_123","mimeType":"application/vnd.google-apps.spreadsheet"}
-        empty=io.BytesIO()
-        with zipfile.ZipFile(empty,"w") as archive:
-            archive.writestr('unrelated.txt','Not a workbook')
-        for index,raw in enumerate((b'PK-not-a-valid-zip',empty.getvalue())):
-            filename=f'invalid-{index}.xlsx'
-            with self.google_token(),patch.object(google,"http",side_effect=[(json.dumps(meta).encode(),{}),(raw,{})]):
-                with self.assertRaises(ToolError):google.drive_export({"file_id":"spreadsheet_123","format":"xlsx","output":filename})
-            self.assertFalse((self.root/filename).exists())
-
-    def test_drive_missing_version_and_oversized_upload_never_contact_google(self):
-        with self.google_token(),patch.object(google,"http") as transport:
-            with self.assertRaises(ToolError):
-                google.drive_update({"file_id":"file_resource_123","expected_version":"None","name":"x","action_id":"bad-version"})
-            with (self.root/'large.txt').open('wb') as stream:
-                stream.truncate(5*1024*1024+1)
-            with self.assertRaises(ToolError):google.drive_upload({"path":"large.txt","action_id":"too-large"})
-        transport.assert_not_called()
-
-    def test_drive_version_preflight_folder_creation_and_parent_move(self):
-        meta={"id":"file_resource_123","version":"12","parents":["old_parent_123"]}
-        response={"id":"file_resource_123","version":"13","parents":["new_parent_123"]}
-        args={"file_id":"file_resource_123","expected_version":"12","parent_id":"new_parent_123","name":"Renamed","action_id":"move-one"}
-        with self.google_token(),patch.object(google,"http",side_effect=[(json.dumps(meta).encode(),{}),(json.dumps(response).encode(),{})]) as transport:
-            result=google.drive_update(args)
-        self.assertEqual(transport.call_args.kwargs['method'],'PATCH')
-        self.assertIn('addParents=new_parent_123',transport.call_args.args[0])
-        self.assertIn('removeParents=old_parent_123',transport.call_args.args[0])
-        self.assertTrue(result['parent_permissions_may_apply'])
-        args['action_id']='stale-move';args['expected_version']='11'
-        with self.google_token(),patch.object(google,"http",return_value=(json.dumps(meta).encode(),{})) as transport:
-            with self.assertRaises(ToolError):google.drive_update(args)
-        self.assertEqual(transport.call_count,1)
-        with self.google_token(),patch.object(google,"http",return_value=(b'{"id":"folder_resource_123","mimeType":"application/vnd.google-apps.folder"}',{})):
-            result=google.drive_folder({"name":"Reports","parent_id":"root","action_id":"folder-one"})
-        self.assertFalse(result['sharing_changed'])
-
-    def test_workspace_public_wrapper_uses_new_identity_and_rejects_expired_auth(self):
-        call={"api_version":"soot/v1","hook":"tool.call","soot":"test","operation":"google-workspace_sheets_read","input":{"spreadsheet_id":"spreadsheet_123","range":"Sheet1!A1"}}
-        result=subprocess.run([str(REPO/'plugins/google-workspace/tools/run'),'sheets_read'],input=json.dumps(call),text=True,capture_output=True,
-                              env={"FILE_ROOT":str(self.root),"PYTHON_EXECUTABLE":sys.executable,"GOOGLE_WORKSPACE_BINDING":'{"access_token":"synthetic","expires_at":1}'})
-        self.assertEqual(result.returncode,1)
-        self.assertIn('expired',result.stderr)
-        call['operation']='google-doc_read'
-        result=subprocess.run([str(REPO/'plugins/google-workspace/tools/run'),'sheets_read'],input=json.dumps(call),text=True,capture_output=True,
-                              env={"FILE_ROOT":str(self.root),"PYTHON_EXECUTABLE":sys.executable})
-        self.assertIn('operation mismatch',result.stderr)
-
     def video_spec(self):
         from PIL import Image, ImageDraw
         image = Image.new("RGB", (360,640), "navy")
@@ -671,82 +423,6 @@ class MediaTests(unittest.TestCase):
                 "audio":[{"path":"voice.wav","role":"voice","start":.1,"gain":.8}],
                 "font":self.font(),"caption_size":24,
                 "captions":[{"start":.1,"end":1.0,"text":"Xin chào Việt Nam","timing":"manual"}]}
-
-    def test_video_actual_encode_audio_caption_decode_contact_sheet(self):
-        spec = self.spec(self.video_spec())
-        with self.video_config():
-            validation = video.validate({"spec":spec})
-            self.assertTrue(validation["valid"])
-            result = video.render({"spec":spec,"output":"out.mp4"})
-            self.assertEqual(result["video"][0]["width"],360)
-            self.assertEqual(result["video"][0]["height"],640)
-            self.assertEqual(result["audio"][0]["codec_name"],"aac")
-            sheet = video.contact_sheet({"path":"out.mp4","output":"sheet.png","times":[.1,.6,1.0]})
-            self.assertEqual(sheet["samples"],3)
-            self.assertTrue(sheet["all_frames_decoded"])
-
-    def test_video_bad_caption_bounds_directives_and_fake_alignment_rejected(self):
-        spec = self.video_spec()
-        for change in ({"text":"{\\pos(1,1)}hijack"},{"timing":"estimated"},
-                       {"text":"X"*100},{"end":5}):
-            candidate = json.loads(json.dumps(spec));candidate["captions"][0].update(change)
-            s = self.spec(candidate)
-            with self.subTest(change=change), self.video_config(), self.assertRaises(ToolError):
-                video.validate({"spec":s})
-
-    def test_video_measured_source_ranges_and_no_overwrite(self):
-        s = self.spec(self.video_spec())
-        with self.video_config():
-            video.render({"spec":s,"output":"source.mp4"})
-            with self.assertRaises(ToolError):
-                video.render({"spec":s,"output":"source.mp4"})
-            bad = self.spec({"width":360,"height":640,"clips":[{"path":"source.mp4","source_start":1,"duration":2}]})
-            with self.assertRaises(ToolError):
-                video.validate({"spec":bad})
-
-    def test_hyperframes_qa_findings_survive_expected_nonzero_exit(self):
-        (self.root/'motion').mkdir()
-        (self.root/'motion/index.html').write_text('<div>fixture</div>')
-        executable = str(Path(sys.executable).resolve())
-        cli = self.root/'fixture-hyperframes.py'
-        cfg = {"node":executable, "cli":str(cli)}
-        report = {"ok":False, "errorCount":1, "findings":[{"code":"multiple_root_compositions", "severity":"error"}]}
-        cli.write_text('import sys\nassert sys.argv[-1] == "--json"\nprint('+repr(json.dumps(report))+')\nraise SystemExit(1)\n')
-        with patch.dict(os.environ, {"HYPERFRAMES_BINDING":json.dumps(cfg)}):
-            result = video.hyperframes({"project":"motion", "action":"check"})
-        self.assertFalse(result["passed"])
-        self.assertEqual(result["report"]["findings"][0]["code"], "multiple_root_compositions")
-        cli.write_text('print("not an audit")\nraise SystemExit(1)\n')
-        with patch.dict(os.environ, {"HYPERFRAMES_BINDING":json.dumps(cfg)}):
-            with self.assertRaises(ToolError):
-                video.hyperframes({"project":"motion", "action":"check"})
-
-    def test_video_commands_bound_output_and_timeout_including_descendants(self):
-        with self.assertRaises(ToolError):
-            video.command([sys.executable,'-c','import sys; sys.stdout.buffer.write(b"x"*(2*1024*1024+1))'])
-        marker = self.root/'child-survived.txt'
-        child = 'import time;from pathlib import Path;time.sleep(.5);Path('+repr(str(marker))+').write_text("survived")'
-        parent = 'import subprocess,sys;subprocess.Popen([sys.executable,"-c",'+repr(child)+'])'
-        with self.assertRaises(ToolError):
-            video.command([sys.executable,'-c',parent],timeout=.1)
-        time.sleep(.6)
-        self.assertFalse(marker.exists(), 'timed-out CLI left a child process running')
-        self.assertEqual(video.command([sys.executable,'-c','print("known finding");raise SystemExit(1)'],allowed_codes=(0,1)),b'known finding\n')
-
-    def test_video_repeated_assets_are_probed_once_per_timeline(self):
-        self.video_spec()
-        s = self.spec({'width':360,'height':640,'clips':[{'path':'a.png','duration':1} for _ in range(10)],
-                       'audio':[{'path':'voice.wav','role':'voice','start':0}, {'path':'voice.wav','role':'sfx','start':1}]})
-        with self.video_config(), patch.object(video,'probe_file',wraps=video.probe_file) as measured:
-            data = video.timeline({'spec':s})
-        self.assertEqual(len(data['clips']),10)
-        self.assertEqual(measured.call_count,2)
-
-    def test_video_invalid_probe_metadata_is_rejected_before_decode(self):
-        for data in [{'format':{'duration':'NaN'},'streams':[]},
-                     {'format':{'duration':'1'},'streams':[{'codec_type':'video','width':32768,'height':32768}]}]:
-            with patch.object(video,'command',return_value=json.dumps(data).encode()), self.assertRaises(ToolError):
-                video.probe_file(self.root/'source.mp4',{'ffprobe':'fixture'})
 
     def test_tts_silent_pcm_is_identified_and_never_published_as_speech(self):
         silent = io.BytesIO()
@@ -788,12 +464,6 @@ class MediaTests(unittest.TestCase):
         s=self.spec({'replacements':[{'find':'{{name}}','replace':'Soot','expected':1}]})
         office.edit({'path':'grouped.pptx','spec':s,'output':'edited-team.pptx'})
         self.assertEqual(office.inspect({'path':'edited-team.pptx'})['slides'][0]['text'],['Nhóm Soot'])
-
-    def test_google_nonfinite_token_expiry_is_rejected(self):
-        for expires in [float('inf'),float('nan')]:
-            with patch.dict(os.environ,{'GOOGLE_WORKSPACE_BINDING':json.dumps({'access_token':'fixture','expires_at':expires})}), self.assertRaises(ToolError):
-                google.auth()
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

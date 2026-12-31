@@ -63,11 +63,10 @@ test('a template with steps says when a model wakes; only pure housekeeping neve
   }
 });
 
-test('a plugin that promises scheduled work has a template, or is known to only lend a step to another', async () => {
+test('a plugin that promises scheduled work has a template', async () => {
   const missing = [];
   for (const id of ids) if (await missingTemplates(join(plugins, id), manifest(id))) missing.push(id);
-  // claude-code: its chains are the second way of marketing's videos (marketing README), with no template of their own.
-  assert.deepEqual(missing.sort(), ['claude-code']);
+  assert.deepEqual(missing, []);
 
   const root = mkdtempSync(join(tmpdir(), 'forge-commands-'));
   try {

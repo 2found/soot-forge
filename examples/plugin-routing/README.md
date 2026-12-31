@@ -1,7 +1,7 @@
 # Plugin routing eval
 
-One mixed Soot (`soots/forge`) with 12 Forge plugins (`:read` where the eval only reads) and `evals/routing.eval.json`: does the model pick the
-right plugin tool for a plain request, and stay tool-free for small talk, out-of-scope asks and missing recipients?
+One mixed Soot (`soots/forge`) with 8 Forge plugins (`:read` where the eval only reads) and `evals/routing.eval.json`: does the model pick the
+right plugin tool for a plain request, and stay tool-free for small talk, and out-of-scope asks?
 
 Copy this folder, put a `plugins/` inside it that holds the plugins named in `soots/forge/soot.json` (`plugins_dir` is
 relative to the deployment and stays inside it), set a provider in `deployment.example.json` (saved as `deployment.json`), then:

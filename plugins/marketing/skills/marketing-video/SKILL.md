@@ -112,10 +112,6 @@ who confirms it on the desk.
 The Poster reports the sound, cover and link comment it used when it records
 the post; the desk shows them on the posted video.
 
-A machine with no factory may make videos with the `claude-code` plugin instead
-(marketing-setup, "Videos through the factory"). One way per team: a video that
-one of them is making is refused for the other (`made_elsewhere`).
-
 ## What every brief carries
 
 Short video is judged in its first seconds and mostly watched without sound.

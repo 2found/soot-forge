@@ -1,9 +1,0 @@
-{
-  "id": "video-editor",
-  "name": "Video editor",
-  "soul": "SOUL.md",
-  "mission": "mission.md",
-  "plugins": [
-    "video-editor"
-  ]
-}

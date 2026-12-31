@@ -21,19 +21,15 @@ declares it in `needs`:
 - `SOOT_OFFICE_BINDING`: optional converter binding JSON for `office`.
 - `SOOT_OCR_BINDING`: DeepSeek OCR endpoint JSON.
 - `SOOT_TTS_BINDING`: OmniVoice endpoint/voice allowlist JSON.
-- `SOOT_VIDEO_BINDING`: absolute FFmpeg/FFprobe executable JSON;
-  `SOOT_HYPERFRAMES_BINDING` is optional.
 - `SOOT_IMAGE_GEN_BINDING`: host sd-cli, pinned Qwen Turbo Q4_K_M weights,
   shared lock and memory-budget JSON from the image-gen README. Installation
   never downloads weights or builds/starts inference.
-- `GOOGLE_WORKSPACE_BINDING`: scoped Google credential JSON, entered per Soot in
-  the app (`from: operator`), so it has no grant here.
 
 See each installed plugin README for exact binding shapes and explicit dependency
 preparation. Prefer host credential files in production rather than literal
 values or shell history. Never store real `.env`, tokens or model/provider
 credentials here. `soot check --show --secrets` proves local availability, not
-remote API success. Missing Google/OCR setup is a blocker for those operations.
+remote API success. Missing OCR setup is a blocker for those operations.
 
 Provider/model are deliberately omitted: inherit the operator's Soot settings
 and existing Devin/Codex login. `soot serve --config deployment.json` runs an

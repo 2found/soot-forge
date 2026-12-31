@@ -119,7 +119,7 @@ and never add a second copy.
 ## Videos through the factory
 
 Videos are made by the factory (Xưởng), the team that works with a coding agent,
-and not by a Soot of this team: it has no `claude-code` plugin. Needed:
+and not by a Soot of this team. Needed:
 
 - a factory team on this machine (`task` op `directory` lists the teams). None:
   one task for the person;
@@ -140,14 +140,8 @@ and not by a Soot of this team: it has no `claude-code` plugin. Needed:
 
 How one video goes is in the marketing-video skill.
 
-Only on a machine with no factory and with the `claude-code` plugin: a chain a
-few times a day `marketing_video_brief {maker: "claude-code"}`,
-`claude-code_start`, `marketing_video_job` (each `input_from: "previous"`), and
-every 10 minutes `claude-code_watch {key_prefix: "video-", emit: "job"}`, then
-`marketing_video_import` with `wake_when {notify: true}`; `CLAUDE_CODE_DIRS`
-holds the MARKETING_ROOT folder. Set up one of the two ways, never both. A chain
-step whose input does not fit its tool is refused as `chain_input_invalid`: fix
-the repeat, never the tool.
+A chain step whose input does not fit its tool is refused as
+`chain_input_invalid`: fix the repeat, never the tool.
 
 The posting Soot needs `marketing:tools=due,claim,record,fail` and one
 `marketing_due {schedule: true, platform: "tiktok"}` repeat (every TikTok

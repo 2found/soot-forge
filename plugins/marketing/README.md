@@ -241,8 +241,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   `profile`: the host checks a top-level `profile` against the calling Soot's
   grants because it names a profile that call opens; a binding opens nothing,
   and the Publisher's own browser call is the one checked.
-- **Videos are made by the factory.** The team has no `claude-code`
-  plugin: a video is work it sends to the factory (Xưởng), the team that works
+- **Videos are made by the factory.** A video is work it sends to the factory (Xưởng), the team that works
   with a coding agent, and takes back as files.
   1. `marketing_video_brief {send: true}` picks the next source for each
      TikTok account of the team (or for `channels`), writes the whole brief
@@ -312,29 +311,6 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   result files and opens none. A repeat made from the older templates keeps
   working (`video_brief` without `send`, `video_job {overdue: true}`); make it again
   from `video-week` and `video-import` to send without a model.
-- **Videos with the claude-code plugin, on a machine that has it.** The second
-  way, for a host with no factory. `video_brief {maker: "claude-code"}`
-  answers the exact input of `claude-code_start`; a schedule made before the
-  factory way needs that `maker` added. Set `MVF_SKILL` to the 2build
-  marketing-video `SKILL.md` when it is not at
-  `2build/skills/marketing-video/SKILL.md` beside the marketing folder. The
-  brief's `dir` is `MARKETING_ROOT` itself, the team's one data root: mvf runs
-  with `MVF_MARKETING_DIR=<root> MVF_LIBRARY=<root>/.mvf-library`, and
-  `claude-code`'s CLAUDE_CODE_DIRS must hold the root. Two chains:
-  - a few times a day `marketing_video_brief` → `claude-code_start` →
-    `marketing_video_job` (each `input_from: "previous"`). `video_job` keeps the
-    `runtime_job` start answered, so the desk reads the job through the runtime
-    (`jobs.read`: step, chat to open; an unreachable runtime leaves the ledger
-    row and sets `partial: true`); a busy machine (`waiting: "busy"`) frees the
-    brief;
-  - every 10 minutes `claude-code_watch {key_prefix: "video-", emit: "job"}` →
-    `marketing_video_import` with `wake_when: "notify"`: done with its drafts, or
-    `{ok: false, notify: true, error: "job_failed: …"}`. The older
-    `emit: "result"` recipe still imports.
-
-  The two never make one video: they share the brief's memo and the ledger, a
-  source somebody is making is not briefed again, and `video_job` refuses a video
-  the other one holds (`made_elsewhere`).
 - **A video posted by hand is recognised.** The daily `measure` reads the TikTok
   account's public list and, when a caption is the delivered one word for word
   (its first 60 letters, one video for one file), writes the link and the day it

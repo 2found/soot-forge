@@ -167,7 +167,7 @@ approval of the send: the send waits for its own app approval.
 1. `page_view {view: "item", ref}`. Go on only when its newsletter row is a
    hand-off (approved) and not held as changed; otherwise answer that it waits
    for Duyệt, and send nothing.
-2. Without the `email` plugin's `email_send` tool, or when the row's `via` is
+2. Without an `email_send` tool (no plugin of Soot Forge brings one), or when the row's `via` is
    `export` (a list of more than 10 addresses: each send is its own app
    approval), send nothing: answer that the founder can press **Xuất ra file**
    on the desk and send the files with their own tool.

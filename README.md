@@ -51,12 +51,9 @@ turns on the ones it wants. The table is made from the manifests and cards by
 | [2build](https://github.com/2found/2build) | Software workflows: plan, build, review, release (in its own repository) | – | – | – |
 | [browser-use](plugins/browser-use/README.md) | The assistant opens and uses web pages like a person | – | – | settings: `SOOT_BROWSER_PERSISTENT_SOOTS`, `SOOT_BROWSER_PROFILES`, `SOOT_BROWSER_PROFILE`, `SOOT_BROWSER_PROXIES` |
 | [chat-channels](plugins/chat-channels/README.md) | Puts your assistants on Telegram and Discord | – | – | – |
-| [claude-code](plugins/claude-code/README.md) | Hands long jobs to Claude Code on your computer | – | – | settings: `CLAUDE_CODE_DIRS`, `CLAUDE_CODE_MAX_RUNNING`, `CLAUDE_CODE_MODEL`, `CLAUDE_CODE_EFFORT`, `CLAUDE_BIN`, `CLAUDE_CONFIG_DIR`; granted: `jobs.write` |
 | [crm](plugins/crm/README.md) | A customer book: who, what they are buying, when to get back | – | followups-due `0 9,14 * * *`<br>inbox-file `*/15 * * * *`<br>pipeline-week `30 8 * * 1` | – |
 | [data-pool](plugins/data-pool/README.md) | A shared library every team looks things up in, with sources | – | – | `DATA_POOL` |
 | [data-pool-console](plugins/data-pool-console/README.md) | A screen to read and edit the library yourself | **Library**, in Data | – | `DATA_POOL_UI` |
-| [email](plugins/email/README.md) | Sends email from your own account | – | – | `EMAIL_BINDING`; optional: `ARTIFACT_STORE` |
-| [google-workspace](plugins/google-workspace/README.md) | Works with your Google Docs, Sheets and Drive | – | – | `GOOGLE_WORKSPACE_BINDING` |
 | [health](plugins/health/README.md) | Tells you when a site or service of yours goes down | – | health-watch `*/10 * * * *` | – |
 | [image-gen](plugins/image-gen/README.md) | Makes pictures on your own machine | – | – | `IMAGE_GEN_BINDING` |
 | [librarian](plugins/librarian/README.md) | Finds and writes the answers customers did not get | – | gaps-sweep `0 14 * * 1,4`<br>sources-refresh `0 8 * * 1` | – |
@@ -70,9 +67,7 @@ turns on the ones it wants. The table is made from the manifests and cards by
 | [small-business](plugins/small-business/README.md) | A Business page: goals, pace and weekly opportunities | **Business**: Overview, How it runs, Profile | close-month `0 9 3 * *`<br>cycle-review `0 17 * * 5`<br>friday-checkin `0 16 * * 5`<br>goals-watch `0 8 * * *`<br>handoff-events `*/15 * * * *`<br>monday-pulse `0 8 * * 1`<br>niche-recheck `0 9 1 */3 *`<br>opportunities-watch `*/10 7-23 * * *`<br>opportunities-weekly `30 8 * * 1`<br>receivables-weekly `0 9 * * 2`<br>restock-weekly `0 9 * * 4`<br>review-weekly `0 8 * * 1`<br>scoreboard-weekly `15 8 * * 1`<br>weekly-commitment `0 9 * * 1`<br>weekly-digest `30 8 * * 1` | – |
 | [tts](plugins/tts/README.md) | Turns a text into a voice recording | – | – | `TTS_BINDING` |
 | [vibe_cf](plugins/vibe_cf/README.md) | Shares files and puts small sites on your Cloudflare | – | – | `CF_BINDING`; optional: `ARTIFACT_STORE` |
-| [video-editor](plugins/video-editor/README.md) | Cuts short videos with captions and sound | – | – | `VIDEO_BINDING`; optional: `HYPERFRAMES_BINDING` |
 | [voc](plugins/voc/README.md) | A feedback book: what customers ask, report and want | – | digest-daily `0 18 * * *`<br>feedback-week `0 9 * * 1`<br>ledger-sweep `20 * * * *` | – |
-| [website](plugins/website/README.md) | Writes and updates your website | – | page-check `0 9 1 * *`<br>post-week `0 9 * * 3` | `WEBSITE_DATA`; optional: `WEBSITE_CMS` |
 | [writing](plugins/writing/README.md) | Writes and edits in your voice | – | – | optional: `ARTIFACT_STORE` |
 <!-- /plugin table -->
 
@@ -87,9 +82,9 @@ sales or finance.
 | Xưởng, the factory | [Set it up once](https://github.com/2found/2agent/blob/main/docs/factory.md); a team file cannot carry it, because it names a coding agent on your machine | The one team every product sends code, video and releases to |
 
 [**Media workspace**](examples/media-workspace/README.md) shows the Soot definitions and host
-configuration for the files, speech and video plugins below.
+configuration for the plugins below.
 
-## Files, speech and video
+## Files, pictures and speech
 
 | Plugin | Work it supports | Optional host service |
 | --- | --- | --- |
@@ -97,8 +92,6 @@ configuration for the files, speech and video plugins below.
 | [OCR](plugins/ocr/README.md) | Native PDF text first; page/image recognition when needed | DeepSeek OCR / OCR 2 image-capable endpoint |
 | [Image generation](plugins/image-gen/README.md) | Local Qwen Image 2.1 Turbo Q4_K_M PNGs with file receipts | Host-owned stable-diffusion.cpp; Metal/CPU and pinned weights |
 | [Text to speech](plugins/tts/README.md) | Exact narration, authorized OmniVoice voices, measured PCM WAV | Resident OmniVoice model service |
-| [Google Workspace](plugins/google-workspace/README.md) | Docs, Sheets, Drive: read/edit, files, folders and exports | Scoped Google credentials |
-| [Video editor](plugins/video-editor/README.md) | Planning, cuts, still motion, audio mixing, timed captions and final-frame QA | FFmpeg; optional pinned HyperFrames/Chromium |
 
 Client dependencies are small and separately prepared. Model weights, Python
 environments, browser binaries and caches stay outside the distributed plugin

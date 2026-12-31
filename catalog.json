@@ -81,19 +81,6 @@
       }
     },
     {
-      "id": "website",
-      "name": "Website",
-      "description": "Review and publish website content and manage a scoped CMS through bound tools.",
-      "tags": [
-        "website",
-        "publishing"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/website"
-      }
-    },
-    {
       "id": "writing",
       "name": "Writing",
       "description": "Article and copywriting guidance with scoped artifact export.",
@@ -119,23 +106,6 @@
       "source": {
         "kind": "bundled",
         "path": "plugins/office"
-      }
-    },
-    {
-      "id": "google-workspace",
-      "name": "Google Workspace",
-      "description": "Work with Google Docs, Sheets and Drive through scoped REST tools, bounded files and durable action receipts.",
-      "tags": [
-        "google",
-        "workspace",
-        "docs",
-        "sheets",
-        "drive",
-        "productivity"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/google-workspace"
       }
     },
     {
@@ -190,18 +160,6 @@
       }
     },
     {
-      "id": "email",
-      "name": "Email",
-      "description": "Send SMTP email through host-bound credentials, TLS and durable delivery receipts.",
-      "tags": [
-        "communication"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/email"
-      }
-    },
-    {
       "id": "vibe_cf",
       "name": "Cloudflare",
       "description": "Share files, deploy Workers, use D1 and manage DNS in a bound account.",
@@ -244,20 +202,6 @@
       }
     },
     {
-      "id": "video-editor",
-      "name": "Video editor",
-      "description": "Plan and produce short videos with FFmpeg, measured audio, safe captions and optional HyperFrames motion.",
-      "tags": [
-        "video",
-        "media",
-        "creation"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/video-editor"
-      }
-    },
-    {
       "id": "tts",
       "name": "Text to speech",
       "description": "Generate measured WAV narration with OmniVoice through a resident host-owned service.",
@@ -297,20 +241,6 @@
         "path": "plugins/2build",
         "ref": "04994dc5be63b1313a5291584d41f4d72e1b579c",
         "version": "1.145.1"
-      }
-    },
-    {
-      "id": "claude-code",
-      "name": "Soot x Claude Code",
-      "description": "Hand long creative or coding work to a Claude Code session on your own machine (your Claude subscription): a Soot starts it, a tool-only schedule watches it, and its result chains into the next tool without a model call.",
-      "tags": [
-        "engineering",
-        "productivity",
-        "video"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/claude-code"
       }
     },
     {

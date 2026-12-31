@@ -1,18 +1,14 @@
 {
   "name": "Forge router",
   "plugins": [
-    "email",
     "health",
     "image-gen",
     "ocr",
     "office:read",
     "tts",
-    "google-workspace:read",
     "vibe_cf",
     "data-pool:read",
-    "video-editor:read",
-    "writing",
-    "website"
+    "writing"
   ],
   "execution": {
     "max_turns": 6,

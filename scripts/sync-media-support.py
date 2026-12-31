@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-PLUGINS = ("office", "ocr", "tts", "google-workspace", "video-editor", "image-gen")
+PLUGINS = ("office", "ocr", "tts", "image-gen")
 source = (ROOT / "scripts/support/runner_common.py").read_bytes()
 wrapper_source = '''#!/bin/sh
 set -eu

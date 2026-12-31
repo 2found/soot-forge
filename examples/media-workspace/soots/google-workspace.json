@@ -1,9 +1,0 @@
-{
-  "id": "google-workspace",
-  "name": "Google Workspace",
-  "soul": "SOUL.md",
-  "mission": "mission.md",
-  "plugins": [
-    "google-workspace"
-  ]
-}

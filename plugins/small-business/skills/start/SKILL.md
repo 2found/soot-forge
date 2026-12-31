@@ -23,8 +23,8 @@ shows the same. A second "bắt đầu" lands here.
 
 ## Step 1: assess, read only (about 5 calls, no rows pulled)
 
-Read which plugins are installed (office, ocr, google-workspace, email, crm,
-marketing, live-chat), which connections are live, which teams exist
+Read which plugins are installed (office, ocr, crm, marketing,
+live-chat), which connections are live, which teams exist
 (`task op directory`), and which files the person attached in this conversation.
 Pull no business data in this step.
 

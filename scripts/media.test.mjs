@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readSkills } from './catalog.mjs';
 
-const plugins = ['office', 'ocr', 'tts', 'google-workspace', 'video-editor', 'image-gen'];
+const plugins = ['office', 'ocr', 'tts', 'image-gen'];
 const root = new URL('../', import.meta.url);
 
 test('media plugins are standalone, opt-in and use operation-scoped host bindings', async () => {
@@ -36,30 +36,4 @@ test('media plugins are standalone, opt-in and use operation-scoped host binding
 
 test('copied wire/path/network support matches its reviewed source', () => {
   execFileSync('python3', [new URL('scripts/sync-media-support.py', root).pathname, '--check']);
-});
-
-test('Google Workspace covers three services with no automatic grants', async () => {
-  const manifest = JSON.parse(await readFile(new URL('plugins/google-workspace/soot-plugin.json', root), 'utf8'));
-  const catalog = JSON.parse(await readFile(new URL('catalog.json', root), 'utf8'));
-  assert.ok(catalog.plugins.some(p => p.id === 'google-workspace' && p.source.path === 'plugins/google-workspace'));
-  assert.ok(!catalog.plugins.some(p => p.id === 'google-doc'));
-  const tools = manifest.tools;
-  assert.equal(tools.length, 17);
-  for (const prefix of ['docs_', 'sheets_', 'drive_']) assert.ok(tools.some(t => t.name.startsWith(prefix)));
-  for (const tool of tools) {
-    assert.ok(tool.run.secret_env.GOOGLE_WORKSPACE_BINDING);
-    assert.ok(!tool.run.secret_env.GOOGLE_DOC_BINDING);
-  }
-  assert.equal(manifest.needs.credentials.GOOGLE_WORKSPACE_BINDING.from ?? 'operator', 'operator');
-  const host = JSON.parse(await readFile(new URL('examples/media-workspace/deployment.example.json', root), 'utf8'));
-  assert.equal(host.grants.plugins['google-workspace'].credentials.GOOGLE_WORKSPACE_BINDING, undefined, 'the operator enters it in the app');
-});
-
-test('optional HyperFrames host dependency is pinned and locked to the version 2build marketing-video renders with', async () => {
-  const folder = new URL('plugins/video-editor/operator/hyperframes/', root);
-  const manifest = JSON.parse(await readFile(new URL('package.json', folder), 'utf8'));
-  const lock = JSON.parse(await readFile(new URL('package-lock.json', folder), 'utf8'));
-  assert.equal(manifest.dependencies.hyperframes, '0.10.84');
-  assert.equal(lock.packages['node_modules/hyperframes'].version, '0.10.84');
-  assert.ok(lock.packages['node_modules/hyperframes'].integrity.startsWith('sha512-'));
 });
