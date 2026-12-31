@@ -3,7 +3,7 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
-## Unreleased
+## 0.38.0 — 2026-12-31
 
 - **New: product, a tab Sản phẩm for the team that makes something.** Features, bugs, videos and texts in versions; the repositories, their branches and how each is deployed. One press gives an item to the factory, and the page follows it until it is out. The factory can read the record of a team that opens it, so it need not ask where the code is. No key is kept there. product-loop stays for the changes approved on the Business page.
 
