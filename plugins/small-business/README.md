@@ -56,7 +56,7 @@ A goal's metric ref is `small-business:<key>`. The scoreboard serves the key, or
 | `goals_watch` | daily: one card while drafts wait, one per material change a Soot made |
 | `scoreboard_sync` | reads the scoreboard (last 7 full days), one stored row per week; an address that is gone is one card |
 | `metrics_record` | a Soot writes the numbers of one period when there is no address |
-| `goals_checkin` | the stored board into every goal whose metric it names, once per period; guardrails are read, and a breach wakes the team once per period; a goal whose last day the numbers cover is closed with its score |
+| `goals_checkin` | the stored board into every goal whose metric it names, once per period; guardrails are read, and a breach wakes the team once per period; a goal that falls behind its pace wakes it once, until it caught up; a goal whose last day the numbers cover is closed with its score |
 | `board_read` | read only: the numbers of a period, live or stored |
 | `signals` | the weekly packet (at most 4.5 KiB): goals with where each stands, number changes, support reasons, opportunities, decisions, launches, topics by awareness |
 | `digest_save` | up to 5 opportunities, all or none; content queues a topic unless one of the last 180 days covers its phrase, product waits for the person. `more_evidence` adds new signals to an opportunity already open; one put off comes back when its signals doubled |

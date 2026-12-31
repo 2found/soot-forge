@@ -55,6 +55,24 @@ test('a breached guardrail wakes the team once per period, and asks the owner no
   assert.equal(again.notify, false, 'woken once per period');
 });
 
+test('a goal that falls behind its pace wakes the team once, and again only after it caught up', async () => {
+  let paid = 12;
+  const w = world({ now: NOW, settings: { SCOREBOARD_URL: 'https://shop.example/admin/scoreboard' }, env: { SCOREBOARD_KEY: 'k-test' }, fetchImpl: (url, opts) => board({ paid: { value: paid }, refunds: { value: 1 } })(url, opts) });
+  const g = (await w.tool('goal_propose', { level: 'cycle', title: 'Người trả tiền', start: '2026-12-01', end: '2026-12-31', metric: { ref: 'small-business:paid', good: 'up', baseline: 10, target: 20 }, guardrails: [{ ref: 'small-business:refunds', good: 'down', limit: 5 }] })).goal;
+  await w.tool('goal_approve', { id: g.id }, PERSON);
+  const first = await step(w);
+  assert.equal(first.notify, true);
+  assert.deepEqual(first.behind, [{ goal: g.id, title: 'Người trả tiền', value: 12, target: 20, days_left: 10 }]);
+  assert.match(first.summary, /Người trả tiền: 12, cần 20, còn 10 ngày/);
+  assert.ok(first.next);
+  const again = await step(w);
+  assert.deepEqual([again.notify, again.behind], [false, undefined], 'still behind: said once');
+  paid = 18;
+  assert.equal((await step(w)).notify, false, 'back on its pace is quiet');
+  paid = 12;
+  assert.equal((await step(w)).notify, true, 'behind anew');
+});
+
 test('quiet skips: no goal, no numbers, a number the board lacks, a board that is too old', async () => {
   const w = world({ now: NOW });
   const none = await step(w);

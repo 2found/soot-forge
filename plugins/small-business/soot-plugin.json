@@ -1681,7 +1681,7 @@
       ],
       "stands_alone": true,
       "title": "Ghi bảng số vào mục tiêu",
-      "description": "Weekly, tool-only, the step after scoreboard_sync {for_digest: true} in the same chain (or after metrics_record): reads the stored scoreboard and checks in every active goal whose metric ref is small-business:<key>, once per period, confidence 5 and a plain note. Guardrail refs are read, never recorded: a breach raises one card per period and answers notify once; back inside the limit, the card settles. No stored number, or a board older than 8 days: a skip with its reason. dry_run reads and reports.",
+      "description": "Weekly, tool-only, the step after scoreboard_sync {for_digest: true} in the same chain (or after metrics_record): reads the stored scoreboard and checks in every active goal whose metric ref is small-business:<key>, once per period, confidence 5 and a plain note. A goal that falls behind its pace is in behind[] and answers notify once, and again only after it caught up. Guardrail refs are read, never recorded: a breach answers notify once per period. No stored number, or a board older than 8 days: a skip with its reason. dry_run reads and reports.",
       "parameters": {
         "type": "object",
         "properties": {

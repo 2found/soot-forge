@@ -59,6 +59,10 @@ Words: the owner's language, short, no jargon. No customer's name, phone or acco
 are its own system) and rows; a later call sends only the rows that change. Give `expect_revision` from the last
 answer. A refusal names the field and the limit: fix that field.
 
+No such tool in your session (a factory's worker works in Claude Code)? Save the same call through the runtime:
+`soot tasks call small-business_flow_save --to team:<your team> --title "<in the owner's words>" --input - < map.json`. It
+waits and prints how it ended. `soot tool call` only tries a write and saves nothing.
+
 Read it back once and check each row against what you read: is this who does it, when, and where the owner decides?
 Then answer in at most five lines: the link, how many flows, and the two or three gaps that cost most, each with what
 you propose. Do not repeat the rows in the chat.
