@@ -14,6 +14,7 @@ import { review } from './lib/review.mjs';
 import { handoff_events_apply } from './lib/events.mjs';
 import { overview_view } from './lib/overview.mjs';
 import { overview_action } from './lib/overview-action.mjs';
+import { flow_get, flow_save, flow_view, flow_action } from './lib/flow.mjs';
 import { business_get, business_save, business_view, business_action } from './lib/business.mjs';
 
 export const TOOLS = {
@@ -22,7 +23,7 @@ export const TOOLS = {
   // Through an approval card or MCP: the operator who approves is the decider.
   decide: (input, deps) => decide(input, deps, { by: 'operator' }),
   topic_next, topic_sync, review, handoff_events_apply, overview_view, overview_action,
-  business_get, business_save, business_view, business_action,
+  business_get, business_save, business_view, business_action, flow_get, flow_save, flow_view, flow_action,
 };
 
 export async function run(name, ctx, { args = [], env = process.env, store, now = Date.now(), fetchImpl = fetch, apiTimeoutMs } = {}) {

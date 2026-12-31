@@ -157,7 +157,7 @@ test('the decide tool needs the operator approval; the model tool list of the Le
   const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url), 'utf8'));
   assert.equal(plugin.tools.find(t => t.name === 'decide').run.approval, 'operator');
   assert.equal(plugin.tools.find(t => t.name === 'overview_action').run.approval, undefined, 'a page is never approval-gated: the operator-only page is the approval');
-  assert.deepEqual(plugin.interface.miniapps.map(p => [p.id, p.slot, p.access]), [['overview', 'team.tab', 'operator'], ['profile', 'team.tab', 'operator']]);
+  assert.deepEqual(plugin.interface.miniapps.map(p => [p.id, p.slot, p.access]), [['overview', 'team.tab', 'operator'], ['flow', 'team.tab', 'operator'], ['profile', 'team.tab', 'operator']]);
 });
 
 // ---------- topic_next ----------

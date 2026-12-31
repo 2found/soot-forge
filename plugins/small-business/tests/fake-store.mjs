@@ -68,6 +68,11 @@ export function fakeStore({ clock = () => Date.now(), plugin = own, Refusal = Sb
         for (const r of hit) { unique(t, { ...r, ...body.set }, r); Object.assign(r, copy(body.set), { updated_at: stamp() }); }
         return { affected: hit.length };
       }
+      case 'delete': {
+        const keep = data[t].filter(r => (body.id ? r.id !== body.id : !match(r, conds(t, body.where)))), affected = data[t].length - keep.length;
+        data[t].splice(0, data[t].length, ...keep);
+        return { affected };
+      }
     }
     return no('not_found', op);
   }

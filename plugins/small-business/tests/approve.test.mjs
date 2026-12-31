@@ -19,7 +19,7 @@ test('the approval grant: goal_approve asks by default, every other tool runs un
   assert.equal(tool('goal_approve').default, 'ask');
   for (const t of plugin.tools.filter(t => t.name !== 'goal_approve')) assert.equal(t.default, undefined, t.name);
   // A mini app tool may not need approval, and no role hands out the approval tool.
-  for (const p of plugin.interface.miniapps) for (const { tool: name } of [...Object.values(p.data.queries), ...Object.values(p.data.actions)]) assert.equal(tool(name).default, undefined, name);
+  for (const p of plugin.interface.miniapps) for (const { tool: name } of [...Object.values(p.data.queries), ...Object.values(p.data.actions)].filter(q => q.tool)) assert.equal(tool(name).default, undefined, name);
   for (const [name, role] of Object.entries(plugin.roles)) for (const t of ['goal_approve', 'decide']) assert.ok(!role.tools.includes(t), `${name}: ${t}`);
 });
 

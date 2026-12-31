@@ -1,0 +1,134 @@
+/* Cách vận hành (small-business). Over the kit: every colour, radius and font is a Soot app token with a system colour
+   fallback. A white block is work somebody carries; the red one waits for the owner. */
+:root { --mine: var(--primary, CanvasText); }
+body { container: page / inline-size; }
+main { max-width: 1240px; margin: 0 auto; padding: 12px 16px 48px; display: flex; flex-direction: column; gap: 20px; overflow-wrap: anywhere; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { list-style: none; padding: 0; }
+[hidden] { display: none !important; }
+#state:empty { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.small { font-size: 12px; }
+.raw { white-space: pre-wrap; }
+.icon { width: 14px; height: 14px; flex: none; }
+.dot { width: 7px; height: 7px; border-radius: 999px; background: var(--muted-foreground, GrayText); flex: none; }
+.success .dot, .dot.success { background: var(--success, CanvasText); }
+.warning .dot, .dot.warning { background: var(--warning, CanvasText); }
+.error .dot, .dot.error { background: var(--error, CanvasText); }
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground, GrayText); white-space: nowrap; }
+.state.error { color: var(--error, CanvasText); }
+.state.warning { color: var(--warning, CanvasText); }
+.buttons { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.grow { flex: 1 1 auto; min-width: 0; }
+
+#head { display: flex; flex-direction: column; gap: 4px; }
+.title { font-size: 20px; text-wrap: balance; }
+#board, .column { scroll-margin-top: 12px; }
+.head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+#head p { max-width: 72ch; font-size: 14px; }
+
+.rows { background: var(--card, Canvas); border: 1px solid var(--border, GrayText); border-radius: var(--radius, 0); }
+.rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; }
+.rows > li + li { border-top: 1px solid var(--border, GrayText); }
+.rows > li.mine > .grow { font-weight: 600; }
+.repeats { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.repeats li { display: flex; align-items: baseline; gap: 8px; }
+.repeats li .grow { display: flex; flex-wrap: wrap; gap: 0 10px; }
+
+/* the whole business: a column for each stage, joined by a line that comes back to the first */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+.column { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.column + .column::before { content: ""; position: absolute; top: 13px; right: calc(100% + 6px); width: calc(100% - 28px); border-top: 2px solid var(--border-strong, GrayText); }
+.station { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 4px 8px; }
+.station .no { grid-column: 1 / -1; }
+.station h3, .station p { grid-column: 1 / -1; }
+.station h3 { font-size: 15px; }
+.no { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 999px; background: var(--foreground, CanvasText); color: var(--background, Canvas); font-weight: 600; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-direction: column; gap: 8px; }
+.chip { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; padding: 9px 10px; text-align: left; white-space: normal; background: var(--card, Canvas); border-color: var(--border, GrayText); border-radius: calc(var(--radius, 0px) - 2px); }
+.chip:hover { border-color: var(--border-strong, GrayText); }
+.chip[aria-pressed="true"] { border-color: var(--foreground, CanvasText); box-shadow: 0 0 0 1px var(--foreground, CanvasText); }
+.chip-name { display: flex; align-items: flex-start; gap: 6px; line-height: 1.35; font-weight: 600; }
+.chip-name .icon { margin-top: 2px; color: var(--muted-foreground, GrayText); }
+.chip-who { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.tag { margin-left: 4px; font-size: 11px; font-weight: 500; color: var(--muted-foreground, GrayText); }
+.tag.error { color: var(--error, CanvasText); font-weight: 600; }
+.tag.warning { color: var(--warning, CanvasText); }
+.tag.mine-tag { color: var(--mine); font-weight: 600; }
+.loop { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 12px 0; padding: 4px 12px 8px; font-size: 13px; text-align: center; border: 2px solid var(--border-strong, GrayText); border-top: 0; border-radius: 0 0 var(--radius, 0) var(--radius, 0); }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend .face { width: 18px; height: 18px; padding: 3px; }
+
+#stages { display: flex; flex-direction: column; gap: 32px; }
+.stage { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 12px; }
+.stage-head { display: flex; align-items: center; gap: 12px; }
+.stage-head h2 { font-size: 16px; }
+.flow { display: flex; flex-direction: column; gap: 8px; padding: 16px 22px; background: var(--card, Canvas); border: 1px solid var(--border, GrayText); border-radius: var(--radius, 0); scroll-margin-top: 12px; }
+.flow-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.flow h3 { font-size: 15px; }
+.flow h3:focus { outline: none; }
+.why { max-width: 80ch; }
+
+/* one track: blocks joined by arrows; it wraps as text does and stands up on a phone */
+.track { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 2px; }
+.node { position: relative; display: flex; flex: 1 1 138px; min-width: 138px; max-width: 224px; }
+.arrow { position: absolute; left: -18px; top: 50%; width: 14px; height: 14px; margin-top: -7px; color: var(--muted-foreground, GrayText); }
+.block { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; width: 100%; padding: 8px 10px 10px; text-align: left; white-space: normal; font-weight: 400; line-height: 1.4; background: var(--surface-2, Canvas); border: 1px solid transparent; border-radius: calc(var(--radius, 0px) - 2px); }
+button.block:hover { border-color: var(--border-strong, GrayText); background: var(--surface-2, Canvas); }
+button.block[aria-expanded="true"] { border-color: var(--foreground, CanvasText); }
+.who strong { color: var(--foreground, CanvasText); font-size: 14px; }
+.who { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground, GrayText); }
+.face { width: 22px; height: 22px; flex: none; }
+.icon.face { padding: 4px; border-radius: 999px; }
+.icon.face.plain { background: transparent; color: inherit; border: 1px solid var(--border-strong, GrayText); }
+.do { color: var(--foreground, CanvasText); }
+.when { font-size: 12px; color: var(--muted-foreground, GrayText); }
+.start .block { background: transparent; border: 1px dashed var(--border-strong, GrayText); }
+.mine.block, button.mine.block:hover { background: color-mix(in oklab, var(--mine) 12%, var(--card, Canvas)); border-color: color-mix(in oklab, var(--mine) 55%, var(--card, Canvas)); }
+.icon.mine-mark { background: var(--mine); color: var(--primary-foreground, Canvas); }
+.mine .who { color: var(--foreground, CanvasText); font-weight: 600; }
+.waits { font-size: 12px; font-weight: 600; }
+.end .block { background: var(--foreground, CanvasText); }
+.end .do { color: var(--background, Canvas); font-weight: 500; }
+.end .who { color: var(--background, Canvas); opacity: .75; }
+.where { display: flex; flex-wrap: wrap; gap: 4px; }
+.where span { padding: 0 7px; font-size: 11px; line-height: 18px; color: var(--background, Canvas); border: 1px solid color-mix(in oklab, var(--background, Canvas) 40%, transparent); border-radius: 999px; }
+
+.detail, .reply { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-strong, GrayText); border-radius: calc(var(--radius, 0px) - 2px); }
+.detail dl, .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; }
+dt { color: var(--muted-foreground, GrayText); }
+.gap { padding: 8px 12px; border-left: 3px solid var(--warning, CanvasText); background: color-mix(in oklab, var(--warning, CanvasText) 8%, transparent); }
+.after { margin-left: -10px; }
+
+.first { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 20px 28px; text-align: center; }
+.first h2 { font-size: 18px; text-wrap: balance; }
+.first > p { max-width: 52ch; text-wrap: balance; }
+.first .reply { width: 100%; max-width: 60ch; text-align: left; }
+.sketch { display: flex; flex-direction: column; gap: 10px; }
+.sketch details[open] summary { margin-bottom: 6px; }
+.sketch summary { cursor: pointer; }
+.sketch > ul { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.sketch > ul > li { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--card, Canvas); border: 1px solid var(--border, GrayText); border-radius: var(--radius, 0); }
+
+@container page (max-width: 860px) {
+  .board { grid-auto-flow: row; grid-auto-columns: auto; gap: 22px; }
+  .column + .column::before { top: -20px; left: 13px; right: auto; width: 0; height: 18px; border-top: 0; border-left: 2px solid var(--border-strong, GrayText); }
+  .station { align-items: center; }
+  .station .no { grid-column: 1; }
+  .station h3 { grid-column: 2; }
+  .station p { grid-column: 2; margin-top: -4px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); padding-left: 36px; }
+  .loop { margin: 16px 0 0; justify-content: flex-start; padding: 0; border: 0; text-align: left; }
+  .legend { justify-content: flex-start; }
+}
+@container page (max-width: 640px) {
+  main { padding: 4px 2px 32px; }
+  .chips { padding-left: 0; }
+  .flow { padding: 12px; }
+  .track { flex-direction: column; flex-wrap: nowrap; gap: 20px; }
+  .node { flex: none; max-width: none; }
+  .arrow { left: 14px; top: -17px; margin: 0; transform: rotate(90deg); }
+}
+@media (pointer: coarse) { button { min-height: 44px; } }
+@media print { .buttons, #notes, #foot { display: none; } .flow { break-inside: avoid; } }

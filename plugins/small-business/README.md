@@ -136,6 +136,14 @@ viewer may call it; a Soot is refused.
   citizen ID numbers, bank account numbers, phone numbers (`personal_data`); a tax
   code is kept only as given and never returned. The customer-safe half lives in
   the team's profile, written with `team.about.save`.
+- **The map of how the product runs** (table `flow_map`, one row, with `flow_history`): stages, the flows
+  in each, who does every step, where the owner decides (drawn red), what the customer gets, what is still
+  missing. The team draws it with the skill `flow-map` and `flow_save`; **Kinh doanh › Cách vận hành** shows it
+  as one board with the chosen flow under it, and lays over it what runs now: when each repeat last ran, what
+  failed, what waits for the person, which repeats are not on the map. The live part comes from the runtime
+  (query source `attention`, field `runs`); an app that does not send it shows the map without states. The
+  person asks for a change in words on the flow itself: the team changes the work first, then the map.
+  `flow_view` / `flow_action` serve the page. No phone, account or ID number is saved in it.
 - **Skills.** `start` (the Lead). `sb-router` (the Lead, for any question about the
   person's own business: picks the job, hands over `Việc: <id>`, never
   does the job). Jobs the business's team runs: `business-pulse`, `cash-forecast`

@@ -4,8 +4,8 @@
     "en": "Small business"
   },
   "description": {
-    "vi": "Vận hành một doanh nghiệp nhỏ bằng Soot: mục tiêu theo hướng đi và chu kỳ; trang Kinh doanh cho biết đúng nhịp không, việc nào chờ bạn, đang làm gì, kết quả ra sao; cơ hội mỗi tuần từ số thật; hồ sơ và việc hằng tuần của shop.",
-    "en": "Run a small business with Soot: direction and cycle goals; one Business page with the pace, what waits for you, what is being done and what came of it; weekly opportunities from real numbers; a guided start and a small shop's weekly jobs."
+    "vi": "Vận hành một doanh nghiệp nhỏ bằng Soot: mục tiêu theo chu kỳ, trang Kinh doanh cho biết đúng nhịp không và việc nào chờ bạn, bản đồ cách sản phẩm vận hành, cơ hội mỗi tuần từ số thật, hồ sơ và việc hằng tuần của shop.",
+    "en": "Run a small business with Soot: cycle goals, a Business page with the pace and what waits for you, a map of how the product runs, weekly opportunities from real numbers, a guided start and a small shop's weekly jobs."
   },
   "keywords": {
     "vi": [
@@ -19,7 +19,9 @@
       "bán hàng",
       "dòng tiền",
       "Shopee",
-      "công nợ"
+      "công nợ",
+      "quy trình",
+      "bản đồ vận hành"
     ],
     "en": [
       "goals",
@@ -31,7 +33,9 @@
       "onboarding",
       "cash flow",
       "receivables",
-      "shop"
+      "shop",
+      "workflow",
+      "process map"
     ]
   },
   "settings": {
@@ -96,7 +100,11 @@
         "overview_view",
         "overview_action",
         "business_get",
-        "board_read"
+        "board_read",
+        "flow_get",
+        "flow_save",
+        "flow_view",
+        "flow_action"
       ],
       "settings": [
         "CYCLE_WEEKS",
@@ -126,7 +134,8 @@
         "overview_view",
         "overview_action",
         "business_get",
-        "board_read"
+        "board_read",
+        "flow_get"
       ],
       "settings": [
         "CYCLE_WEEKS",
@@ -149,7 +158,11 @@
         "goal_checkin",
         "overview_view",
         "overview_action",
-        "board_read"
+        "board_read",
+        "flow_get",
+        "flow_save",
+        "flow_view",
+        "flow_action"
       ],
       "settings": [
         "CYCLE_WEEKS",
@@ -181,7 +194,7 @@
     }
   ],
   "storage": {
-    "version": 8,
+    "version": 9,
     "tables": [
       {
         "name": "goals",
@@ -730,7 +743,23 @@
       {
         "name": "handoffs",
         "description": "Bàn giao sang phiên dựng (bbs:autopilot): yêu cầu, ticket, trạng thái, câu hỏi đang chờ (asked) và câu trả lời của chủ cho máy dựng (answer, answer_note, answer_for). Trạng thái approved: đã chọn làm trên máy không có kho mã, kèm yêu cầu cho máy dựng nhận.",
-        "in_team": {"read": ["opportunity", "requirement", "target_outcome", "expected_delta", "state", "team_id", "ticket", "url", "released_at", "asked", "answer", "answer_note", "answer_for"]},
+        "in_team": {
+          "read": [
+            "opportunity",
+            "requirement",
+            "target_outcome",
+            "expected_delta",
+            "state",
+            "team_id",
+            "ticket",
+            "url",
+            "released_at",
+            "asked",
+            "answer",
+            "answer_note",
+            "answer_for"
+          ]
+        },
         "columns": [
           {
             "name": "opportunity",
@@ -816,7 +845,16 @@
       {
         "name": "topics",
         "description": "Hàng chờ chủ đề cho Marketing: từ khoá tìm kiếm và lý do. state: queued, handed, written, covered (đã có bài từ trước), dropped (không có gì để viết cho người đọc).",
-        "in_team": {"read": ["opportunity_ref", "kind", "state", "query", "reason", "awareness"]},
+        "in_team": {
+          "read": [
+            "opportunity_ref",
+            "kind",
+            "state",
+            "query",
+            "reason",
+            "awareness"
+          ]
+        },
         "columns": [
           {
             "name": "query",
@@ -871,7 +909,19 @@
       {
         "name": "topic_events",
         "description": "Hàng đợi chỉ thêm: đội Marketing ở máy khác báo một chủ đề đã nhận (handed), đã viết (written), đã đăng (published) đã có bài từ trước (covered) hoặc không có gì để viết (dropped). handoff_events_apply gộp vào topics.",
-        "in_team": {"insert": ["opportunity_ref", "kind", "state", "post", "url", "published_at", "clicks", "signups", "at"]},
+        "in_team": {
+          "insert": [
+            "opportunity_ref",
+            "kind",
+            "state",
+            "post",
+            "url",
+            "published_at",
+            "clicks",
+            "signups",
+            "at"
+          ]
+        },
         "columns": [
           {
             "name": "opportunity_ref",
@@ -984,7 +1034,18 @@
       {
         "name": "handoff_events",
         "description": "Hàng đợi chỉ thêm: máy dựng báo tiến độ của một bàn giao (handoff = mã cơ hội): started, queued, progress, asking, stopped, handover, shipped, dropped. handoff_events_apply gộp vào handoffs.",
-        "in_team": {"insert": ["handoff", "state", "team_id", "url", "note", "at", "ticket", "asked"]},
+        "in_team": {
+          "insert": [
+            "handoff",
+            "state",
+            "team_id",
+            "url",
+            "note",
+            "at",
+            "ticket",
+            "asked"
+          ]
+        },
         "columns": [
           {
             "name": "handoff",
@@ -1020,6 +1081,57 @@
           {
             "name": "asked",
             "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "flow_map",
+        "description": "Bản đồ vận hành của sản phẩm, một dòng: các chặng, các luồng, ai làm bước nào, chỗ nào chủ quyết.",
+        "columns": [
+          {
+            "name": "map",
+            "type": "json",
+            "required": true
+          },
+          {
+            "name": "revision",
+            "type": "integer",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "by",
+            "type": "text"
+          },
+          {
+            "name": "at",
+            "type": "text",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "flow_history",
+        "description": "Các bản trước của bản đồ vận hành, để xem lại và dùng lại.",
+        "columns": [
+          {
+            "name": "revision",
+            "type": "integer",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "map",
+            "type": "json"
+          },
+          {
+            "name": "by",
+            "type": "text"
+          },
+          {
+            "name": "at",
+            "type": "text",
+            "required": true
           }
         ]
       }
@@ -1118,7 +1230,9 @@
     },
     {
       "name": "goal_propose",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Đề xuất mục tiêu",
       "description": "Propose a goal as a draft; it runs only once approved (goal_approve). A cycle goal needs at least one guardrail; it may hang under a direction (parent), which has no parent itself. With a start and no end, a cycle goal lasts one cycle. Write the title, the why, the unit and each guardrail's label in the person's language. Never invent a baseline or a target: read the number, or leave it out and say so.",
       "parameters": {
@@ -1265,7 +1379,9 @@
     },
     {
       "name": "goal_update",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Sửa mục tiêu",
       "description": "Change a goal: title, why, area, dates, metric, guardrails, parent, score (0 to 1) or status done or dropped. Never activates a draft (goal_approve does) and never changes the level. A team's run changes only drafts, keeping them a draft or dropping them. A change of status, end date or target of an active goal is a material change: goals_watch tells the person and wakes the team. Pass expect_revision from goal_get to refuse a stale write.",
       "parameters": {
@@ -1439,7 +1555,9 @@
     },
     {
       "name": "goal_checkin",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Báo tiến độ mục tiêu",
       "description": "Check in on an active goal: value (the number read for its metric, omitted when it cannot be read), confidence 0 to 10 (how sure the target is met by the end date) and one sentence (note).",
       "parameters": {
@@ -1490,7 +1608,9 @@
     },
     {
       "name": "goal_approve",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Duyệt mục tiêu",
       "default": "ask",
       "description": "Make a draft goal active. Every call waits for a person in Cần bạn; no goal is approved without one. The cap of active cycle goals in overlapping dates (MAX_ACTIVE_GOALS) and the one active direction are checked here.",
@@ -1526,7 +1646,9 @@
     },
     {
       "name": "goals_watch",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Theo dõi mục tiêu",
       "description": "Tool-only daily step: raises one Cần bạn card while drafts wait for approval (settled when none waits), and one card per material change of an active goal made by a Soot (status, end date, target). The card ids are stable, so a repeat run raises nothing new. Answers notify true only when a change is newer than the last run (wake_when notify wakes the team to re-plan linked tasks); otherwise done.",
@@ -1554,7 +1676,9 @@
     },
     {
       "name": "goals_checkin",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Ghi bảng số vào mục tiêu",
       "description": "Weekly, tool-only, the step after scoreboard_sync {for_digest: true} in the same chain (or after metrics_record): reads the stored scoreboard and checks in every active goal whose metric ref is small-business:<key>, once per period, confidence 5 and a plain note. Guardrail refs are read, never recorded: a breach raises one card per period and answers notify once; back inside the limit, the card settles. No stored number, or a board older than 8 days: a skip with its reason. dry_run reads and reports.",
@@ -1619,7 +1743,9 @@
     },
     {
       "name": "scoreboard_sync",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Cập nhật bảng số",
       "description": "Read the scoreboard (contract version 1) for the last 7 full days and keep one row per period. The address and its key are the settings SCOREBOARD_URL and SCOREBOARD_KEY; without them the numbers metrics_record stored are the board and this answers a quiet skipped (a scoreboard that used to be read gets one card saying its address is missing). A refused key is one plain line and one card. When 5 or more people wait for a human answer it answers one card request (raise) per count bucket (5, 10, 20, 50), settled once fewer than 5 wait. Answers {done: true}; as the first step of a chain pass for_digest true: it answers {ok, synced, ...} so the next step (goals_checkin, signals) runs on the stored numbers.",
@@ -1652,7 +1778,9 @@
     },
     {
       "name": "metrics_record",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Ghi số liệu",
       "description": "Record the numbers of one period in this plugin's own metrics table, for a business with no scoreboard address: a Soot that reads the numbers elsewhere (a sheet, a payment dashboard, a data table) writes them here, and goals_checkin, signals and the Kinh doanh page read them with their own labels, units and targets. Always give a label a person understands. One row per period and metric; writing again replaces it. Aggregate numbers only, never a person. Answers {ok, saved, period}.",
       "parameters": {
@@ -1778,7 +1906,9 @@
     },
     {
       "name": "digest_save",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Lưu cơ hội của tuần",
       "description": "Save up to 5 ranked opportunities (all or none): title, kind content|product, evidence_refs, signal_count, est_effort, est_value, confidence, target_outcome, expected_delta, check_after_days, and goal when it moves a goal of this plugin (an open one, checked). Content needs a search query and awareness (unaware|problem|choosing); product needs a summary and pain (10-200 chars: who suffers from what). An item without target_outcome is refused; the error names what is missing. Content goes straight to a marketing topic (logged by soot); product waits as proposed for the owner on the Kinh doanh page; opportunities_card keeps the card for it. A content item whose query a topic of the last 180 days already covers is skipped. more_evidence records new signals on opportunities that are already open instead of filing them again: one the owner put off comes back to them when its signals doubled.",
       "parameters": {
@@ -1968,7 +2098,9 @@
     },
     {
       "name": "decide",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Quyết định một cơ hội",
       "description": "Go, later or drop an opportunity and log it with the scoreboard value as baseline. A product go records an approved handoff that carries the requirement and the target outcome; it starts nothing by itself. A machine that has a factory team and the plugin product-loop takes it from there; without one a person does the work and marks it done on the Kinh doanh page. With build person the go is a task for a person from the start. Needs the operator approval; the Kinh doanh page does the same on the owner's tap.",
       "parameters": {
@@ -2019,7 +2151,9 @@
     },
     {
       "name": "topic_next",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Chủ đề marketing kế tiếp",
       "description": "The oldest queued marketing topic {query, reason, opportunity_ref}, marked handed (given to marketing, not yet written), or {}. With chain: true only {query}, at most one a day, to merge into marketing plan. Carries awareness (unaware|problem|choosing) when the topic has one, also in chain mode.",
       "parameters": {
@@ -2046,7 +2180,9 @@
     },
     {
       "name": "topic_sync",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Đối chiếu chủ đề với bài đã viết",
       "description": "Chain step after marketing plan (input_from previous): a handed topic whose keyword now has a post becomes written with the post id; one whose 48 h hold ended with no post returns to the queue. Passes marketing's output through unchanged.",
       "parameters": {
@@ -2069,7 +2205,9 @@
     },
     {
       "name": "review",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Chấm kết quả quyết định",
       "description": "For go decisions past check_after_days fill actual_delta from the scoreboard (the target_outcome key is the metric) and return the hit rate: a hit is actual at least half of expected.",
@@ -2093,7 +2231,9 @@
     },
     {
       "name": "handoff_events_apply",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Gộp tiến độ dựng vào bàn giao",
       "description": "Tool-only, no model. Folds the insert-only handoff_events queue (handoff, state started|queued|progress|asking|stopped|handover|shipped|dropped, ticket, asked, url, note, at) into handoffs in order, each event once; a handoff that is released, dropped or with a person is not moved, and a question is not asked again while its answer is on the way. It also raises the owner's cards (a question of an older build, a build to release, one that stopped; a question of the factory is already in Cần bạn) and settles them when the handoff moves on, and closes a handoff the owner marked Đã phát hành. A shipped handoff records requirement_shipped and queues the launch topic once. Answers {done: true} when nothing changed. Marketing's topic_events (product-loop's topics_pull and topic_report, on another app) are folded into topics in the same call, and a topic nobody wrote within 48 hours goes back to the queue.",
@@ -2144,7 +2284,9 @@
     },
     {
       "name": "overview_action",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Thao tác trang Kinh doanh",
       "description": "The owner acting on the Kinh doanh page: go, later, drop or reopen an opportunity; answer a build's question (action approve|redirect|drop, note); shipped, task_done, to_person or retry_build for a build; goal_approve, goal_done or goal_drop for a goal (revision guards a stale page). Only the page with an operator viewer may call it: a Soot is refused.",
       "parameters": {
@@ -2247,7 +2389,9 @@
     },
     {
       "name": "business_save",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Lưu hồ sơ doanh nghiệp",
       "description": "Create or change the business record: patch holds only the fields to set (sources merge by category, owners merge by job, lists are replaced, null clears a field). Call it only after the person said yes to the profile you showed. Refused with personal_data when a text carries an ID number, a bank account or a phone number: say what it is for in words instead. expect_revision refuses a stale write; restore: N puts revision N back as a new revision. Every save keeps the one before.",
       "parameters": {
@@ -2445,7 +2589,9 @@
     },
     {
       "name": "business_action",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Thao tác trang Hồ sơ",
       "description": "The person on the Hồ sơ page edits fields (op edit, patch) or restores an earlier revision (op restore, revision). Only the page with an operator viewer may call it.",
       "parameters": {
@@ -2599,6 +2745,363 @@
         "timeout": "30s",
         "max_output_bytes": 262144
       }
+    },
+    {
+      "name": "flow_get",
+      "title": "Xem bản đồ vận hành",
+      "description": "The map of how this team's product runs: stages, flows, who does each step, where the owner decides, what the customer gets, known gaps. Read it before answering how the product runs or before changing how a flow works. exists false: nobody drew it yet (skill flow-map).",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "flow_get"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "flow_save",
+      "effects": [
+        "inside"
+      ],
+      "title": "Lưu bản đồ vận hành",
+      "description": "Draw or correct the map the owner reads at Kinh doanh › Cách vận hành. Load the skill flow-map first. A call sends only what changes: head fields, flows by id, remove. A big map goes in several calls, one stage each. Every save keeps the one before; a refusal names the field and the limit.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 240,
+            "description": "The whole business in one or two sentences."
+          },
+          "stages": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 8,
+            "description": "The stages of the business in order, replaced whole.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 28
+                },
+                "about": {
+                  "type": "string",
+                  "maxLength": 90
+                }
+              }
+            }
+          },
+          "loop": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "What comes back from the last stage to the first."
+          },
+          "flows": {
+            "type": "array",
+            "maxItems": 24,
+            "description": "Flows to add or to replace, by id. The others stay.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "stage",
+                "name",
+                "start",
+                "steps",
+                "end"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                "stage": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                "why": {
+                  "type": "string",
+                  "maxLength": 160,
+                  "description": "What it is for, one line."
+                },
+                "start": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "description": "What starts it. change is something that happened (a new chapter, a wrong number).",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "clock",
+                        "customer",
+                        "person",
+                        "team",
+                        "change"
+                      ]
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "repeats": {
+                      "type": "array",
+                      "maxItems": 12,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "description": "Ids of the recurring tasks that start it."
+                    }
+                  }
+                },
+                "steps": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "who",
+                      "do"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "who": {
+                        "type": "object",
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Who carries the step. person is the owner: a decision or a job only they do; it is drawn red. soot needs the assistant's real id. team is another team (the factory). service is a machine or an outside service with no assistant.",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "soot",
+                              "person",
+                              "team",
+                              "service",
+                              "customer"
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "name": {
+                            "type": "string",
+                            "maxLength": 40
+                          }
+                        }
+                      },
+                      "do": {
+                        "type": "string",
+                        "maxLength": 90,
+                        "description": "What is done, a verb first, in the owner's words. No tool or table name."
+                      },
+                      "uses": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "description": "The data or place it reads."
+                      },
+                      "gives": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "description": "What the next step gets."
+                      },
+                      "when": {
+                        "type": "string",
+                        "maxLength": 80,
+                        "description": "Only when the step does not always happen: \"chỉ khi…\"."
+                      },
+                      "repeats": {
+                        "type": "array",
+                        "maxItems": 12,
+                        "items": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "description": "Ids of the recurring tasks that run this step."
+                      }
+                    }
+                  }
+                },
+                "end": {
+                  "type": "object",
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "maxLength": 110,
+                      "description": "What the customer or the business gets."
+                    },
+                    "where": {
+                      "type": "array",
+                      "maxItems": 6,
+                      "items": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "description": "The places of the product it shows in."
+                    }
+                  }
+                },
+                "money": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "How it brings money, only when it does."
+                },
+                "gap": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "What is known not to work or to be missing here, and what would close it."
+                },
+                "next": {
+                  "type": "array",
+                  "maxItems": 4,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  },
+                  "description": "Ids of the flows it leads to."
+                }
+              }
+            }
+          },
+          "remove": {
+            "type": "array",
+            "maxItems": 24,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "description": "Ids of flows to take away."
+          },
+          "restore": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Put an earlier revision back as a new one; nothing else is read."
+          },
+          "expect_revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "flow_save"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "flow_view",
+      "title": "Xem trang Cách vận hành",
+      "description": "The page model of Cách vận hành: the map, its revision, the earlier ones, and whether the viewer may act.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "flow_view"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "flow_action",
+      "effects": [
+        "inside"
+      ],
+      "title": "Thao tác trang Cách vận hành",
+      "description": "The person on the Cách vận hành page puts an earlier revision of the map back. Only the page with an operator viewer may call it.",
+      "parameters": {
+        "type": "object",
+        "required": [
+          "op",
+          "revision"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "restore"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "expect_revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "flow_action"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
     }
   ],
   "interface": {
@@ -2636,6 +3139,35 @@
           "ask": true
         },
         "bundle": "page/"
+      },
+      {
+        "id": "flow",
+        "slot": "team.tab",
+        "order": 305,
+        "label": {
+          "vi": "Cách vận hành",
+          "en": "How it runs"
+        },
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/><path d=\"M10 6.5h5a2.5 2.5 0 0 1 2.5 2.5v5\"/></svg>",
+        "access": "operator",
+        "data": {
+          "ask": true,
+          "queries": {
+            "view": {
+              "source": "tool",
+              "tool": "flow_view"
+            },
+            "now": {
+              "source": "attention"
+            }
+          },
+          "actions": {
+            "act": {
+              "tool": "flow_action"
+            }
+          }
+        },
+        "bundle": "flow/"
       },
       {
         "id": "profile",

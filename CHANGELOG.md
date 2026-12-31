@@ -3,6 +3,10 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## Unreleased
+
+- **small-business: see how your product runs.** A new page, **Kinh doanh › Cách vận hành**, shows the whole business on one board: each stage, what starts every flow, which Soot does each step, where you decide, what the customer gets and what is still missing. Your team draws it from what it really runs; you ask for a change on the flow itself. With the next Soot it also shows when each step last ran, what failed and what waits for you.
+
 ## 0.39.0 — 2026-12-31
 
 - **Every mini app can be looked at without Soot.** The five plugins with a mini app bring sample data, `tests/preview.mjs`: an empty day and a full one. `soot miniapps preview plugins/<id>` opens it in a browser, and `soot miniapps check plugins/<id>` opens every case on a wide light window and a dark phone and says what is wrong. Both need a Soot later than 0.37.0. A new plugin with a mini app brings its own (CONTRIBUTING.md).

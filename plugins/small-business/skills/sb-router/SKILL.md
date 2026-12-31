@@ -50,6 +50,7 @@ diacritics, in slang and in English; judge the meaning.
 | báo giá, làm giá cho khách, ước tính chi phí | the business's team | `quote-builder` | chat notes and old quotes; notes alone |
 | viết bài, đăng bài, quảng bá, content | the business's team | its own writing skill (`marketing`, `writing`) | the team has neither plugin: say so and offer to add one |
 | bán gì, ngách nào, có nên bán X không, thị trường | the business's team; with no business yet, a task sent to yourself | `niche-audit` | the web; the person's profile |
+| quy trình, sản phẩm vận hành thế nào, ai làm bước nào, vẽ sơ đồ | the business's team | `flow-map` | what the team runs; nothing from the person |
 | mục tiêu, tuần này làm gì, check-in | the M1 flow | `goals`, `team-rhythm` | none |
 | làm sao để bán nhiều hơn, tăng doanh số, giúp mình với, rối quá | none: one question (the tiebreak below) | n/a | n/a |
 | kiểm tra đơn của một khách, tra đơn (no complaint said) | none: one question ("khách có vấn đề với đơn, hay bạn chỉ muốn xem đơn?") | then `customer-reply` or `business-pulse` | the order export |
