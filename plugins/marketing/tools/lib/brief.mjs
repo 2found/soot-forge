@@ -28,6 +28,9 @@ import { requestIdOf, noteBrief, readJobs, openSources, atFactory, isOpen, MAKER
 import { TEAM } from './factory-task.mjs';
 import { deliver, reviveFailed, factoryAddress, setFactoryAddress } from './factory-send.mjs';
 import { factoryBrief } from './brief-factory.mjs';
+import { gather } from './desk.mjs';
+import { madeFrom } from './desk-posts.mjs';
+import { channelOf } from './video-posted.mjs';
 import { videoSources, planSources, guestOf, MAX_FAILS } from './brief-sources.mjs';
 
 /** A path as one shell word (quoted only when it needs it: a team folder can sit under a name with spaces). */
@@ -103,9 +106,10 @@ export async function video_brief(input, deps) {
   const lr = await libraryRoot(env ?? {});
   if (!lr.ok) fail('not_configured', `MARKETING_ROOT is ${lr.error === 'not_configured' ? 'not set' : lr.error}: the video is made in the team's marketing folder (MARKETING_ROOT).`);
   const root = lr.root;
-  // The factory has its own skills; only a Claude Code session is pointed at one.
-  const skill = maker === 'claude-code' ? await skillPath(env, dirname(root)) : {};
-  if (skill.error) fail('not_configured', skill.error);
+  // Claude Code never offers this skill by itself (it runs only when named), so the factory is given its path too when this
+  // machine has it; without one the factory still makes the video its own way.
+  const skill = await skillPath(env, dirname(root));
+  if (skill.error && maker === 'claude-code') fail('not_configured', skill.error);
   const setup = await loadSetup(root, deps.team);
 
   // A failed video whose work somebody started again is that video, not a source to brief once more.
@@ -144,12 +148,17 @@ const briefState = async (store, now) => ({ memo: (await store.one('settings', [
 const remember = (memo, now, j) => ({ ...memo, last: { ...(memo.last ?? {}), [j.folder]: { day: localDay(now), at: new Date(now).toISOString(), parent: j.parent, key: j.key, channel: j.channels[0] } },
   parents: Object.fromEntries(Object.entries({ ...(memo.parents ?? {}), [`${j.parent}|${j.folder}`]: new Date(now).toISOString() }).filter(([, at]) => Date.parse(at) >= now - KEEP_MS)) });
 
-/** Why the plugin sends no video for an account now: it is signed out, or enough finished ones wait to be posted. */
-async function heldAccount(store, key) {
+/**
+ * Why the plugin sends no video for an account now: it is signed out, or enough finished ones wait to be posted. A video
+ * waits as a draft here, or as a delivered file the founder posts by hand (the desk's hand-off); one that is both is one.
+ */
+async function heldAccount(store, key, W) {
   const row = await store.one('channels', [eq('key', key)]);
-  if (row?.paused && row.paused_reason === 'signed_out') return 'signed_out';
-  const waiting = (await Promise.all(['draft', 'ready', 'scheduled'].map(s => store.query('posts', [eq('kind', 'video'), eq('channel', key), eq('state', s)], { limit: MAX_WAITING })))).flat().length;
-  return waiting >= MAX_WAITING ? 'enough_waiting' : null;
+  // An account the person posts to by hand needs no sign-in, though its row still says so from before.
+  if (row?.paused && row.paused_reason === 'signed_out' && row.publisher !== 'hand') return 'signed_out';
+  const waiting = (await Promise.all(['draft', 'ready', 'scheduled'].map(s => store.query('posts', [eq('kind', 'video'), eq('channel', key), eq('state', s)], { limit: 50 })))).flat();
+  const files = W.items.filter(i => i.format === 'video' && i.state === 'handoff' && channelOf(W, i)?.channel === key);
+  return files.length + waiting.filter(p => !files.some(i => madeFrom(p, i))).length >= MAX_WAITING ? 'enough_waiting' : null;
 }
 
 /**
@@ -187,19 +196,25 @@ async function sendBriefs(channels, input, ctx, deps) {
     if (ctx.memo.last?.[j.folder]?.key !== j.key) await setSetting(store, 'video_brief', remember(ctx.memo, now, j));
     Object.assign(ctx, await briefState(store, now));
   }
+  const accounts = channels ? [channels] : (await tiktokCandidates(store, ctx.setup)).map(k => [k]);
+  if (!accounts.length) fail('not_found', NO_TIKTOK);
+  const held = new Map();
+  if (!channels) {
+    const W = await gather(deps, { hub: false, profiles: false });
+    for (const [k] of accounts) held.set(k, await heldAccount(store, k, W));
+    // Nobody is asked to choose an episode for accounts that take no video now.
+    if (accounts.every(([k]) => held.get(k))) return quiet(held.get(accounts[0][0]));
+  }
   if (input.ask_plan === true && !(await planSources(store)).length && !(now - Date.parse(ctx.memo.planned ?? '') < PLAN_MS)) {
     await setSetting(store, 'video_brief', { ...ctx.memo, planned: new Date(now).toISOString() });
     return { ok: true, notify: true, needs: 'episode', sent, say: 'Tuần này chưa có tập nào được xếp: chọn tập theo kỹ năng marketing-video và lưu bằng item_save, rồi gọi video_brief {send: true, every_days: 2}.' };
   }
 
-  const accounts = channels ? [channels] : (await tiktokCandidates(store, ctx.setup)).map(k => [k]);
-  if (!accounts.length) fail('not_found', NO_TIKTOK);
   const turn = turnOf(ctx.memo.last ?? {});
   accounts.sort(([a], [b]) => turn(a).localeCompare(turn(b)) || a.localeCompare(b));
   let why = null, broken = null;
   for (const set of accounts) {
-    const held = channels ? null : await heldAccount(store, set[0]);
-    if (held) { why ??= held; continue; }
+    if (held.get(set[0])) { why ??= held.get(set[0]); continue; }
     let out;
     try { out = await briefFor(set, ctx); } catch (e) {
       if (!(e instanceof MarketingError) || !['not_configured', 'not_found'].includes(e.code)) throw e;
@@ -308,7 +323,7 @@ async function briefFor(channels, { store, now, root, skill, setup, every, sourc
   const entry = { key, title: `Video: ${title}`.slice(0, 120), request_id, channels, parent: source.ref, folder: vc, campaign: where };
   const note = () => setSetting(store, 'video_brief', remember(memo, now, entry));
   if (maker === 'claude-code') { await note(); return { key, title: entry.title, dir, prompt }; }
-  const brief = await factoryBrief({ root, name: setup.name, vc, slug, where, platforms, source: sourceText, title, key, request_id });
+  const brief = await factoryBrief({ root, name: setup.name, vc, slug, where, platforms, source: sourceText, title, key, request_id, skill: skill.path ?? null });
   const guest = send && guestOf(source);
   // The ledger first, with the whole request: a fire that ends here is taken up by the next one, not briefed anew.
   if (send && !guest) entry.out = { to, title: brief.title, detail: brief.detail, guest };

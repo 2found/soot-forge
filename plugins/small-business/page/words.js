@@ -54,8 +54,8 @@ const words = (() => {
   const ASKING = 'Đội đang nghĩ…', ASKED = 'Đội đã nhận.';
   const ASK_FAILED = 'Đội chưa trả lời được. Mở trò chuyện để xem vì sao.', ASK_OLD = 'App này chưa nhắn đội từ đây được. Mở trò chuyện và nhắn đội.';
   const REFUSED = {
-    goal_cap: 'Đã đủ số mục tiêu đang chạy. Đóng một mục tiêu trước.',
-    goal_direction_exists: 'Đã có một hướng đi đang chạy. Đóng hướng đi cũ trước.',
+    goal_cap: 'Đã đủ số mục tiêu đang chạy hoặc sắp chạy. Đóng hoặc bỏ một mục tiêu trước.',
+    goal_direction_exists: 'Đã có một hướng đi đang chạy. Bấm Đổi hướng đi ở phần Mục tiêu để đóng hướng đi cũ trước.',
     goal_guardrail_required: 'Mục tiêu này cần ít nhất một ngưỡng an toàn. Nhờ Lead thêm rồi duyệt lại.',
     stale: 'Mục này vừa đổi. Trang đã đọc lại, bạn xem rồi bấm lại nếu vẫn muốn.',
     forbidden: 'Chỉ người chủ mới bấm được ở trang này.',

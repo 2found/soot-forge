@@ -5,6 +5,12 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **marketing: videos go to the factory, and the wait is counted right.** The brief says where the factory finds the video skill, finished files that wait to be posted by hand count as waiting, and an account you post to by hand gets its videos without a sign-in. When every account is full or signed out, nobody is asked to choose an episode.
+- **marketing: a video you posted yourself is recognised.** The daily numbers find it on the TikTok account by its caption and link it, with the day it was really posted. **Không đăng nữa** takes a video off the list and **Đưa lại vào chờ đăng** brings it back. Views after 48 hours and 7 days come from the daily numbers.
+- **live-chat: a chat that cannot be closed says why** in words that name what is still open. Closing one whose answer failed needs the Soot of this release.
+- **small-business: money and dates read as people write them.** "15 triệu", "15tr" and "mùng 10" are understood, and an unclear value is refused with an example instead of saved wrong.
+- **small-business: what you decided can be undone.** Chosen work can be dropped and reopened, a direction closed, and an upcoming goal dropped. Work being built is still refused.
+- **data-pool-console: Hủy works after a save conflict**, and a document deleted while you edit it can be saved as a new one.
 - **live-chat: the shared composer is 2ui 0.15.2.** The writing box shows focus as a line inside its own edge, and the scope menu opens in the browser's top layer, right above its button.
 - **marketing: Chiến dịch is a tab of the desk**, beside Hôm nay and Nội dung, so Marketing has one row of tabs. A campaign opens in a sheet with its goal and one link per channel, and can be stopped and resumed there. The separate page and its second name "Nội dung" are gone.
 - **What you ask from Marketing and Kinh doanh reads as your own words** in the team's talk, with no codes or tool names; the instructions ride along for the team. The pages say the answer is in the team's Trò chuyện.

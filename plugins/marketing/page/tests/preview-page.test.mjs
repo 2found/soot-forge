@@ -133,14 +133,14 @@ test('loading shows the share read so far; a later redraw does not stop the vide
   assert.equal(d.calls.filter(c => c.mode === 'view' && c.input?.view === 'item').length, d.calls.slice(0, before).filter(c => c.mode === 'view' && c.input?.view === 'item').length);
 });
 
-test('hand-off: the steps stay, Gửi lại sửa and Bỏ qua and Lưu link are the foot', async () => {
+test('hand-off: the steps stay, Gửi lại sửa and Xem video sau, Không đăng nữa and Lưu link are the foot', async () => {
   const { w, hand } = await setup();
   const d = await desk(w, { view: patchItem(hand, { queue: { pos: 2, total: 5, next: 'MK-NEXT00' } }, { media: MEDIA, poster: POSTER, account: '@acme', tiktok: { file: MP4, path: `/data/${MP4}`, caption: 'Chú thích một.' } }) });
   await open(d, /Ep 1/);
   assert.match(sheet(d), /Bạn đăng tay/);
   assert.match(sheet(d), /Chép chú thích.*Chọn file video.*Mở TikTok.*Dán link video đã đăng/);
   const foot = text(d.app.children[1].querySelector('.sf'));
-  assert.match(foot, /Video 2\/5 chờ link\..*Gửi lại sửa.*Bỏ qua.*Lưu link · video kế tiếp \(3\/5\)/);
+  assert.match(foot, /Video 2\/5 chờ link\..*Gửi lại sửa.*Xem video sau.*Không đăng nữa.*Lưu link · video kế tiếp \(3\/5\)/);
   assert.ok(k(d, 'cp:caption') && k(d, 'cp:video') && k(d, 'save-video') && k(d, 'skip-video'));
 });
 

@@ -98,6 +98,9 @@ export function classify(result) {
   return { state: 'unknown', message: 'unrecognized receipt', output: out };
 }
 
+/** The document under an edit was deleted meanwhile: said by a save over its revision, or by reading it again. @param {string} [message] */
+export const isGone = message => /does not exist yet|is not in (the )?collection/.test(message ?? '');
+
 /** A view answer, or an Error carrying the tool's own code. @param {any} output */
 export function viewOutput(output) {
   if (output?.status === 'error') throw Object.assign(new Error(output.message || 'refused'), { code: output.code || 'rejected' });

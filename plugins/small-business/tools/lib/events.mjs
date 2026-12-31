@@ -76,6 +76,11 @@ export async function handoff_events_apply(input, deps) {
     const title = (await store.one('opportunities', [eq('ref', h.opportunity)]))?.title ?? h.opportunity;
     raise.push(CARD[h.state](cardOf(h), title));
   }
+  // Work the owner gave up on the page leaves its card behind: settled once, then forgotten.
+  for (const h of await store.query('handoffs', [eq('state', 'dropped'), inList('answer_for', ['delivered', 'blocked'])], { limit: 100 })) {
+    settle.push(CARD_OF[h.answer_for](cardOf(h)));
+    await store.update('handoffs', h.id, { answer_for: null });
+  }
   const cards = { ...(raise.length ? { raise } : {}), ...(settle.length ? { settle } : {}) };
   if (!changed.length && !raise.length && !settle.length) return { done: true, ...(skipped.length ? { skipped } : {}) };
   const loud = outcomes.length > 0;

@@ -6,7 +6,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const el = (...a) => soot.el(...a);
-const S = { busy: false, data: null, editing: null, asked: null };
+const S = { busy: false, data: null, editing: null, typed: null, unread: false, asked: null };
 
 const LEGAL = { 'ho-kinh-doanh': 'Hộ kinh doanh', 'cong-ty': 'Công ty', 'chua-dang-ky': 'Chưa đăng ký', unknown: 'Chưa rõ' };
 const FILING = { 'tu-khai': 'Tự khai', 'ke-toan': 'Kế toán dịch vụ', unknown: 'Chưa rõ' };
@@ -18,25 +18,25 @@ const money = n => (typeof n === 'number' ? `${n.toLocaleString('vi-VN')} đ` : 
 const say = (text, cls = 'muted') => { $('state').textContent = text; $('state').className = cls; };
 const when = s => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '');
 
-// The simple fields a person may edit here: key, label, how to show it, how to read what they type.
+// The simple fields a person may edit here: key, label, how to show it, how to read what they type (values.js).
 const JOB = { 'business-pulse': 'Bán sao', 'cash-forecast': 'Dòng tiền', receivables: 'Công nợ', 'month-close': 'Chốt sổ', 'customer-reply': 'Trả lời khách', 'review-replies': 'Đánh giá', 'stock-plan': 'Hàng tồn', 'quote-builder': 'Báo giá', 'niche-audit': 'Thị trường' };
 const EDIT = {
-  name: ['Tên', b => b.name, v => v.trim()],
-  what: ['Bán gì', b => b.what, v => v.trim()],
-  staff: ['Số người làm cùng', b => (b.staff ?? ''), v => Number.parseInt(v, 10)],
-  payday: ['Ngày trả lương (trong tháng)', b => (b.payday ?? ''), v => Number.parseInt(v, 10)],
-  payroll_monthly: ['Quỹ lương tháng (đ, bạn nói)', b => (b.payroll_monthly ?? ''), v => Number.parseInt(String(v).replace(/[.\s]/g, ''), 10)],
+  name: ['Tên', b => b.name, values.name],
+  what: ['Bán gì', b => b.what, values.text],
+  staff: ['Số người làm cùng', b => (b.staff ?? ''), values.staff],
+  payday: ['Ngày trả lương (trong tháng)', b => (b.payday ?? ''), values.payday],
+  payroll_monthly: ['Quỹ lương tháng (đ, bạn nói)', b => (b.payroll_monthly ?? ''), values.money],
 };
 
 function fieldRow(key, label, text, b) {
   const edit = S.data?.can_act && EDIT[key];
   if (edit && S.editing === key) {
-    const input = el('input', { type: 'text', value: String(edit[1](b) ?? ''), 'aria-label': label });
+    const input = el('input', { type: 'text', value: S.typed ?? String(edit[1](b) ?? ''), 'aria-label': label });
     const save = el('button', { type: 'button', class: 'primary', onclick: () => saveField(key, input.value) }, 'Lưu');
-    return el('div', { class: 'field' }, el('span', { class: 'muted' }, label), input, el('span', { class: 'row' }, save, el('button', { type: 'button', class: 'quiet', onclick: () => { S.editing = null; draw(S.data); } }, 'Thôi')));
+    return el('div', { class: 'field' }, el('span', { class: 'muted' }, label), input, el('span', { class: 'row' }, save, el('button', { type: 'button', class: 'quiet', onclick: () => { S.editing = S.typed = null; say(''); draw(S.data); } }, 'Thôi')));
   }
   return el('div', { class: 'field' }, el('span', { class: 'muted' }, label), el('span', {}, text || 'Chưa có'),
-    edit ? el('button', { type: 'button', class: 'quiet', onclick: () => { S.editing = key; draw(S.data); } }, 'Sửa') : el('span'));
+    edit ? el('button', { type: 'button', class: 'quiet', onclick: () => { S.editing = key; S.typed = null; draw(S.data); } }, 'Sửa') : el('span'));
 }
 
 function sourcesBlock(b) {
@@ -118,19 +118,30 @@ const REFUSED = {
   invalid_request: 'Giá trị chưa hợp lệ. Kiểm tra lại ô vừa nhập.',
 };
 
+/** The plugin's own code of a refusal: `e.code` when it is one we have words for, else the "(code)" an older app leaves at
+ * the end of the message. */
+const codeOf = (e, words) => (Object.hasOwn(words, e?.code) ? e.code : /\(([a-z0-9_]+)\)\s*$/.exec(e?.message ?? '')?.[1]);
+/** What a refusal says to a person: our words for its code, else its own message without the code. */
+const refusal = (e, words) => { const code = codeOf(e, words); return Object.hasOwn(words, code) ? words[code] : `Chưa lưu được: ${String(e?.message ?? '').replace(/\s*\([a-z0-9]+(?:_[a-z0-9]+)+\)\s*$/, '')}`; };
+
 async function run(body, done) {
   if (S.busy) return;
   S.busy = true; say('Đang lưu…');
-  try { await soot.run('act', body); say(done, 'muted'); S.editing = null; }
-  catch (err) { say(REFUSED[err.code] ?? `Chưa lưu được: ${err.message}`, 'error'); }
+  try { await soot.run('act', body); say(done, 'muted'); S.editing = S.typed = null; }
+  catch (err) { say(refusal(err, REFUSED), 'error'); }
   finally { S.busy = false; await load(); }
 }
-const saveField = (key, raw) => { const v = EDIT[key][2](raw); return run({ op: 'edit', patch: { [key]: Number.isNaN(v) ? null : v }, revision: S.data.business.revision }, 'Đã lưu.'); };
+function saveField(key, raw) {
+  const read = EDIT[key][2](raw);
+  S.typed = raw; // what they typed stays in the field when it is refused
+  return read.error ? say(read.error, 'error') : run({ op: 'edit', patch: { [key]: read.value }, revision: S.data.business.revision }, 'Đã lưu.');
+}
 const restore = (button, revision) => { button.disabled = true; return run({ op: 'restore', revision }, `Đã khôi phục bản ${revision}.`); };
 
 async function load() {
-  try { draw(await soot.view('view')); if (!S.busy) say(''); }
-  catch (err) { say(`Chưa đọc được hồ sơ: ${err.message}`, 'error'); }
+  // Only its own words are cleared: what the last press said stays until the next one.
+  try { draw(await soot.view('view')); if (S.unread) say(''); S.unread = false; }
+  catch (err) { S.unread = true; say(`Chưa đọc được hồ sơ: ${err.message}`, 'error'); }
 }
 
 soot.ready(() => {

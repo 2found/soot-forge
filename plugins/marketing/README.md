@@ -96,7 +96,8 @@ refresh reads the hub once. The hub admits each client a fixed number of calls
 a minute; a refused call (429) reads as `rate_limited` ("hết lượt đọc trong
 phút này"), not as a hub that is down.
 writes are `page_action` desk ops from a press, each under its own request id:
-`stop`, `pause`/`resume` (`scope: all|channel`), `rules`, `confirm` (an
+`stop` (also a finished video nobody will post; `restore` puts it back),
+`pause`/`resume` (`scope: all|channel`), `rules`, `confirm` (an
 uncertain post, a video's TikTok link, a hand-off's link, a newsletter sent),
 `mark` (a radar row's Onboard?), `create`, `scan` (re-index the folder),
 `setup`, `reply_done`, `export` (phase 2, below) and `subscribers` (the pasted
@@ -249,7 +250,10 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
      most 20, in mvf's layout) and sends it to the factory team itself
      (`tasks.send`). No model copies it. `to: "team:<id>"` is said once and
      remembered (`settings.video_factory`). It sends nothing for an account that is
-     signed out or has three finished videos waiting. A missing `MARKETING_ROOT` is
+     signed out or has three finished videos waiting: drafts here, or files the
+     owner posts by hand and has neither linked nor set aside on the desk. The
+     brief names the marketing-video skill by its path (`MVF_SKILL`), since the
+     factory's agent does not find it by itself. A missing `MARKETING_ROOT` is
      `not_configured`, an unknown folder `not_found`.
   2. `marketing_video_job {follow: true}` looks at the sent work every ten minutes
      (`tasks.read`): a finished video wakes a Soot once, a failed one is recorded with
@@ -331,6 +335,12 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   The two never make one video: they share the brief's memo and the ledger, a
   source somebody is making is not briefed again, and `video_job` refuses a video
   the other one holds (`made_elsewhere`).
+- **A video posted by hand is recognised.** The daily `measure` reads the TikTok
+  account's public list and, when a caption is the delivered one word for word
+  (its first 60 letters, one video for one file), writes the link and the day it
+  went up to `metrics/videos.csv`. A caption the owner rewrote is not guessed:
+  paste the link, or press **Không đăng nữa**. Views after 48 hours and 7 days
+  come from the daily reads kept in `metrics`.
 - **Where a video is read.** `marketing_video_import` reads `campaign` relative to
   the root and mvf's `08-delivery/<script>-<canvas>/delivery.json` (older
   `08-delivery/<script>/<canvas>/` layouts too).

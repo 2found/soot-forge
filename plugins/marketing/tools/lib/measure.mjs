@@ -8,6 +8,7 @@ import { campaign_report } from './campaign.mjs';
 import { video_stats } from './stats.mjs';
 import { geoOwed } from './geo.mjs';
 import { localDay } from './time.mjs';
+import { linkPosted } from './video-posted.mjs';
 
 const DAY = 86_400_000;
 export const WEEK = 7 * DAY;
@@ -40,6 +41,8 @@ export async function measure(input, deps) {
   const gsc = await part('gsc', () => gsc_sync(input.days ? { days: input.days } : {}, deps));
   const campaign = await part('campaign', () => campaign_report({}, deps));
   const video = await part('video_stats', () => video_stats({}, deps));
+  // A video the owner posted by hand gets its link by itself; a list that cannot be read leaves it waiting as it was.
+  const { linked } = await linkPosted(deps).catch(() => ({ linked: [] }));
   const parts = { gsc, campaign, video_stats: video };
   const missing = Object.values(parts).flatMap(p => p.missing);
   const needs = Object.values(parts).find(p => p.needs_person);
@@ -51,7 +54,7 @@ export async function measure(input, deps) {
   const act = campaign.outcomes?.length > 0 || campaign.tell?.length > 0 || campaign.tokens_due?.length > 0;
   const notify = (input.schedule === true && (weekly || geoNew)) || act;
   if (notify) await setSetting(store, 'measure', { notified_at: weekly && input.schedule === true ? new Date(now).toISOString() : settings.notified_at ?? null, geo_month: geoNew ? today.slice(0, 7) : settings.geo_month ?? null }).catch(() => {});
-  return { ok: Object.values(parts).every(p => p.ok), missing, ...parts, geo_due,
+  return { ok: Object.values(parts).every(p => p.ok), missing, ...parts, ...(linked.length ? { linked } : {}), geo_due,
     ...(needs ? { needs_person: needs.needs_person } : {}), notify, wake: notify,
     ...(notify ? { summary: `Weekly read: ${missing.length ? `missing inputs ${missing.join(', ')} (reported as data, not a blocker); ` : ''}${geo_due ? 'GEO check due (ask each fixed customer question, record with geo_record); ' : ''}write what worked into the Editor's plan.` } : {}) };
 }

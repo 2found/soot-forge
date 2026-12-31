@@ -18,11 +18,13 @@ async function channelDoc(root, vc) {
   } catch { return ''; }
 }
 
-export async function factoryBrief({ root, name, vc, slug, where, platforms, source, title, key, request_id }) {
+export async function factoryBrief({ root, name, vc, slug, where, platforms, source, title, key, request_id, skill = null }) {
   const doc = await channelDoc(root, vc);
   const out = '<your folder>/' + slug;
   const detail = [
-    `Make ONE short vertical Vietnamese video (9x16)${name ? ` for ${name}` : ''} from the source below, with the 2build marketing-video skill (mvf) when you have it. Nobody answers questions while you work: decide from this brief. The video itself is in Vietnamese.`,
+    `Make ONE short vertical Vietnamese video (9x16)${name ? ` for ${name}` : ''} from the source below. Nobody answers questions while you work: decide from this brief. The video itself is in Vietnamese.`,
+    skill ? `Use the marketing-video skill: read ${skill} first and follow its stages (your skill list does not show it; the skill says how to run its tool, mvf). Not there on this machine: make the video your own way and hand back the same files.`
+      : 'Use the 2build marketing-video skill (mvf) when this machine has it: your skill list does not show it, so look for skills/marketing-video/SKILL.md in the installed 2build (bbs) plugin. Without it, make the video your own way and hand back the same files.',
     '',
     ...source,
     ...(doc ? ['', `VIDEO CHANNEL (channels/${vc}/AGENTS.md, start):`, doc] : []),

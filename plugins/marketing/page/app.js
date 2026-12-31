@@ -3953,7 +3953,7 @@ function sheetItem(s) {
   else if (d.state === 'approval') body.push(notice('plain', 'info', null, 'Đây là nguyên văn sẽ lên. Bấm Duyệt… để mở thẻ duyệt; muốn sửa thì bấm Gửi lại sửa, ghi điều cần sửa.'));
   if (d.state === 'granted') body.push(notice('plain', 'check_circle', 'Bạn đã duyệt', 'Đội đang xếp lịch cho từng bài. Xong thì bài hiện ở Sắp lên.'));
   if (d.state === 'revising') body.push(notice('plain', 'pen', 'Đã gửi lại cho đội', `${d.note ? `Ghi chú của bạn: “${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Bản mới về đây và chờ bạn duyệt lại.`));
-  if (d.state === 'stopped') body.push(notice('plain', 'stop', 'Bạn đã dừng bài này', 'Bài không lên kênh nào. Muốn làm tiếp thì nhờ đội mở lại.'));
+  if (d.state === 'stopped') body.push(notice('plain', 'stop', d.video ? 'Bạn đã bỏ video này' : 'Bạn đã dừng bài này', d.video ? 'Video không nằm trong danh sách chờ đăng nữa. File vẫn còn.' : 'Bài không lên kênh nào. Muốn làm tiếp thì nhờ đội mở lại.'));
   if (d.state === 'waiting') body.push(notice('warn', 'message', 'Đội đang chờ bạn trả lời', `${d.note ? `“${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Câu hỏi nằm trong Cần bạn; bạn trả lời ở đó thì đội làm tiếp.`, btn('Mở Cần bạn', () => soot.open('soot://needs'), { icon: 'right', k: 'wait:needs' })));
   if (d.state === 'asked') body.push(notice('plain', 'activity', 'Đã giao cho đội', 'Bài về đây khi xong để bạn đọc trước khi đăng.'));
   if (d.state === 'drafting' && d.note === 'approval_expired') body.push(notice('plain', 'hourglass', 'Thẻ duyệt cũ đã hết hạn', 'Đội gửi lại khi bài sẵn sàng.'));
@@ -4009,7 +4009,7 @@ function sheetItem(s) {
     const q = d.queue;
     const b = btn(q?.next ? `Lưu link · video kế tiếp (${q.pos + 1}/${q.total})` : 'Lưu link', () => confirmPost(s, d, 'posted', 'tiktok', null, b), { cls: 'primary', k: 'save-video' });
     foot.push(h('span', { class: 'note' }, q?.total > 1 ? `Video ${q.pos}/${q.total} chờ link.` : 'File nằm trong thư mục chiến dịch trên máy.'),
-      q?.next ? btn('Bỏ qua', () => openSheet('item', q.next), { cls: 'quiet', k: 'skip-video' }) : null, b);
+      q?.next ? btn('Xem video sau', () => openSheet('item', q.next), { cls: 'quiet', k: 'skip-video' }) : null, stopButton(d.ref, 'Không đăng nữa'), b);
   } else if (d.state === 'handoff' && d.format === 'community') {
     const t = d.community?.target;
     const b = btn('Lưu link', () => confirmPost(s, d, 'posted', M.communityKind(t), d.community?.lang ?? null, b), { cls: 'primary', k: 'save-community' });
@@ -4042,6 +4042,14 @@ function sheetItem(s) {
     foot.push(h('span', { class: 'note' }, d.state === 'held' ? 'Bài đang đứng; sửa chỗ giữ bài thì nó lên ở lượt tới.' : 'Đã duyệt. Bài lên theo nhịp.'));
     if (canStop) foot.push(stopButton(d.ref, 'Dừng, không đăng'));
     if (signed) foot.push(btn('Sửa kênh', () => openSheet('channel', signed.channel), { k: 'fix' }));
+  } else if (d.state === 'stopped' && d.video) {
+    const b = btn('Đưa lại vào chờ đăng', async () => {
+      if (!await act('restore', { ref: d.ref }, b)) return;
+      toast('Video lại nằm trong danh sách chờ đăng.');
+      load({ quiet: true });
+      openSheet('item', d.ref);
+    }, { k: 'restore-video' });
+    foot.push(h('span', { class: 'note' }), b);
   } else if (d.state === 'stopped') {
     const b = btn('Nhờ đội mở lại', () => ask({ text: `Mở lại ${M.piece(d.title)} để làm tiếp`, data: { ref: d.ref, instruction: `Mở lại bài ${d.ref} (${d.title}) để làm tiếp.` } }, NOTE_ASKED).catch(() => {}), { k: 'reopen' });
     foot.push(h('span', { class: 'note' }), b);

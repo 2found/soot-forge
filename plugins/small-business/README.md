@@ -106,7 +106,7 @@ it reads this plugin's tables only: no scoreboard and no model is called. `overv
   `numbers[]` (at most six others);
 - `waiting[]`: `kind` question, release, goal_draft, opportunity, stuck or task. A question carries
   `text` (the owner's words, null when the session wrote none) and `raw` (what it wrote);
-- `running[]`, `topics`, `results` (verdicts and hit rate) and `history[]` (`reopen: true` when the
+- `running[]`, `topics`, `results` (verdicts and hit rate), `decided` (whether anything was ever decided) and `history[]` (`reopen: true` when the
   newest decision can be taken back).
 
 It sends codes and numbers; the words are the page's (`page/words.js`). An unknown number is null.
@@ -115,6 +115,8 @@ It sends codes and numbers; the words are the page's (`page/words.js`). An unkno
 
 `overview_action` takes `go`, `later`, `drop`, `reopen` (an opportunity), `answer` (`approve`,
 `redirect` with a note, `drop`), `shipped`, `task_done`, `to_person`, `retry_build` (a build),
+`drop` again for chosen work nobody is doing now (built and not released, stopped, or with a person: it keeps the Go in
+the log and can be opened again),
 `goal_approve`, `goal_done` and `goal_drop` (with `revision`). Only the page with an operator
 viewer may call it; a Soot is refused.
 

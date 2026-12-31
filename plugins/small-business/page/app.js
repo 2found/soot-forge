@@ -81,6 +81,8 @@ function buttons(w, first) {
   if (!S.data.can_act) return [];
   // One strong button on the page: the first thing waiting.
   const go = (label, cls, input, done) => button(label, cls === 'primary' && !first ? '' : cls, () => act({ id: w.id, ...input }, done));
+  // Chosen before, not wanted any more: it leaves without being called shipped or done.
+  const stop = go('Thôi không làm', 'quiet', { op: 'drop' }, 'Đã thôi việc này. Mở lại được trong Đã quyết.');
   switch (w.kind) {
     case 'opportunity': return [
       w.can_build ? go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Đội dựng bắt đầu trong vài phút.') : go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Chưa có máy dựng: bấm Tôi tự làm nếu bạn tự lo việc này.'),
@@ -91,9 +93,9 @@ function buttons(w, first) {
       : [go('Duyệt', 'primary', { op: 'goal_approve', revision: w.revision }, 'Mục tiêu đã chạy.'), button('Sửa', '', reword(w)), go('Bỏ', 'quiet', { op: 'goal_drop', revision: w.revision }, 'Đã bỏ mục tiêu nháp.')];
     case 'question': return w.in_needs ? [button('Mở Cần bạn để trả lời', first ? 'primary' : '', () => soot.open('soot://needs'))] : [go('Đồng ý', 'primary', { op: 'answer', action: 'approve' }, 'Đã đồng ý. Đội dựng làm tiếp.'),
       button('Góp ý', '', () => { S.form = w.id; draw(); $('note')?.focus(); }), go('Dừng việc này', 'quiet', { op: 'answer', action: 'drop' }, 'Đã dừng việc này.')];
-    case 'release': return [go('Đã phát hành', 'primary', { op: 'shipped' }, 'Đã ghi. Kết quả được đo từ hôm nay.')];
-    case 'task': return [go('Đã xong', 'primary', { op: 'task_done' }, 'Đã ghi. Kết quả được đo từ hôm nay.')];
-    case 'stuck': return [go('Thử lại', 'primary', { op: 'retry_build' }, 'Đã thử lại.'), go('Tôi tự làm', '', { op: 'to_person' }, 'Việc này giờ là của bạn.')];
+    case 'release': return [go('Đã phát hành', 'primary', { op: 'shipped' }, 'Đã ghi. Kết quả được đo từ hôm nay.'), /^https:\/\//.test(w.url ?? '') ? button('Xem bản dựng', '', () => soot.open(w.url)) : null, stop].filter(Boolean);
+    case 'task': return [go('Đã xong', 'primary', { op: 'task_done' }, 'Đã ghi. Kết quả được đo từ hôm nay.'), stop];
+    case 'stuck': return [go('Thử lại', 'primary', { op: 'retry_build' }, 'Đã thử lại.'), go('Tôi tự làm', '', { op: 'to_person' }, 'Việc này giờ là của bạn.'), stop];
     default: return [];
   }
 }
@@ -167,11 +169,13 @@ function delta(x) {
   return c ? el('span', { class: `small ${c.tone}` }, c.text) : null;
 }
 
+/** Closing or dropping an approved goal. One that has not begun can only be dropped: it already takes a place among the goals allowed at once. */
+const closing = (g, done, what) => (S.data.can_act ? el('div', { class: 'row' },
+  g.state === 'upcoming' ? '' : button(done, '', () => act({ op: 'goal_done', id: g.id, revision: g.revision }, `Đã đóng ${what}.`)),
+  button('Bỏ', 'quiet', e => sure(e.currentTarget, 'Bấm lần nữa để bỏ', () => act({ op: 'goal_drop', id: g.id, revision: g.revision }, `Đã bỏ ${what}.`)))) : null);
+
 function goalRow(g) {
-  const act2 = S.data.can_act && g.state !== 'upcoming';
-  const buttons = act2 ? el('div', { class: 'row' },
-    button('Xong mục tiêu này', '', () => act({ op: 'goal_done', id: g.id, revision: g.revision }, 'Đã đóng mục tiêu.')),
-    button('Bỏ', 'quiet', e => sure(e.currentTarget, 'Bấm lần nữa để bỏ', () => act({ op: 'goal_drop', id: g.id, revision: g.revision }, 'Đã bỏ mục tiêu.')))) : null;
+  const buttons = closing(g, 'Xong mục tiêu này', 'mục tiêu');
   const dates = g.start || g.end ? `${W.day(g.start ?? '') || '…'} – ${W.day(g.end ?? '') || '…'}${W.known(g.baseline) ? ` · bắt đầu từ ${W.num(g.baseline, g.unit)}` : ''}` : '';
   const more = el('div', { class: 'more' }, ...[
     el('p', {}, g.title),
@@ -210,6 +214,7 @@ function goals() {
   if (link && !p.goals.length && !p.numbers.length && !p.direction && !p.ended.length && p.waiting.length) return show('goals');
   show('goals', el('h2', {}, 'Mục tiêu'),
     p.direction ? el('p', { class: 'lead' }, p.direction.title) : null,
+    p.direction && p.can_act ? fold('direction', 'small', el('summary', { class: 'muted' }, 'Đổi hướng đi'), closing(p.direction, 'Xong hướng đi này', 'hướng đi')) : null,
     note ? el('div', { class: 'notice small line' }, el('span', { class: 'grow' }, note), link) : null, said,
     now.length ? el('ul', { class: 'rows' }, ...now.map(goalRow)) : p.numbers.length || (p.direction && p.has_source) ? el('p', { class: 'muted small' }, 'Chưa có mục tiêu đang chạy. Nhờ Lead đề xuất một mục tiêu.') : null,
     next.length ? fold('next', 'small', el('summary', { class: 'muted' }, `Chu kỳ sau: ${next.length} mục tiêu`), el('ul', { class: 'rows' }, ...next.map(goalRow))) : null,
@@ -233,7 +238,7 @@ function results() {
   const r = S.data.results, list = r.items;
   const more = button(S.history ? 'Ẩn đã quyết' : 'Xem mọi việc đã quyết', 'link after', toggleHistory);
   if (!list.length) {
-    if (!S.data.running.length && !r.next_check_at) return show('results');
+    if (!S.data.running.length && !r.next_check_at && !S.data.decided) return show('results');
     return show('results', el('h2', {}, 'Kết quả'), el('p', { class: 'small muted' }, r.next_check_at ? `Chưa có việc nào đến ngày đo. Sớm nhất là ${W.day(r.next_check_at)}.` : 'Chưa có việc nào đến ngày đo.'), more);
   }
   show('results', el('h2', {}, r.measured ? `Kết quả: ${r.hits}/${r.measured} trúng` : 'Kết quả'), el('ul', { class: 'rows' }, ...list.map(x => el('li', { class: 'line' },
@@ -278,6 +283,12 @@ async function load() {
   }
 }
 
+/** The plugin's own code of a refusal: `e.code` when it is one we have words for, else the "(code)" an older app leaves at
+ * the end of the message. */
+const codeOf = (e, words) => (Object.hasOwn(words, e?.code) ? e.code : /\(([a-z0-9_]+)\)\s*$/.exec(e?.message ?? '')?.[1]);
+/** What a refusal says to a person: our words for its code, else its own message without the code. */
+const refusal = (e, words) => { const code = codeOf(e, words); return Object.hasOwn(words, code) ? words[code] : `Chưa lưu được: ${String(e?.message ?? '').replace(/\s*\([a-z0-9]+(?:_[a-z0-9]+)+\)\s*$/, '')}`; };
+
 async function act(payload, done) {
   if (S.busy) return;
   S.busy = true;
@@ -286,9 +297,10 @@ async function act(payload, done) {
   try {
     await soot.run('act', payload);
     S.form = null; S.asked = null;
-    if (S.history) S.history = (await soot.view('view', { args: { history: true } })).history ?? [];
     say(done);
-  } catch (e) { say(W.REFUSED[e.code] ?? `Chưa lưu được: ${e.message}`, true); }
+    // Saved already: a list that cannot be read again is closed, never told as a failed save.
+    if (S.history) S.history = await soot.view('view', { args: { history: true } }).then(v => v.history ?? [], () => null);
+  } catch (e) { say(refusal(e, W.REFUSED), true); }
   S.busy = false;
   await load();
   draw();

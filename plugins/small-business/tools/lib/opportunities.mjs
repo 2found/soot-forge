@@ -2,7 +2,7 @@
 // reversible, so digest_save sends it straight to a topic (go by "soot"); a product opportunity waits for the owner's tap
 // on the Kinh doanh page.
 import { createHash } from 'node:crypto';
-import { eq, fail, fold, iso, mondayOf, ictDay, short } from './base.mjs';
+import { eq, fail, fold, iso, isNull, mondayOf, ictDay, short } from './base.mjs';
 import { boardFor, tileOf } from './board.mjs';
 import { startHandoff } from './handoff.mjs';
 import { coveredBy, queueTopic } from './topics.mjs';
@@ -191,6 +191,23 @@ export async function decide(input, deps, { by = 'operator' } = {}) {
   }
   const handoff = await startHandoff(opp, deps, { baseline: await baselineFor(store, opp.target_outcome), person: input.build === 'person' });
   return { ok: true, opportunity: view({ ...opp, state: 'go' }), handoff: { state: handoff.state, requirement_path: handoff.requirement_path, ticket: handoff.ticket ?? null, note: handoff.note, command: handoff.command } };
+}
+
+/**
+ * "Thôi không làm": the owner gives up work they chose before and nobody is doing now (`h`, its handoff). The Go stays in the
+ * log beside the drop, closed so nothing waits to measure it, and the opportunity can be opened again. The handoff is closed
+ * last: a call cut off before that leaves the work on the page, and the next press finishes it. `answer_for` keeps the state
+ * it was dropped from until handoff_events_apply has settled its card.
+ */
+export async function giveUp(input, h, { store, now }) {
+  const opp = await store.one('opportunities', [eq('ref', h.opportunity)]) ?? fail('not_found', `Không có cơ hội ${h.opportunity}.`);
+  if (opp.state === 'go') {
+    await store.update('decisions', [eq('opportunity_ref', opp.ref), eq('decision', 'go'), isNull('reviewed_at')], { reviewed_at: iso(now) });
+    await logDecision(store, opp, 'drop', 'person', typeof input.note === 'string' ? input.note : null, now, 'gate');
+    await store.update('opportunities', opp.id, { state: 'drop' });
+  }
+  await store.update('handoffs', h.id, { state: 'dropped', detail: 'Bạn đã thôi việc này.', answer: 'drop', answer_note: null, answer_for: h.state });
+  return { opportunity: view({ ...opp, state: 'drop' }), handoff: { state: 'dropped' } };
 }
 
 /** A later or dropped opportunity back to the owner's list. The log keeps the decision that was taken back. */

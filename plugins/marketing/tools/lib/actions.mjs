@@ -4,6 +4,7 @@
 // each op is also keyed on its effect, so the same intent sent with a new id
 // changes nothing twice. None of them publishes: stop and pause only prevent
 // output, and nothing here calls cms_publish or social_publish.
+import { postedDay } from './video-posted.mjs';
 import { fail, eq } from './store.mjs';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { libraryRoot, readText, writeText, exists, segments } from './root.mjs';
@@ -37,12 +38,14 @@ const URLS = {
 };
 
 /** A desk op is one of DESK_OPS; pause/resume are desk ops only with a scope (the old Hàng đợi ops have none). */
-export const isDeskOp = (input) => DESK_OPS.includes(input?.op) && (!['pause', 'resume'].includes(input.op) || input.scope !== undefined);
+/** restore is one with an item's ref (a video put back); with a post's id it is the queue's. */
+export const isDeskOp = (input) => (input?.op === 'restore' && ITEM_REF.test(input.ref ?? '')) || (DESK_OPS.includes(input?.op) && (!['pause', 'resume'].includes(input.op) || input.scope !== undefined));
 
 export async function deskAction(input, deps) {
   const { store, now } = deps;
   switch (input.op) {
     case 'stop': return stop(input, deps);
+    case 'restore': return restoreVideo(input, deps);
     case 'pause': case 'resume': {
       const scope = input.scope;
       if (!['all', 'channel', 'account'].includes(scope)) fail('invalid_request', 'scope is all, channel or account.');
@@ -121,6 +124,14 @@ async function stop(input, deps) {
   return { ok: true, op: 'stop', ref: input.ref, stage: 'making', state: 'stopped', stopped: rel.stopped, withdrawn: rel.withdrawn, ...(rel.kept ? { kept: rel.kept } : {}), ...(posts.pulled.length ? { pulled: posts.pulled } : {}) };
 }
 
+/** A finished video the founder set aside waits to be posted again: its stop is only the desk's own row. */
+async function restoreVideo(input, { store }) {
+  const row = await itemRow(store, input.ref);
+  if (!row?.meta?.hub_only || row.meta.format !== 'video' || row.meta.state !== 'stopped') fail('conflict', `${input.ref} không phải video bạn đã bỏ.`);
+  await store.remove('library', [eq('path', row.path)]);
+  return { ok: true, op: 'restore', ref: input.ref };
+}
+
 // ---------- rules ----------
 
 async function rules(input, { store }) {
@@ -158,7 +169,7 @@ async function confirm(input, deps) {
     const lr = await libraryRoot(env);
     if (!lr.ok) fail('needs_credential', 'Recording a posted video writes videos.csv: set MARKETING_ROOT first.');
     const delivered = video.meta?.delivery?.[0] ?? null;
-    const res = await appendVideo(lr.root, video.channel, { slug: video.campaign, script: delivered, series: video.series ?? '', url: input.url.replace(/\?.*$/, ''), posted: localDay(now, TZ) });
+    const res = await appendVideo(lr.root, video.channel, { slug: video.campaign, script: delivered, series: video.series ?? '', url: input.url.replace(/\?.*$/, ''), posted: postedDay(input.url, now) ?? localDay(now, TZ) });
     await refreshIndex(store, lr.root, now, deps.team);
     // The next video waiting for its link, so the sheet can go straight on to it.
     const W = await gather(deps, { hub: false });

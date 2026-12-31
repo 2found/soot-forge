@@ -102,6 +102,9 @@ function classify(result) {
   return { state: 'unknown', message: 'unrecognized receipt', output: out };
 }
 
+/** The document under an edit was deleted meanwhile: said by a save over its revision, or by reading it again. @param {string} [message] */
+const isGone = message => /does not exist yet|is not in (the )?collection/.test(message ?? '');
+
 /** A view answer, or an Error carrying the tool's own code. @param {any} output */
 function viewOutput(output) {
   if (output?.status === 'error') throw Object.assign(new Error(output.message || 'refused'), { code: output.code || 'rejected' });
@@ -165,7 +168,7 @@ async function recallDraft(io, storage) {
     return out.ok ? validRecord(out.output?.value) : null;
   } catch { return null; }
 }
-return { VIEW_KINDS, ACTION_KINDS, viewBody, actionBody, randomID, outcome, PAGE, listDocuments, searchDocuments, readDocument, listPools, poolDetail, activity, requestStatus, saveDocument, removeDocument, createPool, removePool, setPublic, classify, viewOutput, RECOVERY_KEY, recoveryRecord, remember, validRecord, recall, rememberDraft, recallDraft };
+return { VIEW_KINDS, ACTION_KINDS, viewBody, actionBody, randomID, outcome, PAGE, listDocuments, searchDocuments, readDocument, listPools, poolDetail, activity, requestStatus, saveDocument, removeDocument, createPool, removePool, setPublic, classify, isGone, viewOutput, RECOVERY_KEY, recoveryRecord, remember, validRecord, recall, rememberDraft, recallDraft };
 })();
 
 // ---- src/text.js ----
@@ -198,6 +201,7 @@ const vi = {
   conflictPool: 'Bộ sưu tập vừa đổi nên thay đổi chưa được lưu. Tải lại rồi thử lại.',
   yourVersion: 'Bản của bạn', viewLatest: 'Xem bản mới nhất', copyMine: 'Sao chép bản của bạn', copied: 'Đã sao chép.', copyFailed: 'Không sao chép được; hãy chọn và sao chép thủ công.',
   overwrite: 'Lưu đè lên bản mới nhất…', latestLoaded: 'Đã tải bản mới nhất. Bản của bạn vẫn ở dưới; bấm Lưu để lưu đè lên bản này.',
+  gone: 'Tài liệu này vừa bị xóa nên bản của bạn chưa được lưu. Bản sửa của bạn vẫn được giữ; bấm Lưu thành tài liệu mới để tạo lại.', saveNew: 'Lưu thành tài liệu mới',
   unknown: 'Không biết lần lưu trước đã tới nơi chưa (mất kết nối giữa chừng). Gửi lại đúng yêu cầu đó sẽ không tạo bản thứ hai.',
   resend: 'Gửi lại', checkStatus: 'Kiểm tra trạng thái',
   recovered: 'Trang vừa mở lại khi một thay đổi chưa được xác nhận. Kiểm tra trạng thái trước; nội dung bản sửa không được lưu trên thiết bị.',
@@ -250,6 +254,7 @@ const en = {
   conflictPool: 'The collection changed, so nothing was saved. Reload and try again.',
   yourVersion: 'Your version', viewLatest: 'View the latest version', copyMine: 'Copy your version', copied: 'Copied.', copyFailed: 'Could not copy; select and copy it by hand.',
   overwrite: 'Save over the latest version…', latestLoaded: 'Latest version loaded. Your text is below; Save writes it over this version.',
+  gone: 'This document was just deleted, so yours was not saved. Your edits are kept; press Save as a new document to make it again.', saveNew: 'Save as a new document',
   unknown: 'We do not know whether the last save reached the server (the connection dropped). Resending that same request never makes a second copy.',
   resend: 'Resend', checkStatus: 'Check status',
   recovered: 'The page reopened while a change was unconfirmed. Check its status first; the edited content was not stored on this device.',
@@ -408,6 +413,7 @@ async function settle(c) {
   if (c.state === 'unknown' || c.state === 'busy') { p.state = c.state; S.notice = c.state === 'busy' ? { kind: 'wait', text: S.t.busy } : null; render(); return; }
   S.pending = null; await M.rememberDraft(draftIO, storage, null);
   if (c.state === 'conflict') { S.conflict = !!S.draft; S.notice = { kind: 'info', text: S.draft ? S.t.conflict : S.t.conflictPool }; render(); return; }
+  if (c.state === 'rejected' && S.draft?.revision && M.isGone(c.message)) { lost(); render(); return; }
   if (c.state === 'rejected' || c.state === 'failed') { S.notice = { kind: 'info', text: S.t.failed, detail: c.state === 'rejected' ? c.message : '' }; render(); return; }
   const at = c.replayed ? new Date(c.output?.document?.updated_at ?? p.at).toLocaleTimeString(S.locale === 'en' ? 'en-GB' : 'vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
   // One press may take several changes: a collection is made, opened to its readers, and the first document put in it.
@@ -464,10 +470,22 @@ function makePool(/** @type {string} */ id, /** @type {string} */ title, /** @ty
   S.after = [...(S.who === 'all' ? [() => mutate(M.setPublic(S.detail.pool, true, M.randomID('lib')))] : []), ...(then ? [then] : [])];
   return mutate(M.createPool({ pool: id, name: title, organized: organized() }, M.randomID('lib')));
 }
+/** The document is no longer there: the same edit can only be saved as a new one, never over a revision that is gone. */
+function lost() {
+  Object.assign(S.draft, { revision: 0, gone: true });
+  S.conflict = false; S.latestLoaded = false; S.selected = null; S.notice = { kind: 'info', text: S.t.gone };
+}
+/** Leaves the editor without saving. After a conflict the list is read again: it shows what the other person saved. */
+function cancelDraft() {
+  const reread = S.conflict || S.draft.gone;
+  S.draft = null; S.notice = null; S.conflict = false; S.latestLoaded = false; S.selected = null;
+  if (reread) void run(load); else render();
+}
 /** The conflict path: read the latest, keep the person's text, save over that revision when they say so. */
 async function viewLatest() {
   await run(async () => {
-    const data = await view(M.readDocument(S.detail.pool.id, S.draft.id));
+    let data;
+    try { data = await view(M.readDocument(S.detail.pool.id, S.draft.id)); } catch (e) { if (!M.isGone(/** @type {any} */ (e)?.message)) throw e; lost(); return; }
     const fresh = await view(M.poolDetail(S.detail.pool.id));
     S.detail = fresh; S.selected = data.document; S.content = data.content; S.complete = data.complete;
     S.draft.revision = data.document.revision; S.draft.generation = fresh.pool.generation; S.latestLoaded = true;
@@ -622,10 +640,10 @@ function editorView() {
       h('div', { class: 'field' }, h('label', { for: 'd-tags' }, t.fieldTags), h('input', { id: 'd-tags', class: 'input', value: d.tags, oninput: bind('tags') }), h('p', { class: 'muted' }, t.tagsHint)),
       d.mode === 'text' ? h('div', { class: 'field' }, h('label', { for: 'd-source' }, t.fieldSource), h('input', { id: 'd-source', class: 'input', value: d.source, oninput: bind('source') })) : null)),
     S.conflict
-      ? h('div', { class: 'row' }, btn(t.viewLatest, viewLatest), h('span', { class: 'sp' }), btn(t.copyMine, copyMine), btn(t.overwrite, submit, 'primary', !!S.pending || !S.latestLoaded))
+      ? h('div', { class: 'row' }, btn(t.viewLatest, viewLatest), h('span', { class: 'sp' }), btn(t.cancel, cancelDraft, 'quiet', !!S.pending), btn(t.copyMine, copyMine), btn(t.overwrite, submit, 'primary', !!S.pending || !S.latestLoaded))
       : h('div', { class: 'row' }, h('span', { class: 'who' }, d.revision ? t.editing(d.revision) : ''), h('span', { class: 'sp' }),
-          btn(t.cancel, () => { S.draft = null; S.notice = null; render(); }, 'quiet', !!S.pending),
-          btn(t.save, submit, 'primary', !!S.pending)));
+          btn(t.cancel, cancelDraft, 'quiet', !!S.pending),
+          btn(d.gone ? t.saveNew : t.save, submit, 'primary', !!S.pending)));
 }
 
 /** The public switch. Turning it on asks first; turning it off does not. */

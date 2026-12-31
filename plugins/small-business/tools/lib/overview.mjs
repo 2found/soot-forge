@@ -115,10 +115,11 @@ export async function overview_view(input, deps) {
   const running = d.handoffs.filter(h => !h.released_at && !untaken(h, d.workshop, now) && STAGE_OF[h.state] && d.oppOf.has(h.opportunity))
     .map(h => ({ id: h.opportunity, title: d.oppOf.get(h.opportunity).title, stage: STAGE_OF[h.state], since: h.created_at, check_at: null }));
   const measured = [], gone = d.decisions.filter(x => x.decision === 'go');
-  const outcome = new Map(d.decisions.map(x => [x.id, x.decision === 'go' ? outcomeOf(x, d.oppOf.get(x.opportunity_ref), handoffOf.get(x.opportunity_ref), topicOf.get(x.opportunity_ref)) : null]));
+  const undone = givenUp(d.decisions);
+  const outcome = new Map(d.decisions.map(x => [x.id, x.decision === 'go' && !undone.has(x.id) ? outcomeOf(x, d.oppOf.get(x.opportunity_ref), handoffOf.get(x.opportunity_ref), topicOf.get(x.opportunity_ref)) : null]));
   for (const x of gone) {
     const o = outcome.get(x.id), title = d.oppOf.get(x.opportunity_ref)?.title;
-    if (!title) continue;
+    if (!title || !o) continue;
     if (o.verdict) measured.push({ x, title, verdict: o.verdict });
     else if (o.check_at && !running.some(r => r.id === x.opportunity_ref)) running.push({ id: x.opportunity_ref, title, stage: 'measuring', since: iso(Date.parse(o.from)), check_at: o.check_at });
   }
@@ -134,8 +135,18 @@ export async function overview_view(input, deps) {
   return fitView({
     at: iso(now), can_act: callerOf(ctx).onPage, ...await standing(d, deps, readBoard), waiting, running,
     topics: { queued: d.topics.filter(t => t.state === 'queued').length, handed: d.topics.filter(t => HANDED.includes(t.state)).length },
-    results, ...(input.history === true ? { history: historyOf(d, outcome) } : {}),
+    results, decided: d.decisions.length > 0, ...(input.history === true ? { history: historyOf(d, outcome) } : {}),
   });
+}
+
+/** The Go decisions the owner took back later: a newer decision of the same opportunity says drop. They have no outcome. */
+function givenUp(newestFirst) {
+  const dropped = new Set(), out = new Set();
+  for (const x of newestFirst) {
+    if (x.decision === 'drop') dropped.add(x.opportunity_ref);
+    else if (x.decision === 'go' && dropped.has(x.opportunity_ref)) out.add(x.id);
+  }
+  return out;
 }
 
 /** The newest decisions, and every put-off or dropped opportunity however old, so it can be opened again. */

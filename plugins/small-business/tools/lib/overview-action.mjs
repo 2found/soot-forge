@@ -2,9 +2,9 @@
 // a person's own decision: it chooses an opportunity, answers a build, says what is out or done, and approves, finishes or
 // drops a goal, by the same rules as the tools a Soot calls. A member viewer, or any call without the page, is refused.
 import { callerOf, eq, fail, iso, short } from './base.mjs';
-import { decide, reopen } from './opportunities.mjs';
+import { decide, giveUp, reopen } from './opportunities.mjs';
 import { inNeeds, isWork } from './cards.mjs';
-import { PERSON_PREFIX, isTask, startHandoff } from './handoff.mjs';
+import { PERSON_PREFIX, isTask, standsStill, startHandoff } from './handoff.mjs';
 import { activate, goal_update, loadGoal } from './goals.mjs';
 
 /** The handoff of one opportunity in one of `states`, not shipped yet; `why` is said when there is none. */
@@ -23,7 +23,11 @@ async function goalAt(input, deps) {
 const OPS = {
   go: (input, deps) => decide({ id: input.id, decision: 'go', note: input.note, build: input.build }, deps, { by: 'person' }),
   later: (input, deps) => decide({ id: input.id, decision: 'later', note: input.note }, deps, { by: 'person' }),
-  drop: (input, deps) => decide({ id: input.id, decision: 'drop', note: input.note }, deps, { by: 'person' }),
+  /** Bỏ, and "Thôi không làm" of work chosen before that nobody is doing right now. */
+  async drop(input, deps) {
+    const h = typeof input.id === 'string' ? await deps.store.one('handoffs', [eq('opportunity', input.id)]) : null;
+    return h && standsStill(h) ? giveUp(input, h, deps) : decide({ id: input.id, decision: 'drop', note: input.note }, deps, { by: 'person' });
+  },
   reopen,
 
   /** The answer to the question of a build of the old way: the verdict its ticket waits for. The factory's own questions are

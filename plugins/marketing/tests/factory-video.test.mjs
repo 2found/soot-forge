@@ -51,14 +51,16 @@ function handed(base, at, request_id, { result = {}, video = MP4 } = {}) {
   put(base, `${d}/tiktok/caption.txt`, 'Nghe thử một cảnh.');
 }
 
-test('the brief is the work to send: task op send\'s own fields, self-contained, with no skill path or claude-code word', async (t) => {
+test('the brief is the work to send: task op send\'s own fields, self-contained, naming the video skill where this machine has it', async (t) => {
   const w = await setup(t);
   const out = await w.call('video_brief', ASK);
   assert.deepEqual(Object.keys(out).sort(), ['detail', 'key', 'request_id', 'title']);
   assert.equal(out.key, 'video-demo-story-1-1230');
   assert.ok(out.title.length <= 200 && out.request_id.length <= 31 && out.detail.length <= 20_000);
   for (const must of ['Demo story 1', 'https://acme.example/1', 'Giọng kể chậm', `{"request_id": "${out.request_id}"}`, 'campaign.json', 'delivery.json', 'captions.srt', 'tmp/', `at most ${HANDED_MAX} files`, 'NEVER post', 'DONE WHEN', `${w.root}/channels/acme-video/campaigns/demo-story-1-1230/`]) assert.ok(out.detail.includes(must), must);
-  assert.doesNotMatch(out.detail, /claude-code|MVF_SKILL|SKILL\.md|undefined|null/);
+  assert.doesNotMatch(out.detail, /claude-code|MVF_SKILL|undefined|null/);
+  // The factory's agent is never offered this skill by itself: unnamed, it would make the video without the pretest the import reads.
+  assert.match(out.detail, /marketing-video skill/);
   assert.deepEqual(w.jobs().map(j => [j.key, j.maker, j.state, j.request_id, j.parent]), [[out.key, 'factory', 'waiting', out.request_id, 'P-00000000A1']]);
 });
 

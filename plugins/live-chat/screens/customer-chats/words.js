@@ -15,7 +15,7 @@ const WORDS = {
     opened: t => `Mở việc “${t}”`, endedDone: t => `Xong việc “${t}”`, endedDrop: t => `Hủy việc “${t}”`, handed: "Trợ lý chuyển cho người của đội", noted: n => `${n} dặn riêng trợ lý`,
     image: "Xem ảnh lớn", imageFailed: "Chưa tải được ảnh. Thử lại", shutImage: "Đóng ảnh", readOnly: "Bạn chỉ xem đội này, nên chưa trả lời khách được.", oldApp: "Bản app Soot này chưa trả lời được ngay tại đây.", openChat: "Mở chat",
     didClose: "Đã đóng chat", didOpen: "Đã mở lại chat", didLabel: "Đã đổi nhãn", didFlag: "Đã đánh dấu", didUnflag: "Đã bỏ đánh dấu", didTake: "Việc này là của bạn", didNudge: n => `Đã nhắc ${n}`, undo: "Hoàn tác",
-    errors: { conflict: "Chat này vừa đổi. Xem lại rồi thử lần nữa.", asked_lately: "Vừa nhắc xong. Nhắc lại được sau 10 phút.", desk_still_open: "Khách này còn chờ đội trả lời hoặc làm việc, nên chưa đóng được.", not_authorized: "Bạn chỉ xem đội này.", already_over: "Việc này đã kết thúc rồi.", other: "Chưa làm được. Thử lại sau ít phút." },
+    errors: { conflict: "Chat này vừa đổi. Xem lại rồi thử lần nữa.", asked_lately: "Vừa nhắc xong. Nhắc lại được sau 10 phút.", desk_still_open: "Khách này còn việc đang mở, hoặc trợ lý đang viết câu trả lời. Xong thì đóng được.", not_authorized: "Bạn chỉ xem đội này.", already_over: "Việc này đã kết thúc rồi.", other: "Chưa làm được. Thử lại sau ít phút." },
   },
   en: {
     title: "Customer chats", search: "Find a name or words", filter: "Filter", all: "All", week: "Labels · finished in the last 7 days", from: "Customers from", open: "Unfinished", done: "Finished", list: "Back to the list",
@@ -32,6 +32,6 @@ const WORDS = {
     opened: t => `Opened “${t}”`, endedDone: t => `Finished “${t}”`, endedDrop: t => `Cancelled “${t}”`, handed: "The assistant handed this to the team", noted: n => `${n} told the assistant privately`,
     image: "See the picture", imageFailed: "The picture did not load. Try again", shutImage: "Close the picture", readOnly: "You only view this team, so you cannot answer here.", oldApp: "This version of the Soot app cannot answer from here.", openChat: "Open chat",
     didClose: "Chat closed", didOpen: "Chat reopened", didLabel: "Labels changed", didFlag: "Marked", didUnflag: "Mark removed", didTake: "This is yours now", didNudge: n => `Reminded ${n}`, undo: "Undo",
-    errors: { conflict: "This chat has just changed. Look again and retry.", asked_lately: "Just reminded. You can remind again in 10 minutes.", desk_still_open: "This customer still waits for an answer or for work of the team.", not_authorized: "You only view this team.", already_over: "This is over already.", other: "That did not work. Try again in a few minutes." },
+    errors: { conflict: "This chat has just changed. Look again and retry.", asked_lately: "Just reminded. You can remind again in 10 minutes.", desk_still_open: "Work is still open for this customer, or the assistant is writing an answer. Close it after that.", not_authorized: "You only view this team.", already_over: "This is over already.", other: "That did not work. Try again in a few minutes." },
   },
 };

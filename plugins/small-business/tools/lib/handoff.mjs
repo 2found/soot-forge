@@ -82,7 +82,7 @@ async function upsert(store, opp, set) {
  * builds. The time in the requirement is new with each yes: it is how the plugin that builds knows "Thử lại" from a repeat. `person` makes it a task no machine takes.
  */
 export async function startHandoff(opp, { store, now }, { baseline = null, person = false } = {}) {
-  const clear = { repo: null, requirement_path: null, team_id: null, command: null, detail: null, asked: null, answer: null, answer_note: null, answer_for: null };
+  const clear = { url: null, repo: null, requirement_path: null, team_id: null, command: null, detail: null, asked: null, answer: null, answer_note: null, answer_for: null };
   if (person) return upsert(store, opp, { ...clear, ticket: null, state: 'task', note: PERSON_NOTE });
   return upsert(store, opp, { ...clear, state: 'approved', note: TASK_NOTE, requirement: requirementText(opp, { baseline, at: iso(now) }), target_outcome: opp.target_outcome ?? null, expected_delta: Number.isFinite(opp.expected_delta) ? opp.expected_delta : null });
 }
@@ -92,3 +92,5 @@ export const PERSON_PREFIX = 'Đã ghi quyết định và một việc cho ngư
 export const PERSON_NOTE = PERSON_PREFIX + ' Bạn chọn giao việc này cho người: xong thì đánh dấu đã xong để Soot đo kết quả từ ngày đó, hoặc bấm Thử lại để Soot nhận lại.';
 /** A handoff waiting for a person or for a build runtime: `approved`, the older `task`, or `no_repo` written before tasks existed with no repo set. */
 export const isTask = h => h.state === 'approved' || h.state === 'task' || (h.state === 'no_repo' && !h.repo);
+/** Chosen work nobody is doing now: built and not released, stopped, or with a person. Only this can be given up on the page. */
+export const standsStill = h => !h.released_at && (isTask(h) || ['delivered', 'blocked', 'draft_ready', 'no_repo'].includes(h.state));

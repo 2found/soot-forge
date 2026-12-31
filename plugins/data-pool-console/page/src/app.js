@@ -97,6 +97,7 @@ async function settle(c) {
   if (c.state === 'unknown' || c.state === 'busy') { p.state = c.state; S.notice = c.state === 'busy' ? { kind: 'wait', text: S.t.busy } : null; render(); return; }
   S.pending = null; await M.rememberDraft(draftIO, storage, null);
   if (c.state === 'conflict') { S.conflict = !!S.draft; S.notice = { kind: 'info', text: S.draft ? S.t.conflict : S.t.conflictPool }; render(); return; }
+  if (c.state === 'rejected' && S.draft?.revision && M.isGone(c.message)) { lost(); render(); return; }
   if (c.state === 'rejected' || c.state === 'failed') { S.notice = { kind: 'info', text: S.t.failed, detail: c.state === 'rejected' ? c.message : '' }; render(); return; }
   const at = c.replayed ? new Date(c.output?.document?.updated_at ?? p.at).toLocaleTimeString(S.locale === 'en' ? 'en-GB' : 'vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
   // One press may take several changes: a collection is made, opened to its readers, and the first document put in it.
@@ -153,10 +154,22 @@ function makePool(/** @type {string} */ id, /** @type {string} */ title, /** @ty
   S.after = [...(S.who === 'all' ? [() => mutate(M.setPublic(S.detail.pool, true, M.randomID('lib')))] : []), ...(then ? [then] : [])];
   return mutate(M.createPool({ pool: id, name: title, organized: organized() }, M.randomID('lib')));
 }
+/** The document is no longer there: the same edit can only be saved as a new one, never over a revision that is gone. */
+function lost() {
+  Object.assign(S.draft, { revision: 0, gone: true });
+  S.conflict = false; S.latestLoaded = false; S.selected = null; S.notice = { kind: 'info', text: S.t.gone };
+}
+/** Leaves the editor without saving. After a conflict the list is read again: it shows what the other person saved. */
+function cancelDraft() {
+  const reread = S.conflict || S.draft.gone;
+  S.draft = null; S.notice = null; S.conflict = false; S.latestLoaded = false; S.selected = null;
+  if (reread) void run(load); else render();
+}
 /** The conflict path: read the latest, keep the person's text, save over that revision when they say so. */
 async function viewLatest() {
   await run(async () => {
-    const data = await view(M.readDocument(S.detail.pool.id, S.draft.id));
+    let data;
+    try { data = await view(M.readDocument(S.detail.pool.id, S.draft.id)); } catch (e) { if (!M.isGone(/** @type {any} */ (e)?.message)) throw e; lost(); return; }
     const fresh = await view(M.poolDetail(S.detail.pool.id));
     S.detail = fresh; S.selected = data.document; S.content = data.content; S.complete = data.complete;
     S.draft.revision = data.document.revision; S.draft.generation = fresh.pool.generation; S.latestLoaded = true;
@@ -311,10 +324,10 @@ function editorView() {
       h('div', { class: 'field' }, h('label', { for: 'd-tags' }, t.fieldTags), h('input', { id: 'd-tags', class: 'input', value: d.tags, oninput: bind('tags') }), h('p', { class: 'muted' }, t.tagsHint)),
       d.mode === 'text' ? h('div', { class: 'field' }, h('label', { for: 'd-source' }, t.fieldSource), h('input', { id: 'd-source', class: 'input', value: d.source, oninput: bind('source') })) : null)),
     S.conflict
-      ? h('div', { class: 'row' }, btn(t.viewLatest, viewLatest), h('span', { class: 'sp' }), btn(t.copyMine, copyMine), btn(t.overwrite, submit, 'primary', !!S.pending || !S.latestLoaded))
+      ? h('div', { class: 'row' }, btn(t.viewLatest, viewLatest), h('span', { class: 'sp' }), btn(t.cancel, cancelDraft, 'quiet', !!S.pending), btn(t.copyMine, copyMine), btn(t.overwrite, submit, 'primary', !!S.pending || !S.latestLoaded))
       : h('div', { class: 'row' }, h('span', { class: 'who' }, d.revision ? t.editing(d.revision) : ''), h('span', { class: 'sp' }),
-          btn(t.cancel, () => { S.draft = null; S.notice = null; render(); }, 'quiet', !!S.pending),
-          btn(t.save, submit, 'primary', !!S.pending)));
+          btn(t.cancel, cancelDraft, 'quiet', !!S.pending),
+          btn(d.gone ? t.saveNew : t.save, submit, 'primary', !!S.pending)));
 }
 
 /** The public switch. Turning it on asks first; turning it off does not. */

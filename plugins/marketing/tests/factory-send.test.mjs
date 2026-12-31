@@ -115,6 +115,15 @@ test('one call covers every account; a signed-out one and one with three videos 
   assert.equal(new Set(w.rt.works.map(x => x.request_id)).size, 2, 'the same source for two accounts is two works');
 });
 
+test('an account the person posts to by hand gets its video, signed in or not', async (t) => {
+  const w = await setup(t, { accounts: ['acme'], articles: 1 });
+  const paused = { paused: true, paused_reason: 'signed_out' };
+  await w.store.update('channels', [eq('key', 'tiktok-acme')], paused);
+  assert.deepEqual([(await w.send()).reason, w.rt.works.length], ['signed_out', 0]);
+  await w.store.update('channels', [eq('key', 'tiktok-acme')], { ...paused, publisher: 'hand', rules: { publisher_by: 'person' } });
+  assert.equal((await w.send()).sent.length, 1);
+});
+
 test('guest: every source says whose words it carries', async (t) => {
   const w = await setup(t);
   await signal(w); await planned(w);
@@ -401,6 +410,20 @@ test('ask_plan: with no episode asked for, a Soot is asked once a week and the o
   assert.equal((await w.send({ ask_plan: true })).sent.length, 1);
   w.now += 7 * DAY; await planned(w);
   assert.equal((await w.send({ ask_plan: true })).sent.length, 1, 'an asked episode needs no question');
+});
+
+test('finished videos the owner posts by hand count as waiting: three on an account send it nothing, and nobody is asked for an episode', async (t) => {
+  const w = await setup(t, { articles: 2 });
+  const file = (n) => put(w.root, `channels/acme-video/campaigns/ep-${n}/campaign.json`, { slug: `ep-${n}` });
+  for (const n of [1, 2, 3]) { file(n); put(w.root, `channels/acme-video/campaigns/ep-${n}/08-delivery/s/tiktok/v.mp4`, 'mp4'); }
+  await w.call('library_scan', {});
+  const held = await w.send({ ask_plan: true });
+  assert.deepEqual([held.sent, held.notify, held.reason], [[], false, 'enough_waiting']);
+  assert.equal(w.rt.posts.length, 0);
+  // One the founder will not post waits no more.
+  const ref = w.store.data.library.find(r => r.kind === 'campaign' && r.campaign === 'ep-2').ref;
+  await w.call('page_action', { op: 'stop', ref, request_id: 'stop-ep-2' });
+  assert.equal((await w.send()).sent.length, 1);
 });
 
 test('the desk paused: nothing is sent', async (t) => {

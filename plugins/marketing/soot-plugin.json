@@ -1543,7 +1543,7 @@
       "name": "page_action",
       "effects": ["outside"],
       "title": "Đổi trang Marketing",
-      "description": "Desk actions; never publish. Ops: stop {ref}; drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?|no_link, channel?, lang?}; mark {file, row, onboard}; create {format, topic, series?, channels?}; scan {}; setup {setup} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
+      "description": "Desk actions; never publish. Ops: stop {ref} (also a finished video nobody will post); restore {ref} (such a video waits again); drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?|no_link, channel?, lang?}; mark {file, row, onboard}; create {format, topic, series?, channels?}; scan {}; setup {setup} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2406,7 +2406,7 @@
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Đo kết quả (Search Console, chiến dịch, video)",
-      "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, no campaign key, no yt-dlp) is reported as missing data, never as a failure. Once a week it notifies with what changed, and in the first week of a month it says when the GEO check is due (record it with geo_record).",
+      "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, no campaign key, no yt-dlp) is reported as missing data, never as a failure. A finished video the owner posted on TikTok by hand is recognised by its caption and gets its link (`linked`). Once a week it notifies with what changed, and in the first week of a month it says when the GEO check is due (record it with geo_record).",
       "parameters": {
         "type": "object",
         "properties": {

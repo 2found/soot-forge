@@ -23,6 +23,7 @@ import { tiktokRows, socialRows, signInOf, browserCell } from './desk-channels.m
 import { firstLine, hublessItem, madeFrom, videoAccount, deriveVideo, socialRow } from './desk-posts.mjs';
 import { attachReview, rowReview, rowPoster, addReview } from './desk-review.mjs';
 import { readWindow } from './review-window.mjs';
+import { withViews } from './video-posted.mjs';
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 export const VIEWS = ['summary', 'today', 'content', 'item', 'channels', 'channel', 'library', 'numbers'];
@@ -257,10 +258,12 @@ function buildItems(W) {
   for (const r of W.lib.filter(x => x.kind === 'metrics')) for (const s of r.meta?.slugs ?? []) if (s.url) for (const k of [s.slug, s.script]) if (k) posted.set(`${r.channel}/${k}`, s);
   for (const r of W.lib.filter(x => x.kind === 'campaign')) {
     const m = r.meta ?? {};
+    // The founder's "Không đăng nữa" is a row of the desk with the video's own ref (actions.mjs stop).
+    const dropped = items.get(r.ref)?.meta?.state === 'stopped';
     // videos.csv names a posted video by its campaign (slug) or by its delivered file (script).
     const link = [r.campaign, ...(m.delivery ?? [])].map(k => posted.get(`${r.channel}/${k}`)).find(Boolean) ?? null;
     add({ ref: r.ref, format: 'video', title: r.title, by: 'producer', source: null, dir: r.path.replace(/\/campaign\.json$/, ''), files: true, hub_only: false, meta: {}, langs: [], posts: [], channel_dir: r.channel, series: r.series, created_at: r.created_at, updated_at: m.delivered_at ?? r.updated_at,
-      video: { stages: m.stages ?? [], delivered: (m.delivery ?? []).length > 0, delivery: m.delivery ?? [], owner: m.owner ?? null, ai_label: m.ai_label ?? null, platforms: m.platforms ?? [], url: link?.url ?? null, posted: link?.posted ?? null, tiktok: m.tiktok ?? null } });
+      video: { stages: m.stages ?? [], delivered: (m.delivery ?? []).length > 0, delivery: m.delivery ?? [], owner: m.owner ?? null, ai_label: m.ai_label ?? null, platforms: m.platforms ?? [], url: link?.url ?? null, posted: link?.posted ?? null, dropped, tiktok: m.tiktok ?? null } });
   }
   // Hubless (G1): the plugin's own posts.
   const campaigns = [...items.values()].filter(i => i.format === 'video' && i.dir);
@@ -742,7 +745,9 @@ function channelView(W, input) {
     ...(channel === 'tiktok' ? { profiles: profileChoices(W, 'tiktok') } : {}) };
 }
 
-async function libraryView(W, input) {
+/** The metrics node with the views the daily read kept (video-posted.mjs). */
+const withRead = async (d, store) => (d?.kind === 'metrics' && d.rows?.length ? { ...d, rows: await withViews(store, d.rows) } : d);
+async function libraryView(W, input, store) {
   if (!W.root && !W.lib.length) return { view: 'library', tree: [], why: W.rootError === 'not_configured' ? 'library_not_configured' : 'library_unreadable', sources: W.sources };
   const items = W.items.filter(i => i.format !== 'video').map(itemRow);
   if (!input.node) {
@@ -750,7 +755,7 @@ async function libraryView(W, input) {
     const tree = libraryTree(W.lib).map(n => (n.kind === 'posts' ? { ...n, count: items.length } : n));
     return { view: 'library', tree, sources: W.sources };
   }
-  return { view: 'library', node: input.node, detail: await libraryDetail(input.node, { rows: W.lib, root: W.root, items }), sources: W.sources };
+  return { view: 'library', node: input.node, detail: await withRead(await libraryDetail(input.node, { rows: W.lib, root: W.root, items }), store), sources: W.sources };
 }
 
 // ---------- numbers ----------
@@ -814,7 +819,7 @@ async function numbersView(W, input, store) {
   if (files.length || W.items.some(i => i.format === 'video')) {
     const posted = files.flatMap(r => r.meta?.slugs ?? []);
     const inWeek = (r) => posted.filter(s => s.posted && t(`${s.posted}T12:00:00Z`) >= r.from && t(`${s.posted}T12:00:00Z`) < r.to);
-    const wk = inWeek(week);
+    const wk = await withViews(store, inWeek(week));
     const views = wk.map(s => s.views_7d).filter(v => v !== null && v !== undefined);
     const delivered = W.items.filter(i => i.state === 'handoff').length;
     rows.push({ channel: 'tiktok', published: files.length ? wk.length : null, prev: files.length ? inWeek(prev).length : null, views: views.length ? views.reduce((a, b) => a + b, 0) : null, clicks: null, why: !files.length ? 'no_metrics_file' : delivered ? 'no_posted_links' : views.length ? null : 'not_read_yet', why_args: delivered ? { n: delivered } : undefined });
@@ -847,7 +852,7 @@ function viewOf(view, W, input, deps) {
     case 'item': return itemView(W, input, { env: deps.env, fetchImpl: deps.fetch, soot: deps.soot, store: deps.store });
     case 'channels': return channelsView(W);
     case 'channel': return channelView(W, input);
-    case 'library': return libraryView(W, input).then(v => ({ ...v, root: rootBlock(W, input) }));
+    case 'library': return libraryView(W, input, deps.store).then(v => ({ ...v, root: rootBlock(W, input) }));
     case 'numbers': return numbersView(W, input, deps.store);
   }
 }

@@ -72,7 +72,10 @@ export function deriveVideo(W, it) {
   const wantTk = !others.length || tiktok.length || (v.platforms ?? ['tiktok']).includes('tiktok');
   it.plan = [...(wantTk ? [tkRow] : []), ...others.map(p => rowOf(p, accountOf(W, p) ?? p.channel))];
   it.channels = [...new Set(it.plan.map(r => r.channel))];
-  if (!v.url && out) {
+  if (v.dropped && !v.url && out?.state !== 'published') {
+    it.plan = it.plan.map(r => ({ ...r, state: 'stopped', at: null }));
+    Object.assign(it, { stage: 'making', state: 'stopped', at: null });
+  } else if (!v.url && out) {
     const at = out.state === 'published' ? iso(t(out.updated_at)) : slotOf(out);
     if (out.state === 'published') Object.assign(it, { stage: 'live', state: 'posted', at, url: out.url });
     else {

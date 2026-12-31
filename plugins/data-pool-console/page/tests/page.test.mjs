@@ -216,3 +216,66 @@ test('E6: the page has no h1 of its own (the app owns it) and B21: it declares t
   const miniapp = plugin.interface.miniapps[0];
   assert.deepEqual([miniapp.slot, miniapp.provides], ['data.tab', ['knowledge']]);
 });
+
+/** The shipped page in a small fake DOM: one collection with one document, `save` answering each save. */
+async function openPage({ save, read = () => ({ revision: 1, content: 'cũ' }) }) {
+  const { runInNewContext } = await import('node:vm');
+  class Node {
+    constructor(tag) { Object.assign(this, { tag, nodeType: 1, kids: [], on: {}, className: '', id: '', value: '', disabled: false, type: '' }); }
+    append(...list) { for (const k of list) this.kids.push(k?.nodeType ? k : { nodeType: 3, textContent: String(k) }); }
+    replaceChildren(...list) { this.kids = []; this.append(...list); }
+    addEventListener(type, fn) { (this.on[type] ??= []).push(fn); }
+    setAttribute(k, v) { this[k] = v; }
+    focus() {} querySelector() { return null; }
+    get textContent() { return this.kids.map(k => k.textContent).join(''); }
+    get all() { return this.kids.filter(k => k.nodeType === 1).flatMap(k => [k, ...k.all]); }
+  }
+  const app = new Node('div'), sent = [], pool = { id: 'c1', name: 'Bộ A', generation: 'g1', policy_revision: 1 };
+  const doc = revision => ({ id: 'd1', title: 'Bảng giá', revision, updated_at: '2026-12-30T00:00:00Z' });
+  const answers = { overview: () => ({ limits: { inline_content_bytes: 12288 } }), pools: i => (i.pool ? { pool, documents: 1, host_managers: ['lead'] } : { pools: [pool] }),
+    query: i => { if (i.action === 'list') return { documents: [doc(1)] }; const r = read(sent.length); return r.message ? { status: 'error', code: 'rejected', ...r } : { document: doc(r.revision), content: r.content, complete: true, next_offset: 1 }; } };
+  const soot = { ready: f => f({ locale: 'vi' }), cached: () => undefined, live: f => f(),
+    view: async (_, { args }) => { if (!answers[args.kind]) throw new Error('no drafts here'); return answers[args.kind](args.input ?? {}); },
+    run: async (_, body) => { sent.push(body.input); return { output: save(body.input) }; } };
+  const document = { getElementById: id => (id === 'app' ? app : app.all.find(n => n.id === id) ?? null), createElement: tag => new Node(tag), querySelectorAll: () => [], querySelector: () => null, documentElement: {} };
+  const window = { soot, addEventListener() {} }; window.parent = {};
+  runInNewContext(await readFile(new URL('app.js', page), 'utf8'), { window, document, crypto, TextEncoder, setTimeout, clearTimeout, console, navigator: {} });
+  const settle = () => new Promise(r => setTimeout(r, 20));
+  await settle();
+  const buttons = () => app.all.filter(n => n.tag === 'button');
+  return { sent, text: () => app.textContent, labels: () => buttons().filter(b => !b.disabled).map(b => b.textContent),
+    press: async label => { const b = buttons().find(n => n.textContent.startsWith(label) && !n.disabled); assert.ok(b, `no button "${label}"`); for (const f of b.on.click) f({}); await settle(); } };
+}
+const EDITED = { status: 'error', code: 'conflict', message: 'document d1 is at revision 2, not 1; read it again' };
+const DELETED = { status: 'error', code: 'rejected', message: 'document d1 does not exist yet; omit expected_revision to create it' };
+
+test('after somebody else saved first, the edit can be given up, before and after reading their version', async () => {
+  for (const look of [false, true]) {
+    const p = await openPage({ save: () => EDITED, read: saves => ({ revision: saves ? 2 : 1, content: 'x' }) });
+    await p.press('Bảng giá'); await p.press('Sửa'); await p.press('Lưu');
+    assert.match(p.text(), /Có người vừa lưu bản mới/);
+    if (look) await p.press('Xem bản mới nhất');
+    await p.press('Hủy');
+    assert.doesNotMatch(p.text(), /Có người vừa lưu|Bản của bạn/);
+    assert.ok(p.labels().some(l => l.startsWith('Bảng giá')), 'back at the list, whose tabs work again');
+    assert.ok(p.labels().includes('Hoạt động'));
+  }
+});
+
+test('a document deleted under an edit is said, and the edit can be saved as a new document', async () => {
+  const p = await openPage({ save: i => (i.expected_revision ? DELETED : { status: 'succeeded', document: { id: 'd1', revision: 1 } }) });
+  await p.press('Bảng giá'); await p.press('Sửa'); await p.press('Lưu');
+  assert.match(p.text(), /Tài liệu này vừa bị xóa/);
+  await p.press('Lưu thành tài liệu mới');
+  assert.deepEqual(p.sent.map(i => [i.expected_revision, i.content]), [[1, 'cũ'], [0, 'cũ']]);
+  assert.notEqual(p.sent[0].request_id, p.sent[1].request_id);
+  assert.doesNotMatch(p.text(), /vừa bị xóa/);
+});
+
+test('deleted after a conflict: reading the newest version says so instead of leaving nothing to press', async () => {
+  const p = await openPage({ save: i => (i.expected_revision ? EDITED : { status: 'succeeded', document: { id: 'd1', revision: 1 } }), read: saves => (saves ? { message: 'document d1 is not in collection c1; list the collection to find it, or create it with an upsert that omits expected_revision' } : { revision: 1, content: 'cũ' }) });
+  await p.press('Bảng giá'); await p.press('Sửa'); await p.press('Lưu'); await p.press('Xem bản mới nhất');
+  assert.match(p.text(), /Tài liệu này vừa bị xóa/);
+  await p.press('Lưu thành tài liệu mới');
+  assert.equal(p.sent[1].expected_revision, 0);
+});
