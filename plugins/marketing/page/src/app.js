@@ -1236,9 +1236,9 @@ function sheetItem(s) {
     const written = d.state === 'drafting' && !d.video && !!(d.langs.length || d.posts.length || d.community || d.newsletter);
 // X and Facebook drafts have no approval card: a reviewed one takes a slot, and the review window shows it before it goes.
     const queued = d.posts.length > 0 && !d.langs.length && !d.community && !d.newsletter;
-    const words = queued ? ['Soát và xếp lịch', `Soát bài ${d.ref} (${d.title}): đạt thì check rồi schedule cho đúng bài này. Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Xong thì bài có giờ đăng ở Lịch; bạn dừng được trước giờ đó.', 'Soát và xếp lịch']
-      : ['Gửi duyệt để đăng', `Đưa bài ${d.ref} (${d.title}) đi duyệt để đăng: soát lại, rồi gọi publish_bundle cho đúng bài này.${d.posts.length ? ' Bài X, Facebook thì check rồi schedule.' : ''} Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Thẻ duyệt sẽ hiện trong Cần bạn; bạn duyệt thì bài mới lên.', 'Gửi duyệt để đăng'];
-    const post = btn(words[0], () => ask({ text: `${words[3]} ${M.piece(d.title)}`, data: { ref: d.ref, instruction: words[1] } }, words[2], { request_id: M.requestId(`publish-${d.ref}`), started: closeSheet }).catch(() => {}), { cls: 'primary', icon: 'send', k: 'publish' });
+    const words = queued ? ['Soát và xếp lịch', `Soát bài ${d.ref} (${d.title}): đạt thì check rồi schedule cho đúng bài này. Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Xong thì bài có giờ đăng ở Lịch; bạn dừng được trước giờ đó.']
+      : ['Gửi duyệt để đăng', `Đưa bài ${d.ref} (${d.title}) đi duyệt để đăng: soát lại, rồi gọi publish_bundle cho đúng bài này.${d.posts.length ? ' Bài X, Facebook thì check rồi schedule.' : ''} Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Thẻ duyệt sẽ hiện trong Cần bạn; bạn duyệt thì bài mới lên.'];
+    const post = btn(words[0], () => ask({ text: `${words[0]} ${M.piece(d.title)}`, data: { ref: d.ref, instruction: words[1] } }, words[2], { request_id: M.requestId(`publish-${d.ref}`), started: closeSheet }).catch(() => {}), { cls: 'primary', icon: 'send', k: 'publish' });
     foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Đội đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Đội chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref), written ? post : null);
   } else if (d.state === 'posted') foot.push(h('span', { class: 'note' }, d.format === 'newsletter' ? 'Đã gửi.' : 'Đã lên.'));
   const wide = d.posts.length > 1 && !hand && d.format !== 'community';

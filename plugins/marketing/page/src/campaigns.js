@@ -38,10 +38,19 @@ export function loading(/** @type {any} */ u) {
 /** The fix for a failure only Kho khóa can mend. */
 const keyButton = (/** @type {any} */ u) => u.btn('Mở Kho khóa', () => u.soot.open(C.KEY_LINK), { icon: 'key', k: 'campaign:key' });
 
+const keyNotice = (/** @type {any} */ u) => u.notice('warn', 'key', 'Khóa API của sản phẩm chưa dùng được', 'Nhập hoặc thay khóa trong Kho khóa rồi bấm lại.', keyButton(u));
+/** Takes a failure of that kind: the sheet draws the way to mend it. */
+const onKey = (/** @type {any} */ f, /** @type {any} */ u) => (/** @type {any} */ e) => {
+  if (!C.keyNeeded(e?.code)) return false;
+  f.keyFix = true;
+  u.redraw();
+  return true;
+};
+
 /** A campaign_save from the sheet of a saved campaign: true once the tool answered. */
 async function save(/** @type {any} */ s, /** @type {any} */ campaign, /** @type {any} */ button, /** @type {any} */ u) {
   const out = await u.act('campaign_save', { campaign }, button, {
-    onError: (/** @type {any} */ e) => { if (!C.keyNeeded(e?.code)) return false; s.form.keyFix = true; u.redraw(); return true; },
+    onError: onKey(s.form, u),
   });
   if (!out) return null;
   s.form.keyFix = C.keyNeeded(out.links_error?.code);
@@ -54,7 +63,7 @@ export function sheet(/** @type {any} */ s, /** @type {any} */ u) {
   const failed = d.read && !d.read.ok;
   const reread = async (/** @type {any} */ button) => {
     const out = await u.act('campaign_refresh', { campaign_id: c.id }, button, {
-      onError: (/** @type {any} */ e) => { if (!C.keyNeeded(e?.code)) return false; f.keyFix = true; u.redraw(); return true; },
+      onError: onKey(f, u),
     });
     if (!out) return;
     if (out.read?.ok) u.toast('Đã đọc lại số.');
@@ -72,7 +81,7 @@ export function sheet(/** @type {any} */ s, /** @type {any} */ u) {
     const again = btn('Thử lại', () => reread(again), { icon: 'refresh', k: 'campaign:retry' });
     body.push(notice('partial', 'x_circle', 'Chưa đọc được số đăng ký và lượt bấm', C.readWhy(d.read), h('div', { class: 'row' }, C.keyNeeded(d.read.error?.code) || f.keyFix ? keyButton(u) : null, again)));
   } else if (f.keyFix) {
-    body.push(notice('warn', 'key', 'Khóa API của sản phẩm chưa dùng được', 'Nhập hoặc thay khóa trong Kho khóa rồi bấm lại.', keyButton(u)));
+    body.push(keyNotice(u));
   }
   if (d.links_missing.length) {
     const who = d.links_missing.join(', ');
@@ -180,13 +189,13 @@ export function createSheet(/** @type {any} */ s, /** @type {any} */ u) {
     body.push(h('details', { class: 'mk-support', open: f.more ? '' : null, ontoggle: (/** @type {any} */ e) => { f.more = e.target.open; } }, h('summary', null, 'Thêm'),
       field('c-budget', 'Giới hạn AI (token)', input('c-budget', 'budget', { mode: 'numeric', ph: 'Không giới hạn' }), 'Đội báo bạn khi dùng tới 80%.')));
   }
-  if (f.keyFix) body.push(u.notice('warn', 'key', 'Khóa API của sản phẩm chưa dùng được', 'Nhập hoặc thay khóa trong Kho khóa rồi bấm lại.', keyButton(u)));
+  if (f.keyFix) body.push(keyNotice(u));
   const send = btn('Tạo chiến dịch', async () => {
     const bad = C.campaignProblem(f);
     if (bad) { u.toast(bad.text, 'err'); u.find(`#${bad.field}`)?.focus(); return; }
     const out = await u.act('campaign_save', { campaign: C.campaignBody(f) }, send, {
       onError: (/** @type {any} */ e) => {
-        if (C.keyNeeded(e?.code)) { f.keyFix = true; u.redraw(); return true; }
+        if (onKey(f, u)(e)) return true;
         if (e?.code !== 'conflict') return false;
         u.toast('Đã có chiến dịch tên gần giống. Đặt tên khác.', 'err');
         u.find('#c-name')?.focus();

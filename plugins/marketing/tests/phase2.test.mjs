@@ -45,6 +45,15 @@ test('summary names the team and what its plugins allow; both are null when the 
   assert.equal((await hubless.view({ view: 'summary' })).mode, 'hubless');
 });
 
+test('a campaign made in a chat before the setup opens the desk, so it can be seen and stopped', async () => {
+  const w = await world({ hub: false });
+  await rm(w.root, { recursive: true });
+  await mkdir(w.root);
+  assert.equal((await w.view({ view: 'summary', approvals: [] })).status.code, 'setup');
+  await w.store.insert('campaigns', { key: 'banh-tet', name: 'Bánh Tết', state: 'active', channels: ['facebook'], starts: '2026-11-01', ends: '2026-11-30' });
+  assert.notEqual((await w.view({ view: 'summary', approvals: [] })).status.code, 'setup');
+});
+
 test('nothing told yet: the status is setup and every tile is null with why no_posts_yet; setup writes it', async () => {
   const w = await world({ hub: false });
   await rm(w.root, { recursive: true });

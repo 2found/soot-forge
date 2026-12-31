@@ -101,8 +101,9 @@ export async function gather({ store, env, now, fetch: fetchImpl, soot, team = n
   W.dirOk = W.root && blogMode(W.setup, W.hub.bound) === 'folder' ? await exists(W.root, blogDirOf(W.setup)).then(ok => ok || 'new', () => false) : null;
   W.sources = sources(W);
   W.items = buildItems(W);
-  // Nothing told, made or connected yet: the desk opens on Bắt đầu marketing.
-  W.ready = W.setup.saved || W.items.length > 0 || (W.hub.channels?.sites ?? []).includes(W.setup.hub_site);
+  // Nothing told, made or connected yet: the desk opens on Bắt đầu marketing. A campaign made in a chat is something made.
+  W.ready = W.setup.saved || W.items.length > 0 || (W.hub.channels?.sites ?? []).includes(W.setup.hub_site)
+    || (await store.query('campaigns', [], { limit: 1 }).catch(() => [])).length > 0;
   return W;
 }
 
