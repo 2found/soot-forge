@@ -4064,7 +4064,7 @@
     ]
   },
   "storage": {
-    "version": 11,
+    "version": 12,
     "tables": [
       {
         "name": "settings",
