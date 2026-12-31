@@ -1,13 +1,16 @@
-// The map of how the product runs: the stages of the business, the flows in each, and who does every step, in the
-// owner's words. A Soot writes it (flow_save) from what it can read; the Cách vận hành page draws it and lays the
-// team's live repeats over it. One row per team, compare-and-set on `revision`; every save keeps the one before.
+// How the team's product runs, as rows that read like a sentence: when something happens, the team does this, the owner
+// decides that, and this comes of it. A Soot writes the rows (flow_save); the Cách vận hành page shows them with what
+// runs now. One table row per team, compare-and-set on `revision`; every save keeps the one before.
 import { eq, fail, callerOf, iso, runes } from './base.mjs';
 import { refusePersonal } from './business.mjs';
 
-export const START = ['clock', 'customer', 'person', 'team', 'change'];
+export const WHEN = ['clock', 'customer', 'person', 'team', 'change'];
 export const WHO = ['soot', 'person', 'team', 'service', 'customer'];
-export const LIMITS = Object.freeze({ stages: [2, 8], flows: 24, steps: [1, 8], where: 6, repeats: 12, history: 20 });
-const ID = /^[a-z0-9][a-z0-9-]{0,39}$/, TASK = /^[A-Za-z0-9_-]{1,64}$/;
+// What a flow reaches that the page cannot count by itself.
+export const PLACE = ['memory', 'knowledge', 'data', 'files', 'task', 'team', 'web', 'browser', 'code', 'customer', 'feedback', 'product', 'connection'];
+export const HOW = ['read', 'write', 'use', 'send', 'money'];
+export const LIMITS = Object.freeze({ flows: 24, by: 4, steps: 8, repeats: 16, touches: 6, more: 4, history: 20 });
+const ID = /^[a-z0-9][a-z0-9-]{0,39}$/, TASK = /^[A-Za-z0-9_-]{1,64}$/, SCREEN = /^ui\/[a-z][a-z0-9-]{1,47}$/;
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const bad = (at, why) => fail('invalid_request', `${at}: ${why}`);
@@ -25,45 +28,43 @@ const text = (max, required = false) => (v, at) => {
   if (!s) return required ? bad(at, 'is required') : undefined;
   return runes(s) > max ? bad(at, `is ${runes(s)} characters, at most ${max}: say it shorter`) : s;
 };
-const id = (v, at) => (typeof v === 'string' && ID.test(v) ? v : bad(at, 'is a short id: a-z, 0-9 and -'));
+const word = (pattern, what, required = true) => (v, at) => (v === undefined && !required ? undefined : typeof v === 'string' && pattern.test(v) ? v : bad(at, what));
+const id = word(ID, 'is a short id: a-z, 0-9 and -');
 const oneOf = list => (v, at) => (list.includes(v) ? v : bad(at, `is one of ${list.join(', ')}`));
-const list = (max, item, min = 0) => (v, at) => {
-  if (v === undefined || v === null) return min ? bad(at, `needs at least ${min}`) : undefined;
+const list = (max, item) => (v, at) => {
+  if (v === undefined || v === null) return undefined;
   if (!Array.isArray(v)) bad(at, 'must be a list');
-  if (v.length > max || v.length < min) bad(at, `has ${v.length} items; ${min ? `${min} to ` : 'at most '}${max}`);
+  if (v.length > max) bad(at, `has ${v.length} items; at most ${max}`);
   return v.length ? v.map((x, i) => item(x, `${at}[${i}]`)) : undefined;
 };
-const task = (v, at) => (typeof v === 'string' && TASK.test(v) ? v : bad(at, 'is the id of a recurring task'));
-const object = spec => (v, at) => shape(v, at, spec);
+const object = spec => (v, at) => (v === undefined || v === null ? undefined : shape(v, at, spec));
+const required = check => (v, at) => check(v, at) ?? bad(at, 'is required');
 
-const stage = object({ id, name: text(28, true), about: text(90) });
 const who = (v, at) => {
   const w = shape(v, at, { kind: oneOf(WHO), id: text(80), name: text(40) });
   if (w.kind === 'soot' && !w.id) bad(`${at}.id`, 'is required for a Soot: its id draws its face');
   if (w.kind !== 'person' && !w.name) bad(`${at}.name`, 'is required');
   return w;
 };
-const step = object({ who, do: text(90, true), uses: text(120), gives: text(120), when: text(80), repeats: list(LIMITS.repeats, task) });
-const flow = object({
-  id, stage: id, name: text(60, true), why: text(160),
-  start: object({ kind: oneOf(START), text: text(80, true), repeats: list(LIMITS.repeats, task) }),
-  steps: list(LIMITS.steps[1], step, LIMITS.steps[0]),
-  end: object({ text: text(110, true), where: list(LIMITS.where, text(40, true)) }),
-  money: text(120), gap: text(200), next: list(4, id),
-});
-const HEAD = { title: text(80, true), summary: text(240), stages: list(LIMITS.stages[1], stage, LIMITS.stages[0]), loop: text(120) };
+const touch = (v, at) => {
+  const t = shape(v, at, { place: oneOf(PLACE), how: oneOf(HOW), name: text(40) });
+  return !t.name && ['product', 'connection'].includes(t.place) ? bad(`${at}.name`, 'is required: which one') : t;
+};
+const FLOW = {
+  id, name: text(60, true), group: text(28),
+  when: required(object({ kind: oneOf(WHEN), text: text(80, true) })), does: text(120, true), you: text(90), result: text(100, true),
+  by: required(list(LIMITS.by, who)), steps: list(LIMITS.steps, object({ who, do: text(90, true) })),
+  repeats: list(LIMITS.repeats, word(TASK, 'is the id of a recurring task')), touches: list(LIMITS.touches, touch), gap: text(200),
+  more: list(LIMITS.more, object({ label: text(24, true), text: text(140, true) })), screen: word(SCREEN, 'is a mini app of the team: ui/<id>', false),
+};
+const HEAD = { title: text(80, true), summary: text(240), product: object({ name: text(40, true), plugins: list(8, word(ID, 'is the id of a plugin')) }) };
 
-const unique = (items, at) => { const seen = new Set(); for (const x of items) { if (seen.has(x.id)) bad(at, `${x.id} is there twice`); seen.add(x.id); } return seen; };
-
-/** A whole map, its references included: a flow stands in a stage that exists, and leads to flows that exist. */
+/** A whole map: every row once, at least one, no more than a person reads. */
 export function checkMap(map) {
-  const stages = unique(map.stages, 'stages'), flows = unique(map.flows, 'flows');
+  const seen = new Set();
+  for (const f of map.flows) { if (seen.has(f.id)) bad('flows', `${f.id} is there twice`); seen.add(f.id); }
   if (!map.flows.length) bad('flows', 'needs at least one');
-  if (map.flows.length > LIMITS.flows) bad('flows', `has ${map.flows.length}; at most ${LIMITS.flows}. Join flows that start and end the same way`);
-  for (const f of map.flows) {
-    if (!stages.has(f.stage)) bad(`flow ${f.id}.stage`, `no stage ${f.stage}; stages are ${[...stages].join(', ')}`);
-    for (const next of f.next ?? []) if (next === f.id || !flows.has(next)) bad(`flow ${f.id}.next`, `no other flow ${next}`);
-  }
+  if (map.flows.length > LIMITS.flows) bad('flows', `has ${map.flows.length}; at most ${LIMITS.flows}. Join rows that start and end the same way`);
   return map;
 }
 
@@ -92,23 +93,20 @@ async function past(deps, revision) {
   return row?.map ?? fail('not_found', `There is no saved revision ${revision}.`);
 }
 
-/** Merge what the call names into the map that is there: the head's fields, flows by id, flows taken away. */
+/** Merge what the call names into the map that is there: the head's fields, rows by id, rows taken away, their order. */
 export function merge(current, input) {
   const head = {};
   for (const [k, check] of Object.entries(HEAD)) {
     if (input[k] !== undefined) { const v = check(input[k], k); if (v !== undefined) head[k] = v; } else if (current?.[k] !== undefined) head[k] = current[k];
   }
-  if (!head.title || !head.stages) fail('invalid_request', 'A first save needs title, stages and flows.');
-  const gone = new Set(input.remove ?? []), given = (input.flows ?? []).map((f, i) => flow(f, `flows[${i}]`)), flows = [...(current?.flows ?? [])];
-  unique(given, 'flows');
+  if (!head.title) fail('invalid_request', 'A first save needs title and flows.');
+  const gone = new Set(input.remove ?? []), given = (input.flows ?? []).map((f, i) => shape(f, `flows[${i}]`, FLOW)), flows = [...(current?.flows ?? [])];
+  checkMap({ flows: given.length ? given : [{}] });
   for (const f of given) { const i = flows.findIndex(x => x.id === f.id); if (i < 0) flows.push(f); else flows[i] = f; }
   for (const r of gone) if (!flows.some(f => f.id === r)) fail('not_found', `There is no flow ${r}.`);
-  const kept = flows.filter(f => !gone.has(f.id)), there = new Set(kept.map(f => f.id));
-  // Taking a flow away takes the arrows to it away too.
-  for (const f of kept) if (f.next?.some(x => gone.has(x))) { const next = f.next.filter(x => there.has(x)); if (next.length) f.next = next; else delete f.next; }
-  const order = new Map(head.stages.map((s, i) => [s.id, i]));
-  kept.sort((a, b) => (order.get(a.stage) ?? 99) - (order.get(b.stage) ?? 99));
-  return checkMap({ ...head, flows: kept });
+  // Rows of one group stand together, groups in the order they first came.
+  const groups = new Map(); for (const f of flows) if (!gone.has(f.id)) groups.set(f.group ?? '', [...(groups.get(f.group ?? '') ?? []), f]);
+  return checkMap({ ...head, flows: [...groups.values()].flat() });
 }
 
 export async function flow_get(input, deps) { const row = await load(deps.store); return { exists: !!row, ...recordOf(row) }; }
@@ -117,10 +115,9 @@ export async function flow_save(input, deps) {
   const { by } = callerOf(deps.ctx), current = await load(deps.store);
   const map = input.restore !== undefined ? await past(deps, input.restore) : merge(structuredClone(current?.map ?? null), input);
   // Only the words are read for personal data: the id of a task may hold a long run of digits.
-  refusePersonal({ map: JSON.parse(JSON.stringify(map, (k, v) => (k === 'repeats' || k === 'id' ? undefined : v))) });
+  refusePersonal({ map: JSON.parse(JSON.stringify(map, (k, v) => (['repeats', 'id', 'plugins'].includes(k) ? undefined : v))) });
   const row = await write(deps, map, { expect: input.expect_revision, by });
-  const people = map.flows.filter(f => f.steps.some(s => s.who.kind === 'person')).length;
-  return { saved: true, revision: row.revision, stages: map.stages.length, flows: map.flows.length, flows_with_a_person: people, gaps: map.flows.filter(f => f.gap).length, page: 'soot://miniapp/flow' };
+  return { saved: true, revision: row.revision, flows: map.flows.length, owner_decides: map.flows.filter(f => f.you).length, gaps: map.flows.filter(f => f.gap).length, page: 'soot://miniapp/flow' };
 }
 
 export async function flow_view(input, deps) {

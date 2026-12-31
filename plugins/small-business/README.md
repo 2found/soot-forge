@@ -136,13 +136,13 @@ viewer may call it; a Soot is refused.
   citizen ID numbers, bank account numbers, phone numbers (`personal_data`); a tax
   code is kept only as given and never returned. The customer-safe half lives in
   the team's profile, written with `team.about.save`.
-- **The map of how the product runs** (table `flow_map`, one row, with `flow_history`): stages, the flows
-  in each, who does every step, where the owner decides (drawn red), what the customer gets, what is still
-  missing. The team draws it with the skill `flow-map` and `flow_save`; **Kinh doanh › Cách vận hành** shows it
-  as one board with the chosen flow under it, and lays over it what runs now: when each repeat last ran, what
-  failed, what waits for the person, which repeats are not on the map. The live part comes from the runtime
-  (query source `attention`, field `runs`); an app that does not send it shows the map without states. The
-  person asks for a change in words on the flow itself: the team changes the work first, then the map.
+- **How the product runs** (table `flow_map`, one row, with `flow_history`): one frame for every team, a sentence
+  per flow: **Khi** it happens → **Đội làm** → **Bạn quyết** → **Kết quả**. The team writes the rows with the skill
+  `flow-map` and `flow_save`; **Kinh doanh › Cách vận hành** shows them with what runs now: when each repeat last ran,
+  what failed, what waits for the person, which repeats are not there, and what a flow read, changed and sent in 14
+  days. The live part comes from the runtime (query source `attention`, field `runs`); without it the rows stand with
+  no state. A team fits the page to itself: names and groups, up to four lines of its own per flow (`more`), and a
+  mini app of its own opened from a flow (`screen`). The person asks for a change in words, of a flow or of the page.
   `flow_view` / `flow_action` serve the page. No phone, account or ID number is saved in it.
 - **Skills.** `start` (the Lead). `sb-router` (the Lead, for any question about the
   person's own business: picks the job, hands over `Việc: <id>`, never

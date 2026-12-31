@@ -64,12 +64,24 @@ const words = (() => {
   }
   const day = s => { const d = new Date(s); return Number.isNaN(+d) ? '' : `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; };
 
-  const DRAW = { text: 'Vẽ bản đồ cách sản phẩm của đội vận hành vào tab Kinh doanh › Cách vận hành.', data: { skill: 'flow-map', instruction: 'Load the skill flow-map and draw the whole map with flow_save. Read first; never guess a step.' } };
-  const REDRAW = names => ({ text: `Cập nhật bản đồ vận hành: ${names}`, data: { skill: 'flow-map', instruction: 'Load the skill flow-map, read the map with flow_get, and correct only what this says or what is no longer true.' } });
-  const CHANGE = (flow, note) => ({ text: `Đổi cách làm “${flow.name}”: ${note}`, data: { skill: 'flow-map', flow: flow.id, instruction: 'The owner wants this flow to run differently. Change how the team really works first (its repeats, instructions or settings, asking the owner where they decide), then save the flow as it now runs with flow_save. If it cannot be changed, say so and leave the map as it is.' } });
+  // The owner's words for what a flow reaches, and the icon of each (draw.js).
+  const PLACE = { memory: 'Trí nhớ của Soot', knowledge: 'Kho kiến thức', data: 'Bảng dữ liệu', files: 'Tệp', task: 'Việc', team: 'Đội khác', web: 'Đọc web', browser: 'Trình duyệt', code: 'Mã nguồn', customer: 'Khách', feedback: 'Sổ góp ý', product: 'Sản phẩm', connection: 'Kết nối', plugin: 'Plugin' };
+  const FROM = { channel: 'kênh chat', widget: 'khung chat', sdk: 'SDK', task: 'việc được giao', event: 'việc được giao', app: 'app' };
+  const placeName = t => t.name || PLACE[t.place] || t.place;
+  const times = n => `${n} lần`;
+  /** What really started a flow in the days counted: "40 lượt qua Zalo trong 14 ngày". */
+  const began = (rows, ways) => {
+    const n = rows.reduce((s, w) => s + w.runs, 0), by = [...new Set(rows.map(w => ways.get(w.way) ?? FROM[w.from]))];
+    return n ? `${n} lượt qua ${by.slice(0, 3).join(', ')} trong 14 ngày` : '';
+  };
+
+  const DRAW = facts => ({ text: 'Viết ra cách sản phẩm của đội vận hành ở tab Kinh doanh › Cách vận hành.', data: { skill: 'flow-map', instruction: 'Load the skill flow-map and write every row with flow_save. `facts` is what the runtime counted in 14 days: what started each assistant and what it reached, and the ids of the repeats. Start from it, read the rest, never guess a step.', facts } });
+  const REDRAW = names => ({ text: `Cập nhật cách vận hành: ${names}`, data: { skill: 'flow-map', instruction: 'Load the skill flow-map, read the rows with flow_get, and correct only what this says or what is no longer true.' } });
+  const ADAPT = note => ({ text: `Chỉnh trang Cách vận hành: ${note}`, data: { skill: 'flow-map', instruction: 'The owner wants this page to fit their business better. Load the skill flow-map, section "Make it fit this team": use its fields first, and write a mini app of the team only when they cannot show it.' } });
+  const CHANGE = (flow, note) => ({ text: `Đổi cách làm “${flow.name}”: ${note}`, data: { skill: 'flow-map', flow: flow.id, instruction: 'The owner wants this flow to run differently. Change how the team really works first (its repeats, instructions or settings, asking the owner where they decide), then save the flow as it now runs with flow_save. If it cannot be changed, say so and leave the row as it is.' } });
   return {
-    rhythm, moment, day, DAYS, DRAW, REDRAW, CHANGE,
-    ASKING: 'Đội đang làm. Bạn cứ dùng việc khác, xong bản đồ tự hiện ở đây.', ASKED: 'Đội đã nhận.',
+    rhythm, moment, day, DAYS, placeName, times, began, DRAW, REDRAW, ADAPT, CHANGE,
+    ASKING: 'Đội đang làm. Bạn cứ dùng việc khác, xong là hiện ở đây.', ASKED: 'Đội đã nhận.',
     ASK_FAILED: 'Đội chưa làm được. Mở trò chuyện để xem vì sao.', ASK_OLD: 'App này chưa nhắn đội từ đây được. Mở trò chuyện và nhắn đội.',
     STATE: { ok: 'Đang chạy', failed: 'Vừa bị lỗi', held: 'Đang bị giữ', paused: 'Đang tắt', draft: 'Chờ bạn bật', gone: 'Không còn chạy', new: 'Chưa chạy lần nào' },
   };

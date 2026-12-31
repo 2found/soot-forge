@@ -39,7 +39,7 @@ export async function open(folder, { view, act, now, ask = async () => ({}), wid
   body.clientWidth = width;
   const document = { body, getElementById: byId, createElementNS: (_, tag) => new Node(tag), querySelectorAll: tag => body.all.filter(n => n.tag === tag) };
   const ResizeObserver = class { observe() {} }, matchMedia = () => ({ matches: true });
-  const ctx = vm.createContext({ document, soot, ResizeObserver, matchMedia, Date, Intl, setTimeout, console });
+  const ctx = vm.createContext({ document, soot, ResizeObserver, matchMedia, TextEncoder, Date, Intl, setTimeout, console });
   for (const [, src] of html.matchAll(/<script src="([^_"][^"]*)">/g)) vm.runInContext(readFileSync(new URL(`../${folder}/${src}`, import.meta.url), 'utf8'), ctx, { filename: src });
   await settle();
   const find = (label, within = body) => within.all.find(n => n.tag === 'button' && n.textContent === label && !n.disabled);

@@ -5,35 +5,37 @@ const me = { kind: 'person' }, buyer = { kind: 'customer', name: 'Khách' }, shi
 
 export const MAP = {
   title: 'Tiệm giày Nắng vận hành thế nào', summary: 'Nhập mẫu dễ bán, khách tìm thấy mình trên mạng, đặt qua tin nhắn, nhận hàng trong ba ngày.',
-  loop: 'Mẫu bán chạy và lời khách quyết định lần nhập sau',
-  stages: [
-    { id: 'co-hang', name: 'Có hàng', about: 'Đủ mẫu, đủ cỡ, không đọng vốn.' }, { id: 'tim-thay', name: 'Khách tìm thấy mình', about: 'Bài viết, video và đánh giá.' },
-    { id: 'ban', name: 'Bán và giao', about: 'Từ câu hỏi đầu tiên tới lúc nhận giày.' }, { id: 'hoc', name: 'Thu tiền và học', about: 'Tiền về đủ, tuần sau làm tốt hơn.' },
-  ],
+  product: { name: 'Website tiệm', plugins: ['shop-site'] },
   flows: [
-    { id: 'nhap-hang', stage: 'co-hang', name: 'Nhập thêm mẫu bán chạy', why: 'Hết cỡ là mất khách.', start: { kind: 'clock', text: 'Sáng thứ Hai', repeats: ['t-stock'] },
-      steps: [{ who: bin, do: 'Đếm mẫu sắp hết, tính số cần nhập', uses: 'Đơn bốn tuần gần nhất', gives: 'Danh sách nhập', repeats: ['t-stock'] }, { who: me, do: 'Chốt mẫu và số lượng' }, { who: bin, do: 'Soạn đơn gửi nhà cung cấp' }], end: { text: 'Kho đủ cỡ cho tuần tới', where: ['Trang sản phẩm'] }, next: ['khach-dat'] },
-    { id: 'hang-dong', stage: 'co-hang', name: 'Đẩy mẫu nằm lâu', start: { kind: 'clock', text: 'Ngày 1 mỗi tháng' }, steps: [{ who: bin, do: 'Tìm mẫu 60 ngày chưa bán', repeats: ['t-slow'] }, { who: me, do: 'Chọn mức giảm' }, { who: chi, do: 'Đưa vào bài tuần đó' }], end: { text: 'Vốn quay lại' } },
-    { id: 'bai-tuan', stage: 'tim-thay', name: 'Bài viết trong tuần', start: { kind: 'clock', text: 'Thứ Hai, viết cho cả tuần' }, steps: [{ who: chi, do: 'Viết ba bài từ câu khách hay hỏi', repeats: ['t-posts'] }, { who: me, do: 'Duyệt cả gói một lần' }, { who: chi, do: 'Đăng đúng giờ', repeats: ['t-publish'] }], end: { text: 'Trang luôn có bài mới', where: ['Facebook', 'Website'] }, next: ['khach-dat'], gap: 'Chưa đo được bài nào ra đơn. Cần gắn mã cho link trong bài.' },
-    { id: 'video', stage: 'tim-thay', name: 'Video thử giày', start: { kind: 'clock', text: 'Hai video mỗi tuần' }, steps: [{ who: chi, do: 'Chọn mẫu, viết kịch bản' }, { who: studio, do: 'Dựng video, phụ đề' }, { who: me, do: 'Xem rồi duyệt' }], end: { text: 'Người xem thấy giày trên chân thật', where: ['TikTok'] } },
-    { id: 'khach-dat', stage: 'ban', name: 'Khách đặt một đôi giày', why: 'Trả lời trong một phút, kể cả nửa đêm.', start: { kind: 'customer', text: 'Nhắn cỡ và mẫu muốn mua' },
-      steps: [{ who: lan, do: 'Tư vấn cỡ, kiểm còn hàng, báo giá', uses: 'Kho và bảng cỡ' }, { who: me, do: 'Duyệt giảm giá', when: 'chỉ khi quá 10%' }, { who: buyer, do: 'Chuyển khoản hoặc chọn trả khi nhận' }, { who: lan, do: 'Tạo đơn, gửi mã theo dõi', repeats: ['t-orders'] }, { who: ship, do: 'Giao trong ba ngày' }], end: { text: 'Khách nhận giày, có mã theo dõi', where: ['Zalo', 'Website'] }, money: 'Tiền bán giày', next: ['doi-tra', 'tien-ve'] },
-    { id: 'doi-tra', stage: 'ban', name: 'Đổi cỡ, trả hàng', start: { kind: 'customer', text: 'Giày chật hoặc bị lỗi' }, steps: [{ who: lan, do: 'Xem đơn, hướng dẫn gửi lại' }, { who: me, do: 'Đồng ý hoàn tiền', when: 'chỉ khi hoàn tiền' }, { who: lan, do: 'Gửi đôi mới, báo khách' }], end: { text: 'Khách có đôi vừa chân', where: ['Zalo'] }, gap: 'Lý do trả chưa được ghi lại nên chưa biết mẫu nào hay chật.' },
-    { id: 'tien-ve', stage: 'hoc', name: 'Tiền về đủ', start: { kind: 'clock', text: '08:00 mỗi ngày' }, steps: [{ who: bin, do: 'So đơn đã giao với tiền đã về', repeats: ['t-money'] }, { who: me, do: 'Gọi bên giao hàng', when: 'chỉ khi thiếu quá 7 ngày' }], end: { text: 'Không đơn nào quên thu' }, next: ['tuan-moi'] },
-    { id: 'tuan-moi', stage: 'hoc', name: 'Chọn việc tuần tới', start: { kind: 'clock', text: 'Chiều Chủ Nhật' }, steps: [{ who: bin, do: 'Gom số bán và lời khách thành ba việc', repeats: ['t-week'] }, { who: me, do: 'Bấm Làm hoặc Bỏ từng việc' }], end: { text: 'Cả đội biết tuần này làm gì' }, next: ['nhap-hang'] },
+    { id: 'nhap-hang', group: 'Có hàng', name: 'Nhập thêm mẫu bán chạy', when: { kind: 'clock', text: 'Sáng thứ Hai' }, does: 'Đếm mẫu sắp hết, soạn đơn nhập', you: 'Chốt mẫu và số lượng', result: 'Kho đủ cỡ cho tuần tới', by: [bin], repeats: ['t-stock'] },
+    { id: 'hang-dong', group: 'Có hàng', name: 'Đẩy mẫu nằm lâu', when: { kind: 'clock', text: 'Ngày 1 mỗi tháng' }, does: 'Tìm mẫu 60 ngày chưa bán, đưa vào bài tuần đó', you: 'Chọn mức giảm', result: 'Vốn quay lại', by: [bin, chi], repeats: ['t-slow'] },
+    { id: 'bai-tuan', group: 'Khách tìm thấy mình', name: 'Bài viết trong tuần', when: { kind: 'clock', text: 'Thứ Hai, cho cả tuần' }, does: 'Viết ba bài từ câu khách hay hỏi, đăng đúng giờ', you: 'Duyệt cả gói một lần', result: 'Trang luôn có bài mới', by: [chi], repeats: ['t-posts', 't-publish'], touches: [{ place: 'connection', how: 'send', name: 'Facebook' }], gap: 'Chưa đo được bài nào ra đơn. Cần gắn mã cho link trong bài.' },
+    { id: 'video', group: 'Khách tìm thấy mình', name: 'Video thử giày', when: { kind: 'clock', text: 'Hai video mỗi tuần' }, does: 'Chọn mẫu, viết kịch bản, dựng video', you: 'Xem rồi duyệt', result: 'Người xem thấy giày trên chân thật', by: [chi, studio], touches: [{ place: 'connection', how: 'send', name: 'TikTok' }] },
+    { id: 'khach-dat', group: 'Bán và giao', name: 'Khách đặt một đôi giày', when: { kind: 'customer', text: 'Khách nhắn cỡ và mẫu muốn mua' }, does: 'Tư vấn cỡ, báo giá, tạo đơn, gửi mã theo dõi', you: 'Duyệt khi giảm quá 10%', result: 'Khách nhận giày trong ba ngày', by: [lan, ship],
+      steps: [{ who: lan, do: 'tư vấn cỡ, kiểm còn hàng, báo giá' }, { who: me, do: 'duyệt nếu giảm quá 10%' }, { who: buyer, do: 'chuyển khoản hoặc chọn trả khi nhận' }, { who: lan, do: 'tạo đơn, gửi mã theo dõi' }, { who: ship, do: 'giao trong ba ngày' }],
+      repeats: ['t-orders'], more: [{ label: 'Tiền', text: 'Tiền bán giày, nguồn thu chính' }] },
+    { id: 'doi-tra', group: 'Bán và giao', name: 'Đổi cỡ, trả hàng', when: { kind: 'customer', text: 'Giày chật hoặc bị lỗi' }, does: 'Xem đơn, hướng dẫn gửi lại, gửi đôi mới', you: 'Đồng ý khi phải hoàn tiền', result: 'Khách có đôi vừa chân', by: [lan], gap: 'Lý do trả chưa được ghi lại nên chưa biết mẫu nào hay chật.' },
+    { id: 'tien-ve', group: 'Thu tiền và học', name: 'Tiền về đủ', when: { kind: 'clock', text: '08:00 mỗi ngày' }, does: 'So đơn đã giao với tiền đã về', you: 'Gọi bên giao hàng khi thiếu quá 7 ngày', result: 'Không đơn nào quên thu', by: [bin], repeats: ['t-money'] },
+    { id: 'tuan-moi', group: 'Thu tiền và học', name: 'Chọn việc tuần tới', when: { kind: 'clock', text: 'Chiều Chủ Nhật' }, does: 'Gom số bán và lời khách thành ba việc', you: 'Bấm Làm hoặc Bỏ từng việc', result: 'Cả đội biết tuần này làm gì', by: [bin], repeats: ['t-week'] },
   ],
 };
 
 const ago = h => new Date(Date.now() - h * 3_600_000).toISOString();
-const repeat = (id, title, soot, more) => ({ id, title, soot, state: 'active', wakes: true, fires_7d: 7, woke_7d: 0, failed_7d: 0, last_status: 'ok', last: ago(3), ...more });
+const site = (how, calls, ...does) => ({ place: 'plugin', how, plugin: 'shop-site', name: 'Website tiệm', does, calls });
+const repeat = (id, title, soot, more) => ({ touches: [], id, title, soot, state: 'active', wakes: true, fires_7d: 7, woke_7d: 0, failed_7d: 0, last_status: 'ok', last: ago(3), ...more });
 export const NOW = () => ({
   total: 3, teams: ['giay'], items: [{ id: 'n1', kind: 'approval', title: 'Duyệt gói bài tuần này', soot: 'giay-lan' }],
   runs: { team: 'giay', name: 'Tiệm giày Nắng', ways: [{ id: 'zalo', name: 'Zalo', platform: 'zalo', soot: 'giay-lan' }],
     members: [{ id: 'giay-bin', name: 'Bin', description: 'Kho, tiền và số bán', coordinator: true }, { id: 'giay-lan', name: 'Lan', description: 'Trả lời khách' }, { id: 'giay-chi', name: 'Chi', description: 'Bài viết và video' }],
+    connections: [{ id: 'fb', name: 'Facebook tiệm', service: 'facebook' }],
+    work: [
+      { soot: 'giay-lan', from: 'channel', way: 'zalo', runs: 212, last: ago(0.2), touches: [{ place: 'customer', how: 'send', calls: 205 }, site('read', 188, 'Xem tồn kho', 'Xem đơn'), { place: 'knowledge', how: 'read', calls: 61 }, site('send', 34, 'Tạo đơn'), { place: 'memory', how: 'write', calls: 12 }] },
+      { soot: 'giay-bin', from: 'schedule', runs: 9, last: ago(3), touches: [{ place: 'data', how: 'use', calls: 14 }] },
+    ],
     repeats: [
-      repeat('t-stock', 'Đếm hàng sắp hết', 'giay-bin', { cron: '0 8 * * 1', fires_7d: 1, woke_7d: 1, last: ago(70) }), repeat('t-slow', 'Mẫu nằm lâu', 'giay-bin', { cron: '0 9 1 * *', fires_7d: 0, last: undefined, last_status: undefined }),
-      repeat('t-posts', 'Viết bài của tuần', 'giay-chi', { cron: '0 9 * * 1', fires_7d: 1, woke_7d: 1, last: ago(69) }), repeat('t-publish', 'Đăng bài đã duyệt', 'giay-chi', { every: '5m', fires_7d: 2016, last: ago(0.05), last_status: 'failed', failed_7d: 1 }),
-      repeat('t-orders', 'Theo dõi đơn đang giao', 'giay-lan', { every: '30m', fires_7d: 336, woke_7d: 9, last: ago(0.3) }), repeat('t-money', 'Đối soát tiền giao hàng', 'giay-bin', { cron: '0 8 * * *' }),
+      repeat('t-stock', 'Đếm hàng sắp hết', 'giay-bin', { cron: '0 8 * * 1', fires_7d: 1, woke_7d: 1, last: ago(70), touches: [site('read', 6, 'Xem tồn kho', 'Xem đơn'), { place: 'data', how: 'use', calls: 4 }] }), repeat('t-slow', 'Mẫu nằm lâu', 'giay-bin', { cron: '0 9 1 * *', fires_7d: 0, last: undefined, last_status: undefined }),
+      repeat('t-posts', 'Viết bài của tuần', 'giay-chi', { cron: '0 9 * * 1', fires_7d: 1, woke_7d: 1, last: ago(69) }), repeat('t-publish', 'Đăng bài đã duyệt', 'giay-chi', { every: '5m', fires_7d: 2016, last: ago(0.05), last_status: 'failed', failed_7d: 1, touches: [site('send', 5, 'Đăng bài')] }),
+      repeat('t-orders', 'Theo dõi đơn đang giao', 'giay-lan', { every: '30m', fires_7d: 336, woke_7d: 9, last: ago(0.3), touches: [site('read', 9, 'Xem đơn')] }), repeat('t-money', 'Đối soát tiền giao hàng', 'giay-bin', { cron: '0 8 * * *' }),
       repeat('t-week', 'Việc tuần tới', 'giay-bin', { cron: '0 16 * * 0', fires_7d: 1, woke_7d: 1, last: ago(90) }), repeat('t-review', 'Đọc đánh giá mới', 'giay-lan', { every: '24h', at: '09:00' }),
     ] },
 });

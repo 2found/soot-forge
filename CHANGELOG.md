@@ -5,7 +5,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
-- **small-business: see how your product runs.** A new page, **Kinh doanh › Cách vận hành**, shows the whole business on one board: each stage, what starts every flow, which Soot does each step, where you decide, what the customer gets and what is still missing. Your team draws it from what it really runs; you ask for a change on the flow itself. With the next Soot it also shows when each step last ran, what failed and what waits for you.
+- **small-business: see how your product runs.** A new page, **Kinh doanh › Cách vận hành**, says each flow as one sentence: when it happens, what the team does, what you decide, what comes of it. Press a flow for its steps and what is still missing, or ask your team to change it. The team can add lines of its own to a flow, or a page of its own that opens from it. With the next Soot it also shows when each flow last ran, what failed, what waits for you, and what it read, changed and sent out in 14 days.
 
 ## 0.39.0 — 2026-12-31
 

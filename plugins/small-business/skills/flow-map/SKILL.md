@@ -1,84 +1,90 @@
 ---
 name: flow-map
-description: "Draw, correct or explain the map of how this team's product runs: what starts each flow, which assistant does each step, where the owner decides, what the customer gets, what is still broken. Load it for \"vẽ quy trình\", \"sản phẩm vận hành thế nào\", or when a flow should run differently."
+description: "Write, correct or explain how this team's product runs, one row per flow: when it happens, what the team does, what the owner decides, what comes of it. Load it for \"vẽ quy trình\", \"sản phẩm vận hành thế nào\", when a flow should run differently, or to fit the page to this team."
 ---
-# The map of how the product runs
+# How the product runs
 
-The owner reads it at **Kinh doanh › Cách vận hành** (`soot://miniapp/flow`). It is how somebody who does not read
-code sees and manages the product. You write the map; the page adds what is live by itself: when each repeat last ran,
-what failed, what waits for the owner. So never write a time a thing last ran, a count or a number that changes.
+The owner reads it at **Kinh doanh › Cách vận hành** (`soot://miniapp/flow`). One simple frame, the same for every
+team. Each flow is one sentence:
 
-A wrong map is worse than none. Every step is something you read, not something that sounds right.
+> **Khi** something happens → **Đội làm** this → **Bạn quyết** that → **Kết quả** is this.
+
+You write the sentence. The page adds what is live by itself: when each repeat last ran, what failed, what waits for
+the owner, what was read, changed and sent in 14 days. So never write a time a thing last ran, a count, or a number
+that changes. A wrong row is worse than none: write only what you read.
 
 ## 1. Read what is there
 
-In this order, and stop when a flow is clear:
+When the page asked, the message carries `facts`, counted by the runtime in 14 days: `work` is what started each
+assistant (`channel`, `widget`, `sdk`, `schedule`, `task`, `app`) and what it reached; `repeats` are ids, titles and
+assistants. Start from it. It may be cut short, so read the rest, in this order, and stop when a flow is clear:
 
-1. `small-business_flow_get`: the map that exists. `small-business_business_get`: what is sold and to whom.
-2. The team: who is in it and what each one does; the ways customers write in.
-3. The recurring tasks of the team (`task` op `list`, only those that repeat): title, who runs it, when, its first
-   tool, whether it wakes a model. **Keep each id**: it goes in `repeats`, and that is what makes the step live.
-4. The skills and plugins each assistant has, for what a step really does.
-5. Work sent to and received from other teams: a factory that builds, a team that makes videos.
-6. The product itself: its site, its documents and the shared library, for the names of the places a customer sees.
-   Use the names on the screen.
-7. The goals (`small-business_goal_list`) and what brings money.
+1. `small-business_flow_get`: the rows that exist. `small-business_business_get`: what is sold and to whom.
+2. Who is in the team, and the ways customers write in.
+3. The team's recurring tasks (`task` op `list`, those that repeat). **Keep each id**: in `repeats` it makes the row live.
+4. What each assistant's skills and plugins really do; work sent to and received from other teams.
+5. The product's own names for its places, and what brings money.
 
-What you cannot read, ask the owner in one short message, at most three questions. Do not ask what is readable.
+Ask the owner only what cannot be read: one short message, at most three questions.
 
 ## 2. Find the flows
 
-A flow begins with something that happens and ends with something the customer or the business has. Look for:
+A flow begins with something that happens (a customer writes, the clock, another team asks) and ends with something
+the customer or the business has. Opening, watching and closing one job is one flow, not three. Five to eighteen are a
+business; more than twenty-four are refused. A repeat that serves no flow you can name is a finding: say it.
 
-- what a customer starts: asks, orders, writes, pays, complains;
-- what the clock starts;
-- what another team starts.
+`group` puts rows together under three to five plain names, in the order value is made: "Có hàng", "Khách tìm thấy
+mình", "Bán và giao". Leave it out when there are fewer than six rows.
 
-Join the repeats that serve one flow: opening, watching and closing one job is one flow, not three. Ten to eighteen
-flows are a business; more than twenty-four are refused. A repeat that serves no flow you can name is a finding: say it.
-
-Put them under four to seven **stages**, in the order value is made: from getting something to sell, through reaching
-and serving people, to being paid and learning. Name a stage by what it gives ("Có hàng", "Khách tìm thấy mình"), in
-the words of this business. `loop` says what comes back from the last stage to the first.
-
-## 3. Write each flow
+## 3. Write each row
 
 | Field | Write |
 |---|---|
 | `name` | What it is to the owner: "Khách đặt một đôi giày". Never the name of a tool, table or repeat |
-| `start` | Who or what starts it, with the time in plain words |
-| `steps` | Two to six. One verb first: "Soạn đơn gửi nhà cung cấp". `who` is the assistant that really runs it, with its real id |
-| a step with `who.kind: "person"` | Where the owner decides or acts, and nothing else. Add `when` if it is not every time: "chỉ khi có lệch". Never leave one out to look automatic, and never add one that does not exist |
-| `uses`, `gives` | What it reads and what the next step gets, when that helps |
-| `end` | What the customer or the business has, and `where` in the product |
-| `money` | Only when this flow brings money, and how. No amounts |
-| `gap` | What is known to be broken, missing or waiting, and what would close it. This is the most useful line on the map: a step nobody owns, a list nobody reads, a key not set, approvals piling up |
-| `next` | The flows it leads to |
+| `when` | Khi: what starts it, with the time in plain words |
+| `does` | Đội làm: one short sentence, a verb first |
+| `you` | Bạn quyết: what the owner decides. Leave it out when nothing waits for them. Never leave out one that exists to look automatic |
+| `result` | Kết quả: what the customer or the business has |
+| `by` | Who does it, the main one first, with the assistant's real id |
+| `repeats` | Every repeat that runs it |
+| `gap` | What is broken, missing or waiting, and what would close it: a list nobody reads, a key not set, approvals piling up. The most useful line there is |
+| `steps` | Only when the sentence is not enough: at most eight, the owner's included. Most rows have none |
+| `touches` | Only what cannot be counted here: what another team, a service or the owner reads, changes or sends to |
 
-Words: the owner's language, short, no jargon, no English word where there is a plain one. No customer's name, no
-phone or account number, no price.
+Words: the owner's language, short, no jargon. No customer's name, phone or account number, no price.
 
 ## 4. Save
 
-`small-business_flow_save`: the first call has `title`, `summary`, `stages`, `loop` and the first stage's flows; then one
-call per stage. Give `expect_revision` from the last answer. A refusal names the field and the limit: fix that field.
+`small-business_flow_save`: the first call has `title`, `summary`, `product` (its name, and the ids of the plugins that
+are its own system) and rows; a later call sends only the rows that change. Give `expect_revision` from the last
+answer. A refusal names the field and the limit: fix that field.
 
-Then read it back once with `small-business_flow_get` and check every flow against what you read in step 1: is this who
-does it, is this when, is this where the owner decides?
+Read it back once and check each row against what you read: is this who does it, when, and where the owner decides?
+Then answer in at most five lines: the link, how many flows, and the two or three gaps that cost most, each with what
+you propose. Do not repeat the rows in the chat.
 
-Answer the owner in at most five lines: the link, how many flows, where they decide, and the two or three gaps that
-cost most, each with what you propose. Do not repeat the map in the chat.
+## 5. Make it fit this team
+
+The frame stays the same for every team, so an owner who can read one can read all. What is special to this business
+is yours to add, the smallest that shows it:
+
+1. **The words**: `group` and `name` in the words of this trade.
+2. **A line of its own**: `more`, up to four `{label, text}` in a row: Tiền, Chi phí, Nơi khách thấy, Quy định. Only
+   what stays true; a number that changes belongs on a page of its own.
+3. **A page of its own**: when a flow needs what a row cannot show (a board of orders, a calendar, a chart), write a mini
+   app of the team with the skill `desktop-app-miniapps`: slot page, one job, reading the team's own tables. The person
+   approves it once. Then set `screen: "ui/<id>"` on the row, and the row opens it.
+
+Do not copy this page into one of your own: the two would soon say different things.
 
 ## When the owner wants a flow to run differently
 
-The map shows how things are, so change the work first and the map after:
+The page shows how things are, so change the work first and the row after:
 
 1. Say in one line what will change and what it touches. Money, prices, sending to customers and deleting ask first.
-2. Change what makes it so: the repeat, the instructions, the setting, or a request to the team that owns the step.
-   What needs the owner's yes goes to Cần bạn; until then the map stays as it is.
-3. Save that flow alone.
+2. Change what makes it so: the repeat, the instructions, the setting, or a request to the team that owns it. What
+   needs the owner's yes goes to Cần bạn; until then the row stays as it is.
+3. Save that row alone.
 
-## Keep it true
-
-When you add, stop or hand over a recurring task, or a team takes over a step, save the flow it belongs to in the same
-turn. When the page says a repeat is not on the map, place it or say why it stands outside.
+When you add, stop or hand over a recurring task, save its row in the same turn. When the page says a repeat is not
+there, place it or say why it stands outside.

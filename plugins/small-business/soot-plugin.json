@@ -1086,7 +1086,7 @@
       },
       {
         "name": "flow_map",
-        "description": "Bản đồ vận hành của sản phẩm, một dòng: các chặng, các luồng, ai làm bước nào, chỗ nào chủ quyết.",
+        "description": "Cách sản phẩm vận hành, một dòng: mỗi luồng là khi nào, đội làm gì, bạn quyết gì, kết quả.",
         "columns": [
           {
             "name": "map",
@@ -1112,7 +1112,7 @@
       },
       {
         "name": "flow_history",
-        "description": "Các bản trước của bản đồ vận hành, để xem lại và dùng lại.",
+        "description": "Các bản trước của cách vận hành, để xem lại và dùng lại.",
         "columns": [
           {
             "name": "revision",
@@ -2748,8 +2748,8 @@
     },
     {
       "name": "flow_get",
-      "title": "Xem bản đồ vận hành",
-      "description": "The map of how this team's product runs: stages, flows, who does each step, where the owner decides, what the customer gets, known gaps. Read it before answering how the product runs or before changing how a flow works. exists false: nobody drew it yet (skill flow-map).",
+      "title": "Xem cách vận hành",
+      "description": "How this team's product runs, in rows: when, what the team does, what the owner decides, what comes of it, known gaps. Read it before answering how the product runs or before changing how a flow works. exists false: nobody wrote it yet (skill flow-map).",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -2773,12 +2773,12 @@
       "effects": [
         "inside"
       ],
-      "title": "Lưu bản đồ vận hành",
-      "description": "Draw or correct the map the owner reads at Kinh doanh › Cách vận hành. Load the skill flow-map first. A call sends only what changes: head fields, flows by id, remove. A big map goes in several calls, one stage each. Every save keeps the one before; a refusal names the field and the limit.",
+      "title": "Lưu cách vận hành",
+      "description": "Write or correct the rows the owner reads at Kinh doanh › Cách vận hành: when something happens, what the team does, what the owner decides, what comes of it. Load the skill flow-map first. A call sends only what changes: head fields, rows by id, remove. Every save keeps the one before; a refusal names the field and the limit.",
       "parameters": {
         "type": "object",
-        "additionalProperties": false,
         "required": [],
+        "additionalProperties": false,
         "properties": {
           "title": {
             "type": "string",
@@ -2789,52 +2789,41 @@
             "maxLength": 240,
             "description": "The whole business in one or two sentences."
           },
-          "stages": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 8,
-            "description": "The stages of the business in order, replaced whole.",
-            "items": {
-              "type": "object",
-              "required": [
-                "id",
-                "name"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "id": {
+          "product": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "plugins": {
+                "type": "array",
+                "maxItems": 8,
+                "description": "Ids of the plugins that are the product's own system: what they change is shown as done in the product, not as sent to somebody outside.",
+                "items": {
                   "type": "string",
-                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-                },
-                "name": {
-                  "type": "string",
-                  "maxLength": 28
-                },
-                "about": {
-                  "type": "string",
-                  "maxLength": 90
+                  "maxLength": 40
                 }
               }
             }
           },
-          "loop": {
-            "type": "string",
-            "maxLength": 120,
-            "description": "What comes back from the last stage to the first."
-          },
           "flows": {
             "type": "array",
             "maxItems": 24,
-            "description": "Flows to add or to replace, by id. The others stay.",
+            "description": "Rows to add or to replace, by id. The others stay.",
             "items": {
               "type": "object",
               "required": [
                 "id",
-                "stage",
                 "name",
-                "start",
-                "steps",
-                "end"
+                "when",
+                "does",
+                "result",
+                "by"
               ],
               "additionalProperties": false,
               "properties": {
@@ -2842,27 +2831,24 @@
                   "type": "string",
                   "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
                 },
-                "stage": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-                },
                 "name": {
                   "type": "string",
-                  "maxLength": 60
+                  "maxLength": 60,
+                  "description": "What it is to the owner."
                 },
-                "why": {
+                "group": {
                   "type": "string",
-                  "maxLength": 160,
-                  "description": "What it is for, one line."
+                  "maxLength": 28,
+                  "description": "The part of the business it belongs to, in the owner's words. The same words put rows together."
                 },
-                "start": {
+                "when": {
                   "type": "object",
                   "required": [
                     "kind",
                     "text"
                   ],
                   "additionalProperties": false,
-                  "description": "What starts it. change is something that happened (a new chapter, a wrong number).",
+                  "description": "Khi: what starts it.",
                   "properties": {
                     "kind": {
                       "type": "string",
@@ -2877,22 +2863,62 @@
                     "text": {
                       "type": "string",
                       "maxLength": 80
-                    },
-                    "repeats": {
-                      "type": "array",
-                      "maxItems": 12,
-                      "items": {
+                    }
+                  }
+                },
+                "does": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "Đội làm: what the team does, one short sentence, a verb first."
+                },
+                "you": {
+                  "type": "string",
+                  "maxLength": 90,
+                  "description": "Bạn quyết: what the owner decides or does. Leave it out when nothing waits for them."
+                },
+                "result": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Kết quả: what the customer or the business has."
+                },
+                "by": {
+                  "type": "array",
+                  "maxItems": 4,
+                  "description": "Who does it, the main one first.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false,
+                    "description": "soot is an assistant of this team, team another team, service a machine with no assistant, person the owner.",
+                    "properties": {
+                      "kind": {
                         "type": "string",
-                        "maxLength": 64
+                        "enum": [
+                          "soot",
+                          "person",
+                          "team",
+                          "service",
+                          "customer"
+                        ]
                       },
-                      "description": "Ids of the recurring tasks that start it."
+                      "id": {
+                        "type": "string",
+                        "maxLength": 80,
+                        "description": "The assistant's real id, of kind soot."
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 40
+                      }
                     }
                   }
                 },
                 "steps": {
                   "type": "array",
-                  "minItems": 1,
                   "maxItems": 8,
+                  "description": "Only when the one sentence is not enough: the steps in order, the owner's included.",
                   "items": {
                     "type": "object",
                     "required": [
@@ -2907,7 +2933,7 @@
                           "kind"
                         ],
                         "additionalProperties": false,
-                        "description": "Who carries the step. person is the owner: a decision or a job only they do; it is drawn red. soot needs the assistant's real id. team is another team (the factory). service is a machine or an outside service with no assistant.",
+                        "description": "soot is an assistant of this team, team another team, service a machine with no assistant, person the owner.",
                         "properties": {
                           "kind": {
                             "type": "string",
@@ -2921,7 +2947,8 @@
                           },
                           "id": {
                             "type": "string",
-                            "maxLength": 80
+                            "maxLength": 80,
+                            "description": "The assistant's real id, of kind soot."
                           },
                           "name": {
                             "type": "string",
@@ -2931,77 +2958,99 @@
                       },
                       "do": {
                         "type": "string",
-                        "maxLength": 90,
-                        "description": "What is done, a verb first, in the owner's words. No tool or table name."
-                      },
-                      "uses": {
-                        "type": "string",
-                        "maxLength": 120,
-                        "description": "The data or place it reads."
-                      },
-                      "gives": {
-                        "type": "string",
-                        "maxLength": 120,
-                        "description": "What the next step gets."
-                      },
-                      "when": {
-                        "type": "string",
-                        "maxLength": 80,
-                        "description": "Only when the step does not always happen: \"chỉ khi…\"."
-                      },
-                      "repeats": {
-                        "type": "array",
-                        "maxItems": 12,
-                        "items": {
-                          "type": "string",
-                          "maxLength": 64
-                        },
-                        "description": "Ids of the recurring tasks that run this step."
+                        "maxLength": 90
                       }
                     }
                   }
                 },
-                "end": {
-                  "type": "object",
-                  "required": [
-                    "text"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "text": {
-                      "type": "string",
-                      "maxLength": 110,
-                      "description": "What the customer or the business gets."
-                    },
-                    "where": {
-                      "type": "array",
-                      "maxItems": 6,
-                      "items": {
-                        "type": "string",
-                        "maxLength": 40
-                      },
-                      "description": "The places of the product it shows in."
-                    }
+                "repeats": {
+                  "type": "array",
+                  "maxItems": 16,
+                  "description": "Ids of the recurring tasks that run it. They make the row live.",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 64
                   }
                 },
-                "money": {
-                  "type": "string",
-                  "maxLength": 120,
-                  "description": "How it brings money, only when it does."
+                "touches": {
+                  "type": "array",
+                  "maxItems": 6,
+                  "description": "What another team, a service or the owner reads, changes or sends to. product and connection (an account such as Facebook) need name. What an assistant here does is counted from its runs: do not write it.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "place",
+                      "how"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "place": {
+                        "type": "string",
+                        "enum": [
+                          "memory",
+                          "knowledge",
+                          "data",
+                          "files",
+                          "task",
+                          "team",
+                          "web",
+                          "browser",
+                          "code",
+                          "customer",
+                          "feedback",
+                          "product",
+                          "connection"
+                        ]
+                      },
+                      "how": {
+                        "type": "string",
+                        "enum": [
+                          "read",
+                          "write",
+                          "use",
+                          "send",
+                          "money"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 40
+                      }
+                    }
+                  }
                 },
                 "gap": {
                   "type": "string",
                   "maxLength": 200,
-                  "description": "What is known not to work or to be missing here, and what would close it."
+                  "description": "What does not work or is missing, and what would close it."
                 },
-                "next": {
+                "more": {
                   "type": "array",
                   "maxItems": 4,
+                  "description": "What this team wants to see here besides: how it earns, where it shows in the product, a rule.",
                   "items": {
-                    "type": "string",
-                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-                  },
-                  "description": "Ids of the flows it leads to."
+                    "type": "object",
+                    "required": [
+                      "label",
+                      "text"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "maxLength": 24
+                      },
+                      "text": {
+                        "type": "string",
+                        "maxLength": 140
+                      }
+                    }
+                  }
+                },
+                "screen": {
+                  "type": "string",
+                  "pattern": "^ui/[a-z][a-z0-9-]{1,47}$",
+                  "description": "A mini app this team wrote for this flow; the row opens it."
                 }
               }
             }
@@ -3009,11 +3058,11 @@
           "remove": {
             "type": "array",
             "maxItems": 24,
+            "description": "Ids of rows to take away.",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-            },
-            "description": "Ids of flows to take away."
+            }
           },
           "restore": {
             "type": "integer",
