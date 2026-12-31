@@ -207,6 +207,19 @@
       }
     },
     {
+      "id": "product",
+      "name": "Product",
+      "description": "A team's product in one place: features, bugs, videos and texts in versions, the repositories and how each is deployed. One press gives an item to the factory team, and the page follows it until it is out. The factory can read the record instead of asking. Needs a factory team to build.",
+      "tags": [
+        "engineering",
+        "operations"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/product"
+      }
+    },
+    {
       "id": "product-loop",
       "name": "Product loop",
       "description": "For a business that builds its own software: on the computer with a factory team, it gives that team the changes a person approved in Small business, shows their progress and questions on the page, hands topics to Marketing and counts token use per team. Needs Small business and a factory team.",

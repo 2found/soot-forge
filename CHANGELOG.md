@@ -3,6 +3,10 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## Unreleased
+
+- **New: product, a tab Sản phẩm for the team that makes something.** Features, bugs, videos and texts in versions; the repositories, their branches and how each is deployed. One press gives an item to the factory, and the page follows it until it is out. The factory can read the record of a team that opens it, so it need not ask where the code is. No key is kept there. product-loop stays for the changes approved on the Business page.
+
 ## 0.37.0 — 2026-12-31
 
 - **marketing: videos go to the factory, and the wait is counted right.** The brief says where the factory finds the video skill, finished files that wait to be posted by hand count as waiting, and an account you post to by hand gets its videos without a sign-in. When every account is full or signed out, nobody is asked to choose an episode.

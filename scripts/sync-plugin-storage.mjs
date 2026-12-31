@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
 export const SOURCE = 'scripts/support/plugin_storage.mjs';
-export const COPIES = ['plugins/crm', 'plugins/marketing', 'plugins/product-loop', 'plugins/small-business', 'plugins/voc']
+export const COPIES = ['plugins/crm', 'plugins/marketing', 'plugins/product', 'plugins/product-loop', 'plugins/small-business', 'plugins/voc']
   .map(dir => `${dir}/tools/lib/plugin-storage.mjs`);
 
 /** The copies that are not the source, byte for byte. */

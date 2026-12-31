@@ -1,0 +1,848 @@
+{
+  "name": {
+    "vi": "Sản phẩm",
+    "en": "Product"
+  },
+  "description": {
+    "vi": "Sản phẩm của đội ở một chỗ: đang làm gì, thuộc phiên bản nào, kho mã ở đâu, triển khai ra sao. Giao việc cho xưởng bằng một nút và theo dõi tới khi ra mắt. Xưởng đọc được thông tin này nên không phải hỏi lại.",
+    "en": "A team's product in one place: what is being made, in which version, where the code is and how it is deployed. Gives work to the factory with one press and follows it until it is out. The factory can read it, so nobody is asked twice."
+  },
+  "keywords": {
+    "vi": [
+      "sản phẩm",
+      "phiên bản",
+      "tính năng",
+      "lỗi",
+      "xưởng",
+      "kho mã",
+      "triển khai",
+      "phát hành"
+    ],
+    "en": [
+      "product",
+      "version",
+      "roadmap",
+      "feature",
+      "bug",
+      "factory",
+      "repository",
+      "deploy",
+      "release"
+    ]
+  },
+  "roles": {
+    "owner": {
+      "tools": [
+        "product_view",
+        "product_get",
+        "product_action",
+        "item_propose",
+        "product_propose",
+        "items_watch"
+      ],
+      "settings": []
+    }
+  },
+  "needs": {
+    "runtime": [
+      "tasks.send",
+      "tasks.read"
+    ],
+    "env": [
+      "FACTORY_TEAM"
+    ]
+  },
+  "storage": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "items",
+        "description": "Việc của sản phẩm: tính năng, lỗi, video, nội dung; đang ở đâu và thuộc phiên bản nào.",
+        "columns": [
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "no",
+            "type": "integer",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "title",
+            "type": "text",
+            "required": true,
+            "search": true
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "required": true,
+            "enum": [
+              "feature",
+              "bug",
+              "video",
+              "content",
+              "other"
+            ]
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "required": true,
+            "enum": [
+              "idea",
+              "planned",
+              "sent",
+              "asking",
+              "stopped",
+              "landed",
+              "live",
+              "done",
+              "dropped"
+            ],
+            "index": true
+          },
+          {
+            "name": "version",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "repo",
+            "type": "text"
+          },
+          {
+            "name": "detail",
+            "type": "text"
+          },
+          {
+            "name": "done_when",
+            "type": "text"
+          },
+          {
+            "name": "source",
+            "type": "text",
+            "enum": [
+              "person",
+              "soot",
+              "voc",
+              "business",
+              "factory"
+            ]
+          },
+          {
+            "name": "work",
+            "type": "text",
+            "description": "Mã việc ở xưởng."
+          },
+          {
+            "name": "request",
+            "type": "text",
+            "unique": true,
+            "description": "Tên của việc mà xưởng tự mở cho đội này."
+          },
+          {
+            "name": "tries",
+            "type": "integer"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          },
+          {
+            "name": "sent_at",
+            "type": "timestamp"
+          },
+          {
+            "name": "ended_at",
+            "type": "timestamp"
+          }
+        ]
+      },
+      {
+        "name": "versions",
+        "description": "Các phiên bản của sản phẩm và điều người dùng được ở mỗi bản.",
+        "columns": [
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "no",
+            "type": "integer",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "goal",
+            "type": "text"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "required": true,
+            "enum": [
+              "planned",
+              "active",
+              "out"
+            ],
+            "index": true
+          },
+          {
+            "name": "target",
+            "type": "text",
+            "description": "Ngày muốn ra, YYYY-MM-DD."
+          },
+          {
+            "name": "out_at",
+            "type": "timestamp"
+          }
+        ]
+      },
+      {
+        "name": "repos",
+        "description": "Kho mã hoặc thư mục của sản phẩm, và cách đưa nó tới người dùng. Không giữ khóa hay mật khẩu.",
+        "columns": [
+          {
+            "name": "place",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "remote",
+            "type": "text"
+          },
+          {
+            "name": "folder",
+            "type": "text"
+          },
+          {
+            "name": "machine",
+            "type": "text"
+          },
+          {
+            "name": "about",
+            "type": "text"
+          },
+          {
+            "name": "base",
+            "type": "text"
+          },
+          {
+            "name": "production",
+            "type": "text"
+          },
+          {
+            "name": "checks",
+            "type": "json"
+          },
+          {
+            "name": "deploy_how",
+            "type": "text",
+            "enum": [
+              "factory",
+              "ci",
+              "person",
+              "none"
+            ]
+          },
+          {
+            "name": "deploy_steps",
+            "type": "text"
+          },
+          {
+            "name": "environments",
+            "type": "json"
+          },
+          {
+            "name": "rollback",
+            "type": "text"
+          },
+          {
+            "name": "needs",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "releases",
+        "description": "Các bản đã phát hành của từng kho, do xưởng báo.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "place",
+            "type": "text",
+            "index": true
+          },
+          {
+            "name": "version",
+            "type": "text"
+          },
+          {
+            "name": "at",
+            "type": "timestamp",
+            "index": true
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "items",
+            "type": "json"
+          }
+        ]
+      },
+      {
+        "name": "brief",
+        "description": "Hồ sơ sản phẩm, một dòng, để xưởng đọc: phiên bản, kho mã, cách triển khai và điều còn thiếu.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "form",
+            "type": "integer"
+          },
+          {
+            "name": "product",
+            "type": "text"
+          },
+          {
+            "name": "about",
+            "type": "text"
+          },
+          {
+            "name": "version_now",
+            "type": "text"
+          },
+          {
+            "name": "version_next",
+            "type": "text"
+          },
+          {
+            "name": "version_goal",
+            "type": "text"
+          },
+          {
+            "name": "version_rule",
+            "type": "text"
+          },
+          {
+            "name": "repos",
+            "type": "json"
+          },
+          {
+            "name": "missing",
+            "type": "json"
+          },
+          {
+            "name": "at",
+            "type": "timestamp"
+          }
+        ]
+      },
+      {
+        "name": "factory_events",
+        "description": "Hàng đợi xưởng ghi vào: việc mở từ phòng của xưởng, thông tin bạn đã nói với xưởng, bản phát hành.",
+        "columns": [
+          {
+            "name": "kind",
+            "type": "text",
+            "required": true,
+            "enum": [
+              "brief",
+              "work",
+              "release"
+            ]
+          },
+          {
+            "name": "request_id",
+            "type": "text"
+          },
+          {
+            "name": "body",
+            "type": "json"
+          },
+          {
+            "name": "at",
+            "type": "timestamp"
+          },
+          {
+            "name": "taken_at",
+            "type": "timestamp",
+            "index": true
+          },
+          {
+            "name": "result",
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "name": "state",
+        "description": "Ghi nhớ của plugin.",
+        "columns": [
+          {
+            "name": "key",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "value",
+            "type": "json"
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": "host",
+  "interface": {
+    "tab": {
+      "label": {
+        "vi": "Sản phẩm",
+        "en": "Product"
+      },
+      "icon": "package",
+      "order": 310
+    },
+    "miniapps": [
+      {
+        "id": "product",
+        "slot": "team.tab",
+        "order": 310,
+        "label": {
+          "vi": "Sản phẩm",
+          "en": "Product"
+        },
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 8 12 3 3 8v8l9 5 9-5Z\"/><path d=\"m3 8 9 5 9-5\"/><path d=\"M12 13v8\"/></svg>",
+        "access": "operator",
+        "data": {
+          "queries": {
+            "view": {
+              "source": "tool",
+              "tool": "product_view"
+            }
+          },
+          "actions": {
+            "act": {
+              "tool": "product_action"
+            }
+          }
+        },
+        "bundle": "page/"
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "product_view",
+      "title": "Xem trang Sản phẩm",
+      "description": "The Sản phẩm page as one model. A Soot reads product_get instead.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/product.mjs",
+          "product_view"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "product_get",
+      "title": "Đọc hồ sơ sản phẩm",
+      "description": "What this team's product is, read before answering about it or asking the factory for work: version customers use now, versions planned with their goal, the repositories (where the code is, branches, checks, how it is deployed), missing (what nobody filled in yet: repos, source, deploy, version), and every open item with where it stands. A null is not known: say so, never guess.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/product.mjs",
+          "product_get"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "product_action",
+      "effects": [
+        "outside"
+      ],
+      "title": "Thao tác trang Sản phẩm",
+      "description": "The owner acting on the Sản phẩm page: add, edit, send, keep, drop, reopen, move or finish an item; versions; repositories; take or drop what was filled in for them. Only the page with an operator viewer may call it: a Soot is refused and uses item_propose or product_propose.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "add",
+              "edit",
+              "send",
+              "keep",
+              "drop",
+              "reopen",
+              "move",
+              "live",
+              "version_add",
+              "version_edit",
+              "version_out",
+              "version_remove",
+              "profile_save",
+              "repo_save",
+              "repo_remove",
+              "offer_take",
+              "offer_drop"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "refs": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            }
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "send": {
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version's ref for move, its fields for version_add and version_edit."
+          },
+          "item": {
+            "type": "object"
+          },
+          "profile": {
+            "type": "object"
+          },
+          "repo": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/product.mjs",
+          "product_action"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "item_propose",
+      "effects": [
+        "inside"
+      ],
+      "title": "Đề xuất một việc",
+      "description": "Put forward something to make or fix: a feature, a bug, a video, a text. It waits on the Sản phẩm page; only the owner's press gives it to the factory. Read product_get first and do not file again what is there. The same title again answers the item that exists.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature",
+              "bug",
+              "video",
+              "content",
+              "other"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 140,
+            "description": "The result in one line."
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Now: how it is and where to see it. Wanted: how it should be."
+          },
+          "done_when": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "What a person can check without reading code, one a line."
+          },
+          "repo": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The place of a repository of this team."
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Who needs it and what for, one line the owner reads."
+          },
+          "source": {
+            "type": "string",
+            "description": "voc when customers reported it.",
+            "enum": [
+              "soot",
+              "voc"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/product.mjs",
+          "item_propose"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "product_propose",
+      "effects": [
+        "inside"
+      ],
+      "title": "Ghi hộ kho mã và triển khai",
+      "description": "Write down what the person told you about their product, its code and how it is deployed, so the factory need not ask. It waits on the Sản phẩm page until the owner presses Nhận. Only what was said or what you read in the repository; leave out what is not known. Never a key, token or password: name it and say where it is kept.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "object",
+            "properties": {
+              "product": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "about": {
+                "type": "string",
+                "maxLength": 300,
+                "description": "What it is and for whom."
+              },
+              "version_now": {
+                "type": "string",
+                "maxLength": 40,
+                "description": "The version customers use now."
+              },
+              "version_rule": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "How versions are numbered."
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "repos": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "properties": {
+                "place": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "Short id: lower case letters, digits, - _ .",
+                  "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+                },
+                "remote": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "Git address without a password in it."
+                },
+                "folder": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "Folder, for code that is in no git host."
+                },
+                "machine": {
+                  "type": "string",
+                  "maxLength": 63,
+                  "description": "The machine that has the folder."
+                },
+                "about": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "What is in it, one line."
+                },
+                "base": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Branch that work goes to."
+                },
+                "production": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Branch that runs for customers."
+                },
+                "checks": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "description": "Commands that must pass."
+                },
+                "deploy_how": {
+                  "type": "string",
+                  "description": "Who deploys: factory, ci (a pipeline of the repository), person, or none.",
+                  "enum": [
+                    "factory",
+                    "ci",
+                    "person",
+                    "none"
+                  ]
+                },
+                "deploy_steps": {
+                  "type": "string",
+                  "maxLength": 2000,
+                  "description": "How it is deployed, in words or commands."
+                },
+                "environments": {
+                  "type": "array",
+                  "maxItems": 6,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "description": "production, staging…"
+                      },
+                      "branch": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 300,
+                        "description": "https address"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                },
+                "rollback": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "description": "How to go back."
+                },
+                "needs": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "description": "NAMES of the keys a deploy needs and where they are kept. Never a value."
+                }
+              },
+              "required": [
+                "place"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/product.mjs",
+          "product_propose"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "items_watch",
+      "effects": [
+        "inside"
+      ],
+      "stands_alone": true,
+      "title": "Theo dõi việc ở xưởng",
+      "description": "Tool-only, no model. Reads where each item given to the factory stands, takes in what the factory wrote (work begun in its own chat for this team, releases, what the person told it), and keeps one card in Cần bạn while an item waits for the owner.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/product.mjs",
+          "items_watch"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "120s",
+        "max_output_bytes": 262144
+      }
+    }
+  ]
+}

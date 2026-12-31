@@ -461,6 +461,32 @@
       }
     }
   },
+  "product": {
+    "line": {
+      "vi": "Việc, phiên bản, kho mã và cách triển khai của sản phẩm",
+      "en": "A product's work, versions, code and how it is deployed"
+    },
+    "gives": [
+      {
+        "vi": "Giao việc cho xưởng bằng một nút, theo dõi tới khi ra mắt",
+        "en": "Gives work to the factory in one press and follows it until it is out"
+      },
+      {
+        "vi": "Xếp tính năng, lỗi, video vào từng phiên bản",
+        "en": "Puts features, bugs and videos into versions"
+      },
+      {
+        "vi": "Ghi kho mã và cách triển khai một lần, xưởng khỏi hỏi lại",
+        "en": "Keeps where the code is and how it goes out, so the factory need not ask"
+      }
+    ],
+    "jobs": {
+      "items-watch": {
+        "vi": "Theo dõi việc đang ở xưởng",
+        "en": "Follow the work at the factory"
+      }
+    }
+  },
   "product-loop": {
     "line": {
       "vi": "Đưa việc bạn đã chọn sang máy có mã nguồn để dựng",
