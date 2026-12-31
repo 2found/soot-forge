@@ -3,7 +3,7 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
-## Unreleased
+## 0.41.0 — 2026-12-31
 
 - **product: Chat sửa mã opens from a repository.** What its code chats start with, what they may do without asking and the copies that can go open over the page, straight on that repository. The app's own settings no longer have repositories.
 - **Plugins stand on shelves.** Customers, business and marketing, documents, web and email, media, software; those for the whole machine stand apart. A card also says what the plugin asks of the computer and which tab it brings, taken from its manifest, so the app can show it before you add it.
