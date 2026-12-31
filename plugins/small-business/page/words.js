@@ -49,7 +49,8 @@ const words = (() => {
     goal: 'Đề xuất cho mình một mục tiêu sáu tuần tới cho sản phẩm của đội: đo bằng số nào, đang ở đâu, đích là bao nhiêu. Thiếu thông tin thì hỏi mình ngắn gọn. Xong thì để mục tiêu ở tab Kinh doanh cho mình duyệt.',
     numbers: 'Mình muốn nối số đang theo dõi vào tab Kinh doanh. Hỏi mình từng câu ngắn: số nào, đang ghi ở đâu, rồi nối giúp mình.',
   };
-  const REVISE = (title, id, note) => `Sửa mục tiêu đang chờ mình duyệt "${title}" (${id}): ${note}\nGiữ nguyên phần còn lại, sửa ngay bản nháp đó rồi để mình duyệt.`;
+  /** The owner's short words for the team's talk, and the whole instruction as data. */
+  const REVISE = (title, id, note) => ({ text: `Sửa mục tiêu “${title}”: ${note}`, data: { goal: id, instruction: `Sửa mục tiêu đang chờ mình duyệt "${title}" (${id}): ${note}\nGiữ nguyên phần còn lại, sửa ngay bản nháp đó rồi để mình duyệt.` } });
   const ASKING = 'Đội đang nghĩ…', ASKED = 'Đội đã nhận.';
   const ASK_FAILED = 'Đội chưa trả lời được. Mở trò chuyện để xem vì sao.', ASK_OLD = 'App này chưa nhắn đội từ đây được. Mở trò chuyện và nhắn đội.';
   const REFUSED = {

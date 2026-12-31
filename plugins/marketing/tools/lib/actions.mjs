@@ -8,7 +8,7 @@ import { fail, eq } from './store.mjs';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { libraryRoot, readText, writeText, exists, segments } from './root.mjs';
 import { saveBrand } from './brand-sheet.mjs';
-import { itemRow, putItem, refFor, itemDir, slugify, markRadar, appendVideo, refreshIndex, loadSetup, askText, tiktokChannelId, normalTarget, targetOf, targetLabel, changelogSection, TZ, FORMATS, ITEM_REF, CHANNEL_KEY } from './library.mjs';
+import { itemRow, putItem, refFor, itemDir, slugify, markRadar, appendVideo, refreshIndex, loadSetup, askText, askWords, tiktokChannelId, normalTarget, targetOf, targetLabel, changelogSection, TZ, FORMATS, ITEM_REF, CHANNEL_KEY } from './library.mjs';
 import { fold as foldAccents } from './guard.mjs';
 import { setPause, setRules, deskState, rulesFor, stopReleases, holdApproved, LOCAL_ID } from './bundle.mjs';
 import { gather, cellFor, isoWeek } from './desk.mjs';
@@ -527,5 +527,5 @@ async function create(input, { store, env, now, team }) {
   }
   const m = row.meta ?? {};
   const ask_text = askText({ ref, to, format: input.format, topic, channels, series, tiktok: setup.tiktok_accounts.map(a => tiktokChannelId(a.handle)), target: m.target ?? target, source: m.source_kind ?? source, changelog: m.version ?? null, notes: m.changelog ?? null });
-  return { ok: true, op: 'create', ref, to, stage: 'making', state: 'asked', ask_text, channels, ...(target ? { target: { ...target, label: targetLabel(target) } } : {}), ...(replayed ? { replayed: true } : {}), dir: row.meta?.dir ?? null };
+  return { ok: true, op: 'create', ref, to, stage: 'making', state: 'asked', ask_text, ask_words: askWords({ format, topic, source: m.source_kind ?? source }), channels, ...(target ? { target: { ...target, label: targetLabel(target) } } : {}), ...(replayed ? { replayed: true } : {}), dir: row.meta?.dir ?? null };
 }

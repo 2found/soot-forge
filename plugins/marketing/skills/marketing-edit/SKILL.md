@@ -38,13 +38,20 @@ named in the weekly report; it is never published to fill a slot.
 
 ## Work from the Marketing desk
 
-The desk's "Tạo nội dung" sends you a message in the founder's thread with an
-item ref (`MK-…`), the format, the topic and the channels. Hand it
+Every button on the desk that asks the team sends you, in the founder's thread,
+the founder's short words followed by a JSON block: `instruction` says what to
+do, `ref` (or `campaign`, `channel`) names the thing. Follow the `instruction`;
+answer in the founder's words, without repeating the block.
+
+For "Tạo nội dung" the instruction carries an item ref (`MK-…`), the format, the
+topic and the channels. Hand it
 on in the same turn: a task for the Writer (blog, social, community,
 newsletter, launch) or the Producer (video) that names the ref, so the item save the
 Writer or Producer makes lands on that item. Copy the ask's own lines into the task (the
-community target and its rules, and for a launch the release notes the ask
-carries at its end: the Writer has no file tool). Send it with `task` op
+community target and its rules, and for a launch the release notes the
+instruction carries at its end, or, when it says they are too long for it, the
+`release_notes` of `page_view {view: "item", ref}`: the Writer has no file
+tool). Send it with `task` op
 `send` (or `create` with `start_now`), then end your turn with one line on who
 has it. Do not wait for the Writer in the same turn, and do not check on it
 with `page_view` or `task` again: its reply comes back to this thread as a new

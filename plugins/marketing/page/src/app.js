@@ -16,6 +16,8 @@ import * as P from './preview.js';
 import { createMedia } from './media.js';
 import * as E from './edit.js';
 import * as G from './settings-ui.js';
+import * as Camp from './campaigns.js';
+import * as Setup from './setup-sheet.js';
 
 const soot = /** @type {any} */ (window).soot;
 const h = soot.el;
@@ -31,7 +33,7 @@ const S = {
   summary: /** @type {any} */ (null), views: /** @type {Record<string, any>} */ ({}), error: /** @type {any} */ (null), tabError: /** @type {any} */ (null),
   approvals: /** @type {any[] | null} */ (null), cards: /** @type {number | null} */ (null), approvalsWhy: /** @type {string | null} */ (null),
   lib: { node: /** @type {string | null} */ (null), pane: 'list', detail: /** @type {any} */ (null), error: /** @type {any} */ (null), loading: false },
-  week: /** @type {string | null} */ (null), more: { blockers: false }, olderLive: false,
+  week: /** @type {string | null} */ (null), more: { blockers: false, campaigns: false }, olderLive: false,
   sheet: /** @type {any} */ (null), toast: /** @type {any} */ (null),
   busy: /** @type {Record<string, boolean>} */ ({}), rids: /** @type {Record<string, string>} */ ({}), arm: /** @type {Record<string, number>} */ ({}), seq: 0, sumSeq: 0,
 };
@@ -39,7 +41,9 @@ const ctx = () => ({ now: Date.now(), hubless: S.summary?.mode === 'hubless' || 
 /** P2: what the team can do, as the desk last learned it (null = not known yet). */
 const ability = (k) => S.summary?.abilities?.[k] ?? null;
 const toLead = (text) => soot.open(`soot://new?text=${encodeURIComponent(text)}`);
-const NOTE_ASKED = 'Đã nhờ đội. Trả lời nằm trong cuộc trò chuyện của màn hình này.';
+const NOTE_ASKED = 'Đã nhờ đội. Trả lời nằm ở Trò chuyện của đội.';
+/** A new item's ask: the person's short words, and the whole instruction for the team. The same input every resend. */
+const itemAsk = (o, ref) => ({ text: o.ask_words, data: { ref, instruction: o.ask_text } });
 const VIEW_OF = { today: 'today', content: 'content', channels: 'channels', library: 'library', numbers: 'numbers' };
 
 // ---------- small parts ----------
@@ -57,8 +61,8 @@ function cm(ch, off) {
 const sq = (tone, name) => h('span', { class: `mk-sq ${tone ?? ''}` }, ic(name, 's14'));
 const tag = (text, tone) => (text ? h('span', { class: `mk-tag ${tone ?? 'idle'}` }, text) : null);
 /** A list row; with onClick it is a button-like row (Enter and Space press it). */
-function row({ lead, title, sub, end, onClick, wrap = false, cls = '' }) {
-  return h('div', { class: `mk-row ${onClick ? 'click' : ''} ${cls}`, role: onClick ? 'button' : null, tabindex: onClick ? '0' : null, onclick: onClick },
+function row({ lead, title, sub, end, onClick, wrap = false, cls = '', k }) {
+  return h('div', { class: `mk-row ${onClick ? 'click' : ''} ${cls}`, role: onClick ? 'button' : null, tabindex: onClick ? '0' : null, onclick: onClick, 'data-k': k },
     lead,
     h('div', { class: 'main' },
       h('div', { class: wrap ? 'ttl wrap' : 'ttl' }, title),
@@ -95,13 +99,27 @@ async function readCards() {
 }
 const read = (view, opts = {}) => soot.view('view', { args: M.viewBody(view, { cards: S.cards ?? undefined, ...opts }, S.approvals) }).then(M.output);
 /** The desk's small parts, for the modules that build the jobs, root and preview parts (they never reach into this file). */
-const U = { soot, h, ic, btn, row, sq, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet() };
+const U = { soot, h, ic, btn, row, sq, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet(), renderMain, openSheet, armed, libSource, find: (sel) => sheetHost.querySelector(sel) };
 function tabOpts(tab) {
   if (tab === 'content') return { stage: S.stage ?? undefined, ...(S.stage === 'live' && S.olderLive ? { live: 'all' } : {}) };
   if (tab === 'numbers') return { week: S.week ?? undefined };
   return {};
 }
 
+/**
+ * The open tab's read and, when asked, the header: {view?, summary?, error?}. One read carries both, except Chiến dịch:
+ * it is a page read of its own, so its header is a second one.
+ */
+async function readTab(tab, header) {
+  if (tab === 'campaigns') {
+    const [view, summary] = await Promise.allSettled([Camp.read(U), header ? read('summary') : null]);
+    return { view: view.value, summary: summary.value, error: view.reason ?? summary.reason };
+  }
+  try {
+    const { summary, ...view } = await read(VIEW_OF[tab], header ? { ...tabOpts(tab), with_summary: true } : tabOpts(tab));
+    return { view, summary };
+  } catch (error) { return { error }; }
+}
 /** Read the summary and the open tab (and refresh an open sheet); quiet keeps what is drawn while it reads. */
 async function load({ quiet = false } = {}) {
   const seq = ++S.seq;
@@ -109,16 +127,15 @@ async function load({ quiet = false } = {}) {
   [S.approvals, S.cards] = await Promise.all([readApprovals(), readCards()]);
   const tab = S.tab;
   // One read for the header and the open tab: the hub counts every call against the plugin's budget.
-  let view = null;
-  try { view = await read(VIEW_OF[tab], { ...tabOpts(tab), with_summary: true }); } catch (e) { if (seq === S.seq) { S.error = e; S.tabError = e; } }
+  const { view, summary, error } = await readTab(tab, true);
+  if (error && seq === S.seq) { S.error = error; if (!view) S.tabError = error; }
   // Another read may have begun meanwhile (a tab pressed, the live refresh after a save): the header of this one still
   // counts unless a later read already drew its own. Dropped, a setup just saved read as never made.
-  if (view?.summary && seq > S.sumSeq) { S.summary = view.summary; S.sumSeq = seq; S.error = null; }
+  if (summary && seq > S.sumSeq) { S.summary = summary; S.sumSeq = seq; S.error = null; }
   if (seq !== S.seq) return renderMain();
   if (view) {
-    const { summary, ...rest } = view;
-    if (!summary) S.error = { code: 'unsupported' };
-    S.views[tab] = rest;
+    if (!summary) S.error = error ?? { code: 'unsupported' };
+    S.views[tab] = view;
     S.tabError = null;
     if (tab === 'library' && S.lib.node) await loadNode(S.lib.node, { quiet: true });
   }
@@ -133,12 +150,10 @@ async function loadTab() {
   S.tabError = null;
   renderMain();
   // Pressed before the desk was first read: this read brings the header too.
-  const first = !S.summary;
-  try {
-    const { summary, ...rest } = await read(VIEW_OF[tab], first ? { ...tabOpts(tab), with_summary: true } : tabOpts(tab));
-    S.views[tab] = rest;
-    if (summary && seq > S.sumSeq) { S.summary = summary; S.sumSeq = seq; S.error = null; }
-  } catch (e) { if (seq === S.seq) { S.tabError = e; if (!S.summary) S.error = e; } }
+  const { view, summary, error } = await readTab(tab, !S.summary);
+  if (view) S.views[tab] = view;
+  if (summary && seq > S.sumSeq) { S.summary = summary; S.sumSeq = seq; S.error = null; }
+  if (error && seq === S.seq) { if (!view) S.tabError = error; if (!S.summary) S.error = error; }
   if (seq !== S.seq) return;
   if (tab === 'library' && S.views.library) {
     // Keep the node the founder had open; the first node of the tree otherwise.
@@ -241,9 +256,9 @@ async function pauseChannel(key, paused, b) {
  * Ask the serving Soot (the Editor) in the viewer's own thread with it.
  * The first state change means the host took it; opts.started runs then.
  */
-function ask(text, okText, opts = {}) {
+function ask(body, okText, opts = {}) {
   let told = false;
-  return soot.ask(text, {
+  return soot.ask(body, {
     request_id: opts.request_id,
     onState: () => {
       if (told) return;
@@ -253,7 +268,7 @@ function ask(text, okText, opts = {}) {
     },
   }).catch((e) => {
     // An ask needs the app: a host without it (an older app, a page opened on its own) answers unsupported.
-    if (!told) toast(e?.code === 'gesture_required' ? 'Chưa gửi được cho đội. Bấm nút thêm lần nữa.' : e?.code === 'unsupported' ? 'Chỗ này chưa nhắn được đội. Mở Marketing trong app Soot bản mới rồi bấm lại.' : M.errorText(e), 'err');
+    if (!told) toast(e?.code === 'gesture_required' ? 'Chưa gửi được cho đội. Bấm nút thêm lần nữa.' : e?.code === 'unsupported' ? 'Chỗ này chưa nhắn được đội. Mở Marketing trong app Soot bản mới rồi bấm lại.' : e?.code === 'input_too_large' ? 'Lời nhờ dài quá nên chưa gửi được. Viết ngắn lại rồi gửi.' : M.errorText(e), 'err');
     throw e;
   });
 }
@@ -271,7 +286,13 @@ function head() {
         S.summary?.status?.args?.cards ? btn('Mở Cần bạn', () => soot.open('soot://needs'), { cls: 'link', k: 'status:needs' }) : null)
         : S.error || st ? null : h('div', { class: 'mk-status' }, h('span', { class: 'mk-sk w320 h14' }))),
     // The empty desk has its own button in the middle.
-    S.summary?.status?.code === 'empty' && ['today', 'content'].includes(S.tab) ? null : h('div', { class: 'mk-acts' }, btn('Tạo nội dung', () => openSheet('create', null), { cls: 'primary', icon: 'plus', iconCls: '', k: 'create' })));
+    headAction());
+}
+/** The head's one button: what the open tab makes. An empty list has its own button in the middle. */
+function headAction() {
+  const campaigns = S.tab === 'campaigns';
+  if (campaigns ? S.views.campaigns?.empty : S.summary?.status?.code === 'empty' && ['today', 'content'].includes(S.tab)) return null;
+  return h('div', { class: 'mk-acts' }, btn(campaigns ? 'Tạo chiến dịch' : 'Tạo nội dung', () => openSheet(campaigns ? 'campaign-new' : 'create', null), { cls: 'primary', icon: 'plus', iconCls: '', k: campaigns ? 'campaign:create' : 'create' }));
 }
 function setupMode() { return S.summary?.status?.code === 'setup'; }
 function tiles() {
@@ -347,7 +368,7 @@ function setupState() {
 function failed(e, what) {
   return h('section', null, h('div', { class: 'mk-emptystate' },
     h('h2', null, what === 'desk' ? 'Không mở được Marketing' : 'Không đọc được phần này'),
-    h('p', null, `${M.errorText(e)} Bài và kênh vẫn còn nguyên, chỉ là chưa đọc được.`),
+    h('p', null, `${M.errorText(e)} ${S.tab === 'campaigns' && what === 'tab' ? 'Chiến dịch' : 'Bài và kênh'} vẫn còn nguyên, chỉ là chưa đọc được.`),
     btn('Thử lại', () => load(), { icon: 'refresh', k: 'retry' })),
   h('div', { class: 'mk-libempty' }, support([['Mảnh', 'plugin:marketing:desk'], ['Phần', what === 'desk' ? 'summary' : S.tab], ['Mã lỗi', e?.code ?? 'failed']])));
 }
@@ -365,9 +386,9 @@ function renderMain() {
   else if (!S.summary) body = [tiles(), tabs(), loadingBody()];
   else {
     const v = S.views[S.tab];
-    const inner = S.tabError && !v ? failed(S.tabError, 'tab') : !v ? loadingBody() : TAB[S.tab](v);
+    const inner = S.tabError && !v ? failed(S.tabError, 'tab') : !v ? (S.tab === 'campaigns' ? Camp.loading(U) : loadingBody()) : TAB[S.tab](v);
     // P2: before the setup there is nothing to count or list: the setup card stands alone.
-    body = setupMode() ? [setupState()] : [tabs(), S.tab === 'today' && T.showTiles(S.summary) ? tiles() : null, S.tab === 'library' ? null : sourceNotice(), ...(Array.isArray(inner) ? inner : [inner])];
+    body = setupMode() ? [setupState()] : [tabs(), S.tab === 'today' && T.showTiles(S.summary) ? tiles() : null, ['library', 'campaigns'].includes(S.tab) ? null : sourceNotice(), ...(Array.isArray(inner) ? inner : [inner])];
   }
   mainHost.replaceChildren(h('main', { class: 'mk-page' }, head(), ...body));
   if (inMain && focusKey) /** @type {HTMLElement | null} */ (mainHost.querySelector(`[data-k="${CSS.escape(focusKey)}"]`))?.focus();
@@ -482,7 +503,7 @@ function repliesCard(r) {
 // P2 ---------- Tuần này và tuần sau ----------
 
 function gscAsk(b) {
-  return ask('Nối Search Console cho các trang blog của Marketing (gsc_sync), rồi cho tôi biết cần làm gì.', NOTE_ASKED, { request_id: 'ask-gsc-connect' }).catch(() => {});
+  return ask({ text: 'Nối Google Search Console cho blog', data: { instruction: 'Nối Search Console cho các trang blog của Marketing (gsc_sync), rồi cho tôi biết cần làm gì.' } }, NOTE_ASKED, { request_id: 'ask-gsc-connect' }).catch(() => {});
 }
 function inputRow(inp) {
   const x = M.inputText(inp.code, { ...inp, now: Date.now() });
@@ -793,7 +814,7 @@ function viewNumbers(v) {
   return [table, gaps.length ? card('Để có số người đọc', null, ...gaps) : null];
 }
 
-const TAB = { today: viewToday, content: viewContent, channels: viewChannels, library: viewLibrary, numbers: viewNumbers };
+const TAB = { today: viewToday, content: viewContent, channels: viewChannels, library: viewLibrary, numbers: viewNumbers, campaigns: (v) => Camp.view(v, U) };
 
 // ---------- sheets ----------
 
@@ -824,25 +845,32 @@ function closeSheet() {
   renderSheet();
   if (opener && opener.isConnected) opener.focus();
 }
+/** What a sheet shows, read for its kind. */
+async function sheetData(s) {
+  if (s.kind === 'setup') return { hub: hubSource() };
+  if (s.kind === 'item' || s.kind === 'uncertain') return read('item', { ref: String(s.key).split(':')[0] });
+  if (s.kind === 'channel') return read('channel', { key: s.key });
+  if (s.kind === 'campaign') return Camp.read(U, s.key);
+  if (s.kind === 'campaign-new') return S.views.campaigns ?? Camp.read(U);
+  const [ch, lib] = await Promise.allSettled([S.views.channels ? Promise.resolve(S.views.channels) : read('channels'), S.views.library ? Promise.resolve(S.views.library) : read('library')]);
+  return { channels: ch.status === 'fulfilled' ? ch.value : null, library: lib.status === 'fulfilled' ? lib.value : null };
+}
 async function fetchSheet() {
   const s = S.sheet;
   if (!s) return;
-  try {
-    if (s.kind === 'setup') s.data = { hub: hubSource() };
-    else if (s.kind === 'item' || s.kind === 'uncertain') s.data = await read('item', { ref: String(s.key).split(':')[0] });
-    else if (s.kind === 'channel') s.data = await read('channel', { key: s.key });
-    else if (s.kind === 'create') {
-      const [ch, lib] = await Promise.allSettled([S.views.channels ? Promise.resolve(S.views.channels) : read('channels'), S.views.library ? Promise.resolve(S.views.library) : read('library')]);
-      s.data = { channels: ch.status === 'fulfilled' ? ch.value : null, library: lib.status === 'fulfilled' ? lib.value : null };
-    }
-    s.error = null;
-  } catch (e) { s.error = e; }
+  // A sheet read again (after a write, or the live refresh) keeps the newest answer, whichever comes last.
+  const n = (s.reads = (s.reads ?? 0) + 1);
+  let data = null, error = null;
+  try { data = await sheetData(s); } catch (e) { error = e; }
+  if (n !== s.reads) return;
+  if (!error) s.data = data;
+  s.error = error;
   if (S.sheet === s) renderSheet(true);
 }
 /** A live refresh redraws an open sheet only while nothing in it is being typed. */
 async function refreshSheet() {
   const s = S.sheet;
-  if (!s || s.kind === 'create' || s.kind === 'setup' || s.form.dirty || s.form.editing || P.playing()) return;
+  if (!s || ['create', 'setup', 'campaign-new'].includes(s.kind) || s.form.dirty || s.form.editing || P.playing()) return;
   if (sheetHost.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) return;
   await fetchSheet();
 }
@@ -858,9 +886,9 @@ function renderSheet(focus = false) {
   sheetHost.replaceChildren(h('div', { class: 'mk-scrim', onclick: requestClose }), aside);
   /** @type {HTMLElement|null} */ (focus ? aside.querySelector('#sheet-title') : E.refocus(had, aside))?.focus();
 }
-const sheetLoading = (s) => ({ title: s.kind === 'create' ? 'Tạo nội dung' : s.kind === 'setup' ? SETUP_TITLE() : 'Đang mở…', sub: null, body: [skRow(), skRow(), skRow()], foot: null, w: s.kind === 'setup' ? 'w480' : s.kind === 'create' ? 'w520' : '' });
+const sheetLoading = (s) => ({ title: s.kind === 'create' ? 'Tạo nội dung' : s.kind === 'campaign-new' ? 'Tạo chiến dịch' : s.kind === 'setup' ? Setup.title(S) : 'Đang mở…', sub: null, body: [skRow(), skRow(), skRow()], foot: null,
+  w: s.kind === 'setup' ? 'w480' : ['create', 'campaign', 'campaign-new'].includes(s.kind) ? 'w520' : '' });
 const sheetFailed = (s) => ({ title: 'Không mở được', sub: null, body: [notice('partial', 'x_circle', 'Chưa đọc được mục này', M.errorText(s.error), btn('Thử lại', () => { s.error = null; renderSheet(); fetchSheet(); }))], foot: null });
-const SETUP_TITLE = () => (S.summary?.setup?.saved ? 'Sửa phần khai báo' : 'Bắt đầu marketing');
 
 function planBlock(d) {
   const plan = d.plan ?? [];
@@ -940,7 +968,7 @@ function pretestBlock(s, d, where) {
   // Top of the sheet: a result (or a run) is read before the article. Bottom: the offer to run one.
   const top = ['done', 'running', 'failed'].includes(x.state);
   if ((where === 'top') !== top) return null;
-  const run = (label, cls) => btn(label, () => ask(`Thử bài ${d.ref} (${d.title}) với người đọc giả lập bằng Micro Fish, rồi lưu kết luận vào bài (item_save meta pretest).`, 'Đã nhờ đội thử. Kết luận hiện ở đây khi xong.', { request_id: `pretest-${d.ref}-${d.revision ?? 1}${x.state === 'none' ? '' : `-${Date.now() % 1e6}`}` }).then(() => load({ quiet: true })).catch(() => {}), { cls, icon: 'flask', k: 'pretest:run' });
+  const run = (label, cls) => btn(label, () => ask({ text: `Thử ${M.piece(d.title)} với người đọc giả lập`, data: { ref: d.ref, instruction: `Thử bài ${d.ref} (${d.title}) với người đọc giả lập bằng Micro Fish, rồi lưu kết luận vào bài (item_save meta pretest).` } }, 'Đã nhờ đội thử. Kết luận hiện ở đây khi xong.', { request_id: `pretest-${d.ref}-${d.revision ?? 1}${x.state === 'none' ? '' : `-${Date.now() % 1e6}`}` }).then(() => load({ quiet: true })).catch(() => {}), { cls, icon: 'flask', k: 'pretest:run' });
   const h3 = h('h3', null, ic('flask', 's12'), 'Thử với người đọc giả lập');
   switch (x.state) {
     case 'none': return h('div', { class: 'mk-sec' }, h3,
@@ -1174,7 +1202,7 @@ function sheetItem(s) {
     const email = ability('email');
     const n = d.newsletter ?? {};
     const none = n.subscribers === null || n.subscribers === undefined;
-    const send = (cls) => btn('Gửi bản tin…', () => ask(`Gửi bản tin ${d.ref} (${d.title}) tới ${n.subscribers} người đăng ký qua email send. Bản này tôi đã duyệt.`, 'Đã nhờ đội gửi. App Soot hỏi bạn duyệt lần gửi trong Cần bạn.', { request_id: `send-${d.ref}` }).then(() => load({ quiet: true })).catch(() => {}), { cls, icon: 'send', disabled: none, k: 'nl:send' });
+    const send = (cls) => btn('Gửi bản tin…', () => ask({ text: `Gửi ${M.piece(d.title, 'bản tin')} tới ${n.subscribers} người đăng ký. Bản này tôi đã duyệt.`, data: { ref: d.ref, instruction: `Gửi bản tin ${d.ref} (${d.title}) tới ${n.subscribers} người đăng ký qua email send. Bản này tôi đã duyệt.` } }, 'Đã nhờ đội gửi. App Soot hỏi bạn duyệt lần gửi trong Cần bạn.', { request_id: `send-${d.ref}` }).then(() => load({ quiet: true })).catch(() => {}), { cls, icon: 'send', disabled: none, k: 'nl:send' });
     if (n.export) {
       // Exported: the founder sends it with their own tool, so "I sent it" is the one thing left.
       const sent = btn('Đã gửi xong', async () => {
@@ -1199,18 +1227,18 @@ function sheetItem(s) {
     if (canStop) foot.push(stopButton(d.ref, 'Dừng, không đăng'));
     if (signed) foot.push(btn('Sửa kênh', () => openSheet('channel', signed.channel), { k: 'fix' }));
   } else if (d.state === 'stopped') {
-    const b = btn('Nhờ đội mở lại', () => ask(`Mở lại bài ${d.ref} (${d.title}) để làm tiếp.`, NOTE_ASKED).catch(() => {}), { k: 'reopen' });
+    const b = btn('Nhờ đội mở lại', () => ask({ text: `Mở lại ${M.piece(d.title)} để làm tiếp`, data: { ref: d.ref, instruction: `Mở lại bài ${d.ref} (${d.title}) để làm tiếp.` } }, NOTE_ASKED).catch(() => {}), { k: 'reopen' });
     foot.push(h('span', { class: 'note' }), b);
   } else if (d.stage === 'making' && canStop) {
-    // Same words under the same ask-<ref>: the app keeps one request, so a resend never doubles the job.
-    const again = d.ask_text ? btn('Nhắn lại đội', () => ask(d.ask_text, 'Đã nhắn đội. Trả lời nằm trong cuộc trò chuyện của màn hình này.', { request_id: `ask-${d.ref}` }).catch(() => {}), { cls: 'quiet', icon: 'send', k: 'reask' }) : null;
+    // Same input under the same ask-<ref>: the app keeps one request, so a resend never doubles the job.
+    const again = d.ask_text ? btn('Nhắn lại đội', () => ask(itemAsk(d, d.ref), 'Đã nhắn đội. Trả lời nằm ở Trò chuyện của đội.', { request_id: `ask-${d.ref}` }).catch(() => {}), { cls: 'quiet', icon: 'send', k: 'reask' }) : null;
     // A written draft waited for the weekly run and the desk had no way to send it. The team takes it to its one approval.
     const written = d.state === 'drafting' && !d.video && !!(d.langs.length || d.posts.length || d.community || d.newsletter);
 // X and Facebook drafts have no approval card: a reviewed one takes a slot, and the review window shows it before it goes.
     const queued = d.posts.length > 0 && !d.langs.length && !d.community && !d.newsletter;
-    const words = queued ? ['Soát và xếp lịch', `Soát bài ${d.ref} (${d.title}): đạt thì check rồi schedule cho đúng bài này. Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Xong thì bài có giờ đăng ở Lịch; bạn dừng được trước giờ đó.']
-      : ['Gửi duyệt để đăng', `Đưa bài ${d.ref} (${d.title}) đi duyệt để đăng: soát lại, rồi gọi publish_bundle cho đúng bài này.${d.posts.length ? ' Bài X, Facebook thì check rồi schedule.' : ''} Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Thẻ duyệt sẽ hiện trong Cần bạn; bạn duyệt thì bài mới lên.'];
-    const post = btn(words[0], () => ask(words[1], words[2], { request_id: M.requestId(`publish-${d.ref}`), started: closeSheet }).catch(() => {}), { cls: 'primary', icon: 'send', k: 'publish' });
+    const words = queued ? ['Soát và xếp lịch', `Soát bài ${d.ref} (${d.title}): đạt thì check rồi schedule cho đúng bài này. Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Xong thì bài có giờ đăng ở Lịch; bạn dừng được trước giờ đó.', 'Soát và xếp lịch']
+      : ['Gửi duyệt để đăng', `Đưa bài ${d.ref} (${d.title}) đi duyệt để đăng: soát lại, rồi gọi publish_bundle cho đúng bài này.${d.posts.length ? ' Bài X, Facebook thì check rồi schedule.' : ''} Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Thẻ duyệt sẽ hiện trong Cần bạn; bạn duyệt thì bài mới lên.', 'Gửi duyệt để đăng'];
+    const post = btn(words[0], () => ask({ text: `${words[3]} ${M.piece(d.title)}`, data: { ref: d.ref, instruction: words[1] } }, words[2], { request_id: M.requestId(`publish-${d.ref}`), started: closeSheet }).catch(() => {}), { cls: 'primary', icon: 'send', k: 'publish' });
     foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Đội đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Đội chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref), written ? post : null);
   } else if (d.state === 'posted') foot.push(h('span', { class: 'note' }, d.format === 'newsletter' ? 'Đã gửi.' : 'Đã lên.'));
   const wide = d.posts.length > 1 && !hand && d.format !== 'community';
@@ -1360,7 +1388,7 @@ function sheetChannel(s) {
       if (st.id === 'sign_in') action = btn(t.button, () => soot.open(st.href ?? 'soot://settings/browser'), { icon: 'login', k: 'step:signin' });
       else if (st.id === 'budget') action = btn(t.button, () => soot.open('soot://needs'), { icon: 'wallet', k: 'step:budget' });
       else if (st.id === 'resume' && t.button) { const b = btn(t.button, () => pauseAccount(st.args.channel, false, b), { icon: 'play', k: 'step:resume' }); action = b; }
-      else if (st.id === 'connect') action = btn(t.button, () => ask(`Nối kênh ${M.CH[ch]} vào máy chủ đăng bài${c.account ? ` (tài khoản ${c.account})` : ''} và cho tôi biết cần làm gì.`, NOTE_ASKED).catch(() => {}), { k: 'step:connect' });
+      else if (st.id === 'connect') action = btn(t.button, () => ask({ text: `Nối kênh ${M.CH[ch]} để đăng bài`, data: { channel: ch, instruction: `Nối kênh ${M.CH[ch]} vào máy chủ đăng bài${c.account ? ` (tài khoản ${c.account})` : ''} và cho tôi biết cần làm gì.` } }, NOTE_ASKED).catch(() => {}), { k: 'step:connect' });
       return h('li', { class: st.done ? 'done' : '' }, h('div', { class: 'grow' }, h('b', null, t.title), h('span', null, t.hint), action ? h('div', null, action) : null));
     }))));
   }
@@ -1499,7 +1527,7 @@ function sheetCreate(s) {
     load({ quiet: true }); // the item exists now, asked or not: the desk stops saying it is empty
     sendAsk(f);
   }, { cls: 'primary', icon: 'send', k: 'cf:send' });
-  return { title: 'Tạo nội dung', sub: ['Giao cho đội'], body, foot: [h('span', { class: 'note' }, 'Đội nhận việc và trả lời trong cuộc trò chuyện của màn hình này.'), send], w: 'w520' };
+  return { title: 'Tạo nội dung', sub: ['Giao cho đội'], body, foot: [h('span', { class: 'note' }, 'Đội nhận việc và trả lời ở Trò chuyện.'), send], w: 'w520' };
 }
 /**
  * Hand the new item to the Editor. The ask follows the create in the same
@@ -1509,112 +1537,13 @@ function sheetCreate(s) {
  */
 function sendAsk(f) {
   const out = f.sent;
-  ask(out.ask_text, f.byHand ? 'Đã giao cho đội viết. Viết xong, bài chờ bạn tự đăng.' : 'Đã giao cho đội. Viết xong, bài chờ bạn duyệt.', {
+  ask(itemAsk(out, out.ref), f.byHand ? 'Đã giao cho đội viết. Viết xong, bài chờ bạn tự đăng.' : 'Đã giao cho đội. Viết xong, bài chờ bạn duyệt.', {
     request_id: `ask-${out.ref}`,
     started: () => { if (S.sheet?.form === f) { closeSheet(); S.tab = 'content'; S.stage = null; load({ quiet: true }); } },
   }).catch(() => { if (S.sheet?.form === f) renderSheet(); });
 }
 
-// P2 ---------- Bắt đầu marketing ----------
-
-const SETUP_CH = [
-  { id: 'facebook', label: 'Facebook', field: 'Trang Facebook', ph: 'Tên trang' },
-  { id: 'tiktok', label: 'TikTok', field: 'Kênh TikTok', ph: '@kenh' },
-  { id: 'x', label: 'X', field: 'Tài khoản X', ph: '@ten' },
-  { id: 'community', label: 'Cộng đồng', field: 'Nơi đăng', ph: 'r/selfhosted, Hacker News, dev.to' },
-  { id: 'newsletter', label: 'Bản tin', field: null, ph: '' },
-];
-const SETUP_ERR = {
-  bad_dir: { key: 'dir', text: 'Thư mục này nằm ngoài thư mục marketing.' },
-  // MARKETING_ROOT is not set: the setup cannot be written anywhere yet. Said at the top of the form, with the fix.
-  needs_credential: { key: 'root', text: 'Chưa chọn thư mục marketing nên đội chưa ghi được gì. Chọn thư mục trong Kho khóa rồi bấm Lưu lại; phần đã nhập vẫn còn.' },
-};
-/** The form's notice when the marketing folder is missing (before Lưu, or after a needs_credential refusal). */
-function rootNotice(f) {
-  const lib = libSource();
-  const missing = f.bad === 'root' || (lib && !lib.ok && lib.error === 'not_configured');
-  if (!missing) return null;
-  return notice('warn', 'folder', 'Chưa chọn thư mục marketing', f.bad === 'root' ? f.badText : 'Đội ghi phần khai báo và bài vào một thư mục trên máy (MARKETING_ROOT). Chọn thư mục trong Kho khóa trước khi lưu; nhập tiếp ở đây cũng được.',
-    btn('Chọn thư mục', () => soot.open('soot://settings/setup?key=MARKETING_ROOT'), { icon: 'folder', k: 'su:root' }));
-}
-function sheetSetup(s) {
-  const f = s.form;
-  const hub = s.data?.hub;
-  const hubOk = !!hub?.ok;
-  // Opened again, the sheet starts from what the team said; what is left empty stays as it was.
-  const was = S.summary?.setup?.saved ? S.summary.setup : null;
-  if (!f.begun) Object.assign(f, { begun: true, ...(was ? { name: was.name, site: was.site ?? '', langs: was.langs?.join(','), blog: was.blog, dir: was.blog_dir ?? undefined } : { name: soot.team?.name?.slice(0, 40) ?? '', site: soot.team?.site ?? '' }) });
-  if (!f.langs) f.langs = 'vi';
-  if (!f.blog) f.blog = hubOk ? 'hub' : 'none';
-  if (f.dir === undefined) f.dir = 'site/posts';
-  if (!f.ch) f.ch = {};
-  const input = (id, label, key, o = {}) => {
-    const el = h(o.area ? 'textarea' : 'input', { id, type: o.area ? null : o.type ?? 'text', rows: o.area ? '3' : null, maxlength: String(o.max ?? 200), placeholder: o.ph ?? '', 'aria-invalid': f.bad === key ? 'true' : null, 'aria-describedby': `${id}-hint`, autocomplete: 'off' });
-    /** @type {any} */ (el).value = f[key] ?? '';
-    el.addEventListener('input', () => { f[key] = /** @type {any} */ (el).value; f.dirty = true; if (f.bad === key) { f.bad = null; el.removeAttribute('aria-invalid'); } });
-    const hint = f.bad === key ? f.badText : typeof o.hint === 'function' ? o.hint() : o.hint;
-    return h('div', { class: 'mk-field' }, h('label', { for: id }, label), el, hint ? h('span', { class: f.bad === key ? 'err-hint' : 'hint', id: `${id}-hint` }, hint) : null);
-  };
-  const body = [];
-  if (f.askClose) {
-    body.push(notice('warn', 'alert', 'Bỏ phần đã nhập?', 'Phần khai báo chưa được lưu. Đóng thì phần bạn vừa nhập mất.',
-      h('div', { class: 'row' }, btn('Nhập tiếp', () => { f.askClose = false; renderSheet(); }, { cls: 'quiet', k: 'su:keep' }), btn('Bỏ', closeSheet, { k: 'su:drop' }))));
-  }
-  const refuse = (bad) => { f.bad = bad.key; f.badText = bad.text; renderSheet(); const at = /** @type {HTMLElement} */ (sheetHost.querySelector('[aria-invalid="true"]')); at?.focus(); };
-  const rn = rootNotice(f);
-  if (rn) body.push(rn);
-  // One row per place: on, it asks for the one thing that place needs.
-  const place = (id, label, on, flip, how, field) => {
-    const bad = f.bad === `ch-${id}` || (id === 'blog' && f.bad === 'dir');
-    return h('div', { class: on ? 'mk-chrow on' : 'mk-chrow' },
-      h('button', { type: 'button', role: 'checkbox', 'aria-checked': String(on), 'data-k': `su:ch:${id}`, onclick: () => { flip(); f.dirty = true; if (bad) f.bad = null; renderSheet(); if (!on) /** @type {HTMLElement} */ (sheetHost.querySelector(`#su-ch-${id}`))?.focus(); } }, label),
-      h('div', { class: 'grow' }, on ? field : null, h('span', { class: bad ? 'err-hint' : 'hint', id: `su-ch-${id}-hint` }, bad ? f.badText : how)));
-  };
-  const text = (id, label, value, set, bad, o = {}) => {
-    const el = h('input', { id: `su-ch-${id}`, type: 'text', maxlength: String(o.max ?? 80), placeholder: o.ph ?? '', 'aria-label': label, 'aria-invalid': f.bad === bad ? 'true' : null, 'aria-describedby': `su-ch-${id}-hint`, autocomplete: 'off' });
-    /** @type {any} */ (el).value = value;
-    el.addEventListener('input', () => { set(/** @type {any} */ (el).value); f.dirty = true; if (f.bad === bad) { f.bad = null; el.removeAttribute('aria-invalid'); } });
-    return el;
-  };
-  // TikTok accounts, once there, are added and bound in the TikTok channel's own sheet.
-  const rows = SETUP_CH.filter(c => !was || c.id !== 'tiktok').map(c => {
-    const st = f.ch[c.id] ?? (f.ch[c.id] = { on: false, value: '' });
-    const how = c.id === 'community' ? 'Đội soạn, bạn đăng' : c.id === 'newsletter' ? 'Bạn bấm gửi; dán danh sách người nhận sau' : hubOk && c.id !== 'tiktok' ? 'Nối vào máy chủ đăng bài sau' : 'Đội soạn, bạn đăng rồi dán link';
-    return place(c.id, c.label, st.on, () => { st.on = !st.on; }, how, c.field ? text(c.id, c.field, st.value, v => { st.value = v; }, `ch-${c.id}`, { ph: c.ph, max: c.id === 'community' ? 300 : 80 }) : null);
-  });
-  const blogOn = f.blog !== 'none';
-  rows.push(place('blog', 'Blog', blogOn, () => { f.blog = blogOn ? 'none' : hubOk ? 'hub' : 'folder'; },
-    f.blog === 'hub' ? 'Duyệt xong, máy chủ đưa bài lên blog theo nhịp' : blogOn ? 'Bài duyệt xong được ghi vào thư mục này trong thư mục marketing' : 'Bài dài trên trang của bạn',
-    [hubOk ? h('div', { class: 'mk-seg', role: 'group', 'aria-label': 'Bài blog lên đâu' }, ...[['hub', 'Máy chủ đăng bài'], ['folder', 'Thư mục site']].map(([v, l]) => btn(l, () => { f.blog = v; f.dirty = true; renderSheet(); }, { pressed: f.blog === v, k: `su:blog:${v}` }))) : null,
-      f.blog === 'folder' ? text('blog', 'Thư mục site', f.dir, v => { f.dir = v; }, 'dir', { ph: 'site/posts', max: 200 }) : null]));
-  body.push(
-    input('su-about', 'Bạn làm gì, cho ai', 'about', { area: true, max: 600, ph: 'Ví dụ: tiệm bánh nhà làm ở Đà Nẵng, bán bánh sinh nhật cho gia đình trẻ', hint: was ? 'Để trống thì giữ như cũ.' : 'Hai ba câu là đủ. Trợ lý đọc phần này trước khi viết.' }),
-    h('div', { class: 'mk-field' }, h('span', { class: 'lb' }, 'Đăng ở đâu'), h('div', { class: 'mk-chrows' }, ...rows),
-      was ? h('span', { class: 'hint' }, 'Kênh không chọn ở đây thì giữ như cũ. Tài khoản TikTok thì thêm ở Kênh đăng › TikTok.') : null),
-    h('div', { class: 'mk-pair' }, input('su-name', 'Tên', 'name', { max: 40, ph: 'Tên người đọc thấy' }), input('su-site', 'Trang web', 'site', { ph: 'tiembanh.vn' })),
-    h('div', { class: 'mk-field' }, h('span', { class: 'lb' }, 'Viết bằng'), h('div', { class: 'mk-seg', role: 'group', 'aria-label': 'Viết bằng' },
-      ...[['vi', 'Tiếng Việt'], ['en', 'English'], ['vi,en', 'Cả hai']].map(([v, l]) => btn(l, () => { f.langs = v; f.dirty = true; renderSheet(); }, { pressed: f.langs === v, k: `su:lang:${v}` })))));
-  const save = btn(was ? 'Lưu' : 'Lưu và tạo bài đầu tiên', async () => {
-    const bad = ['about', 'blog', 'channels'].map(x => M.setupProblem(x, f)).find(Boolean);
-    if (bad) { refuse(bad); return; }
-    f.bad = null;
-    const out = await act('setup', { setup: M.setupFields(f) }, save, {
-      // A refusal about one field goes back to that field; a write failure stays a toast and keeps the input.
-      onError: (e) => { const x = SETUP_ERR[e?.code]; if (!x) return false; refuse(x); return true; },
-    });
-    if (!out) return;
-    f.dirty = false;
-    // The first post starts from the places just chosen.
-    await load({ quiet: true });
-    if (S.sheet !== s) return;
-    if (was) closeSheet(); else openSheet('create', null);
-    toast('Đã lưu');
-  }, { cls: 'primary', k: 'su:save' });
-  return { title: SETUP_TITLE(), sub: null, body, foot: [h('span', { class: 'note' }, was ? '' : 'Không có gì được đăng khi bạn chưa duyệt.'), save], w: 'w520' };
-}
-
-const SHEET = { item: sheetItem, uncertain: sheetUncertain, channel: sheetChannel, create: sheetCreate, setup: sheetSetup };
-
+const SHEET = { item: sheetItem, uncertain: sheetUncertain, channel: sheetChannel, create: sheetCreate, setup: (s) => Setup.sheet(s, U), campaign: (s) => Camp.sheet(s, U), 'campaign-new': (s) => Camp.createSheet(s, U) };
 
 // ---------- toast, keys, start ----------
 

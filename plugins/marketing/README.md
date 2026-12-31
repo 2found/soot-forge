@@ -76,14 +76,14 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs` (no network, no posts).
 
 ## The Marketing desk
 
-The plugin is the tab **Marketing** in the room of every team that has it, with two
-choices in it. The `desk` mini app (**Nội dung**, the first one) is the
-founder's one screen for the team's work: **Hôm nay** (why a post has not gone
-out, most urgent first; what is being made; today's slots; what just went
-out), **Nội dung** (every item by stage: idea, making, approval, scheduled,
-live), **Kênh đăng** (who posts where, each channel a cell with its state,
-each cell a sheet with the fix, the pace and what waits), **Thư viện** (the marketing
-folder: posts, video series and campaigns, radars, `videos.csv`) and **Số liệu**
+The plugin is the tab **Marketing** in the room of every team that has it. Its
+one mini app, `desk`, is the founder's screen for the team's work: **Hôm nay**
+(why a post has not gone out, most urgent first; what is being made; today's
+slots; what just went out), **Nội dung** (every item by stage: idea, making,
+approval, scheduled, live), **Chiến dịch** ([Campaigns](#campaigns)), **Kênh
+đăng** (who posts where, each channel a cell with its state, each cell a sheet
+with the fix, the pace and what waits), **Thư viện** (the marketing folder:
+posts, video series and campaigns, radars, `videos.csv`) and **Số liệu**
 (the week per channel). One team markets one product, so nothing here asks which. The
 page is built on the kit (`_kit/miniapp.css`, `--kit-*` tokens, light and dark)
 from `page/src/` into the classic script `page/app.js` by
@@ -104,6 +104,12 @@ newsletter list, written to `newsletter/subscribers.csv`; it answers
 only a count). None of them publishes. **Tạo nội
 dung** writes the item, then asks the serving Soot in the founder's own thread
 (`soot.ask`, request id `ask-<ref>`) to hand it to the Writer or the Builder.
+
+Every ask a page sends is `{text, data}`: `text` is what the person reads in the
+team's talk (their words, no ref, tool or role name), `data.instruction` is what
+the team does. `create` and the item view answer both as `ask_words` and
+`ask_text`. Release notes too long for one ask (8 KiB) are not cut: the
+instruction names the item view's `release_notes`.
 
 **Which Soot serves it.** The host serves a plugin mini app once per runtime: the
 candidates are the Soots that select this plugin, were granted `page_view`, are
@@ -159,7 +165,7 @@ revoke it in the Soot's grants if it was pressed.
 `bundles` (approved sets) and `releases` (one row per post and slot, with its
 intent); the desk's pause and per-channel pace live in `settings` keys.
 
-Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/tests/*.test.mjs plugins/marketing/campaigns/tests/*.test.mjs`.
+Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/tests/*.test.mjs`.
 
 ## Phase 2: more kinds, pre-test, hubless, setup, learning, replies
 
@@ -395,11 +401,7 @@ metrics, facts, channels, settings and the tables later phases fill). The
 Marketing desk shows these posts as its items (Nội dung, with the `P-…` ref).
 With a marketing folder, the desk runs in hubless mode (see Phase 2). The earlier **Bài viết**, **Hàng đợi** and **Kênh đăng bài** mini apps
 are replaced by the desk; `page_view {page: posts|queue}` and their
-`page_action` ops still answer for an older client. **Chiến dịch**
-(`campaigns`) is the second choice of the tab, from its
-own bundle `campaigns/`, and shows the next step of each campaign and "Mở
-Kho khóa" when `PRODUCT_MARKETING_KEY` (an `agent_marketing` key; the deprecated
-shared `PRODUCT_ADMIN_KEY` still works as a fallback) is missing.
+`page_action` ops still answer for an older client.
 
 ```text
 draft_save → check (guard + editor verdict) → schedule → due (tool-only schedule)
@@ -435,8 +437,15 @@ bound; the new tools never forward.
 
 ## Campaigns
 
-The **Chiến dịch** mini app (`campaigns`, also on the Marketing tab) and
-`campaign_save` make a campaign: a goal (`signups`, `first_topups`, `clicks`
+The desk's **Chiến dịch** tab (read: `page_view {page: "campaigns",
+campaign?}`; writes: the `campaign_save` and `campaign_refresh` ops) lists the
+campaigns by phase, opens one with its goal and its channels' links, asks the
+team to write for it, and stops or resumes it. It links to Kho khóa when
+`PRODUCT_MARKETING_KEY` (an `agent_marketing` key; the deprecated shared
+`PRODUCT_ADMIN_KEY` still works as a fallback) is refused or missing. Stopping
+a campaign stops the counting only: posts already published or scheduled stay.
+
+`campaign_save` makes a campaign: a goal (`signups`, `first_topups`, `clicks`
 or `published` with a target), channels, dates, a token budget and one short
 link per channel made by the product api (`POST /admin/links`, `{code, url}`),
 tagged `utm_source=<channel>`, `utm_medium=blog|social`, `utm_campaign=<id>`.

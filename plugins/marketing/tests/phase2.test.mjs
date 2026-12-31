@@ -327,6 +327,24 @@ test('launch: blog + X + Show HN in one approval; after Duyệt the Show HN is i
   assert.equal(ok.state, 'posted');
 });
 
+test('an ask reads as the person\'s words; release notes too long for one ask are named where to read, never cut', async () => {
+  const w = await world();
+  await declare(w, WITH_TARGETS);
+  const sent = (o) => Buffer.byteLength(JSON.stringify({ text: o.ask_words, data: { ref: o.ref, instruction: o.ask_text } }));
+  const post = await w.act({ op: 'create', format: 'social', topic: 'Bánh Tết năm nay' });
+  assert.equal(post.ask_words, 'Viết bài mạng xã hội: Bánh Tết năm nay');
+  assert.equal((await w.view({ view: 'item', ref: post.ref, approvals: [] })).ask_words, post.ask_words, 'a resend says the same');
+  assert.equal((await w.act({ op: 'create', format: 'newsletter' })).ask_words, 'Viết bản tin tuần này', 'no week code in the words');
+  const notes = `- ${'Đọc được khi không có mạng. '.repeat(600)}`.trim();
+  const long = await w.act({ op: 'create', format: 'launch', source: 'paste', changelog: notes });
+  assert.ok(sent(long) <= 8192, `${sent(long)} bytes`);
+  assert.doesNotMatch(long.ask_text, /Đọc được khi không có mạng/);
+  assert.match(long.ask_text, new RegExp(`page_view \\{view: "item", ref: "${long.ref}"\\}, trường release_notes`));
+  const item = await w.view({ view: 'item', ref: long.ref, approvals: [] });
+  assert.equal(item.release_notes, notes);
+  assert.equal(item.ask_text, long.ask_text);
+});
+
 test('launch and create non-happy: a launch with no changelog to read, an unknown target; create names a launch and the week\'s newsletter itself', async () => {
   const w = await world();
   await declare(w, WITH_TARGETS);

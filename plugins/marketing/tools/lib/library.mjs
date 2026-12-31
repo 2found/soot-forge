@@ -634,8 +634,22 @@ const SOCIAL_SAVED = ' X and Facebook parts never go in publish_bundle: check, t
 /** Where a reviewed social draft goes: publish_bundle takes none. */
 export const SOCIAL_NEXT = 'Bài X, Facebook: check đạt thì schedule; kênh bạn tự đăng thì để đó, bài đã chờ sẵn trên trang Marketing.';
 
-/** What the desk asks the Editor for a new item. One function: a resend from the item sheet says the same words. */
-export function askText({ ref, to, format, topic, channels = [], series = null, target = null, source = null, changelog = null, notes = null, tiktok = [] }) {
+const ASK_WORDS = { blog: 'Viết bài blog', social: 'Viết bài mạng xã hội', video: 'Làm video', community: 'Viết bài cộng đồng', newsletter: 'Viết bản tin', launch: 'Soạn gói ra mắt' };
+/** The ask as the person reads it in the team's talk: their words, with no ref, tool or role name. */
+export const askWords = ({ format, topic, source = null }) => (format === 'newsletter' && source === 'week' ? 'Viết bản tin tuần này' : `${ASK_WORDS[format]}: ${topic}`);
+
+/** The most an ask's input holds; the desk sends {text: askWords, data: {ref, instruction: askText}}. */
+const ASK_BYTES = 8192;
+/**
+ * What the desk asks the Editor for a new item. One function: a resend from the item sheet says the same words. Release
+ * notes that do not fit in one ask are not cut: the ask names where to read them (page_view's item, release_notes).
+ */
+export function askText(a) {
+  const text = instruction(a);
+  if (!a.notes || Buffer.byteLength(JSON.stringify({ text: askWords(a), data: { ref: a.ref, instruction: text } })) <= ASK_BYTES) return text;
+  return instruction({ ...a, notes: null, notesAt: `page_view {view: "item", ref: "${a.ref}"}, trường release_notes` });
+}
+function instruction({ ref, to, format, topic, channels = [], series = null, target = null, source = null, changelog = null, notes = null, notesAt = null, tiktok = [] }) {
   // TikTok goes out per account: the ask names the team's tiktok-<handle> channels, the ones video_import takes.
   channels = channels.flatMap(c => (c === 'tiktok' && tiktok.length ? tiktok : [c]));
   const who = to === 'producer' ? 'Producer' : 'Writer';
@@ -646,7 +660,7 @@ export function askText({ ref, to, format, topic, channels = [], series = null, 
     series ? `Series: ${series}.` : null,
     target ? `Nơi đăng: ${targetLabel(target)}${target.rules ? ` (luật: ${target.rules})` : ''}. Lưu bằng item_save community {target: ${JSON.stringify(target.id ?? target)}, title, body}.` : null,
     format === 'newsletter' ? `Nguồn: ${source === 'topic' ? 'chủ đề trên' : 'những gì đã lên trong tuần'}. Lưu bằng item_save newsletter {subject, preheader, body}.` : null,
-    format === 'launch' ? `Nguồn: ${changelog ? `CHANGELOG ${changelog}` : 'ghi chú phát hành'}, chép ở cuối việc này. Chỉ viết điều ghi chú nói. Lưu blog (langs), bài X (posts) và Show HN (community) trong cùng một mục.` : null,
+    format === 'launch' ? `Nguồn: ${changelog ? `CHANGELOG ${changelog}` : 'ghi chú phát hành'}, ${notesAt ? `dài nên không chép ở đây: đọc đủ bằng ${notesAt}, rồi chép vào việc giao đi` : 'chép ở cuối việc này'}. Chỉ viết điều ghi chú nói. Lưu blog (langs), bài X (posts) và Show HN (community) trong cùng một mục.` : null,
     to === 'writer' ? `Writer lưu bằng item_save với ref ${ref}, rồi Editor xem. ${format === 'social' ? SOCIAL_NEXT : format === 'launch' ? `Blog và Show HN xin duyệt một lần bằng publish_bundle. ${SOCIAL_NEXT}` : 'Xin duyệt một lần bằng publish_bundle.'}` : `Producer dựng theo series, để video trong thư mục chiến dịch và nhập bằng video_import vào kênh tiktok-<tài khoản>; máy đăng đăng sau khi duyệt.`,
     format === 'launch' && notes ? `Ghi chú phát hành:\n${notes}` : null,
   ].filter(Boolean).join('\n');

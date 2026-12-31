@@ -15,8 +15,9 @@ const code = names => names.map(n => `\`${n}\``).join(', ');
 
 /** "Business: Overview, Profile", "Customer chats", or a page in the app's Data area. */
 function tabOf(ui = {}) {
-  const pages = (ui.miniapps ?? []).map(m => m.label.en);
-  if (ui.tab) return `**${ui.tab.label.en}**: ${pages.join(', ')}`;
+  // A mini app that carries its tab's own name is not said twice.
+  const pages = (ui.miniapps ?? []).map(m => m.label.en).filter(p => p !== ui.tab?.label.en);
+  if (ui.tab) return pages.length ? `**${ui.tab.label.en}**: ${pages.join(', ')}` : `**${ui.tab.label.en}**`;
   return (ui.miniapps ?? []).map(m => (m.slot === 'data.tab' ? `**${m.label.en}**, in Data` : `**${m.label.en}**`)).join(', ');
 }
 

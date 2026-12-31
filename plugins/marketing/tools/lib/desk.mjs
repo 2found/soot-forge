@@ -13,7 +13,7 @@ import { fail, eq, gte } from './store.mjs';
 import { hubCall, hubBinding, hubSource } from './hub.mjs';
 import { libraryRoot, rootKind, readText, exists } from './root.mjs';
 import { PLATFORM_HOST, signInLink, readProfiles } from './profiles.mjs';
-import { loadSetup, libraryTree, libraryDetail, refFor, videoRows, askText, localId, tiktokChannelId, blogMode, targetLabel, subscriberCount, changelogVersion, blogDirOf, TITLE_MAX, TZ, ITEM_REF, CHANNEL_KEY } from './library.mjs';
+import { loadSetup, libraryTree, libraryDetail, refFor, videoRows, askText, askWords, localId, tiktokChannelId, blogMode, targetLabel, subscriberCount, changelogVersion, blogDirOf, TITLE_MAX, TZ, ITEM_REF, CHANNEL_KEY } from './library.mjs';
 import { deskState, rulesFor, pausedFor, markHubOk, releaseKeyOf, DESK_CHANNELS } from './bundle.mjs';
 import { localDay, localDayStart } from './time.mjs';
 import { profileChoices } from './accounts.mjs';
@@ -699,6 +699,8 @@ async function itemView(W, input, { env, fetchImpl, soot, store }) {
   // A desk item still waiting on its first save: the page can resend the same ask (same words, same ask-<ref>).
   if (it.state === 'asked' && it.meta?.by === 'desk' && it.topic) {
     out.ask_text = askText({ ref: it.ref, to: it.to ?? 'writer', format: it.format, topic: it.topic, channels: it.channels_wanted ?? [], tiktok: W.setup.tiktok_accounts.map(a => tiktokChannelId(a.handle)), series: it.series ?? null, target: it.meta?.target ?? null, source: it.meta?.source_kind ?? null, changelog: it.meta?.version ?? null, notes: it.meta?.changelog ?? null });
+    out.ask_words = askWords({ format: it.format, topic: it.topic, source: it.meta?.source_kind ?? null });
+    if (it.meta?.changelog) out.release_notes = it.meta.changelog;
   }
   return addReview(out, W, it, store);
 }

@@ -91,7 +91,8 @@ next. `inputs` names what is missing, at most two, most useful first:
 | `no_signals` | neither Search Console nor campaign clicks have numbers | say "chưa có số liệu người đọc", never 0 |
 | `video_links` | posted TikTok videos have no link yet | the founder pastes them on the desk; mention the count once |
 
-When the desk asks "Nối Search Console cho các trang blog của bàn Marketing
+When the desk asks "Nối Google Search Console cho blog", with a JSON block whose
+`instruction` says "Nối Search Console cho các trang blog của Marketing
 (gsc_sync), rồi cho tôi biết cần làm gì." (request id `ask-gsc-connect`), call
 `gsc_sync {site, days: 3}` once for the site's Search Console property
 (`sc-domain:<domain>`). Then answer in one or two plain lines:
@@ -105,7 +106,7 @@ numbers fresh.
 
 ## Campaigns
 
-A campaign (saved by the Editor or on the Chiến dịch page, with its goal,
+A campaign (saved by the Editor or on the desk's Chiến dịch tab, with its goal,
 channels, dates and token budget) has one UTM short link per channel, made
 through the product api with the operator's `PRODUCT_MARKETING_KEY`. Saving it
 again fills a link that failed. Without that api the link is the team's own page

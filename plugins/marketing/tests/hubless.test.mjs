@@ -471,7 +471,7 @@ test('the CLI entry talks to plugin storage over HTTP with the per-call token an
   } finally { server.close(); }
 });
 
-test('the declaration: hub optional, Nội dung and Chiến dịch in the one tab Marketing, unguarded page tools, node built-ins only', async () => {
+test('the declaration: hub optional, one mini app in the tab Marketing, unguarded page tools, node built-ins only', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url), 'utf8'));
   const tools = Object.fromEntries(plugin.tools.map(t => [t.name, t]));
@@ -479,7 +479,7 @@ test('the declaration: hub optional, Nội dung and Chiến dịch in the one ta
   assert.equal(plugin.needs.credentials.MARKETING_ROOT.optional, true);
   assert.deepEqual(plugin.interface.tab, { label: { vi: 'Marketing', en: 'Marketing' }, icon: 'megaphone', order: 400 });
   assert.deepEqual(plugin.interface.miniapps.map(p => [p.id, p.slot, p.label.vi, p.group, p.order, p.bundle]), [
-    ['desk', 'team.tab', 'Nội dung', undefined, 400, 'page/'], ['campaigns', 'team.tab', 'Chiến dịch', undefined, 410, 'campaigns/']]);
+    ['desk', 'team.tab', 'Marketing', undefined, 400, 'page/']]);
   const desk = plugin.interface.miniapps[0];
   assert.equal(desk.data.ask, true);
   assert.deepEqual(desk.data.queries, { view: { source: 'tool', tool: 'page_view' }, approvals: { source: 'approval', tool: 'publish_bundle', ref_field: 'ref' }, team_waits: { source: 'attention' } });

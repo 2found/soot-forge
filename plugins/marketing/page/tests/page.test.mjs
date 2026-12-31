@@ -110,7 +110,7 @@ test('every icon the page names exists; markdown is shown as text blocks', async
 
 test('the bundle never fetches, sets text only, has no inline script, style attribute, form or anchor, and links the kit', async () => {
   const files = [...(await readdir(page)), ...(await readdir(new URL('src/', page))).map(n => 'src/' + n)].filter(n => /\.(js|html|css)$/.test(n));
-  assert.deepEqual(files.sort(), ['app.js', 'desk.css', 'index.html', 'src/app.js', 'src/edit.js', 'src/icons.js', 'src/jobs-ui.js', 'src/media.js', 'src/model.js', 'src/preview.js', 'src/review.js', 'src/root-ui.js', 'src/settings-ui.js', 'src/text.js']);
+  assert.deepEqual(files.sort(), ['app.js', 'desk.css', 'index.html', 'src/app.js', 'src/campaign-model.js', 'src/campaigns.js', 'src/edit.js', 'src/icons.js', 'src/jobs-ui.js', 'src/media.js', 'src/model.js', 'src/preview.js', 'src/review.js', 'src/root-ui.js', 'src/settings-ui.js', 'src/setup-sheet.js', 'src/text.js']);
   for (const name of files) {
     const t = await readFile(new URL(name, page), 'utf8');
     assert.doesNotMatch(t, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|import\s*\(/, name);
@@ -129,7 +129,7 @@ test('the bundle never fetches, sets text only, has no inline script, style attr
   const srcAll = (await Promise.all((await readdir(new URL('src/', page))).map(n => readFile(new URL(`src/${n}`, page), 'utf8')))).join('\n');
   const links = new Set([...srcAll.matchAll(/['`](soot:\/\/[^'`$]*)/g)].map(m => m[1]));
   // Phase 2 adds the Lead composer (a draft, never sent), the team's Quyền sheet and a pre-test's report.
-  assert.deepEqual([...links].sort(), ['soot://conversation/', 'soot://needs', 'soot://needs/approve/', 'soot://new?text=', 'soot://settings/browser', 'soot://settings/setup?key=MARKETING_HUB', 'soot://settings/setup?key=MARKETING_ROOT', 'soot://task/', 'soot://team/'].sort());
+  assert.deepEqual([...links].sort(), ['soot://conversation/', 'soot://needs', 'soot://needs/approve/', 'soot://new?text=', 'soot://settings/browser', 'soot://settings/setup?key=MARKETING_HUB', 'soot://settings/setup?key=MARKETING_ROOT', 'soot://settings/setup?key=PRODUCT_MARKETING_KEY', 'soot://task/', 'soot://team/'].sort());
 });
 
 test('the shipped app.js is the current build of src/ and parses as a classic script', async () => {
@@ -317,7 +317,11 @@ test('create: one press writes the item and hands it to the Editor under ask-<re
   await press(d, d.find('[data-k="reask"]'));
   assert.equal(asks().length, 4);
   assert.equal(asks()[3].opts.request_id, `ask-${ref}`);
-  assert.equal(asks()[3].input, asks()[0].input, 'the resend says what the first ask said');
+  assert.deepEqual(asks()[3].input, asks()[0].input, 'the resend says what the first ask said');
+  const { text: words, data } = asks()[0].input;
+  assert.equal(words, 'Viết bài blog: Vì sao bộ này đang được đọc nhiều', 'the talk shows the person\'s words, no ref and no tool');
+  assert.equal(data.ref, ref);
+  assert.match(data.instruction, new RegExp(`^Giao Writer làm bài blog \\(${ref}\\)`));
   assert.equal(w.publishes(), 0);
 });
 

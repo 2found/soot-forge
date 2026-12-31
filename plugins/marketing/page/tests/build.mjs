@@ -8,7 +8,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const src = new URL('../src/', import.meta.url);
 const out = new URL('../app.js', import.meta.url);
-const order = ['icons', 'text', 'model', 'media', 'jobs-ui', 'root-ui', 'review', 'edit', 'preview', 'settings-ui', 'app'];
+const order = ['icons', 'text', 'model', 'campaign-model', 'media', 'jobs-ui', 'root-ui', 'review', 'edit', 'preview', 'settings-ui', 'campaigns', 'setup-sheet', 'app'];
 
 export async function build() {
   const parts = [];

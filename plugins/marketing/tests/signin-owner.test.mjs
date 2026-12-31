@@ -254,7 +254,7 @@ test('AC2.1 desk: an account line shows its profile\'s sign-in from the app; wit
 test('AC2.5 no plugin text points to a place the app does not have, and no sign-in links the Soot\'s browser', () => {
   const files = [];
   const walk = dir => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) walk(p); else if (/\.(m?js|md)$/.test(e.name)) files.push(p); } };
-  for (const d of ['tools', 'page/src', 'campaigns/src', 'skills']) walk(join(root, d));
+  for (const d of ['tools', 'page/src', 'skills']) walk(join(root, d));
   const STALE = [/Cài đặt › Trình duyệt/, /(Mở|ở|vào|app →) Thiết lập/, /Mở trình duyệt của Editor/, /khung bên phải/];
   for (const f of files) {
     const text = readFileSync(f, 'utf8').split('\n').filter(l => !/split\(\//.test(l)).join('\n');

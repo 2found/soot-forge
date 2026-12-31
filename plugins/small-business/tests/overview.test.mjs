@@ -151,6 +151,13 @@ test('the page sends only ops the tool takes, and has buttons and words for ever
   for (const kind of WAITING_ORDER) assert.ok(app.includes(`case '${kind}':`), kind);
 });
 
+test('asking to reword a goal: the owner\'s words for the team\'s talk, the id only in the data', () => {
+  const ask = words.REVISE('Thêm 20 khách mới', 'GL-00000001', 'đích 15 thôi');
+  assert.equal(ask.text, 'Sửa mục tiêu “Thêm 20 khách mới”: đích 15 thôi');
+  assert.equal(ask.data.goal, 'GL-00000001');
+  assert.match(ask.data.instruction, /\(GL-00000001\): đích 15 thôi\nGiữ nguyên phần còn lại/);
+});
+
 test('decisions carry their verdict: hit, waiting for the release, then waiting for its check day', async () => {
   const w = world();
   await w.call('metrics_record', { metrics: [{ key: 'signups', value: 1 }] });

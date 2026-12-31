@@ -369,7 +369,7 @@ function noteForm(/** @type {any} */ s, /** @type {any} */ d, /** @type {any} */
       close();
       return;
     }
-    u.ask(`Gửi lại ${who} sửa bài ${d.ref} (${d.title}): ${note}`, `Đã nhắn ${who} sửa bài này.`, { request_id: `back-${d.ref}-${Date.now() % 1e6}` }).then(close).catch(() => {});
+    u.ask({ text: `Sửa ${M.piece(d.title)}: ${note}`, data: { ref: d.ref, instruction: `Gửi lại ${who} sửa bài ${d.ref} (${d.title}): ${note}` } }, `Đã nhắn ${who} sửa bài này.`, { request_id: `back-${d.ref}-${Date.now() % 1e6}` }).then(close).catch(() => {});
   }, { cls: 'primary', icon: pend ? undefined : 'send', k: 'back:send' });
   return h('div', { class: 'mk-notefoot' },
     h('div', { class: 'mk-field' }, h('label', { for: 'back-note' }, 'Đội cần sửa gì?'), ta),

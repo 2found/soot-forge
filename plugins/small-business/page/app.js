@@ -44,7 +44,8 @@ const rail = r => el('li', { class: r.breached ? 'down' : 'muted' },
   `${r.breached ? 'Vượt ngưỡng' : 'Giới hạn'}: ${r.label} ${W.known(r.limit) ? `${r.good === 'down' ? 'không quá' : 'ít nhất'} ${W.num(r.limit, r.unit)}` : '(chưa đặt ngưỡng)'}${W.known(r.value) ? `, đang ${W.num(r.value, r.unit)}` : ''}`);
 
 function answerForm(w) {
-  const text = el('textarea', { id: 'note', required: true, 'aria-label': 'Điều cần đổi', placeholder: 'Nói rõ điều cần đổi…' });
+  // The note rides twice in the ask (the words and the instruction), which holds 8 KiB: the field stops well before.
+  const text = el('textarea', { id: 'note', required: true, maxlength: '1000', 'aria-label': 'Điều cần đổi', placeholder: 'Nói rõ điều cần đổi…' });
   // app's frame blocks a form's submit (sandbox without allow-forms): the button sends, and Ctrl/Cmd+Enter in the text.
   const send = () => { const note = text.value.trim(); if (note && w.kind === 'goal_draft') reviseGoal(w, note); else if (note) act({ op: 'answer', id: w.id, action: 'redirect', note }, 'Đã gửi góp ý.'); else text.focus(); };
   text.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });

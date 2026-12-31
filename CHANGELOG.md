@@ -5,6 +5,9 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **marketing: Chiến dịch is a tab of the desk**, beside Hôm nay and Nội dung, so Marketing has one row of tabs. A campaign opens in a sheet with its goal and one link per channel, and can be stopped and resumed there. The separate page and its second name "Nội dung" are gone.
+- **What you ask from Marketing and Kinh doanh reads as your own words** in the team's talk, with no codes or tool names; the instructions ride along for the team. The pages say the answer is in the team's Trò chuyện.
+
 **One team per product, with everything it needs. Teams by profession, and the plugin made for them, are gone.**
 
 - **marketing: campaigns work for any product.** Without the product's own API a campaign asks for no key: each channel gets the team's own page with the UTM tags in it, the goal is posts published, and one press asks the team for the first post. Before, it asked for Lohi's API key and linked to lohi2.com. With the API nothing changes; connecting it later turns the links into counted short ones at the next save.

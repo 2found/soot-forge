@@ -36,6 +36,7 @@ export const STAGES = [
 export const TABS = [
   { id: 'today', label: 'Hôm nay', icon: 'activity' },
   { id: 'content', label: 'Nội dung', icon: 'layers' },
+  { id: 'campaigns', label: 'Chiến dịch', icon: 'megaphone' },
   { id: 'channels', label: 'Kênh đăng', icon: 'radio' },
   { id: 'library', label: 'Thư viện', icon: 'folder' },
   { id: 'numbers', label: 'Số liệu', icon: 'chart' },
@@ -45,6 +46,11 @@ export const FORMAT = { blog: 'Bài blog', social: 'Bài mạng xã hội', vide
 export const WHO = { writer: 'Đội', editor: 'Đội', poster: 'Máy đăng', builder: 'Đội', producer: 'Đội', desk: 'Marketing', founder: 'Bạn' };
 /** Who made an item, in words: a Soot by any other id is the team. */
 export const whoText = (/** @type {string | null | undefined} */ by) => (by ? WHO[by] ?? 'Đội' : null);
+/** A piece as the person names it in an ask: its title, never its ref or an address. */
+export const piece = (/** @type {string | null | undefined} */ title, noun = 'bài') => {
+  const t = plainTitle(title).replace(/https?:\/\/\S+/g, '').trim();
+  return t ? `${noun} “${t}”` : `${noun} này`;
+};
 export const LANG = { vi: 'Tiếng Việt', en: 'English' };
 export const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
 export const ITEM_REF = /^MK-[0-9A-Z]{6}$/;

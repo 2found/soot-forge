@@ -298,7 +298,8 @@ test('Gửi lại sửa with no card pending asks the Editor in the viewer\'s ow
   ta.dispatch('input');
   await press(d, k(d, 'back:send'));
   const ask = d.calls.find(c => c.mode === 'ask');
-  assert.match(ask.input, new RegExp(`${hand}.*Đổi nhạc nền`));
+  assert.equal(ask.input.text, 'Sửa bài “Ep 1”: Đổi nhạc nền');
+  assert.match(ask.input.data.instruction, new RegExp(`${hand}.*Đổi nhạc nền`));
   assert.match(ask.opts.request_id, /^back-/);
   assert.equal(d.opened.length, 0);
 });
