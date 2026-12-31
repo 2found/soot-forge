@@ -1409,7 +1409,7 @@
     },
     {
       "name": "page_view",
-      "title": "Xem bàn Marketing",
+      "title": "Xem trang Marketing",
       "description": "The Marketing desk and the Chiến dịch page. Desk: {view: summary|today|content|item|channels|channel|library|numbers, stage?, live?, cursor?, ref?, key?, node?, week?, approvals?, with_summary?}; codes and arguments only, a missing number is null with a why code. Chiến dịch: {page: campaigns, campaign?}; the older posts/queue models: {page, filter?, id?}.",
       "parameters": {
         "type": "object",
@@ -1542,8 +1542,8 @@
     {
       "name": "page_action",
       "effects": ["outside"],
-      "title": "Đổi bàn Marketing",
-      "description": "Desk actions; never publish. Ops: stop {ref}; drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?, channel?, lang?}; mark {file, row, onboard}; create {format, topic, series?, channels?}; scan {}; setup {setup} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
+      "title": "Đổi trang Marketing",
+      "description": "Desk actions; never publish. Ops: stop {ref}; drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?|no_link, channel?, lang?}; mark {file, row, onboard}; create {format, topic, series?, channels?}; scan {}; setup {setup} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1643,6 +1643,9 @@
               "not_posted",
               "sent"
             ]
+          },
+          "no_link": {
+            "type": "boolean"
           },
           "lang": {
             "type": "string",
@@ -3076,7 +3079,7 @@
       "name": "campaign_save",
       "effects": ["outside"],
       "title": "Lưu chiến dịch",
-      "description": "Create or update a campaign {name, goal{metric,target}, channels, starts, ends, token_budget}; makes one UTM short link per channel through the product api (PRODUCT_API_URL, needs PRODUCT_ADMIN_KEY). Saving again fills links that failed.",
+      "description": "Create or update a campaign {name, goal{metric,target}, channels, starts, ends, token_budget}; makes one link per channel: a UTM short link through the product api (PRODUCT_API_URL with PRODUCT_MARKETING_KEY), or without that api the landing page with the UTM tags in it (goal metric published only). Saving again fills links that failed.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3876,7 +3879,7 @@
       },
       "MARKETING_ROOT": {
         "title": "Thư mục marketing",
-        "description": "Thư mục nơi bàn Marketing giữ phần khai báo của đội, giọng văn, bài và danh sách người nhận bản tin; đội chỉ đọc và ghi trong thư mục này. Mặc định là thư mục riêng của đội; chọn thư mục khác nếu bạn muốn mở nó bằng Finder.",
+        "description": "Thư mục nơi đội giữ phần khai báo của đội, giọng văn, bài và danh sách người nhận bản tin; đội chỉ đọc và ghi trong thư mục này. Mặc định là thư mục riêng của đội; chọn thư mục khác nếu bạn muốn mở nó bằng Finder.",
         "from": "operator",
         "optional": true,
         "default": "team_folder"
@@ -4043,6 +4046,7 @@
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>",
         "access": "operator",
         "data": {
+          "ask": true,
           "queries": {
             "view": {
               "source": "tool",
@@ -4758,7 +4762,7 @@
       },
       {
         "name": "library",
-        "description": "Chỉ mục thư viện marketing: các tệp dưới MARKETING_ROOT (bài, chiến dịch video, radar, số liệu) để bàn Marketing mở nhanh, không đọc đĩa mỗi lần.",
+        "description": "Chỉ mục thư viện marketing: các tệp dưới MARKETING_ROOT (bài, chiến dịch video, radar, số liệu) để trang Marketing mở nhanh, không đọc đĩa mỗi lần.",
         "columns": [
           {
             "name": "path",

@@ -5,9 +5,13 @@
 // → {code, url}; GET /admin/analysis/campaigns/:id?from&to → {clicks, signups}.
 // The admin key goes only to PRODUCT_API_URL, an env the operator grants
 // (the Lohi recipe: https://api.lohi2.com); never to an address from input.
+// A product with no such api has campaigns too: each channel's link is the team's own page with the UTM tags in it,
+// and the goal is what the desk counts by itself (published).
 import { fail, eq, inList, needsCredential, skippedFor } from './store.mjs';
 import { fold, platformOf, defaultsFor } from './guard.mjs';
+import { createHash } from 'node:crypto';
 import { channel, getSettings } from './ops.mjs';
+import { DRAFT_PLATFORMS, handRow } from './item-social.mjs';
 
 export const LANDING_DEFAULT = 'https://lohi2.com/';
 export const GOAL_METRICS = ['signups', 'first_topups', 'clicks', 'published'];
@@ -39,9 +43,9 @@ export function targetOf(landing, id, key) {
 }
 
 const API_WHY = {
-  no_api: () => 'Soot chưa biết địa chỉ api của Lohi, hãy điền ở Kho khóa',
-  no_key: () => 'Chưa có khoá quản trị Lohi, hãy thêm ở Kho khóa',
-  forbidden: host => `${host} từ chối khoá quản trị Lohi: hãy thay khoá khác ở Kho khóa (khoá cần quyền tạo liên kết và đọc báo cáo chiến dịch)`,
+  no_api: () => 'Soot chưa biết địa chỉ API của sản phẩm, hãy điền ở Kho khóa',
+  no_key: () => 'Chưa có khóa API của sản phẩm, hãy thêm ở Kho khóa',
+  forbidden: host => `${host} từ chối khóa API của sản phẩm: hãy thay khóa khác ở Kho khóa (khóa cần quyền tạo liên kết và đọc báo cáo chiến dịch)`,
   api_unreachable: host => `${host} không trả lời`,
   api_failed: host => `${host} trả lỗi`,
   api_bad: host => `${host} trả dữ liệu không đúng dạng`,
@@ -88,17 +92,24 @@ export const campaignExists = async (store, id) => typeof id === 'string' && ID_
 export const linksOf = (store, ids) => store.query('links', [inList('campaign', ids)], { limit: 500 });
 
 /** campaign_save: create or update a campaign, then make each missing channel link. */
-export const KEY_WHY = 'Chiến dịch cần khoá API của Lohi để tạo liên kết và đọc số đăng ký.';
+export const KEY_WHY = 'Cần khóa API của sản phẩm để đọc lượt bấm và số đăng ký của chiến dịch.';
 export const noKey = deps => (lohiKey(deps.env) ? null : needsCredential('PRODUCT_MARKETING_KEY', KEY_WHY));
+
+/** Whether the product has an api that makes short links and counts clicks and signups. */
+export const counts = deps => !!lohiKey(deps.env);
+/** The goals the desk can count without that api. */
+export const PLAIN_METRICS = ['published'];
+/** The code of a tagged link nobody shortens: the same campaign and channel always give the same one. */
+const plainCode = (id, key) => `u-${createHash('sha256').update(`${id} ${key}`).digest('hex').slice(0, 12)}`;
 
 export async function campaign_save(input, deps) {
   const { store, now } = deps;
-  const noCred = noKey(deps);
-  if (noCred) return noCred;
+  const plain = !counts(deps);
   const name = typeof input.name === 'string' ? input.name.trim() : '';
   if (!name || name.length > 120) fail('invalid_request', 'name is 1–120 characters.');
   const goal = input.goal ?? {};
   if (!GOAL_METRICS.includes(goal.metric) || !Number.isInteger(goal.target) || goal.target < 1) fail('invalid_request', `goal is {metric: ${GOAL_METRICS.join('|')}, target ≥ 1}.`);
+  if (plain && !PLAIN_METRICS.includes(goal.metric)) fail('invalid_request', 'Sản phẩm chưa nối API nên Soot chỉ đếm được số bài đã đăng; hãy chọn mục tiêu đó.');
   if (!DAY_RE.test(input.starts ?? '') || !DAY_RE.test(input.ends ?? '') || Number.isNaN(Date.parse(input.starts)) || Number.isNaN(Date.parse(input.ends))) fail('invalid_request', 'starts and ends are YYYY-MM-DD.');
   if (input.ends < input.starts) fail('invalid_request', 'ends is on or after starts.');
   if ((Date.parse(input.ends) - Date.parse(input.starts)) / DAY + 1 > MAX_DAYS) fail('invalid_request', `Một chiến dịch dài tối đa ${MAX_DAYS} ngày (api chỉ đọc số trong ${MAX_DAYS} ngày); chia thành hai chiến dịch.`);
@@ -109,7 +120,7 @@ export async function campaign_save(input, deps) {
   if (!keys.length || keys.length > 10) fail('invalid_request', 'channels lists 1–10 channel ids.');
   // An unknown channel is refused here. The bare `tiktok` is only the name of a link (utm_source=tiktok) that every TikTok
   // account's videos carry: it makes no channel row, so no sign-in is asked for an account nobody named.
-  for (const k of keys) { if (k === 'tiktok') { if (!defaultsFor(k)) fail('unknown_channel', `Không có kênh "${k}".`); } else await channel(store, k); }
+  for (const k of keys) { if (k === 'tiktok') { if (!defaultsFor(k)) fail('unknown_channel', `Không có kênh "${k}".`); } else if (plain && DRAFT_PLATFORMS.includes(k)) await handRow(store, k); else await channel(store, k); }
   // One link and one row per platform: two channels on one platform would share the api's numbers.
   const dup = keys.find((k, i) => keys.findIndex(o => platform(o) === platform(k)) !== i);
   if (dup) fail('invalid_request', `Mỗi nền tảng một kênh trong một chiến dịch (${dup} trùng nền tảng ${platform(dup)}).`);
@@ -119,8 +130,9 @@ export async function campaign_save(input, deps) {
   const cur = await store.one('campaigns', [eq('key', id)]);
   // A new name that folds to another campaign's code must not overwrite it.
   if (cur && !input.id && cur.name !== name) fail('conflict', `Đã có chiến dịch mã ${id} ("${cur.name}"); đặt tên khác.`);
-  const landing = input.landing ?? cur?.landing ?? settings.landing ?? LANDING_DEFAULT;
-  if (typeof landing !== 'string' || !/^https:\/\/[^\s]+$/.test(landing) || landing.length > 300) fail('invalid_request', 'landing is an https address.');
+  const landing = input.landing ?? cur?.landing ?? settings.landing ?? (plain ? '' : LANDING_DEFAULT);
+  // A team with no website runs a campaign without links.
+  if (!(plain && landing === '') && (typeof landing !== 'string' || !/^https:\/\/[^\s]+$/.test(landing) || landing.length > 300)) fail('invalid_request', 'landing is an https address.');
   const row = { name, goal: { metric: goal.metric, target: goal.target }, channels: keys, starts: dayStart(input.starts), ends: dayEnd(input.ends), token_budget: budget, landing, state: input.state ?? cur?.state ?? 'active' };
   // A changed budget gets its own 80 % note.
   if (cur) await store.update('campaigns', [eq('key', id)], { ...row, ...((cur.token_budget ?? 0) !== budget ? { budget_told: false } : {}) });
@@ -132,16 +144,30 @@ export async function campaign_save(input, deps) {
   const have = await linksOf(store, [id]);
   let links_error = null;
   for (const key of keys) {
-    if (have.some(l => l.channel === key)) continue;
+    const old = have.find(l => l.channel === key);
+    if (plain) {
+      if (old || !landing) continue;
+      const code = plainCode(id, key), url = targetOf(landing, id, key);
+      try { await store.insert('links', { code, campaign: id, channel: key, post: null, target: url, url }); } catch (e) { if (e.code !== 'conflict') throw e; }
+      have.push({ channel: key, code, url });
+      continue;
+    }
+    // A link from before the api was connected is not counted: the short one takes its place.
+    if (old && !old.code.startsWith('u-')) continue;
     const target = targetOf(landing, id, key);
     const r = await api(deps, 'POST', '/admin/links', { product: deps.team, campaign: id, channel: platform(key), target });
     const ok = r.out && typeof r.out.code === 'string' && /^[A-Za-z0-9_-]{1,16}$/.test(r.out.code) && typeof r.out.url === 'string' && /^https?:\/\//.test(r.out.url);
     if (!ok) { links_error = r.error ?? apiError('api_bad', apiHost(deps)); break; }
+    if (old) {
+      await store.update('links', [eq('campaign', id), eq('channel', key)], { code: r.out.code, target, url: r.out.url });
+      Object.assign(old, { code: r.out.code, url: r.out.url });
+      continue;
+    }
     try { await store.insert('links', { code: r.out.code, campaign: id, channel: key, post: null, target, url: r.out.url }); have.push({ channel: key, code: r.out.code, url: r.out.url }); }
     catch (e) { if (e.code !== 'conflict') throw e; }
   }
   const links = have.filter(l => keys.includes(l.channel)).map(l => ({ channel: l.channel, code: l.code, url: l.url }));
-  const missing = keys.filter(k => !links.some(l => l.channel === k));
+  const missing = plain ? [] : keys.filter(k => !links.some(l => l.channel === k));
   return { id, name, state: row.state, created: !cur, links, ...(missing.length ? { links_missing: missing, links_error } : {}), at: new Date(now).toISOString() };
 }
 
@@ -261,10 +287,14 @@ const summary = (c, now) => ({ id: c.key, name: c.name, starts: c.starts, ends: 
 
 export async function campaignView(input, { store, now, env, soot }) {
   const settings = await getSettings(store);
-  const head = { page: 'campaigns', writer: settings.writer ?? null, editor: soot ?? null, api_host: apiHost({ env }) === 'api' ? null : apiHost({ env }) };
+  const head = { page: 'campaigns', writer: settings.writer ?? null, editor: soot ?? null, api_host: apiHost({ env }) === 'api' ? null : apiHost({ env }), counts: counts({ env }), landing: settings.landing ?? null };
   const all = await store.query('campaigns', [], { order: 'starts', limit: 100 });
   const known = await store.query('channels', [], { limit: 50 });
-  const choices = [...new Set(['blog-lohi', ...known.map(k => k.key)])].sort(byRank).map(key => ({ id: key, label: label(key) }));
+  const api = counts({ env });
+  // Without the product's api a person posts by hand, so the platforms a hand can post on are always there to pick.
+  const byHand = api ? [] : DRAFT_PLATFORMS.filter(p => !known.some(k => platform(k.key) === p));
+  const choices = [...new Set(['blog-lohi', ...known.map(k => k.key), ...byHand])].sort(byRank)
+    .map(key => ({ id: key, label: label(key), known: api || known.some(k => k.key === key) }));
   const ids = input.campaign ? [input.campaign] : all.map(c => c.key);
   const posts = ids.length ? await store.query('posts', [inList('campaign', ids), eq('state', 'published')], { limit: 500 }) : [];
   const urls = [...new Set(posts.map(p => p.url).filter(Boolean))];
@@ -278,9 +308,9 @@ export async function campaignView(input, { store, now, env, soot }) {
       ...head, campaign: { ...summary(c, now), goal: n.goal, token_budget: c.token_budget ?? 0, tokens_used: c.tokens_used ?? 0, landing: c.landing,
         channel_ids: c.channels ?? [], state: c.state },
       totals: n.totals, rows: n.rows,
-      read: c.report ? { at: c.report.at, ok: c.report.ok, error: c.report.ok ? null : c.report.error } : null,
+      read: api && c.report ? { at: c.report.at, ok: c.report.ok, error: c.report.ok ? null : c.report.error } : null,
       links: links.sort((a, b) => byRank(a.channel, b.channel)).map(l => ({ channel: l.channel, label: label(l.channel), url: l.url })),
-      links_missing: (c.channels ?? []).filter(k => !links.some(l => l.channel === k)).sort(byRank).map(label),
+      links_missing: !api ? [] : (c.channels ?? []).filter(k => !links.some(l => l.channel === k)).sort(byRank).map(label),
       choices,
     };
   }

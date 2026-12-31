@@ -255,7 +255,7 @@ const TABS = [
 ];
 const FORMAT = { blog: 'Bài blog', social: 'Bài mạng xã hội', video: 'Tập video', community: 'Bài cộng đồng', newsletter: 'Bản tin', launch: 'Gói ra mắt' };
 // Plain words (glossary, spec §G): the founder reads the team, never internal role names (one general Soot does the work).
-const WHO = { writer: 'Đội', editor: 'Đội', poster: 'Máy đăng', builder: 'Đội', producer: 'Đội', desk: 'Bàn Marketing', founder: 'Bạn' };
+const WHO = { writer: 'Đội', editor: 'Đội', poster: 'Máy đăng', builder: 'Đội', producer: 'Đội', desk: 'Marketing', founder: 'Bạn' };
 /** Who made an item, in words: a Soot by any other id is the team. */
 const whoText = (/** @type {string | null | undefined} */ by) => (by ? WHO[by] ?? 'Đội' : null);
 const LANG = { vi: 'Tiếng Việt', en: 'English' };
@@ -366,19 +366,19 @@ const ERRORS = {
   not_found: 'Không còn thấy mục này. Có thể nó vừa đổi; tải lại để xem bản mới.',
   conflict: 'Mục này vừa đổi ở nơi khác. Tải lại để xem bản mới.',
   bad_url: 'Link chưa đúng dạng.',
-  needs_credential: 'Bàn Marketing còn thiếu một khoá. Mở Kho khóa để nhập.',
-  credential_missing: 'Bàn Marketing còn thiếu một khoá. Mở Kho khóa để nhập.',
+  needs_credential: 'Marketing còn thiếu một khoá. Mở Kho khóa để nhập.',
+  credential_missing: 'Marketing còn thiếu một khoá. Mở Kho khóa để nhập.',
   hub_refused: 'Máy chủ đăng bài không nhận thay đổi này.',
   hub_unreachable: 'Máy chủ đăng bài không trả lời. Thử lại sau ít phút.',
   hub_timeout: 'Máy chủ đăng bài không trả lời kịp. Thử lại sau ít phút.',
   hub_rate_limited: 'Máy chủ đăng bài đang hết lượt đọc trong phút này. Chờ một phút rồi thử lại.',
-  hub_unauthorized: 'Máy chủ đăng bài từ chối khoá của bàn Marketing.',
+  hub_unauthorized: 'Máy chủ đăng bài từ chối khoá của đội.',
   folder_refused: 'Không ghi được vào thư mục site. Kiểm lại thư mục ở Bắt đầu marketing.',
   no_root: 'Chưa chọn thư mục marketing. Chọn ở Kho khóa rồi thử lại.',
   path_refused: 'Thư mục marketing không cho ghi vào đường dẫn này.',
   approval_required: 'Việc này cần bạn duyệt trong Cần bạn.',
   rate_limited: 'Bấm hơi nhanh. Chờ vài giây rồi thử lại.',
-  busy: 'Bàn đang bận. Thử lại sau vài giây.',
+  busy: 'Đội đang bận. Thử lại sau vài giây.',
   owner_unavailable: 'Đội đang không nhận việc. Thử lại sau.',
   not_authorized: 'Bạn không có quyền làm việc này.',
   unsupported: 'Soot trên máy này chưa hỗ trợ việc này. Cập nhật Soot rồi thử lại.',
@@ -388,13 +388,13 @@ const ERRORS = {
   request_in_flight: 'Việc này đang chạy. Chờ một chút rồi bấm lại.',
   input_too_large: 'Nội dung quá dài.',
   gesture_required: 'Màn hình chỉ gửi được khi bạn bấm nút trên đó. Bấm lại nút.',
-  tool_refused: 'Bàn chưa nhận việc này. Thử lại sau ít phút.',
+  tool_refused: 'Đội chưa nhận việc này. Thử lại sau ít phút.',
   ask_failed: 'Đội chưa nhận được tin. Thử lại sau ít phút.',
   profile_in_use: 'Hồ sơ này đang dùng cho một tài khoản TikTok khác. Mỗi tài khoản một hồ sơ.',
   browser_profile_unknown: 'Máy không còn hồ sơ trình duyệt này. Tải lại rồi chọn hồ sơ khác.',
   profiles_unread: 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.',
   handle_invalid: 'Tên tài khoản chỉ gồm chữ, số, dấu chấm và gạch dưới, 2–24 ký tự.',
-  account_exists: 'Bàn đã có tài khoản TikTok này.',
+  account_exists: 'Đội đã có tài khoản TikTok này.',
 };
 /** What a failed call says to the founder. */
 const errorText = (e) => ERRORS[e?.code] ?? 'Chưa làm được. Thử lại sau ít phút.';
@@ -414,7 +414,7 @@ const URLS = {
 const validUrl = (channel, url) => !!URLS[channel]?.test(String(url ?? '').trim());
 const URL_HINT = {
   x: 'Link có dạng https://x.com/<tài khoản>/status/<số>.',
-  facebook: 'Link là địa chỉ bài trên facebook.com.',
+  facebook: 'Bấm vào giờ đăng của bài trên Facebook, rồi chép địa chỉ facebook.com của nó.',
   tiktok: 'Link có dạng https://www.tiktok.com/@<kênh>/video/<số>.',
   reddit: 'Link bài trên Reddit, có dạng https://www.reddit.com/r/<nhóm>/comments/….',
   hn: 'Link có dạng https://news.ycombinator.com/item?id=<số>.',
@@ -446,7 +446,7 @@ function statusText(status, ctx) {
     case 'x_returns': return { tone: 'err', icon: 'x_circle', text: `${a.account ?? 'Tài khoản'} đã đăng xuất: ${a.n} bài về nháp ${when(a.time, now) || 'sớm'} nếu chưa đăng nhập lại.` };
     case 'signed_out': return { tone: 'err', icon: 'x_circle', text: `${a.account ?? CH[a.channel] ?? 'Một kênh'} đã đăng xuất. Bài lên kênh này đang đứng.` };
     case 'paused': return { tone: 'warn', icon: 'pause', text: `Bạn đang tạm dừng mọi lượt đăng${a.since ? ` từ ${when(a.since, now)}` : ''}. Bài đã duyệt nằm chờ.` };
-    case 'setup': return { tone: '', icon: 'activity', text: 'Bàn chưa biết bạn làm gì.' };
+    case 'setup': return { tone: '', icon: 'activity', text: 'Đội chưa biết bạn làm gì.' };
     case 'empty': return { tone: '', icon: 'activity', text: 'Chưa có bài nào. Tạo bài đầu tiên, xong thì nó nằm ở đây chờ bạn duyệt.' };
     case 'approvals': return { tone: 'warn', icon: 'hourglass', text: `${a.n} bài chờ bạn duyệt${a.asks ? `, ${a.asks} câu hỏi chờ bạn trả lời` : ''}${a.cards ? `, ${a.cards} việc của đội chờ bạn trong Cần bạn` : ''}${a.replies ? `, ${a.replies} bình luận cần bạn trả lời` : ''}.${a.posted_today ? ` Hôm nay đã lên ${a.posted_today} bài.` : ''}${next(a.next)}` };
     case 'waits': {
@@ -490,7 +490,7 @@ function tileText(tile, ctx) {
     // The tile counts bài (items), as the Đã lên stage does; the line under it says how many lượt đăng they made.
     case 'published_posts': sub = a.posts ? `${num(a.posts)} lượt đăng trên ${a.channels} kênh` : 'Chưa có lượt đăng nào'; break;
     case 'oldest_wait': sub = `Lâu nhất ${a.hours} giờ`; break;
-    case 'next': sub = ctx.hubless && a.handoff ? `${a.handoff} bài chờ bạn đăng` : a.at ? `Kế tiếp lúc ${when(a.at, ctx.now).replace(/ hôm nay$/, '')}` : a.handoff ? `${a.handoff} bài chờ bạn đăng` : tile.value ? 'Chờ máy đăng hoặc chờ bạn' : 'Chưa có lịch'; break;
+    case 'next': sub = ctx.hubless && a.handoff ? 'Bạn tự đăng' : a.at ? `Kế tiếp lúc ${when(a.at, ctx.now).replace(/ hôm nay$/, '')}` : a.handoff ? 'Bạn tự đăng' : tile.value ? 'Chờ máy đăng hoặc chờ bạn' : 'Chưa có lịch'; break;
     case 'first_fix': sub = `${CH[a.channel] ?? a.channel} ${a.state === 'signed_out' ? 'đăng xuất' : 'tạm dừng'}`; break;
     case 'search_clicks': sub = 'Lượt bấm từ Google'; break;
     // P2: before Search Console, the desk's own UTM links still count clicks; say which number it is.
@@ -603,7 +603,7 @@ function planText(p, ctx, itemStateCode) {
       if (itemStateCode !== 'approval') return { line: 'Chưa gửi duyệt', tag: 'Nháp', tone: 'idle' };
       // With no hub nothing posts itself: the founder posts by hand and pastes the link.
       if (p.via === 'hand') return { line: 'Duyệt xong thì bạn đăng tay rồi dán link', tag: 'Chờ duyệt', tone: 'wait' };
-      if (p.via === 'folder') return { line: 'Duyệt xong thì bàn ghi bài vào thư mục site', tag: 'Chờ duyệt', tone: 'wait' };
+      if (p.via === 'folder') return { line: 'Duyệt xong thì đội ghi bài vào thư mục site', tag: 'Chờ duyệt', tone: 'wait' };
       if (p.via === 'send') return { line: 'Duyệt xong thì bạn bấm gửi', tag: 'Chờ duyệt', tone: 'wait' };
       if (p.via === 'export') return { line: 'Duyệt xong thì bạn xuất ra file rồi gửi bằng công cụ của bạn', tag: 'Chờ duyệt', tone: 'wait' };
       return { line: 'Lên theo nhịp sau khi bạn duyệt', tag: 'Chờ duyệt', tone: 'wait' };
@@ -719,17 +719,17 @@ function cellWhat(c) {
   const ch = CH[c.channel] ?? c.channel;
   switch (c.state) {
     case 'ok': return c.via === 'browser' ? 'Máy đăng bài trên Mac này đăng qua trình duyệt, theo nhịp bên dưới.' : c.channel === 'blog' ? 'Máy chủ đăng bài đưa bài blog đã duyệt lên theo nhịp bên dưới.' : 'Máy chủ đăng bài đăng thẳng bài đã duyệt theo nhịp bên dưới.';
-    case 'folder': return c.dir_ok === false ? `Thư mục site không ghi được. Sửa ở Bắt đầu marketing rồi bài duyệt xong mới ghi vào được.` : `Duyệt xong, bàn ghi bài blog thành file Markdown vào thư mục site. Bạn đưa trang lên như mọi khi; dán link bài khi trang đã lên để có số Google.`;
-    case 'by_hand': return c.channel === 'community' ? 'Đội soạn bài, bạn duyệt rồi tự đăng. Soot không đăng lên Reddit, Hacker News hay dev.to. Dán link bài Reddit thì Soot theo dõi bình luận.' : `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.`;
-    case 'email': return 'Duyệt xong, bạn bấm Gửi bản tin; đội gửi qua email và app Soot hỏi bạn duyệt lần gửi đó một lần nữa. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
-    case 'export': return 'Đội chưa có cách gửi email, nên duyệt xong bàn xuất bản tin ra file để bạn gửi bằng công cụ của bạn. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
-    case 'no_list': return 'Chưa có danh sách người nhận. Dán danh sách vào bàn (mỗi dòng một địa chỉ); bàn chỉ đếm số người, không hiện địa chỉ ra đây.';
+    case 'folder': return c.dir_ok === false ? `Thư mục site không ghi được. Sửa ở Bắt đầu marketing rồi bài duyệt xong mới ghi vào được.` : `Duyệt xong, đội ghi bài blog thành file Markdown vào thư mục site. Bạn đưa trang lên như mọi khi; dán link bài khi trang đã lên để có số Google.`;
+    case 'by_hand': return c.channel === 'community' ? 'Đội soạn bài, bạn duyệt rồi tự đăng. Soot không đăng lên Reddit, Hacker News hay dev.to. Dán link bài Reddit thì Soot theo dõi bình luận.' : `Bạn tự đăng lên ${ch}: đội viết xong thì bài chờ ở Hôm nay để bạn chép, đăng rồi dán link.`;
+    case 'email': return 'Duyệt xong, bạn bấm Gửi bản tin; đội gửi qua email và app Soot hỏi bạn duyệt lần gửi đó một lần nữa. Đội chỉ đếm người nhận, không hiện địa chỉ.';
+    case 'export': return 'Đội chưa có cách gửi email, nên duyệt xong đội xuất bản tin ra file để bạn gửi bằng công cụ của bạn. Đội chỉ đếm người nhận, không hiện địa chỉ.';
+    case 'no_list': return 'Chưa có danh sách người nhận. Dán danh sách vào đây (mỗi dòng một địa chỉ); đội chỉ đếm số người, không hiện địa chỉ ra đây.';
     case 'paused': return 'Bạn đang tạm dừng kênh này. Bài đã duyệt nằm chờ, không có gì tự lên.';
     case 'signed_out': return `Máy đăng mở ${ch} thì gặp trang đăng nhập. Máy đăng không tự đăng nhập, không gõ mật khẩu. Bài đã duyệt đang đứng; quá 48 giờ thì về nháp và cần duyệt lại.`;
     case 'not_connected': return `Tài khoản ${c.account ?? ''} có rồi nhưng chưa nối vào máy chủ đăng bài, nên chưa có bài nào lên kênh này.`;
     case 'no_account': return `Chưa có tài khoản ${ch}.${c.drafts ? ` ${c.drafts} nháp đang chờ.` : ''}`;
-    case 'manual': return c.channel === 'tiktok' ? `Máy đăng chưa có tài khoản TikTok nào. Video xong thì bạn đăng rồi dán link vào đây.` : `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.`;
-    case 'unknown': return c.why === 'hubless' ? `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.` : 'Chưa đọc được máy chủ đăng bài, nên chưa biết kênh này ra sao.';
+    case 'manual': return c.channel === 'tiktok' ? `Máy đăng chưa có tài khoản TikTok nào. Video xong thì bạn đăng rồi dán link vào đây.` : `Bạn tự đăng lên ${ch}: đội viết xong thì bài chờ ở Hôm nay để bạn chép, đăng rồi dán link.`;
+    case 'unknown': return c.why === 'hubless' ? `Bạn tự đăng lên ${ch}: đội viết xong thì bài chờ ở Hôm nay để bạn chép, đăng rồi dán link.` : 'Chưa đọc được máy chủ đăng bài, nên chưa biết kênh này ra sao.';
     case 'off': return c.why === 'no_blog' ? `Chưa có blog: đội chỉ soạn bài mạng xã hội, cộng đồng và bản tin.` : c.channel === 'community' ? 'Chưa đăng lên cộng đồng nào. Thêm nơi đăng ở Sửa phần khai báo.' : c.channel === 'newsletter' ? 'Chưa có bản tin.' : c.why === 'not_chosen' ? `Lúc thiết lập bạn không chọn ${ch}, nên đội không soạn bài cho kênh này.` : 'Chưa dùng kênh này.';
   }
   return '';
@@ -741,7 +741,7 @@ function stepText(s, c) {
     case 'sign_in': return { title: `Đăng nhập ${s.args?.account ?? ch}`, hint: s.args?.profile
       ? `Trên hồ sơ trình duyệt ${s.args.profile}: đăng nhập trên trang vừa mở rồi bấm Tôi đã đăng nhập. Máy đăng tự chạy lại sau đó.`
       : 'Ở Kho khóa › Đăng nhập trình duyệt, chọn hồ sơ của tài khoản này rồi đăng nhập.', button: 'Đăng nhập' };
-    case 'budget': return { title: 'Cho máy đăng đủ ngân sách', hint: 'Bàn chưa đọc được ngân sách của máy đăng. Xem ở Cần bạn nếu nó báo hết.', button: 'Mở Cần bạn' };
+    case 'budget': return { title: 'Cho máy đăng đủ ngân sách', hint: 'Đội chưa đọc được ngân sách của máy đăng. Xem ở Cần bạn nếu nó báo hết.', button: 'Mở Cần bạn' };
     case 'resume': return { title: s.args?.account ? `Bật lại ${s.args.account}` : 'Bật lại kênh', hint: 'Máy đăng nhận bài ở lượt kế tiếp.', button: s.args?.channel ? 'Bật lại' : null };
     case 'connect': return { title: `Nối ${ch} vào máy chủ đăng bài`, hint: 'Đội soạn sẵn các bước cho bạn.', button: 'Nhờ đội' };
     case 'create_account': return { title: `Tạo tài khoản ${ch}`, hint: 'Tài khoản đang có trên máy chủ chỉ đăng cho trang khác.', button: null };
@@ -765,16 +765,16 @@ function cadenceText(cadence, cells) {
 }
 /** The publishing-server row of Kênh đăng. Unbound is a way of working (hubless), not a fault. */
 function hubLine(hub, source, ctx) {
-  if (!hub || hub.error === 'not_configured') return { tone: 'idle', text: 'Chưa nối · bài blog ghi vào thư mục site', fix: 'connect' };
+  if (!hub || hub.error === 'not_configured') return { tone: 'idle', text: 'Chưa nối. Có máy chủ thì bài blog tự lên.', fix: 'connect' };
   if (hub.ok) return { tone: 'ok', text: [`Đăng blog cho ${hub.sites?.length ?? 0} trang`, source?.ms ? `trả lời sau ${num(source.ms)} ms` : null].filter(Boolean).join(' · '), fix: null };
   const last = source?.last_ok_at ? ` · lần cuối đọc được ${when(source.last_ok_at, ctx.now)}` : '';
-  if (hub.error === 'unauthorized') return { tone: 'err', text: `Từ chối khoá của bàn Marketing${last}`, fix: 'connect' };
+  if (hub.error === 'unauthorized') return { tone: 'err', text: `Từ chối khoá của đội${last}`, fix: 'connect' };
   const why = hub.error === 'timeout' ? 'Không trả lời kịp' : hub.error === 'rate_limited' ? 'Hết lượt đọc trong phút này' : 'Không trả lời';
   return { tone: hub.error === 'rate_limited' ? 'wait' : 'err', text: `${why}${last}`, fix: 'retry' };
 }
 /** The máy đăng row of Kênh đăng; its budget and skips are not read yet (null + why). */
 function posterLine(poster, ctx) {
-  if (!poster) return { tone: 'idle', text: 'Chưa có · bài X, Facebook do bạn đăng tay rồi dán link' };
+  if (!poster) return { tone: 'idle', text: 'Chưa nối tài khoản nào. Bài X, Facebook do bạn đăng rồi dán link.' };
   const seen = poster.seen_at ? `Hỏi bài lần cuối ${when(poster.seen_at, ctx.now)}` : 'Chưa thấy máy đăng hỏi bài';
   return { tone: poster.paused ? 'wait' : poster.seen_at ? 'ok' : 'wait', text: `${seen} · ngân sách và lượt bỏ qua: chưa đọc được` };
 }
@@ -913,13 +913,6 @@ function pretestText(p, ctx) {
   }
   return { state: 'none' };
 }
-/** The setup wizard's steps. */
-const SETUP_STEPS = [
-  { id: 'about', label: 'Giới thiệu' },
-  { id: 'blog', label: 'Blog' },
-  { id: 'channels', label: 'Nơi đăng' },
-  { id: 'done', label: 'Xem lại' },
-];
 // ---------- phase 2: what a sheet refuses before it sends (spec §6, §8.2) ----------
 
 /** The kinds grid of Tạo nội dung: six kinds, one choice. */
@@ -931,6 +924,12 @@ const KINDS = [
   { id: 'newsletter', icon: 'mail', label: 'Bản tin', sub: 'Thư gửi người đăng ký' },
   { id: 'launch', icon: 'rocket', label: 'Gói ra mắt', sub: 'Blog, X, Show HN cho bản mới' },
 ];
+/** What Tạo nội dung opens on: the kind for a place the team uses; a team with no blog does not start from a blog post. */
+function firstFormat(setup, cells) {
+  if (setup?.blog && setup.blog !== 'none') return 'blog';
+  const on = (c) => !!cells?.[c] && !['off', 'unused', 'none'].includes(cells[c].state);
+  return on('x') || on('facebook') ? 'social' : on('tiktok') ? 'video' : on('newsletter') ? 'newsletter' : 'social';
+}
 /** Giao việc refuses an empty field here, before anything is written: the field to focus and the toast. */
 function createProblem(f) {
   const has = (v) => !!String(v ?? '').trim();
@@ -964,13 +963,13 @@ function siteUrl(v) {
   return m && !m[1].split('.').some(l => !l || l.startsWith('-') || l.endsWith('-')) ? x : null;
 }
 /**
- * The setup step's first problem, or null. key names the field (its hint turns
+ * One part of the setup form's first problem, or null. key names the field (its hint turns
  * red).
  */
 function setupProblem(step, f) {
   if (step === 'about') {
     if (!String(f.name ?? '').trim()) return { key: 'name', text: 'Ghi tên.' };
-    if (siteUrl(f.site) === null) return { key: 'site', text: 'Chưa phải địa chỉ trang. Ví dụ: quabietnoi.vn' };
+    if (siteUrl(f.site) === null) return { key: 'site', text: 'Chưa phải địa chỉ trang. Ví dụ: tiembanh.vn' };
   }
   if (step === 'blog' && f.blog === 'folder') {
     const dir = String(f.dir ?? '').trim();
@@ -998,7 +997,7 @@ function setupFields(f) {
     channels,
   };
 }
-return { TZ, CHANNELS, CH, CHM, targetText, submitUrl, STAGES, TABS, FORMAT, WHO, whoText, LANG, REQUEST_ID, ITEM_REF, local, dayDiff, when, day, hm, hoursSince, num, weekLabel, requestId, cardCount, compactApprovals, viewBody, actionBody, intentKey, output, unknownOutcome, errorText, validUrl, URL_HINT, communityKind, profileUrl, safeLink, statusText, tileText, blockerText, itemState, itemSub, planText, cellText, signInText, profileChoice, profileHint, tiktokHandle, bindToast, accountText, cellWhat, stepText, cadenceText, hubLine, posterLine, whyText, nodeLabel, NODE_ICON, stageLabel, shiftWeek, blocks, topLine, queryLine, inputText, nextWhy, NEED_LABEL, replyText, PRETEST_NEEDS, pretestText, SETUP_STEPS, KINDS, createProblem, createFields, siteUrl, setupProblem, setupFields };
+return { TZ, CHANNELS, CH, CHM, targetText, submitUrl, STAGES, TABS, FORMAT, WHO, whoText, LANG, REQUEST_ID, ITEM_REF, local, dayDiff, when, day, hm, hoursSince, num, weekLabel, requestId, cardCount, compactApprovals, viewBody, actionBody, intentKey, output, unknownOutcome, errorText, validUrl, URL_HINT, communityKind, profileUrl, safeLink, statusText, tileText, blockerText, itemState, itemSub, planText, cellText, signInText, profileChoice, profileHint, tiktokHandle, bindToast, accountText, cellWhat, stepText, cadenceText, hubLine, posterLine, whyText, nodeLabel, NODE_ICON, stageLabel, shiftWeek, blocks, topLine, queryLine, inputText, nextWhy, NEED_LABEL, replyText, PRETEST_NEEDS, pretestText, KINDS, firstFormat, createProblem, createFields, siteUrl, setupProblem, setupFields };
 })();
 
 // ---- src/media.js ----
@@ -1269,7 +1268,7 @@ function todayRows(/** @type {any} */ v, /** @type {any} */ u, /** @type {{loadi
   if (o.loading) return [skRow(), skRow()];
   if (v?.partial || v?.jobs?.partial) {
     return [h('div', { class: 'mk-row' }, h('div', { class: 'mk-partial grow', role: 'alert' }, ic('x_circle'),
-      h('div', { class: 'grow' }, h('b', null, 'Chưa đọc được việc dựng video'), h('span', null, 'Bàn vẫn hiện bài đang viết; video đang dựng sẽ hiện khi đọc lại được.')),
+      h('div', { class: 'grow' }, h('b', null, 'Chưa đọc được việc dựng video'), h('span', null, 'Đội vẫn hiện bài đang viết; video đang dựng sẽ hiện khi đọc lại được.')),
       btn('Thử lại', o.retry, { k: 'jobs:retry' })))];
   }
   return live(v?.jobs?.rows).map(j => jobRow(j, u));
@@ -1296,8 +1295,8 @@ const T = __text;
 const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
 
 /** The words of a root block: its heading and the one line under it. */
-function rootText(/** @type {any} */ root) {
-  const team = typeof root?.team === 'string' && root.team ? ` ${root.team.charAt(0).toUpperCase()}${root.team.slice(1)}` : '';
+function rootText(/** @type {any} */ root, /** @type {string | undefined} */ name = undefined) {
+  const team = name ? ` ${name}` : '';
   if (!root?.ok) return { head: root?.kind === 'chosen' ? 'Thư mục marketing' : `Thư mục của đội${team}`, line: 'Không đọc được thư mục này.', bad: true };
   if (root.kind === 'chosen') return { head: 'Thư mục bạn chọn', line: `${root.label ? `${root.label}. ` : ''}Máy không sao lưu thư mục này.`, bad: false };
   return { head: `Thư mục của đội${team}`, line: 'Nằm trong dữ liệu máy.', bad: false };
@@ -1307,7 +1306,7 @@ function rootText(/** @type {any} */ root) {
 function rootBlock(/** @type {any} */ root, /** @type {any} */ u) {
   if (!root) return null;
   const { h, ic, btn } = u;
-  const x = rootText(root);
+  const x = rootText(root, u.soot?.team?.name);
   /** @type {string | null} */
   let path = typeof root.path === 'string' ? root.path : null;
   const getPath = async () => {
@@ -2127,7 +2126,7 @@ function hooksBlock(/** @type {any} */ d, /** @type {any} */ f, /** @type {any} 
   if (!['approval', 'handoff', 'weak'].includes(f.kind) || (!hooks.length && !p?.caveat)) return null;
   if (f.kind === 'weak') {
     return h('details', { class: 'mk-disc', 'data-k': 'pv:hooks' }, h('summary', null, ic('right', 's12'), `Vòng thử gần nhất${p?.method ? ` · ${method(p.method)}` : ''}`),
-      h('div', null, h('p', { class: 'muted mk-fine' }, p?.caveat || d.video?.reason || 'Bàn chỉ tính vòng Micro Fish hoặc panel mô phỏng, nên video này vẫn là nháp.')));
+      h('div', null, h('p', { class: 'muted mk-fine' }, p?.caveat || d.video?.reason || 'Đội chỉ tính vòng Micro Fish hoặc panel mô phỏng, nên video này vẫn là nháp.')));
   }
   const bar = Number.isFinite(p?.bar) ? p.bar : null;
   const meter = (/** @type {any} */ score) => {
@@ -2267,7 +2266,7 @@ function footFor(/** @type {any} */ s, /** @type {any} */ d, /** @type {any[]} *
   if (d.state === 'approval' && problem) return out.filter(x => x?.getAttribute?.('data-k') !== 'approve');
   return out;
 }
-return { playing, release, jobOf, kindOf, videoTop, problemOf, postsBlock, thumb, footFor };
+return { playing, release, jobOf, kindOf, card, videoTop, problemOf, postsBlock, thumb, footFor };
 })();
 
 // ---- src/settings-ui.js ----
@@ -2340,7 +2339,7 @@ function windowCard(/** @type {any} */ v, /** @type {any} */ u) {
   const say = h('p', { class: 'mk-fine' }, 'Tới giờ khóa, bài không đổi nữa để Soot đăng đúng bản bạn thấy.');
   if (!W.open) {
     return card('Trước giờ đăng', btn('Sửa', () => { Object.assign(W, { open: true, lead: String(lead), lock: String(lock), bad: null, problem: '' }); u.redraw(); document.getElementById('w-lead')?.focus(); }, { cls: 'link', k: 'window:edit' }),
-      h('div', { class: 'mk-wbody' }, kv([['Xếp lịch', lead ? `sớm ${lead} tiếng trước giờ đăng` : 'Ngay khi duyệt'], ['Khóa sửa', `${lock} phút trước giờ đăng`], ['Nguồn', w.default ? 'Mặc định' : 'Bạn đặt']]), say));
+      h('div', { class: 'mk-wbody' }, kv([['Xếp lịch', lead ? `sớm ${lead} tiếng trước giờ đăng` : 'Ngay khi duyệt'], ['Khóa sửa', `${lock} phút trước giờ đăng`]]), say));
   }
   const field = (/** @type {string} */ id, /** @type {'lead' | 'lock'} */ key, /** @type {string} */ label, /** @type {string} */ unit, /** @type {number[]} */ lim) => {
     const i = /** @type {HTMLInputElement} */ (h('input', { id, type: 'number', class: 'short', min: String(lim[0]), max: String(lim[1]), step: '1', inputmode: 'numeric', 'aria-describedby': `${id}-u`, 'data-k': `window:${key}` }));
@@ -2405,7 +2404,7 @@ const S = {
   lib: { node: /** @type {string | null} */ (null), pane: 'list', detail: /** @type {any} */ (null), error: /** @type {any} */ (null), loading: false },
   week: /** @type {string | null} */ (null), more: { blockers: false }, olderLive: false,
   sheet: /** @type {any} */ (null), toast: /** @type {any} */ (null),
-  busy: /** @type {Record<string, boolean>} */ ({}), rids: /** @type {Record<string, string>} */ ({}), arm: /** @type {Record<string, number>} */ ({}), seq: 0,
+  busy: /** @type {Record<string, boolean>} */ ({}), rids: /** @type {Record<string, string>} */ ({}), arm: /** @type {Record<string, number>} */ ({}), seq: 0, sumSeq: 0,
 };
 const ctx = () => ({ now: Date.now(), hubless: S.summary?.mode === 'hubless' || hubSource()?.error === 'not_configured' });
 /** P2: what the team can do, as the desk last learned it (null = not known yet). */
@@ -2483,8 +2482,9 @@ async function load({ quiet = false } = {}) {
   // One read for the header and the open tab: the hub counts every call against the plugin's budget.
   let view = null;
   try { view = await read(VIEW_OF[tab], { ...tabOpts(tab), with_summary: true }); } catch (e) { if (seq === S.seq) { S.error = e; S.tabError = e; } }
-  // A tab pressed meanwhile reads its own part; the header of this read still counts, or nothing would ever draw it.
-  if (view?.summary && (seq === S.seq || !S.summary)) { S.summary = view.summary; S.error = null; }
+  // Another read may have begun meanwhile (a tab pressed, the live refresh after a save): the header of this one still
+  // counts unless a later read already drew its own. Dropped, a setup just saved read as never made.
+  if (view?.summary && seq > S.sumSeq) { S.summary = view.summary; S.sumSeq = seq; S.error = null; }
   if (seq !== S.seq) return renderMain();
   if (view) {
     const { summary, ...rest } = view;
@@ -2508,7 +2508,7 @@ async function loadTab() {
   try {
     const { summary, ...rest } = await read(VIEW_OF[tab], first ? { ...tabOpts(tab), with_summary: true } : tabOpts(tab));
     S.views[tab] = rest;
-    if (summary) { S.summary = summary; S.error = null; }
+    if (summary && seq > S.sumSeq) { S.summary = summary; S.sumSeq = seq; S.error = null; }
   } catch (e) { if (seq === S.seq) { S.tabError = e; if (!S.summary) S.error = e; } }
   if (seq !== S.seq) return;
   if (tab === 'library' && S.views.library) {
@@ -2624,7 +2624,7 @@ function ask(text, okText, opts = {}) {
     },
   }).catch((e) => {
     // An ask needs the app: a host without it (an older app, a page opened on its own) answers unsupported.
-    if (!told) toast(e?.code === 'gesture_required' ? 'Chưa gửi được cho đội. Bấm nút thêm lần nữa.' : e?.code === 'unsupported' ? 'Chỗ này chưa nhắn được đội. Mở bàn Marketing trong app Soot bản mới rồi bấm lại.' : M.errorText(e), 'err');
+    if (!told) toast(e?.code === 'gesture_required' ? 'Chưa gửi được cho đội. Bấm nút thêm lần nữa.' : e?.code === 'unsupported' ? 'Chỗ này chưa nhắn được đội. Mở Marketing trong app Soot bản mới rồi bấm lại.' : M.errorText(e), 'err');
     throw e;
   });
 }
@@ -2632,17 +2632,17 @@ function ask(text, okText, opts = {}) {
 // ---------- shell ----------
 
 function head() {
+  // Before the setup its card says all of it: the name stands on the tab already.
+  if (setupMode()) return h('header', { class: 'mk-head mk-sr' }, h('h1', null, 'Marketing'));
   const st = S.summary ? M.statusText(S.summary.status, ctx()) : null;
   return h('header', { class: 'mk-head' },
-    h('div', { class: 'mk-mark' }, ic('megaphone', 's24')),
     h('div', { class: 't' },
-      h('div', { class: 'mk-eyebrow' }, h('span', { class: 'badge' }, 'Marketing'), h('span', null, 'Đội soạn bài, xin bạn duyệt, rồi bài lên kênh')),
-      h('h1', null, 'Marketing'),
+      h('h1', { class: 'mk-sr' }, 'Marketing'),
       st?.text && T.statusShown(S.summary.status.code, S.tab) ? h('div', { class: `mk-status ${st.tone}`, role: 'status' }, ic(st.icon, st.tone === 'ok' ? 's14 ok' : 's14'), h('span', null, st.text),
         S.summary?.status?.args?.cards ? btn('Mở Cần bạn', () => soot.open('soot://needs'), { cls: 'link', k: 'status:needs' }) : null)
         : S.error || st ? null : h('div', { class: 'mk-status' }, h('span', { class: 'mk-sk w320 h14' }))),
-    // P2: before the setup the one primary is the setup card's, so the header has none.
-    setupMode() ? null : h('div', { class: 'mk-acts' }, btn('Tạo nội dung', () => openSheet('create', null), { cls: 'primary', icon: 'plus', iconCls: '', k: 'create' })));
+    // The empty desk has its own button in the middle.
+    S.summary?.status?.code === 'empty' && ['today', 'content'].includes(S.tab) ? null : h('div', { class: 'mk-acts' }, btn('Tạo nội dung', () => openSheet('create', null), { cls: 'primary', icon: 'plus', iconCls: '', k: 'create' })));
 }
 function setupMode() { return S.summary?.status?.code === 'setup'; }
 function tiles() {
@@ -2663,7 +2663,7 @@ function go(tab, stage) {
   loadTab();
 }
 function tabs() {
-  const list = h('div', { class: 'mk-tabs', role: 'tablist', 'aria-label': 'Bàn Marketing' }, ...M.TABS.map(t =>
+  const list = h('div', { class: 'mk-tabs', role: 'tablist', 'aria-label': 'Marketing' }, ...M.TABS.map(t =>
     h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === t.id), tabindex: S.tab === t.id ? '0' : '-1', 'data-k': `tab:${t.id}`, onclick: () => { if (S.tab !== t.id) go(t.id, null); } }, t.label)));
   // Arrow keys move between tabs, as a tablist does.
   list.addEventListener('keydown', (ev) => {
@@ -2689,7 +2689,7 @@ function sourceNotice() {
   }
   if (hub && !hub.ok && hub.error !== 'not_configured') {
     const last = hub.last_ok_at ? ` Lần cuối đọc được ${M.when(hub.last_ok_at, Date.now())}.` : '';
-    const why = hub.error === 'unauthorized' ? 'Máy chủ từ chối khoá của bàn Marketing.' : hub.error === 'timeout' ? 'Máy chủ không trả lời kịp.' : 'Máy chủ không trả lời.';
+    const why = hub.error === 'unauthorized' ? 'Máy chủ từ chối khoá của đội.' : hub.error === 'timeout' ? 'Máy chủ không trả lời kịp.' : 'Máy chủ không trả lời.';
     return notice('partial', 'x_circle', 'Không đọc được máy chủ đăng bài', `${why} Bài blog, bài mạng xã hội và kênh trên máy chủ chưa hiện. Video và thư viện trên máy vẫn đủ.${last}`,
       btn('Thử lại', () => load(), { icon: 'refresh', k: 'hub:retry' }));
   }
@@ -2700,8 +2700,7 @@ function sourceNotice() {
   return null;
 }
 function emptyState() {
-  return h('section', { class: 'mk-card' }, h('div', { class: 'mk-emptystate' },
-    h('span', { class: 'mk-soot', 'aria-hidden': 'true' }),
+  return h('section', null, h('div', { class: 'mk-emptystate' },
     h('h2', null, 'Chưa có nội dung nào'),
     h('p', null, 'Chọn đề tài, đội soạn bài. Bài xong nằm ở đây chờ bạn duyệt, không có gì tự lên trước đó.'),
     btn('Tạo nội dung đầu tiên', () => openSheet('create', null), { cls: 'primary', icon: 'plus', k: 'create:first' })));
@@ -2709,23 +2708,16 @@ function emptyState() {
 /** P2: the desk before its setup (another founder's first open): one card, one primary. */
 function setupState() {
   const hub = hubSource();
-  const step = (n, title, sub) => h('li', null, h('span', { class: 'mk-stepn num', 'aria-hidden': 'true' }, String(n)), h('div', null, h('b', null, title), h('span', null, sub)));
-  return h('section', { class: 'mk-card' }, h('div', { class: 'mk-emptystate mk-setup' },
-    h('span', { class: 'mk-soot', 'aria-hidden': 'true' }),
+  return h('section', null, h('div', { class: 'mk-emptystate mk-setup' },
     h('h2', null, 'Bắt đầu marketing'),
-    h('p', null, 'Cho bàn biết bạn làm gì và muốn đăng ở đâu. Mất khoảng 2 phút; sửa lại lúc nào cũng được.'),
-    h('ol', { class: 'mk-setupsteps' },
-      step(1, 'Giới thiệu', 'Tên, trang web, một câu bạn làm gì'),
-      step(2, 'Blog', hub?.ok ? 'Đăng qua máy chủ đăng bài, hoặc ghi vào thư mục site' : 'Ghi bài vào thư mục site của bạn, hoặc bỏ qua'),
-      step(3, 'Nơi đăng', 'X, Facebook, TikTok, cộng đồng, bản tin')),
-    btn('Bắt đầu marketing', () => openSheet('setup', null), { cls: 'primary', icon: 'right', k: 'setup:start' }),
+    h('p', null, 'Cho đội biết bạn làm gì và muốn đăng ở đâu, rồi đội soạn bài đầu tiên cho bạn duyệt.'),
+    btn('Bắt đầu', () => openSheet('setup', null), { cls: 'primary', k: 'setup:start' }),
     h('p', { class: 'mk-fine' }, 'Không có gì được đăng khi bạn chưa duyệt từng bài.'),
     hub && !hub.ok && hub.error === 'not_configured' ? h('p', { class: 'mk-fine' }, 'Đã có máy chủ đăng bài? ', btn('Nối máy chủ', () => soot.open('soot://settings/setup?key=MARKETING_HUB'), { cls: 'link', icon: 'server', k: 'hub:connect' })) : null));
 }
 function failed(e, what) {
-  return h('section', { class: 'mk-card' }, h('div', { class: 'mk-emptystate' },
-    h('span', { class: 'mk-soot', 'aria-hidden': 'true' }),
-    h('h2', null, what === 'desk' ? 'Không mở được bàn Marketing' : 'Không đọc được phần này'),
+  return h('section', null, h('div', { class: 'mk-emptystate' },
+    h('h2', null, what === 'desk' ? 'Không mở được Marketing' : 'Không đọc được phần này'),
     h('p', null, `${M.errorText(e)} Bài và kênh vẫn còn nguyên, chỉ là chưa đọc được.`),
     btn('Thử lại', () => load(), { icon: 'refresh', k: 'retry' })),
   h('div', { class: 'mk-libempty' }, support([['Mảnh', 'plugin:marketing:desk'], ['Phần', what === 'desk' ? 'summary' : S.tab], ['Mã lỗi', e?.code ?? 'failed']])));
@@ -2746,7 +2738,7 @@ function renderMain() {
     const v = S.views[S.tab];
     const inner = S.tabError && !v ? failed(S.tabError, 'tab') : !v ? loadingBody() : TAB[S.tab](v);
     // P2: before the setup there is nothing to count or list: the setup card stands alone.
-    body = setupMode() ? [setupState()] : [S.tab === 'library' || !T.showTiles(S.summary) ? null : tiles(), tabs(), S.tab === 'library' ? null : sourceNotice(), ...(Array.isArray(inner) ? inner : [inner])];
+    body = setupMode() ? [setupState()] : [tabs(), S.tab === 'today' && T.showTiles(S.summary) ? tiles() : null, S.tab === 'library' ? null : sourceNotice(), ...(Array.isArray(inner) ? inner : [inner])];
   }
   mainHost.replaceChildren(h('main', { class: 'mk-page' }, head(), ...body));
   if (inMain && focusKey) /** @type {HTMLElement | null} */ (mainHost.querySelector(`[data-k="${CSS.escape(focusKey)}"]`))?.focus();
@@ -2861,7 +2853,7 @@ function repliesCard(r) {
 // P2 ---------- Tuần này và tuần sau ----------
 
 function gscAsk(b) {
-  return ask('Nối Search Console cho các trang blog của bàn Marketing (gsc_sync), rồi cho tôi biết cần làm gì.', NOTE_ASKED, { request_id: 'ask-gsc-connect' }).catch(() => {});
+  return ask('Nối Search Console cho các trang blog của Marketing (gsc_sync), rồi cho tôi biết cần làm gì.', NOTE_ASKED, { request_id: 'ask-gsc-connect' }).catch(() => {});
 }
 function inputRow(inp) {
   const x = M.inputText(inp.code, { ...inp, now: Date.now() });
@@ -2965,14 +2957,17 @@ function viewChannels(v) {
   const pl = M.posterLine(pub.poster, ctx());
   const paused = !!pub.paused;
   const hubless = ctx().hubless;
+  const inUse = (ch) => !['off', undefined].includes(v.cells[ch]?.state);
+  // Hours before a post only mean something once a server or a browser posts by itself.
+  const posts = !hubless || Object.values(v.cells).some(c => c?.via === 'browser');
   // P2: with no server nothing posts by itself, so there is nothing to pause.
   const pb = hubless ? null : btn(paused ? 'Bật lại mọi lượt đăng' : 'Tạm dừng mọi lượt đăng', () => pauseAll(!paused, pb), { icon: paused ? 'play' : 'pause', k: 'pause:all' });
   const top = card('Ai đưa bài lên', pb,
     row({ lead: sq(hl.tone === 'ok' ? 'ok' : hl.tone === 'err' ? 'err' : '', 'server'), title: `Máy chủ đăng bài${pub.hub?.host ? `, ${pub.hub.host}` : ''}`, sub: hl.text, wrap: true,
       end: hl.fix === 'connect' ? btn('Nối máy chủ', () => soot.open('soot://settings/setup?key=MARKETING_HUB'), { k: 'hub:connect2' }) : hl.fix === 'retry' ? btn('Thử lại', () => load(), { k: 'hub:retry2' }) : undefined }),
-    hubless ? row({ lead: sq('', 'file'), title: 'Thư mục site', sub: 'Duyệt xong, bàn ghi bài blog thành file Markdown. Bạn đưa trang lên như mọi khi.', wrap: true }) : null,
-    row({ lead: sq(pl.tone, 'activity'), title: 'Máy đăng bài trên Mac này', sub: hubless ? 'Cần máy chủ đăng bài. Chưa có thì bài X, Facebook do bạn đăng tay rồi dán link.' : pl.text, wrap: true }),
-    row({ lead: sq('', 'users'), title: 'Bạn', sub: 'Reddit, Hacker News và gửi bản tin luôn là bạn bấm. Soot soạn sẵn, bạn đăng rồi dán link.', wrap: true }));
+    hubless && v.cells.blog?.state === 'folder' ? row({ lead: sq('', 'file'), title: 'Thư mục site', sub: 'Duyệt xong, đội ghi bài blog thành file Markdown. Bạn đưa trang lên như mọi khi.', wrap: true }) : null,
+    row({ lead: sq(pl.tone, 'activity'), title: 'Máy đăng bài trên Mac này', sub: pl.text, wrap: true }),
+    inUse('community') || inUse('newsletter') ? row({ lead: sq('', 'users'), title: 'Bạn', sub: 'Reddit, Hacker News và gửi bản tin luôn là bạn bấm. Soot soạn sẵn, bạn đăng rồi dán link.', wrap: true }) : null);
   const order = M.CHANNELS;
   const cellBtn = (ch) => {
     const c = { ...v.cells[ch], channel: ch };
@@ -2993,16 +2988,15 @@ function viewChannels(v) {
   }));
   const channels = h('section', { class: 'mk-card mk-wrap' }, h('div', { class: 'mk-ch' }, h('span', null, 'Các kênh'), h('span', { class: 'muted' }, M.cadenceText(v.cadence, v.cells)), h('span', { class: 'sp' }),
     btn(S.summary?.setup?.saved ? 'Sửa phần khai báo' : 'Bắt đầu marketing', () => openSheet('setup', null), { cls: 'link', icon: 'pen', k: 'setup:edit' })), table, rows);
-  return [top, G.windowCard(v, { ...U, redraw: renderMain }), channels,
-    h('p', { class: 'mk-foot' }, hubless ? 'Chưa có máy chủ đăng bài nên không có giờ đăng: bài duyệt xong được ghi vào site, hoặc chờ bạn đăng tay ở Hôm nay.' : 'Hồ sơ trình duyệt của máy đăng nằm ở Kho khóa › Đăng nhập trình duyệt. Giờ đăng X và Facebook là giờ khoảng chừng: máy đăng nhận bài theo lượt.')];
+  return [channels, top, posts ? G.windowCard(v, { ...U, redraw: renderMain }) : null,
+    hubless ? null : h('p', { class: 'mk-foot' }, 'Hồ sơ trình duyệt của máy đăng nằm ở Kho khóa › Đăng nhập trình duyệt. Giờ đăng X và Facebook là giờ khoảng chừng: máy đăng nhận bài theo lượt.')];
 }
 
 // ---------- Thư viện ----------
 
 function viewLibrary(v) {
   if (v.why) {
-    return h('section', { class: 'mk-card' }, h('div', { class: 'mk-emptystate' },
-      h('span', { class: 'mk-soot', 'aria-hidden': 'true' }),
+    return h('section', null, h('div', { class: 'mk-emptystate' },
       h('h2', null, v.why === 'library_not_configured' ? 'Chưa chọn thư mục marketing' : 'Không đọc được thư mục marketing'),
       h('p', null, v.why === 'library_not_configured' ? 'Thư viện là thư mục marketing trên máy: bài viết, kênh video, radar và số liệu. Chọn thư mục ở Kho khóa (MARKETING_ROOT) thì nó hiện ở đây.' : 'Thư mục đã chọn không còn đọc được. Kiểm tra đường dẫn ở Kho khóa (MARKETING_ROOT).'),
       btn('Mở Kho khóa', () => soot.open('soot://settings/setup?key=MARKETING_ROOT'), { k: 'lib:setup' })));
@@ -3037,7 +3031,7 @@ function libDetail() {
   if (S.lib.loading || (!d && S.lib.node)) return h('div', { class: 'bd' }, skRow(), skRow(), skRow());
   if (!d) return h('div', { class: 'bd' }, emptyRow('Chọn một mục bên trái.'));
   switch (d.kind) {
-    case 'posts': return [hd('file', 'Bài viết', 'Mỗi bài một thư mục, mỗi ngôn ngữ một file'),
+    case 'posts': return [hd('file', 'Bài viết', 'Mọi bài đội đã viết'),
       h('div', { class: 'bd flush' }, ...(d.items.length ? d.items.map(itemRowEl) : [emptyRow('Chưa có bài nào.')]))];
     case 'series': case 'campaigns': return [hd('layers', d.series ? `Series ${d.series.title}` : `Chiến dịch ${d.channel}`, [d.series?.about, `${d.campaigns.length} chiến dịch`, `kênh ${d.channel}`].filter(Boolean).join(' · ')),
       h('div', { class: 'bd flush' }, ...(d.campaigns.length ? d.campaigns.map(c => row({ lead: sq(c.delivered ? 'ok' : '', 'clapper'), title: c.title, sub: [c.series ? `Series ${c.series}` : null, c.delivered ? 'đã xuất file' : `${c.stages.length} bước đã làm`].filter(Boolean).join(' · '), onClick: () => loadNode(`campaign:${d.channel}/${c.id}`) })) : [emptyRow('Chưa có chiến dịch nào.')]))];
@@ -3127,7 +3121,7 @@ function libMetrics(d) {
       h('thead', null, h('tr', null, h('th', null, 'Ngày đăng'), h('th', null, 'Video'), h('th', { class: 'v' }, '48 giờ'), h('th', { class: 'v' }, '7 ngày'), h('th', null, 'Link'))),
       h('tbody', null, ...(rows.length ? rows.map(r => h('tr', null, h('td', { class: 'small' }, r.posted ?? '—'), h('td', null, h('div', { class: 'nm' }, r.slug ?? '—'), h('div', { class: 'cn' }, r.series ?? '')),
         h('td', { class: 'v small' }, M.num(r.views_48h)), h('td', { class: 'v small' }, M.num(r.views_7d)), h('td', null, M.safeLink(r.url) ? link('Mở', r.url, { icon: 'ext' }) : r.ref ? btn('Dán link', () => openSheet('item', r.ref, { batch: true }), { cls: 'link', icon: 'link', k: `ml:${r.ref}` }) : '—')))
-        : [h('tr', null, h('td', { colspan: '5', class: 'empty' }, 'Chưa ghi video nào. Đăng video rồi dán link ở thẻ của video; bàn tự ghi dòng ở đây.'))])))),
+        : [h('tr', null, h('td', { colspan: '5', class: 'empty' }, 'Chưa ghi video nào. Đăng video rồi dán link ở thẻ của video; đội tự ghi dòng ở đây.'))])))),
     h('p', { class: 'mk-fine' }, '“—” là chưa đo được, không phải 0.'))];
 }
 
@@ -3166,7 +3160,7 @@ function viewNumbers(v) {
   const firstVideo = v.rows.find(r => r.why === 'no_posted_links')?.why_args?.first ?? null;
   if (handoffs) gaps.push(row({ lead: sq('', 'link'), title: `Dán link ${handoffs} video TikTok đã đăng`, sub: 'Có link thì Soot đọc lượt xem 48 giờ và 7 ngày', wrap: true, end: btn('Dán link', () => firstVideo ? openSheet('item', firstVideo, { batch: true }) : go('content', 'scheduled'), { icon: 'link', k: 'gap:videos' }) }));
   if (whys.has('not_read_yet')) gaps.push(row({ lead: sq('', 'info'), title: 'Chưa đếm người đọc mạng xã hội', sub: 'Máy chủ đăng bài ghi bài nào đã lên, chưa ghi ai đọc. Lượt xem X và Facebook là “—” cho tới khi có nguồn số.', wrap: true }));
-  if (whys.has('by_hand')) gaps.push(row({ lead: sq('', 'info'), title: 'Bài bạn đăng tay chưa có số', sub: 'Bàn đếm lượt đăng từ link bạn dán; lượt xem trên X, Facebook và cộng đồng là “—”.', wrap: true }));
+  if (whys.has('by_hand')) gaps.push(row({ lead: sq('', 'info'), title: 'Bài bạn đăng tay chưa có số', sub: 'Đội đếm lượt đăng từ link bạn dán; lượt xem trên X, Facebook và cộng đồng là “—”.', wrap: true }));
   return [table, gaps.length ? card('Để có số người đọc', null, ...gaps) : null];
 }
 
@@ -3278,19 +3272,19 @@ function urlField(s, channel, account, extra) {
   return h('div', { class: 'mk-field' }, h('label', { for: 'f-url' }, channel === 'tiktok' ? 'Link video đã đăng' : channel === 'blog' ? 'Link bài trên trang' : 'Link bài đã đăng'), input,
     h('span', { class: s.form.bad ? 'err-hint' : 'hint', id: 'f-url-hint' }, `${M.URL_HINT[channel] ?? ''}${account ? ` Tài khoản ${account}.` : ''}${extra ? ` ${extra}` : ''}`));
 }
-async function confirmPost(s, d, outcome, channel, lang, b) {
+async function confirmPost(s, d, outcome, channel, lang, b, bare = false) {
   const url = String(s.form.url ?? '').trim();
-  if (outcome === 'posted' && !M.validUrl(channel, url)) { s.form.bad = true; renderSheet(); /** @type {HTMLElement} */ (sheetHost.querySelector('#f-url'))?.focus(); return; }
+  if (outcome === 'posted' && !bare && !M.validUrl(channel, url)) { s.form.bad = true; renderSheet(); /** @type {HTMLElement} */ (sheetHost.querySelector('#f-url'))?.focus(); return; }
   // P2: a community link is stored on the community channel; its kind only picks the link rule.
   const ch = ['reddit', 'hn', 'devto', 'other'].includes(channel) ? 'community' : channel;
   // The server checks the link too (422 bad_url): the same hint turns red in place, nothing is saved.
   const inPlace = (e) => { if (e?.code !== 'bad_url' || outcome !== 'posted') return false; s.form.bad = true; renderSheet(); /** @type {HTMLElement} */ (sheetHost.querySelector('#f-url'))?.focus(); return true; };
-  const out = await act('confirm', { ref: d.ref, outcome, ...(outcome === 'posted' ? { url } : {}), ...(ch !== 'tiktok' ? { channel: ch, ...(lang ? { lang } : {}) } : {}) }, b, { onError: inPlace });
+  const out = await act('confirm', { ref: d.ref, outcome, ...(bare ? { no_link: true } : outcome === 'posted' ? { url } : {}), ...(ch !== 'tiktok' ? { channel: ch, ...(lang ? { lang } : {}) } : {}) }, b, { onError: inPlace });
   if (!out) return;
   // P2: pasting TikTok links runs as a batch: the next video opens in place of the one just saved.
   if (channel === 'tiktok' && d.queue?.next) { openSheet('item', d.queue.next); toast(`Đã ghi link ${d.queue.pos}/${d.queue.total}. Video kế tiếp.`); load({ quiet: true }); return; }
   closeSheet();
-  toast(channel === 'tiktok' ? 'Đã ghi link. Lượt xem có sau 48 giờ.' : channel === 'reddit' ? 'Đã ghi link. Soot theo dõi bình luận; bình luận cần bạn hiện ở Hôm nay.' : outcome === 'posted' ? 'Đã ghi link. Bài nằm ở Đã lên.' : 'Đã đưa về nháp. Không có gì đăng lại khi bạn chưa duyệt.');
+  toast(channel === 'tiktok' ? 'Đã ghi link. Lượt xem có sau 48 giờ.' : channel === 'reddit' ? 'Đã ghi link. Soot theo dõi bình luận; bình luận cần bạn hiện ở Hôm nay.' : bare ? 'Đã ghi bài đã đăng.' : outcome === 'posted' ? 'Đã ghi link. Bài nằm ở Nội dung, mục Đã lên.' : 'Đã đưa về nháp. Không có gì đăng lại khi bạn chưa duyệt.');
   load({ quiet: true });
 }
 
@@ -3421,7 +3415,7 @@ function subscribersBlock(s, count) {
   }, { cls: has ? '' : 'primary', icon: 'mail', k: 'subs:save' });
   return h('div', { class: 'mk-sec' }, h('h3', null, ic('mail', 's12'), has ? `${M.num(count)} người nhận` : 'Chưa có danh sách người nhận'),
     h('div', { class: 'mk-field' }, h('label', { for: 'f-subs' }, has ? 'Thay bằng danh sách mới' : 'Dán địa chỉ email, mỗi dòng một người'), ta,
-      h('span', { class: f.subsBad ? 'err-hint' : 'hint', id: 'f-subs-hint' }, f.subsBad ? 'Chưa thấy địa chỉ email nào. Mỗi dòng một địa chỉ, ví dụ ten@vidu.vn.' : `${has ? 'Lưu thì thay cả danh sách cũ. ' : ''}Bàn ghi vào thư mục bản tin và chỉ hiện số người, không hiện địa chỉ.`)),
+      h('span', { class: f.subsBad ? 'err-hint' : 'hint', id: 'f-subs-hint' }, f.subsBad ? 'Chưa thấy địa chỉ email nào. Mỗi dòng một địa chỉ, ví dụ ten@vidu.vn.' : `${has ? 'Lưu thì thay cả danh sách cũ. ' : ''}Đội ghi vào thư mục bản tin và chỉ hiện số người, không hiện địa chỉ.`)),
     h('div', { class: 'row' }, save));
 }
 function exportBtn(d, cls) {
@@ -3439,11 +3433,13 @@ function handSocialBlock(s, d, p) {
   const post = d.posts.find(x => x.channel === p.channel && (!p.lang || x.lang === p.lang)) ?? d.posts[0];
   const open = p.channel === 'x' ? 'https://x.com/compose/post' : p.channel === 'facebook' ? 'https://www.facebook.com/' : null;
   const left = (d.plan ?? []).filter(q => q.state === 'handoff').length;
-  return h('div', { class: 'mk-sec' }, h('h3', null, ic('send', 's12'), `Đăng tay lên ${M.CH[p.channel] ?? p.channel}${left > 1 ? ` (còn ${left} bài)` : ''}`),
-    h('ol', { class: 'mk-steplist' },
-      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chép bài'), h('span', null, `${M.num(post?.len ?? (post?.text ?? '').length)} ký tự${p.account ? `, cho ${p.account}` : ''}.`), h('div', null, copyBtn(post?.text ?? '', 'Chép bài', 'cp:post')))),
-      open ? h('li', null, h('div', { class: 'grow' }, h('b', null, `Mở ${M.CH[p.channel]}`), h('span', null, 'Dán bài rồi bấm Đăng.'), h('div', null, link(`Mở ${M.CH[p.channel]}`, open, { cls: '' })))) : null,
-      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Dán link bài đã đăng'), urlField(s, p.channel, p.account)))));
+  /** @type {HTMLElement|null} */
+  const bare = ['facebook', 'x'].includes(p.channel) ? btn('Ghi là đã đăng', () => confirmPost(s, d, 'posted', p.channel, p.lang, bare, true), { cls: 'link', k: 'save-bare' }) : null;
+  return h('div', { class: 'mk-sec mk-hand' },
+    P.card(U, { who: p.account ?? '', via: `${M.CH[p.channel] ?? p.channel}${left > 1 ? ` · còn ${left} bài` : ''}`, text: post?.text ?? null, len: post?.len ?? null, max: post?.max ?? null, copy: post?.text ?? null, copyK: 'cp:post', empty: 'Chưa đọc được nội dung.', link: post?.link ?? null }),
+    h('p', { class: 'mk-fine' }, 'Chép bài, đăng lên trang của bạn, rồi dán link vào đây.'),
+    open ? h('div', { class: 'row' }, link(`Mở ${M.CH[p.channel]}`, open, { cls: '', k: 'hand:open' })) : null,
+    urlField(s, p.channel, null), bare ? h('p', { class: 'mk-fine' }, 'Đăng rồi mà không lấy được link? ', bare) : null);
 }
 
 /** The library is the team's own folder (the default): a hidden folder of Soot that Finder and the file picker do
@@ -3486,17 +3482,17 @@ function sheetItem(s) {
   if (d.state === 'revising') body.push(notice('plain', 'pen', 'Đã gửi lại cho đội', `${d.note ? `Ghi chú của bạn: “${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Bản mới về đây và chờ bạn duyệt lại.`));
   if (d.state === 'stopped') body.push(notice('plain', 'stop', 'Bạn đã dừng bài này', 'Bài không lên kênh nào. Muốn làm tiếp thì nhờ đội mở lại.'));
   if (d.state === 'waiting') body.push(notice('warn', 'message', 'Đội đang chờ bạn trả lời', `${d.note ? `“${d.note}”${/[.!?…]$/.test(d.note.trim()) ? '' : '.'} ` : ''}Câu hỏi nằm trong Cần bạn; bạn trả lời ở đó thì đội làm tiếp.`, btn('Mở Cần bạn', () => soot.open('soot://needs'), { icon: 'right', k: 'wait:needs' })));
-  if (d.state === 'asked') body.push(notice('plain', 'activity', 'Đã giao cho đội', 'Bài về đây khi xong, rồi đội xin bạn duyệt một lần.'));
+  if (d.state === 'asked') body.push(notice('plain', 'activity', 'Đã giao cho đội', 'Bài về đây khi xong để bạn đọc trước khi đăng.'));
   if (d.state === 'drafting' && d.note === 'approval_expired') body.push(notice('plain', 'hourglass', 'Thẻ duyệt cũ đã hết hạn', 'Đội gửi lại khi bài sẵn sàng.'));
   if (d.state === 'no_channel') body.push(notice('plain', 'alert', 'Chưa có kênh để đăng', 'Tạo hoặc nối tài khoản thì đội gửi bài đi duyệt. Hoặc dừng bài.'));
-  if (d.state === 'written') body.push(notice('plain', 'check_circle', 'Đã ghi vào thư mục site', 'Bài nằm trong thư mục blog. Trang lên khi bạn đưa site lên; dán link bài lúc đó để bàn đọc số Google.'));
+  if (d.state === 'written') body.push(notice('plain', 'check_circle', 'Đã ghi vào thư mục site', 'Bài nằm trong thư mục blog. Trang lên khi bạn đưa site lên; dán link bài lúc đó để đội đọc số Google.'));
   if (d.has_files === false && !d.hubless && d.format !== 'video') body.push(notice('plain', 'info', 'Chưa có tệp', 'Bài này chỉ có trên máy chủ đăng bài, chưa có thư mục trong thư mục marketing.'));
   const signed = (d.plan ?? []).find(p => p.reason === 'signed_out');
   if (signed) body.push(notice('partial', 'x_circle', `Đứng vì ${signed.account ?? M.CH[signed.channel]} đã đăng xuất`, `Bài đã duyệt mà 48 giờ chưa lên thì về nháp.${signed.returns_at ? ` Bài này về nháp ${M.when(signed.returns_at, Date.now())} và cần duyệt lại.` : ''}`));
   if (d.topic && !d.langs.length && !d.posts.length && !d.community && !d.newsletter) body.push(h('div', { class: 'mk-sec' }, h('h3', null, 'Đề tài'), h('div', { class: 'mk-quote' }, d.topic)));
   // A social post the founder posts by hand: its plan row says handoff, whatever the item's own state (its blog may
   // still wait for its slot), so the blocker's Đăng tay always lands on the steps and Lưu link.
-  const hand = !d.video && d.format !== 'community' && d.format !== 'newsletter' ? (d.plan ?? []).find(p => p.state === 'handoff' && ['x', 'facebook'].includes(p.channel)) : null;
+  const hand = !d.video && d.format !== 'community' && d.format !== 'newsletter' ? d.state !== 'stopped' && (d.plan ?? []).find(p => p.state === 'handoff' && ['x', 'facebook'].includes(p.channel)) || null : null;
   const t = d.community?.target;
   // Content.
   if (d.format === 'community') body.push(communityBlock(d, s));
@@ -3526,7 +3522,7 @@ function sheetItem(s) {
   if (d.state === 'written') body.push(h('div', { class: 'mk-sec' }, h('h3', null, ic('link', 's12'), 'Trang đã lên?'), urlField(s, 'blog', null)));
   const ptb = pretestBlock(s, d, 'bottom');
   if (ptb && (d.state === 'approval' || (d.stage === 'making' && (d.langs.length || d.posts.length || d.community || d.newsletter)))) body.push(ptb);
-  const plan = planBlock(d);
+  const plan = hand && d.plan.length === 1 ? null : planBlock(d); // one post by hand: the steps above already say where
   if (plan) body.push(plan);
   body.push(support([['Mã', d.ref], ['Thư mục', d.files], ['Thẻ duyệt', d.approval?.id], ['Bài trên máy chủ', [...d.langs.map(l => l.site && `${l.site}/${l.slug} bản ${l.revision ?? '—'}`), ...d.posts.map(p => p.id && `${p.id} bản ${p.revision ?? '—'}`)].filter(Boolean).join(', ')], ['File video', d.video?.dir]]));
 
@@ -3565,7 +3561,7 @@ function sheetItem(s) {
     foot.push(h('span', { class: 'note' }, 'Chờ bạn duyệt lần gửi trong Cần bạn.'), btn('Mở Cần bạn', () => soot.open('soot://needs'), { cls: 'primary', k: 'nl:needs-foot' }));
   } else if (hand) {
     const b = btn('Lưu link', () => confirmPost(s, d, 'posted', hand.channel, hand.lang, b), { cls: 'primary', k: 'save-hand' });
-    foot.push(h('span', { class: 'note' }, 'Chưa có máy đăng cho kênh này.'), b);
+    foot.push(h('span', { class: 'note' }), canStop ? stopButton(d.ref, 'Không đăng nữa') : null, b);
   } else if (d.state === 'written') {
     const b = btn('Lưu link', () => confirmPost(s, d, 'posted', 'blog', d.langs[0]?.lang ?? null, b), { cls: 'primary', k: 'save-blog' });
     foot.push(h('span', { class: 'note' }, 'Không bắt buộc. Có link thì có số Google.'), b);
@@ -3581,7 +3577,11 @@ function sheetItem(s) {
     const again = d.ask_text ? btn('Nhắn lại đội', () => ask(d.ask_text, 'Đã nhắn đội. Trả lời nằm trong cuộc trò chuyện của màn hình này.', { request_id: `ask-${d.ref}` }).catch(() => {}), { cls: 'quiet', icon: 'send', k: 'reask' }) : null;
     // A written draft waited for the weekly run and the desk had no way to send it. The team takes it to its one approval.
     const written = d.state === 'drafting' && !d.video && !!(d.langs.length || d.posts.length || d.community || d.newsletter);
-    const post = btn('Gửi duyệt để đăng', () => ask(`Đưa bài ${d.ref} (${d.title}) đi duyệt để đăng: soát lại, rồi gọi publish_bundle cho đúng bài này. Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Thẻ duyệt sẽ hiện trong Cần bạn; bạn duyệt thì bài mới lên.', { request_id: M.requestId(`publish-${d.ref}`), started: closeSheet }).catch(() => {}), { cls: 'primary', icon: 'send', k: 'publish' });
+// X and Facebook drafts have no approval card: a reviewed one takes a slot, and the review window shows it before it goes.
+    const queued = d.posts.length > 0 && !d.langs.length && !d.community && !d.newsletter;
+    const words = queued ? ['Soát và xếp lịch', `Soát bài ${d.ref} (${d.title}): đạt thì check rồi schedule cho đúng bài này. Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Xong thì bài có giờ đăng ở Lịch; bạn dừng được trước giờ đó.']
+      : ['Gửi duyệt để đăng', `Đưa bài ${d.ref} (${d.title}) đi duyệt để đăng: soát lại, rồi gọi publish_bundle cho đúng bài này.${d.posts.length ? ' Bài X, Facebook thì check rồi schedule.' : ''} Đừng đổi nội dung nếu không có lỗi.`, 'Đội đang soát bài. Thẻ duyệt sẽ hiện trong Cần bạn; bạn duyệt thì bài mới lên.'];
+    const post = btn(words[0], () => ask(words[1], words[2], { request_id: M.requestId(`publish-${d.ref}`), started: closeSheet }).catch(() => {}), { cls: 'primary', icon: 'send', k: 'publish' });
     foot.push(h('span', { class: 'note' }, d.state === 'revising' ? 'Đội đang sửa theo ghi chú của bạn.' : d.ask_text ? 'Đội chưa nhận được việc thì nhắn lại.' : ''), again, stopButton(d.ref), written ? post : null);
   } else if (d.state === 'posted') foot.push(h('span', { class: 'note' }, d.format === 'newsletter' ? 'Đã gửi.' : 'Đã lên.'));
   const wide = d.posts.length > 1 && !hand && d.format !== 'community';
@@ -3792,9 +3792,9 @@ function kindsGrid(f) {
 function sheetCreate(s) {
   const setup = S.summary?.setup ?? {};
   const f = s.form;
-  if (!f.format) f.format = 'blog';
+  if (!f.format) f.format = M.firstFormat(setup, s.data?.channels?.cells);
   if (f.topic === undefined) f.topic = '';
-  if (!setup.ready) return { title: 'Tạo nội dung', sub: null, body: [notice('plain', 'info', 'Bàn chưa biết bạn làm gì', 'Khai báo ở Bắt đầu marketing trước, rồi tạo bài.', btn('Bắt đầu marketing', () => openSheet('setup', null), { k: 'cf:setup' }))], foot: null, w: 'w520' };
+  if (!setup.ready) return { title: 'Tạo nội dung', sub: null, body: [notice('plain', 'info', 'Đội chưa biết bạn làm gì', 'Khai báo ở Bắt đầu marketing trước, rồi tạo bài.', btn('Bắt đầu marketing', () => openSheet('setup', null), { k: 'cf:setup' }))], foot: null, w: 'w520' };
   const cells = s.data?.channels?.cells ?? {};
   const avail = CREATE_CH[f.format];
   const usable = (c) => !cells[c] || USABLE.includes(cells[c].state);
@@ -3842,7 +3842,7 @@ function sheetCreate(s) {
     else body.push(h('p', { class: 'mk-fine' }, `Đội đọc phần trên cùng của CHANGELOG${setup.changelog_version ? ` (bản ${setup.changelog_version})` : ''}.`));
     body.push(area('f-topic', 'Muốn nhấn vào điều gì (không bắt buộc)', 'topic', 'Ví dụ: người dùng cũ nâng cấp không mất dữ liệu', '2'));
   } else {
-    body.push(area('f-topic', 'Đề tài', 'topic', 'Ví dụ: vì sao bộ truyện này đang được đọc nhiều, kể ngắn gọn cho người mới'));
+    body.push(area('f-topic', 'Đề tài', 'topic', 'Ví dụ: ba điều khách mới hay hỏi, trả lời ngắn gọn'));
     if (f.format === 'video' && series.length) body.push(seg('Series', [['', 'Không chọn'], ...series.map(x => [x.slug, x.title])], f.series ?? '', (v) => { f.series = v || undefined; }));
   }
   if (!['community', 'newsletter'].includes(f.format)) {
@@ -3854,7 +3854,8 @@ function sheetCreate(s) {
       return btn(`${label}${note}`, () => { const i = f.channels.indexOf(c); if (i >= 0) f.channels.splice(i, 1); else f.channels.push(c); renderSheet(); }, { pressed: f.channels.includes(c), disabled: off, k: `cf:ch:${c}` });
     }))));
   }
-  body.push(notice('plain', 'info', null, 'Bài xong nằm ở Chờ duyệt. Không có gì lên trước khi bạn duyệt.'));
+  f.byHand = f.channels?.length > 0 && !['community', 'newsletter'].includes(f.format) && f.channels.every(c => ['by_hand', 'manual'].includes(cells[c]?.state));
+  body.push(notice('plain', 'info', null, f.byHand ? 'Đội viết xong thì bài chờ bạn tự đăng. Soot không đăng thay bạn.' : 'Bài xong nằm ở Chờ duyệt. Không có gì lên trước khi bạn duyệt.'));
   if (f.sent) {
     const again = btn('Nhắn đội', () => sendAsk(f), { cls: 'primary', icon: 'send', k: 'cf:ask' });
     return { title: 'Tạo nội dung', sub: [`Đã ghi ${M.FORMAT[f.format]?.toLowerCase() ?? 'bài'}`], body: [notice('info', 'info', 'Bài đã ghi, đội chưa nhận tin', 'Bấm Nhắn đội để gửi việc.')], foot: [h('span', { class: 'note' }), again], w: 'w520' };
@@ -3879,32 +3880,32 @@ function sheetCreate(s) {
  */
 function sendAsk(f) {
   const out = f.sent;
-  ask(out.ask_text, 'Đã giao cho đội. Bài nằm ở Đang làm.', {
+  ask(out.ask_text, f.byHand ? 'Đã giao cho đội viết. Viết xong, bài chờ bạn tự đăng.' : 'Đã giao cho đội. Viết xong, bài chờ bạn duyệt.', {
     request_id: `ask-${out.ref}`,
-    started: () => { if (S.sheet?.form === f) { closeSheet(); S.tab = 'content'; S.stage = 'making'; load({ quiet: true }); } },
+    started: () => { if (S.sheet?.form === f) { closeSheet(); S.tab = 'content'; S.stage = null; load({ quiet: true }); } },
   }).catch(() => { if (S.sheet?.form === f) renderSheet(); });
 }
 
 // P2 ---------- Bắt đầu marketing ----------
 
 const SETUP_CH = [
-  { id: 'x', label: 'X', field: 'Tài khoản X', ph: '@ten' },
   { id: 'facebook', label: 'Facebook', field: 'Trang Facebook', ph: 'Tên trang' },
   { id: 'tiktok', label: 'TikTok', field: 'Kênh TikTok', ph: '@kenh' },
+  { id: 'x', label: 'X', field: 'Tài khoản X', ph: '@ten' },
   { id: 'community', label: 'Cộng đồng', field: 'Nơi đăng', ph: 'r/selfhosted, Hacker News, dev.to' },
   { id: 'newsletter', label: 'Bản tin', field: null, ph: '' },
 ];
 const SETUP_ERR = {
-  bad_dir: { step: 'blog', key: 'dir', text: 'Thư mục này nằm ngoài thư mục marketing.' },
-  // MARKETING_ROOT is not set: the setup cannot be written anywhere yet. Said in place on step 1, with the fix.
-  needs_credential: { step: 'about', key: 'root', text: 'Chưa chọn thư mục marketing nên bàn chưa ghi được gì. Chọn thư mục trong Kho khóa rồi bấm Lưu lại; phần đã nhập vẫn còn.' },
+  bad_dir: { key: 'dir', text: 'Thư mục này nằm ngoài thư mục marketing.' },
+  // MARKETING_ROOT is not set: the setup cannot be written anywhere yet. Said at the top of the form, with the fix.
+  needs_credential: { key: 'root', text: 'Chưa chọn thư mục marketing nên đội chưa ghi được gì. Chọn thư mục trong Kho khóa rồi bấm Lưu lại; phần đã nhập vẫn còn.' },
 };
-/** Step 1's notice when the marketing folder is missing (before Lưu, or after a needs_credential refusal). */
+/** The form's notice when the marketing folder is missing (before Lưu, or after a needs_credential refusal). */
 function rootNotice(f) {
   const lib = libSource();
   const missing = f.bad === 'root' || (lib && !lib.ok && lib.error === 'not_configured');
   if (!missing) return null;
-  return notice('warn', 'folder', 'Chưa chọn thư mục marketing', f.bad === 'root' ? f.badText : 'Bàn ghi phần khai báo và bài vào một thư mục trên máy (MARKETING_ROOT). Chọn thư mục trong Kho khóa trước khi lưu; nhập tiếp ở đây cũng được.',
+  return notice('warn', 'folder', 'Chưa chọn thư mục marketing', f.bad === 'root' ? f.badText : 'Đội ghi phần khai báo và bài vào một thư mục trên máy (MARKETING_ROOT). Chọn thư mục trong Kho khóa trước khi lưu; nhập tiếp ở đây cũng được.',
     btn('Chọn thư mục', () => soot.open('soot://settings/setup?key=MARKETING_ROOT'), { icon: 'folder', k: 'su:root' }));
 }
 function sheetSetup(s) {
@@ -3913,11 +3914,11 @@ function sheetSetup(s) {
   const hubOk = !!hub?.ok;
   // Opened again, the sheet starts from what the team said; what is left empty stays as it was.
   const was = S.summary?.setup?.saved ? S.summary.setup : null;
-  if (!f.step) Object.assign(f, { step: 'about', ...(was ? { name: was.name, site: was.site ?? '', langs: was.langs?.join(','), blog: was.blog, dir: was.blog_dir ?? undefined } : {}) });
+  if (!f.begun) Object.assign(f, { begun: true, ...(was ? { name: was.name, site: was.site ?? '', langs: was.langs?.join(','), blog: was.blog, dir: was.blog_dir ?? undefined } : { name: soot.team?.name?.slice(0, 40) ?? '', site: soot.team?.site ?? '' }) });
   if (!f.langs) f.langs = 'vi';
-  if (!f.blog) f.blog = hubOk ? 'hub' : 'folder';
+  if (!f.blog) f.blog = hubOk ? 'hub' : 'none';
+  if (f.dir === undefined) f.dir = 'site/posts';
   if (!f.ch) f.ch = {};
-  const i = M.SETUP_STEPS.findIndex(x => x.id === f.step);
   const input = (id, label, key, o = {}) => {
     const el = h(o.area ? 'textarea' : 'input', { id, type: o.area ? null : o.type ?? 'text', rows: o.area ? '3' : null, maxlength: String(o.max ?? 200), placeholder: o.ph ?? '', 'aria-invalid': f.bad === key ? 'true' : null, 'aria-describedby': `${id}-hint`, autocomplete: 'off' });
     /** @type {any} */ (el).value = f[key] ?? '';
@@ -3925,91 +3926,62 @@ function sheetSetup(s) {
     const hint = f.bad === key ? f.badText : typeof o.hint === 'function' ? o.hint() : o.hint;
     return h('div', { class: 'mk-field' }, h('label', { for: id }, label), el, hint ? h('span', { class: f.bad === key ? 'err-hint' : 'hint', id: `${id}-hint` }, hint) : null);
   };
-  const steps = h('ol', { class: 'mk-wiz', 'aria-label': 'Các bước' }, ...M.SETUP_STEPS.map((x, n) => h('li', { class: n < i ? 'done' : n === i ? 'on' : '', 'aria-current': n === i ? 'step' : null }, h('span', { class: 'num' }, n < i ? ic('check_circle', 's12') : String(n + 1)), x.label)));
-  const name = String(f.name ?? '').trim();
-  const body = [steps];
-  if (f.askClose && !f.saved) {
+  const body = [];
+  if (f.askClose) {
     body.push(notice('warn', 'alert', 'Bỏ phần đã nhập?', 'Phần khai báo chưa được lưu. Đóng thì phần bạn vừa nhập mất.',
       h('div', { class: 'row' }, btn('Nhập tiếp', () => { f.askClose = false; renderSheet(); }, { cls: 'quiet', k: 'su:keep' }), btn('Bỏ', closeSheet, { k: 'su:drop' }))));
   }
-  const foot = [];
-  const note = h('span', { class: 'note' }, `Bước ${i + 1}/${M.SETUP_STEPS.length}`);
-  const back = i > 0 ? btn('Quay lại', () => { f.step = M.SETUP_STEPS[i - 1].id; f.bad = null; renderSheet(); }, { cls: 'quiet', icon: 'left', k: 'su:back' }) : null;
-  const refuse = (bad) => { f.bad = bad.key; f.badText = bad.text; renderSheet(); /** @type {HTMLElement} */ (sheetHost.querySelector('[aria-invalid="true"]'))?.focus(); };
-  const next = () => btn('Tiếp', () => {
-    const bad = M.setupProblem(f.step, f);
+  const refuse = (bad) => { f.bad = bad.key; f.badText = bad.text; renderSheet(); const at = /** @type {HTMLElement} */ (sheetHost.querySelector('[aria-invalid="true"]')); at?.focus(); };
+  const rn = rootNotice(f);
+  if (rn) body.push(rn);
+  // One row per place: on, it asks for the one thing that place needs.
+  const place = (id, label, on, flip, how, field) => {
+    const bad = f.bad === `ch-${id}` || (id === 'blog' && f.bad === 'dir');
+    return h('div', { class: on ? 'mk-chrow on' : 'mk-chrow' },
+      h('button', { type: 'button', role: 'checkbox', 'aria-checked': String(on), 'data-k': `su:ch:${id}`, onclick: () => { flip(); f.dirty = true; if (bad) f.bad = null; renderSheet(); if (!on) /** @type {HTMLElement} */ (sheetHost.querySelector(`#su-ch-${id}`))?.focus(); } }, label),
+      h('div', { class: 'grow' }, on ? field : null, h('span', { class: bad ? 'err-hint' : 'hint', id: `su-ch-${id}-hint` }, bad ? f.badText : how)));
+  };
+  const text = (id, label, value, set, bad, o = {}) => {
+    const el = h('input', { id: `su-ch-${id}`, type: 'text', maxlength: String(o.max ?? 80), placeholder: o.ph ?? '', 'aria-label': label, 'aria-invalid': f.bad === bad ? 'true' : null, 'aria-describedby': `su-ch-${id}-hint`, autocomplete: 'off' });
+    /** @type {any} */ (el).value = value;
+    el.addEventListener('input', () => { set(/** @type {any} */ (el).value); f.dirty = true; if (f.bad === bad) { f.bad = null; el.removeAttribute('aria-invalid'); } });
+    return el;
+  };
+  // TikTok accounts, once there, are added and bound in the TikTok channel's own sheet.
+  const rows = SETUP_CH.filter(c => !was || c.id !== 'tiktok').map(c => {
+    const st = f.ch[c.id] ?? (f.ch[c.id] = { on: false, value: '' });
+    const how = c.id === 'community' ? 'Đội soạn, bạn đăng' : c.id === 'newsletter' ? 'Bạn bấm gửi; dán danh sách người nhận sau' : hubOk && c.id !== 'tiktok' ? 'Nối vào máy chủ đăng bài sau' : 'Đội soạn, bạn đăng rồi dán link';
+    return place(c.id, c.label, st.on, () => { st.on = !st.on; }, how, c.field ? text(c.id, c.field, st.value, v => { st.value = v; }, `ch-${c.id}`, { ph: c.ph, max: c.id === 'community' ? 300 : 80 }) : null);
+  });
+  const blogOn = f.blog !== 'none';
+  rows.push(place('blog', 'Blog', blogOn, () => { f.blog = blogOn ? 'none' : hubOk ? 'hub' : 'folder'; },
+    f.blog === 'hub' ? 'Duyệt xong, máy chủ đưa bài lên blog theo nhịp' : blogOn ? 'Bài duyệt xong được ghi vào thư mục này trong thư mục marketing' : 'Bài dài trên trang của bạn',
+    [hubOk ? h('div', { class: 'mk-seg', role: 'group', 'aria-label': 'Bài blog lên đâu' }, ...[['hub', 'Máy chủ đăng bài'], ['folder', 'Thư mục site']].map(([v, l]) => btn(l, () => { f.blog = v; f.dirty = true; renderSheet(); }, { pressed: f.blog === v, k: `su:blog:${v}` }))) : null,
+      f.blog === 'folder' ? text('blog', 'Thư mục site', f.dir, v => { f.dir = v; }, 'dir', { ph: 'site/posts', max: 200 }) : null]));
+  body.push(
+    input('su-about', 'Bạn làm gì, cho ai', 'about', { area: true, max: 600, ph: 'Ví dụ: tiệm bánh nhà làm ở Đà Nẵng, bán bánh sinh nhật cho gia đình trẻ', hint: was ? 'Để trống thì giữ như cũ.' : 'Hai ba câu là đủ. Trợ lý đọc phần này trước khi viết.' }),
+    h('div', { class: 'mk-field' }, h('span', { class: 'lb' }, 'Đăng ở đâu'), h('div', { class: 'mk-chrows' }, ...rows),
+      was ? h('span', { class: 'hint' }, 'Kênh không chọn ở đây thì giữ như cũ. Tài khoản TikTok thì thêm ở Kênh đăng › TikTok.') : null),
+    h('div', { class: 'mk-pair' }, input('su-name', 'Tên', 'name', { max: 40, ph: 'Tên người đọc thấy' }), input('su-site', 'Trang web', 'site', { ph: 'tiembanh.vn' })),
+    h('div', { class: 'mk-field' }, h('span', { class: 'lb' }, 'Viết bằng'), h('div', { class: 'mk-seg', role: 'group', 'aria-label': 'Viết bằng' },
+      ...[['vi', 'Tiếng Việt'], ['en', 'English'], ['vi,en', 'Cả hai']].map(([v, l]) => btn(l, () => { f.langs = v; f.dirty = true; renderSheet(); }, { pressed: f.langs === v, k: `su:lang:${v}` })))));
+  const save = btn(was ? 'Lưu' : 'Lưu và tạo bài đầu tiên', async () => {
+    const bad = ['about', 'blog', 'channels'].map(x => M.setupProblem(x, f)).find(Boolean);
     if (bad) { refuse(bad); return; }
-    if (f.step === 'about') { const site = M.siteUrl(f.site); f.site = site || ''; }
     f.bad = null;
-    f.step = M.SETUP_STEPS[i + 1].id;
-    renderSheet();
-  }, { cls: 'primary', icon: 'right', k: 'su:next' });
-  if (f.saved) {
-    const shown = f.saved.name ?? name;
-    return { title: 'Đã lưu', sub: [shown], w: 'w480',
-      body: [
-        h('div', { class: 'mk-done', role: 'status' }, sq('ok', 'check_circle'), h('div', null, h('b', null, 'Bàn Marketing đã sẵn sàng'), h('span', null, 'Bàn đã ghi phần khai báo và một trang giọng văn ngắn (brand.md) cho đội đọc khi viết.'))),
-        h('div', { class: 'mk-sec' }, h('h3', null, 'Tiếp theo'), h('ol', { class: 'mk-steplist' },
-          h('li', null, h('div', { class: 'grow' }, h('b', null, 'Đọc lại giọng văn'), h('span', null, 'Một trang: bạn làm gì, cho ai, nói thế nào, tránh nói gì. Sửa vài câu là bài đầu đã đúng giọng hơn.'), h('div', null, btn('Mở trong Thư viện', () => { closeSheet(); S.tab = 'library'; S.lib.node = 'brand'; loadTab(); }, { icon: 'folder', k: 'su:brand' })))),
-          h('li', null, h('div', { class: 'grow' }, h('b', null, 'Tạo bài đầu tiên'), h('span', null, 'Chọn đề tài, đội soạn. Bài nằm ở Chờ duyệt tới khi bạn duyệt.'))))) ],
-      foot: [h('span', { class: 'note' }), btn('Đóng', closeSheet, { cls: 'quiet', k: 'su:close' }), btn('Tạo bài đầu tiên', () => openSheet('create', null), { cls: 'primary', icon: 'plus', k: 'su:first' })] };
-  }
-  if (f.step === 'about') {
-    const rn = rootNotice(f);
-    if (rn) body.push(rn);
-    body.push(
-      input('su-name', 'Tên', 'name', { max: 40, ph: 'Ví dụ: Quà biết nói', hint: 'Tên người đọc thấy.' }),
-      input('su-site', 'Trang web', 'site', { ph: 'quabietnoi.vn', hint: 'Đội dẫn link về đây.' }),
-      input('su-about', 'Bạn làm gì, cho ai', 'about', { area: true, max: 600, ph: 'Ví dụ: tặng quà kèm một lời nhắn bằng giọng nói; cho người ở xa nhà', hint: was ? 'Để trống thì giữ như cũ.' : 'Hai ba câu là đủ. Bàn ghi vào brand.md để đội đọc.' }),
-      h('div', { class: 'mk-field' }, h('span', { class: 'lb' }, 'Viết bằng'), h('div', { class: 'mk-seg', role: 'group', 'aria-label': 'Viết bằng' },
-        ...[['vi', 'Tiếng Việt'], ['en', 'English'], ['vi,en', 'Cả hai']].map(([v, l]) => btn(l, () => { f.langs = v; f.dirty = true; renderSheet(); }, { pressed: f.langs === v, k: `su:lang:${v}` })))));
-    foot.push(note, next());
-  } else if (f.step === 'blog') {
-    const opt = (v, icon, title, sub, disabled) => h('button', { type: 'button', class: 'mk-opt', role: 'radio', 'aria-checked': String(f.blog === v), disabled, 'data-k': `su:blog:${v}`, onclick: () => { f.blog = v; f.dirty = true; renderSheet(); } },
-      ic(icon, 's16'), h('span', null, h('b', null, title), h('span', null, sub)));
-    if (f.dir === undefined) f.dir = 'site/posts';
-    body.push(h('div', { class: 'mk-field' }, h('span', { class: 'lb', id: 'su-blog' }, 'Bài blog lên đâu'), h('div', { class: 'mk-opts', role: 'radiogroup', 'aria-labelledby': 'su-blog' },
-      opt('folder', 'folder', 'Thư mục site', 'Bài duyệt xong được ghi thành Markdown vào thư mục này; bạn tự đưa site lên.'),
-      opt('hub', 'server', 'Máy chủ đăng bài', hubOk ? 'Duyệt xong, máy chủ đưa bài lên blog theo nhịp.' : 'Chưa nối máy chủ đăng bài.', !hubOk),
-      opt('none', 'x_circle', 'Chưa có blog', 'Đội chỉ soạn bài mạng xã hội, cộng đồng và bản tin.'))));
-    if (f.blog === 'folder') body.push(input('su-dir', 'Thư mục site', 'dir', { max: 200, ph: 'site/posts', hint: 'Nằm trong thư mục marketing.' }));
-    foot.push(note, back, next());
-  } else if (f.step === 'channels') {
-    // TikTok accounts, once there, are added and bound in the TikTok channel's own sheet.
-    const rows = SETUP_CH.filter(c => !was || c.id !== 'tiktok').map(c => {
-      const st = f.ch[c.id] ?? (f.ch[c.id] = { on: false, value: '' });
-      const how = c.id === 'tiktok' ? 'Máy đăng đăng qua trình duyệt khi đã nối tài khoản; chưa nối thì bạn đăng tay' : c.id === 'community' ? 'Bạn đăng, Soot soạn sẵn' : c.id === 'newsletter' ? 'Bạn bấm gửi; dán danh sách người nhận vào bàn sau' : hubOk ? 'Nối vào máy chủ đăng bài sau' : 'Bạn đăng tay rồi dán link';
-      const toggle = h('button', { type: 'button', role: 'checkbox', 'aria-checked': String(st.on), 'data-k': `su:ch:${c.id}`, onclick: () => { st.on = !st.on; f.dirty = true; if (f.bad === `ch-${c.id}`) f.bad = null; renderSheet(); } }, c.label);
-      const key = `ch-${c.id}`;
-      const field = st.on && c.field ? (() => {
-        const el = h('input', { id: `su-ch-${c.id}`, type: 'text', maxlength: c.id === 'community' ? '300' : '80', placeholder: c.ph, 'aria-label': c.field, 'aria-invalid': f.bad === key ? 'true' : null, 'aria-describedby': `su-ch-${c.id}-hint`, autocomplete: 'off' });
-        /** @type {any} */ (el).value = st.value;
-        el.addEventListener('input', () => { st.value = /** @type {any} */ (el).value; f.dirty = true; if (f.bad === key) { f.bad = null; el.removeAttribute('aria-invalid'); } });
-        return el;
-      })() : null;
-      return h('div', { class: st.on ? 'mk-chrow on' : 'mk-chrow' }, toggle, h('div', { class: 'grow' }, field, h('span', { class: f.bad === key ? 'err-hint' : 'hint', id: `su-ch-${c.id}-hint` }, f.bad === key ? f.badText : how)));
+    const out = await act('setup', { setup: M.setupFields(f) }, save, {
+      // A refusal about one field goes back to that field; a write failure stays a toast and keeps the input.
+      onError: (e) => { const x = SETUP_ERR[e?.code]; if (!x) return false; refuse(x); return true; },
     });
-    body.push(h('div', { class: 'mk-field' }, h('span', { class: 'lb' }, 'Đăng ở đâu'), h('div', { class: 'mk-chrows' }, ...rows)),
-      h('p', { class: 'mk-fine' }, was ? 'Kênh không chọn ở đây thì giữ như cũ. Tài khoản TikTok thì thêm ở Kênh đăng › TikTok.' : 'Chọn sau cũng được. Kênh chưa chọn thì đội không soạn bài cho kênh đó.'));
-    foot.push(note, back, next());
-  } else {
-    const chs = SETUP_CH.filter(c => f.ch[c.id]?.on).map(c => `${c.label}${f.ch[c.id].value ? ` (${String(f.ch[c.id].value).trim()})` : ''}`);
-    body.push(kv([['Tên', `${name}${f.site ? ` · ${f.site}` : ''}`], ['Viết bằng', { vi: 'Tiếng Việt', en: 'English', 'vi,en': 'Tiếng Việt và English' }[f.langs]], ['Blog', f.blog === 'hub' ? 'Máy chủ đăng bài' : f.blog === 'none' ? 'Chưa có blog' : `Ghi vào ${String(f.dir ?? '').trim() || 'site/posts'}`], ['Nơi đăng', chs.join(', ') || (was ? 'Giữ như cũ' : 'Chưa chọn')]]),
-      notice('plain', 'info', null, 'Bàn ghi vào setup.json và brand.md trong thư mục marketing. Không có gì được đăng.'));
-    const save = btn('Lưu', async () => {
-      const out = await act('setup', { setup: M.setupFields(f) }, save, {
-        // A refusal about one field goes back to that field; a write failure stays a toast and keeps the input.
-        onError: (e) => { const x = SETUP_ERR[e?.code]; if (!x) return false; f.step = x.step; refuse(x); return true; },
-      });
-      if (!out) return;
-      f.saved = out;
-      f.dirty = false;
-      renderSheet(true);
-      load({ quiet: true });
-    }, { cls: 'primary', k: 'su:save' });
-    foot.push(note, back, save);
-  }
-  return { title: SETUP_TITLE(), sub: [f.step === 'about' ? 'Cho bàn biết bạn làm gì' : name], body, foot, w: 'w480' };
+    if (!out) return;
+    f.dirty = false;
+    // The first post starts from the places just chosen.
+    await load({ quiet: true });
+    if (S.sheet !== s) return;
+    if (was) closeSheet(); else openSheet('create', null);
+    toast('Đã lưu');
+  }, { cls: 'primary', k: 'su:save' });
+  return { title: SETUP_TITLE(), sub: null, body, foot: [h('span', { class: 'note' }, was ? '' : 'Không có gì được đăng khi bạn chưa duyệt.'), save], w: 'w520' };
 }
 
 const SHEET = { item: sheetItem, uncertain: sheetUncertain, channel: sheetChannel, create: sheetCreate, setup: sheetSetup };

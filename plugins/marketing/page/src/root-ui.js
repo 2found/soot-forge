@@ -8,8 +8,8 @@ import * as T from './text.js';
 const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
 
 /** The words of a root block: its heading and the one line under it. */
-export function rootText(/** @type {any} */ root) {
-  const team = typeof root?.team === 'string' && root.team ? ` ${root.team.charAt(0).toUpperCase()}${root.team.slice(1)}` : '';
+export function rootText(/** @type {any} */ root, /** @type {string | undefined} */ name = undefined) {
+  const team = name ? ` ${name}` : '';
   if (!root?.ok) return { head: root?.kind === 'chosen' ? 'Thư mục marketing' : `Thư mục của đội${team}`, line: 'Không đọc được thư mục này.', bad: true };
   if (root.kind === 'chosen') return { head: 'Thư mục bạn chọn', line: `${root.label ? `${root.label}. ` : ''}Máy không sao lưu thư mục này.`, bad: false };
   return { head: `Thư mục của đội${team}`, line: 'Nằm trong dữ liệu máy.', bad: false };
@@ -19,7 +19,7 @@ export function rootText(/** @type {any} */ root) {
 export function rootBlock(/** @type {any} */ root, /** @type {any} */ u) {
   if (!root) return null;
   const { h, ic, btn } = u;
-  const x = rootText(root);
+  const x = rootText(root, u.soot?.team?.name);
   /** @type {string | null} */
   let path = typeof root.path === 'string' ? root.path : null;
   const getPath = async () => {

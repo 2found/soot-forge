@@ -149,7 +149,7 @@ export function todayRows(/** @type {any} */ v, /** @type {any} */ u, /** @type 
   if (o.loading) return [skRow(), skRow()];
   if (v?.partial || v?.jobs?.partial) {
     return [h('div', { class: 'mk-row' }, h('div', { class: 'mk-partial grow', role: 'alert' }, ic('x_circle'),
-      h('div', { class: 'grow' }, h('b', null, 'Chưa đọc được việc dựng video'), h('span', null, 'Bàn vẫn hiện bài đang viết; video đang dựng sẽ hiện khi đọc lại được.')),
+      h('div', { class: 'grow' }, h('b', null, 'Chưa đọc được việc dựng video'), h('span', null, 'Đội vẫn hiện bài đang viết; video đang dựng sẽ hiện khi đọc lại được.')),
       btn('Thử lại', o.retry, { k: 'jobs:retry' })))];
   }
   return live(v?.jobs?.rows).map(j => jobRow(j, u));

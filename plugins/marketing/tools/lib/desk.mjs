@@ -8,6 +8,7 @@
 //   videos              mvf campaigns in the library (handoff until a link is in videos.csv)
 //   hubless (G1)        the plugin's own posts table when MARKETING_HUB is unset
 import { join } from 'node:path';
+import { platformOf } from './guard.mjs';
 import { fail, eq, gte } from './store.mjs';
 import { hubCall, hubBinding, hubSource } from './hub.mjs';
 import { libraryRoot, rootKind, readText, exists } from './root.mjs';
@@ -427,7 +428,7 @@ export function blockers(W) {
   if (videos.length) out.push({ id: 'handoff', kind: 'handoff', tone: 'wait', ref: videos[0].ref, count: videos.length, at: videos[0].waiting_since, title_code: 'handoff', title_args: { n: videos.length }, meta_code: 'oldest', meta_args: { at: videos[0].waiting_since, title: videos[0].title }, do: { label_code: 'post_by_hand', sheet: { kind: 'item', key: videos[0].ref } } });
   // Approved posts the founder carries out: one line per social channel, one for community
   // posts, one per newsletter. A split launch row is counted on its Show HN item, never twice.
-  const hand = items.flatMap(i => (i.plan ?? []).filter(x => !x.split && x.channel !== 'tiktok' && (x.state === 'handoff' || (x.state === 'exported' && x.channel === 'newsletter'))).map(x => ({ ...x, ref: i.ref, title: i.title })))
+  const hand = items.filter(i => i.state !== 'stopped').flatMap(i => (i.plan ?? []).filter(x => !x.split && x.channel !== 'tiktok' && (x.state === 'handoff' || (x.state === 'exported' && x.channel === 'newsletter'))).map(x => ({ ...x, ref: i.ref, title: i.title })))
     .sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')));
   for (const ch of ['x', 'facebook', 'community']) {
     const list = hand.filter(x => x.channel === ch), first = list[0];
@@ -784,11 +785,17 @@ async function numbersView(W, input, store) {
   const channelsWhy = hubWhy === 'hubless' && ownRows ? null : hubWhy;
   const gsc = await store.query('metrics', [eq('source', 'gsc'), gte('day', new Date(prev.from).toISOString().slice(0, 10))], { limit: 500 }).catch(() => []);
   const rows = [];
-  const count = (ch, r) => (ch === 'blog' ? W.hub.blog ?? [] : W.hub.social.filter(x => x.channel === ch)).filter(x => x.status === 'published' && t(x.published_at) >= r.from && t(x.published_at) < r.to).length;
+  // What went out: the hub's posts, this plugin's own chain (the browser's or pasted by hand), and blogs written to the site folder.
+  const inside = (at, r) => t(at) >= r.from && t(at) < r.to;
+  const count = (ch, r) => (ch === 'blog' ? W.hub.blog ?? [] : W.hub.social.filter(x => x.channel === ch)).filter(x => x.status === 'published' && inside(x.published_at, r)).length
+    + (ch === 'blog' ? W.releases.filter(x => x.channel === 'blog' && x.state === 'written' && inside(x.outcome?.at ?? x.slot_at, r)).length
+      : W.hubless.filter(p => p.kind !== 'video' && platformOf(p.channel) === ch && p.state === 'published' && inside(p.updated_at, r)).length);
   for (const ch of ['blog', 'x', 'facebook']) {
     const cell = cellFor(W, ch);
-    if (ch !== 'blog' && ['no_account', 'off'].includes(cell.state)) continue;
-    const row = { channel: ch, published: hubWhy ? null : count(ch, week), prev: hubWhy ? null : count(ch, prev), views: null, clicks: null, why: hubWhy };
+    if (['no_account', 'off'].includes(cell.state)) continue;
+    // A hub that does not answer leaves the count unknown; no hub at all does not.
+    const unread = hubWhy === 'hub';
+    const row = { channel: ch, published: unread ? null : count(ch, week), prev: unread ? null : count(ch, prev), views: null, clicks: null, why: hubWhy === 'hubless' && ch !== 'blog' ? (cell.state === 'by_hand' ? 'by_hand' : 'not_read_yet') : hubWhy };
     if (!hubWhy && ch === 'blog') {
       const urls = new Set((W.hub.blog ?? []).map(x => x.url).filter(Boolean));
       const mine = gsc.filter(r => r.query === '' && urls.has(r.url) && t(r.day) >= week.from - DAY && t(r.day) < week.to);

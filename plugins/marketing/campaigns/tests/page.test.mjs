@@ -74,13 +74,14 @@ test('Chiến dịch: the sheet sends a campaign_save body the tool accepts, and
   const ajv = new Ajv2020({ strict: false });
   const action = ajv.compile(tool('page_action').parameters), save = ajv.compile(tool('campaign_save').parameters), view = ajv.compile(tool('page_view').parameters);
   const f = M.newCampaign([{ id: 'blog-lohi' }, { id: 'x-lohi' }]);
-  assert.equal(M.campaignProblem(f), 'Điền tên và ngày để tạo.');
+  assert.equal(M.campaignProblem(f), 'Đặt tên cho chiến dịch.');
+  assert.equal((Date.parse(f.ends) - Date.parse(f.starts)) / 86_400_000, 29, 'today and 30 days are filled in');
   Object.assign(f, { name: 'Lohi tháng 12: truyện mới', starts: '2026-12-01', ends: '2026-12-31', target: '300', budget: '2.000.000' });
   assert.equal(M.slugOf(f.name), 'lohi-thang-12-truyen-moi');
   assert.equal(M.campaignProblem(f), null);
   assert.equal(M.campaignProblem({ ...f, ends: '2026-11-30' }), 'Ngày kết thúc phải từ ngày bắt đầu trở đi.');
   assert.equal(M.campaignProblem({ ...f, channels: [] }), 'Chọn ít nhất một kênh.');
-  assert.equal(M.campaignProblem({ ...f, target: '0' }), 'Mục tiêu là một số lớn hơn 0.');
+  assert.equal(M.campaignProblem({ ...f, target: '0' }), 'Đặt mục tiêu, một số lớn hơn 0.');
   const body = M.campaignBody(f);
   assert.deepEqual(body, { name: 'Lohi tháng 12: truyện mới', goal: { metric: 'signups', target: 300 }, channels: ['blog-lohi', 'x-lohi'], starts: '2026-12-01', ends: '2026-12-31', token_budget: 2_000_000 });
   assert.ok(save(body), JSON.stringify(save.errors));
@@ -88,6 +89,18 @@ test('Chiến dịch: the sheet sends a campaign_save body the tool accepts, and
   assert.ok(action(M.actionBody(M.randomID('mk', 12), 'campaign_refresh', { campaign_id: 'lohi-thang-12-truyen-moi' })));
   assert.ok(view(M.viewBody('all', '', 'lohi-thang-12-truyen-moi')));
   assert.deepEqual(M.viewBody('all', '', 'c-1'), { campaign: 'c-1' });
+});
+
+test('Chiến dịch of a product with no api: the goal the desk counts, the channels in use, the team\'s own page', () => {
+  const f = M.newCampaign([{ id: 'blog-lohi', known: false }, { id: 'facebook', known: true }], { counts: false, landing: 'https://tiembanhan.vn', now: Date.parse('2026-12-30T20:00:00Z') });
+  assert.deepEqual([f.metric, f.channels, f.starts], ['published', ['facebook'], '2026-12-31']);
+  assert.deepEqual(M.goalsFor(false).map(([k]) => k), ['published']);
+  Object.assign(f, { name: 'Bánh Tết', target: '12' });
+  assert.equal(M.campaignProblem(f), null);
+  assert.equal(M.campaignBody(f).landing, 'https://tiembanhan.vn');
+  assert.equal(M.campaignBody({ ...f, landing: 'tiembanhan.vn' }).landing, 'https://tiembanhan.vn', 'a bare name is enough');
+  for (const landing of ['tiembanhan', 'http://tiembanhan.vn']) assert.match(M.campaignProblem({ ...f, landing }), /Trang khách tới/);
+  assert.equal(M.campaignProblem({ ...f, landing: '' }), null, 'a team with no website has campaigns too');
 });
 
 test('Chiến dịch numbers: unread is —, never 0; the failure line keeps the Soot numbers', () => {
@@ -174,7 +187,7 @@ test('a failing action shows its inline fix: needs_credential becomes a message 
   assert.ok(err, 'throws');
   assert.equal(err.link, 'soot://settings/setup');
   const text = M.errorText(M.strings('vi'), err);
-  assert.match(text, /^Chiến dịch cần khoá API của Lohi để tạo liên kết\. Bấm Mở Kho khóa, điền "Khoá quản trị Lohi" rồi Thử lại\.$/);
+  assert.match(text, /^Chiến dịch cần khoá API của Lohi để tạo liên kết\. Bấm Mở Kho khóa, điền "Khóa API của sản phẩm" rồi Thử lại\.$/);
   assert.doesNotMatch(text, /PRODUCT_ADMIN_KEY|soot:\/\//, 'no env key or raw link in the founder text');
 });
 
@@ -232,6 +245,6 @@ test('N12 (audit 2026-11-14): Vietnamese text names no English role, the status 
   assert.match(src, /h\('select', \{ class: 'input sm', onchange/);
   assert.equal(M.strings('vi').show, 'Hiện');
   const css = await readFile(new URL('app.css', page), 'utf8');
-  assert.match(css, /:root\[data-embedded\] main \{ max-width: none; margin: 0; padding: 12px 16px 40px; \}/);
+  assert.match(css, /:root\[data-embedded\] main \{ max-width: 920px; padding: 22px 28px 40px; \}/, 'one column with the content page beside it');
   assert.doesNotMatch(css, /\.seg\b/);
 });

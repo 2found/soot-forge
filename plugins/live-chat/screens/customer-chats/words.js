@@ -2,11 +2,11 @@
 const WORDS = {
   vi: {
     title: "Chat khách", search: "Tìm tên hoặc nội dung", filter: "Lọc", all: "Tất cả", week: "Nhãn · khách xong 7 ngày qua", from: "Khách từ", open: "Chưa xong", done: "Đã xong", list: "Về danh sách",
-    mine: "Chờ bạn", fault: "Trả lời hỏng", other: "Chờ đồng nghiệp", reply: "Chờ trợ lý", work: "Chờ đội khác", visitor: "Chờ khách",
+    mine: "Chờ bạn", fault: "Trả lời hỏng", other: "Chờ đồng nghiệp", reply: "Chờ trợ lý", work: "Chờ đội khác", visitor: "Chờ khách trả lời",
     you: "Bạn", owner: "Chủ", someone: "Người của đội", anyone: "ai trong đội cũng được", assistant: "Trợ lý", guest: "Khách", guestOf: s => `Khách ${s}`, team: n => `Đội ${n}`,
     minutes: n => `${n} phút`, hours: n => `${n} giờ`, days: n => `${n} ngày`, due: t => `hạn ${t}`, late: "quá hạn", lateBy: t => `quá hạn ${t}`, yesterday: "Hôm qua",
     more: "Xem thêm khách", older: "Xem tin cũ hơn", retry: "Thử lại", clear: "Xóa lọc", fresh: "Có tin mới ↓",
-    none: "Chưa có khách nào nhắn", noneHow: "Khi khách nhắn cho đội, ở kênh nào cũng hiện ở đây.", allDone: "Không còn khách nào đang chờ.", noMatch: "Không có khách nào khớp.",
+    none: "Chưa có khách nào nhắn", noneHow: "Khách nhắn qua kênh của đội thì hiện ở đây.", addChannel: "Mở kênh chat", allDone: "Không còn khách nào đang chờ.", noMatch: "Không có khách nào khớp.",
     listFailed: "Chưa tải được danh sách khách.", chatFailed: "Chưa đọc được chat của khách này.", partial: "Danh sách chưa đủ: có chat cũ chưa đọc tới.", pick: "Chọn một khách để đọc.", noWords: "Chat này chưa có tin nào.",
     close: "Đóng chat", reopen: "Mở lại", work_n: n => n ? `Việc ${n}` : "Việc", back: "Về chat", menu: "Thao tác khác", full: c => `Mở chat ${c} trong app`,
     stillOpen: n => `Còn ${n} việc đang mở`, finish: "Báo kết quả", finishOf: t => `Báo kết quả “${t}”`, drop: n => n > 1 ? `Hủy cả ${n} việc và đóng chat` : "Hủy việc và đóng chat", dropOne: "Hủy việc", take: "Nhận việc", nudge: "Nhắc", assign: "Giao việc",
@@ -23,7 +23,7 @@ const WORDS = {
     you: "You", owner: "Owner", someone: "Someone on the team", anyone: "anyone on the team", assistant: "Assistant", guest: "Customer", guestOf: s => `Customer of ${s}`, team: n => `Team ${n}`,
     minutes: n => `${n} min`, hours: n => `${n} h`, days: n => `${n} d`, due: t => `due ${t}`, late: "late", lateBy: t => `late by ${t}`, yesterday: "Yesterday",
     more: "Show more customers", older: "Show older messages", retry: "Try again", clear: "Clear filters", fresh: "New message ↓",
-    none: "No customer has written yet", noneHow: "Whoever writes to the team, on any channel, shows here.", allDone: "No customer is waiting.", noMatch: "No customer matches.",
+    none: "No customer has written yet", noneHow: "Messages from the team's channels show up here.", addChannel: "Open a channel", allDone: "No customer is waiting.", noMatch: "No customer matches.",
     listFailed: "The list could not be read.", chatFailed: "This customer's chats could not be read.", partial: "The list is not complete: some old chats were not read.", pick: "Choose a customer to read.", noWords: "Nothing has been said yet.",
     close: "Close chat", reopen: "Reopen", work_n: n => n ? `Work ${n}` : "Work", back: "Back to the chat", menu: "More", full: c => `Open the ${c} chat in the app`,
     stillOpen: n => `${n} still open`, finish: "Report result", finishOf: t => `Report on “${t}”`, drop: n => n > 1 ? `Cancel all ${n} and close` : "Cancel the work and close", dropOne: "Cancel", take: "Take it", nudge: "Remind", assign: "Hand out work",

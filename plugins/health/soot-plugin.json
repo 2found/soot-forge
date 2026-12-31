@@ -54,6 +54,12 @@
   "needs": {
     "env": [
       "HEALTH_TARGETS"
-    ]
+    ],
+    "env_info": {
+      "HEALTH_TARGETS": {
+        "title": "Các địa chỉ cần kiểm tra",
+        "description": "Mỗi địa chỉ một cặp tên=URL, cách nhau bằng dấu cách. Ví dụ: web=https://example.com/ api=https://api.example.com/healthz"
+      }
+    }
   }
 }

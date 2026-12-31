@@ -67,7 +67,7 @@ export function windowCard(/** @type {any} */ v, /** @type {any} */ u) {
   const say = h('p', { class: 'mk-fine' }, 'Tới giờ khóa, bài không đổi nữa để Soot đăng đúng bản bạn thấy.');
   if (!W.open) {
     return card('Trước giờ đăng', btn('Sửa', () => { Object.assign(W, { open: true, lead: String(lead), lock: String(lock), bad: null, problem: '' }); u.redraw(); document.getElementById('w-lead')?.focus(); }, { cls: 'link', k: 'window:edit' }),
-      h('div', { class: 'mk-wbody' }, kv([['Xếp lịch', lead ? `sớm ${lead} tiếng trước giờ đăng` : 'Ngay khi duyệt'], ['Khóa sửa', `${lock} phút trước giờ đăng`], ['Nguồn', w.default ? 'Mặc định' : 'Bạn đặt']]), say));
+      h('div', { class: 'mk-wbody' }, kv([['Xếp lịch', lead ? `sớm ${lead} tiếng trước giờ đăng` : 'Ngay khi duyệt'], ['Khóa sửa', `${lock} phút trước giờ đăng`]]), say));
   }
   const field = (/** @type {string} */ id, /** @type {'lead' | 'lock'} */ key, /** @type {string} */ label, /** @type {string} */ unit, /** @type {number[]} */ lim) => {
     const i = /** @type {HTMLInputElement} */ (h('input', { id, type: 'number', class: 'short', min: String(lim[0]), max: String(lim[1]), step: '1', inputmode: 'numeric', 'aria-describedby': `${id}-u`, 'data-k': `window:${key}` }));

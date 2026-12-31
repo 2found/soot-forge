@@ -7,7 +7,7 @@ import { briefLint, platformOf, defaultsFor, internalLinks, HOLD_LABEL } from '.
 import { videoView } from './video.mjs';
 import { STATE_LABEL, ANSWERS, profileOf, channel, getSettings, schedule, pause, totals, record, clearAttention } from './ops.mjs';
 import { localDayStart, DEFAULT_QUIET, inQuiet, nextSlot } from './time.mjs';
-import { campaignView, campaign_save, readReport, noKey } from './campaign.mjs';
+import { campaignView, campaign_save, readReport, noKey, counts } from './campaign.mjs';
 import { deskView } from './desk.mjs';
 import { deskAction, isDeskOp } from './actions.mjs';
 import { bindProfile } from './accounts.mjs';
@@ -340,12 +340,10 @@ export async function page_action(input, deps) {
     // Chiến dịch: save (and make missing links), then one read so the detail has numbers.
     // A page read never turns signups into lead outcomes: those stay the Soot's (campaign_report).
     case 'campaign_save': {
-      // No key: say so before anything is saved (the founder cannot use a campaign without its links).
-      const missing = noKey(deps);
-      if (missing) return missing;
       if (!input.campaign || typeof input.campaign !== 'object' || Array.isArray(input.campaign)) fail('invalid_request', 'campaign is the campaign object.');
       const { name, goal, channels, starts, ends, token_budget, landing, state, id } = input.campaign;
       const saved = await campaign_save({ name, goal, channels, starts, ends, token_budget, landing, state, id }, deps);
+      if (!counts(deps)) return saved;
       const c = await store.one('campaigns', [eq('key', saved.id)]);
       const report = await readReport(c, deps);
       return { ...saved, read: { ok: report.ok, error: report.error ?? null } };

@@ -159,8 +159,8 @@ export function doneNotice(/** @type {any} */ t, /** @type {string} */ op, /** @
 
 // ---------- Chiến dịch ----------
 
-export const GOAL_FORM = { signups: 'người đăng ký mới', first_topups: 'người nạp lần đầu', clicks: 'lượt bấm', published: 'bài đã đăng' };
-export const GOAL_SHORT = { signups: 'người đăng ký', first_topups: 'người nạp lần đầu', clicks: 'lượt bấm', published: 'bài đã đăng' };
+export const GOAL_FORM = { signups: 'người đăng ký mới', first_topups: 'người trả tiền lần đầu', clicks: 'lượt bấm', published: 'bài đã đăng' };
+export const GOAL_SHORT = { signups: 'người đăng ký', first_topups: 'người trả tiền lần đầu', clicks: 'lượt bấm', published: 'bài đã đăng' };
 /** The campaign code the server makes from a name (also the utm_campaign). @param {string} name */
 export const slugOf = name => String(name ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 64).replace(/-+$/, '');
@@ -173,19 +173,28 @@ export const goalPct = goal => (goal?.value == null || !goal.target ? null : Mat
 /** "126 / 300 người đăng ký"; "— / 300 …" before the first read. @param {any} goal */
 export const goalLine = goal => `${goal?.value == null ? '—' : num(goal.value)} / ${num(goal?.target ?? 0)} ${GOAL_SHORT[goal?.metric] ?? ''}`.trim();
 
-/** @param {any} [choices] */
-export const newCampaign = (choices = []) => ({ name: '', metric: 'signups', target: '', channels: choices.map((/** @type {any} */ c) => c.id), starts: '', ends: '', budget: '' });
+/** The goals to pick from: without the product's api only what the desk counts by itself. @param {boolean} counts */
+export const goalsFor = counts => Object.entries(GOAL_FORM).filter(([k]) => counts || k === 'published');
+/** A new one runs from today for 30 days on the channels already in use. @param {any} [choices] @param {{counts?: boolean, landing?: string, now?: number}} [o] */
+export const newCampaign = (choices = [], { counts = true, landing = '', now = Date.now() } = {}) => {
+  const day = (/** @type {number} */ d) => localInput(new Date(now + d * 86_400_000).toISOString()).slice(0, 10);
+  return { name: '', metric: goalsFor(counts)[0][0], target: '', channels: choices.filter((/** @type {any} */ c) => c.known !== false).map((/** @type {any} */ c) => c.id), starts: day(0), ends: day(29), budget: '', landing, plain: !counts };
+};
+/** A page as people write it, with https:// put before a bare name. @param {string} s */
+export const pageOf = s => { const t = String(s ?? '').trim(); return !t || /^[a-z]+:\/\//i.test(t) ? t : `https://${t}`; };
 /** What still stops "Tạo chiến dịch", as the footer hint; null when it can be sent. @param {any} f */
 export function campaignProblem(f) {
-  if (!f.name.trim() || !f.starts || !f.ends) return 'Điền tên và ngày để tạo.';
+  if (!f.name.trim()) return 'Đặt tên cho chiến dịch.';
+  if (!f.starts || !f.ends) return 'Chọn ngày bắt đầu và kết thúc.';
   if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(slugOf(f.name))) return 'Tên cần ít nhất 2 chữ hoặc số.';
   if (f.ends < f.starts) return 'Ngày kết thúc phải từ ngày bắt đầu trở đi.';
-  if (!(digits(f.target) >= 1)) return 'Mục tiêu là một số lớn hơn 0.';
+  if (!(digits(f.target) >= 1)) return 'Đặt mục tiêu, một số lớn hơn 0.';
   if (!f.channels.length) return 'Chọn ít nhất một kênh.';
+  if (f.plain && f.landing.trim() && !/^https:\/\/[^\s]+\.[^\s]+$/.test(pageOf(f.landing))) return 'Trang khách tới cần một địa chỉ như tiembanh.vn.';
   return null;
 }
 /** The campaign_save body (page_action `campaign`). @param {any} f */
-export const campaignBody = f => ({ name: f.name.trim(), goal: { metric: f.metric, target: digits(f.target) ?? 0 }, channels: [...f.channels], starts: f.starts, ends: f.ends, token_budget: digits(f.budget) ?? 0 });
+export const campaignBody = f => ({ name: f.name.trim(), goal: { metric: f.metric, target: digits(f.target) ?? 0 }, channels: [...f.channels], starts: f.starts, ends: f.ends, token_budget: digits(f.budget) ?? 0, ...(f.plain && f.landing.trim() ? { landing: pageOf(f.landing) } : {}) });
 /** The api failure line: "api.lohi2.com không trả lời lúc 07:00. Số bài, …". @param {any} read */
 export const readFailLine = read => `${String(read?.error?.message ?? 'Không đọc được').replace(/\.$/, '')} lúc ${read?.at ? hm(read.at) : '—'}. Số bài, tiếp cận dưới đây là của Soot; đăng ký và lượt bấm sẽ cập nhật ở lần đọc tới.`;
 /** "Token đã dùng: 820.000 / 2.000.000 (41%)." @param {number} used @param {number} budget */
@@ -208,7 +217,7 @@ export const LOGIN_PAGE = { x: 'https://x.com/i/flow/login', facebook: 'https://
 export const reviseLink = (writer, p) => (writer ? `soot://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(`Sửa bài "${p.title}" (mã ${p.id}): `)}` : null);
 export const SETUP_LINK = 'soot://settings/setup';
 /** Vietnamese names for the keys a page action may ask for. */
-const KEY_LABEL = { PRODUCT_ADMIN_KEY: 'Khoá quản trị Lohi' };
+const KEY_LABEL = { PRODUCT_MARKETING_KEY: 'Khóa API của sản phẩm', PRODUCT_ADMIN_KEY: 'Khóa API của sản phẩm' };
 
 /** A failed publish's reason in words: the publisher's own code never reaches the person. @param {any} reason */
 export function failWhy(reason) {
@@ -352,10 +361,13 @@ export function limitsAsk(c, body) {
 }
 
 /** soot://new for the writer: write posts for this campaign, using its links. @param {string} writer @param {any} c @param {{label: string, url: string}[]} links */
-export const campaignWriteLink = (writer, c, links) => `soot://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(`Viết bài cho chiến dịch "${c.name}" (mã ${c.id}). Dùng liên kết của từng kênh: ${links.map(l => `${l.label} ${l.url}`).join('; ')}.`)}`;
+export const campaignWriteLink = (writer, c, links) => `soot://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(campaignWriteAsk(c, links))}`;
+/** The same request in words, for the team itself. @param {any} c @param {{label: string, url: string}[]} links */
+export const campaignWriteAsk = (c, links) => `Viết bài cho chiến dịch "${c.name}" (mã ${c.id})${links.length ? `. Dùng liên kết của từng kênh: ${links.map(l => `${l.label} ${l.url}`).join('; ')}` : `, kênh ${c.channels.join(', ')}`}.`;
 
-/** One line for a campaign row: what Soot does next, or what to look at. @param {{phase?: string, starts?: string}} c */
-export function campaignNextLine(c) {
+/** One line for a campaign row: what Soot does next, or what to look at. @param {{phase?: string, starts?: string}} c @param {boolean} [counts] */
+export function campaignNextLine(c, counts = true) {
+  if (!counts && c.phase === 'running') return 'Bài đăng lên là được đếm ở đây.';
   if (c.phase === 'planned') return `Soot bắt đầu theo dõi từ ${day(c.starts)}. Không cần làm gì.`;
   if (c.phase === 'running') return 'Soot đọc lại số mỗi sáng 07:00. Không cần làm gì.';
   if (c.phase === 'ended') return 'Chiến dịch đã kết thúc. Mở để xem kết quả.';

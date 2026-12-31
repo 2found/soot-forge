@@ -44,6 +44,14 @@ const words = (() => {
     bad_board: 'Bảng số trả về dữ liệu không đọc được. Số dưới đây là lần đọc gần nhất.',
     failed: 'Bảng số báo lỗi. Số dưới đây là lần đọc gần nhất.',
   };
+  /** What the first open sends to the team, in the owner's words. */
+  const ASK = {
+    goal: 'Đề xuất cho mình một mục tiêu sáu tuần tới cho sản phẩm của đội: đo bằng số nào, đang ở đâu, đích là bao nhiêu. Thiếu thông tin thì hỏi mình ngắn gọn. Xong thì để mục tiêu ở tab Kinh doanh cho mình duyệt.',
+    numbers: 'Mình muốn nối số đang theo dõi vào tab Kinh doanh. Hỏi mình từng câu ngắn: số nào, đang ghi ở đâu, rồi nối giúp mình.',
+  };
+  const REVISE = (title, id, note) => `Sửa mục tiêu đang chờ mình duyệt "${title}" (${id}): ${note}\nGiữ nguyên phần còn lại, sửa ngay bản nháp đó rồi để mình duyệt.`;
+  const ASKING = 'Đội đang nghĩ…', ASKED = 'Đội đã nhận.';
+  const ASK_FAILED = 'Đội chưa trả lời được. Mở trò chuyện để xem vì sao.', ASK_OLD = 'App này chưa nhắn đội từ đây được. Mở trò chuyện và nhắn đội.';
   const REFUSED = {
     goal_cap: 'Đã đủ số mục tiêu đang chạy. Đóng một mục tiêu trước.',
     goal_direction_exists: 'Đã có một hướng đi đang chạy. Đóng hướng đi cũ trước.',
@@ -51,6 +59,6 @@ const words = (() => {
     stale: 'Mục này vừa đổi. Trang đã đọc lại, bạn xem rồi bấm lại nếu vẫn muốn.',
     forbidden: 'Chỉ người chủ mới bấm được ở trang này.',
   };
-  return { known, num, signed, change, day, period, GOAL, STAGE, VERDICT, DECISION, LEVEL, EFFORT, SOURCE, REFUSED };
+  return { known, num, signed, change, day, period, GOAL, STAGE, VERDICT, DECISION, LEVEL, EFFORT, SOURCE, REFUSED, ASK, ASKING, ASKED, ASK_FAILED, ASK_OLD, REVISE };
 })();
 if (typeof module !== 'undefined') module.exports = words;

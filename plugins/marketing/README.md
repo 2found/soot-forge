@@ -440,6 +440,9 @@ The **Chiến dịch** mini app (`campaigns`, also on the Marketing tab) and
 or `published` with a target), channels, dates, a token budget and one short
 link per channel made by the product api (`POST /admin/links`, `{code, url}`),
 tagged `utm_source=<channel>`, `utm_medium=blog|social`, `utm_campaign=<id>`.
+A product with no such api has campaigns too: each link is the team's own page
+(`landing`, optional) with the same tags in it, the goal is `published`, and no
+key is asked for; once the api is connected the next save makes the short links.
 The api's address is the `PRODUCT_API_URL` env the host grants; its key is the
 optional operator credential `PRODUCT_MARKETING_KEY` (an `agent_marketing` key; the deprecated shared `PRODUCT_ADMIN_KEY` still works as a fallback), sent only to that address.
 `draft_save {campaign}` keeps a post on the campaign's channels and gives a

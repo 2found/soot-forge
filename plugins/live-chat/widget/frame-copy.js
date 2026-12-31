@@ -48,7 +48,7 @@ export const copy = {
     options_label: 'Tùy chọn cuộc trò chuyện',
     close_label: 'Thu gọn chat',
     transcript: 'Lịch sử trò chuyện', message: 'Tin nhắn', suggestions: 'Gợi ý bắt đầu',
-    composer_hint: 'Enter để gửi · Shift + Enter để xuống dòng · Esc hai lần xóa text',
+    composer_hint: 'Enter để gửi · Shift + Enter để xuống dòng · Esc hai lần để xóa',
     copy: 'Sao chép', copied: 'Đã chép', copy_select: 'Đã chọn — nhấn Ctrl/⌘ + C',
     phase_queued: 'Đã nhận tin, sắp trả lời', phase_thinking: 'Đang suy nghĩ', phase_working: 'Đang tra cứu', phase_writing: 'Đang soạn câu trả lời',
     phase_step: n => 'bước ' + n, phase_seconds: n => n + ' giây',

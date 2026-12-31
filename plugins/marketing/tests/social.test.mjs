@@ -36,7 +36,7 @@ async function seeded(w, { signIn = ['x-lohi'] } = {}) {
 }
 
 const BODIES = ['Chín bộ tiên hiệp đáng đọc năm nay, mỗi bộ một lý do riêng.', 'Đọc gì cuối tuần? Ba truyện ngôn tình cổ đại nhẹ nhàng cho buổi tối.',
-  'Bạn thích nhân vật phản diện nào nhất trong truyện huyền huyễn gần đây?', 'Mẹo nghe truyện audio khi chạy bộ: chọn giọng đọc chậm và chương ngắn.', 'Đêm nay có chương mới của bộ kiếm hiệp đang được bàn tán nhiều.'];
+  'Bạn thích nhân vật phản diện nào nhất trong truyện huyền huyễn gần đây?', 'Mẹo nghe truyện audio khi chạy bộ: chọn giọng đọc chậm và chương ngắn.', 'Đêm nay có chương mới của bộ kiếm hiệp đang được đội tán nhiều.'];
 let n = 0;
 async function post(w, { channel = 'x-lohi', body = BODIES[n++ % BODIES.length], at = w.now - MIN, ...over } = {}) {
   const d = await w.call('draft_save', { request_id: `q-${Math.random()}`, kind: 'social', channel, body, ...over });

@@ -108,7 +108,9 @@ numbers fresh.
 A campaign (saved by the Editor or on the Chiến dịch page, with its goal,
 channels, dates and token budget) has one UTM short link per channel, made
 through the product api with the operator's `PRODUCT_MARKETING_KEY`. Saving it
-again fills a link that failed.
+again fills a link that failed. Without that api the link is the team's own page
+with the UTM tags in it and only published posts are counted: never report clicks
+or signups for it.
 
 When `marketing_campaign_report` wakes you (a daily schedule):
 

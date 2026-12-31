@@ -7,7 +7,7 @@ const W = words;
 const $ = id => document.getElementById(id);
 const el = (...a) => soot.el(...a);
 const SHOWN = 3;
-const S = { data: null, busy: false, all: false, history: null, open: new Set(), form: null };
+const S = { data: null, asked: null, busy: false, all: false, history: null, open: new Set(), form: null };
 
 const say = (text, error = false) => { $('state').textContent = text; $('state').className = error ? 'error' : 'muted'; };
 const show = (id, ...kids) => { const n = $(id), list = kids.flat().filter(Boolean); n.hidden = !list.length; n.replaceChildren(...list); };
@@ -25,27 +25,56 @@ function fold(key, cls, summary, ...body) {
 // ---------- waiting for the owner ----------
 const KIND = { question: 'Đội dựng hỏi', release: 'Dựng xong, chờ phát hành', goal_draft: 'Mục tiêu mới', opportunity: 'Cơ hội', stuck: 'Đang kẹt', task: 'Việc của bạn' };
 
+/** The word after a number: " đơn". Money and percent carry theirs already. */
+const counted = unit => (unit && !['count', 'vnd', 'percent', '%', 'đồng/tuần'].includes(unit) ? ` ${unit}` : '');
 function aim(w) {
   const name = w.label || '';
   if (w.kind === 'goal_draft') {
-    // The title mostly carries the target already: the line under it adds only what is missing, then who and when.
-    const said = W.known(w.target) && w.title.includes(W.num(w.target, w.unit));
-    return [name && W.known(w.target) && !said ? `${name}: ${W.known(w.baseline) ? `${W.num(w.baseline, w.unit)} → ` : ''}${W.num(w.target, w.unit)}` : '',
-      W.LEVEL[w.level] ?? '', w.start || w.end ? `${W.day(w.start ?? '') || '…'} – ${W.day(w.end ?? '') || '…'}` : ''].filter(Boolean).join(' · ');
+    // Approving a goal is approving its numbers: from where, to where, by when. A target the title says alone is not said again.
+    const said = W.known(w.target) && w.title.includes(W.num(w.target, w.unit)), from = W.known(w.baseline);
+    return [W.known(w.target) && (from || name && !said) ? `${name ? `${name}: ` : ''}${from ? `Hiện nay ${W.num(w.baseline, w.unit)}, đích ` : 'Đích '}${W.num(w.target, w.unit)}${counted(w.unit)}` : '',
+      w.level === 'direction' ? W.LEVEL.direction : '', w.start || w.end ? `${W.day(w.start ?? '') || '…'} – ${W.day(w.end ?? '') || '…'}` : ''].filter(Boolean).join(' · ');
   }
   if (!name || !W.known(w.expected)) return '';
   return `Kỳ vọng: ${name} ${W.signed(w.expected, w.unit)} sau ${w.check_after_days} ngày`;
 }
 
+/** A safety limit in one line: what must hold while the goal runs. */
+const rail = r => el('li', { class: r.breached ? 'down' : 'muted' },
+  `${r.breached ? 'Vượt ngưỡng' : 'Giới hạn'}: ${r.label} ${W.known(r.limit) ? `${r.good === 'down' ? 'không quá' : 'ít nhất'} ${W.num(r.limit, r.unit)}` : '(chưa đặt ngưỡng)'}${W.known(r.value) ? `, đang ${W.num(r.value, r.unit)}` : ''}`);
+
 function answerForm(w) {
   const text = el('textarea', { id: 'note', required: true, 'aria-label': 'Điều cần đổi', placeholder: 'Nói rõ điều cần đổi…' });
   // app's frame blocks a form's submit (sandbox without allow-forms): the button sends, and Ctrl/Cmd+Enter in the text.
-  const send = () => { const note = text.value.trim(); if (note) act({ op: 'answer', id: w.id, action: 'redirect', note }, 'Đã gửi góp ý.'); else text.focus(); };
+  const send = () => { const note = text.value.trim(); if (note && w.kind === 'goal_draft') reviseGoal(w, note); else if (note) act({ op: 'answer', id: w.id, action: 'redirect', note }, 'Đã gửi góp ý.'); else text.focus(); };
   text.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
   return el('div', { class: 'answer' }, text, el('div', { class: 'buttons' },
-    button('Gửi góp ý', 'primary', send),
+    button(w.kind === 'goal_draft' ? 'Nhờ đội sửa' : 'Gửi góp ý', 'primary', send),
     button('Thôi', 'quiet', () => { S.form = null; draw(); })));
 }
+
+/** The owner says what to change in their own words; the team rewrites the draft, which comes back here to be decided. */
+function reviseGoal(w, note) {
+  if (S.revising?.busy) return;
+  const mine = S.revising = { id: w.id, revision: w.revision, note, busy: true };
+  S.form = null; draw(); say('Đã nhờ đội sửa. Bản mới hiện ở đây để bạn duyệt.');
+  const seen = s => { if (s?.conversation_id) mine.chat = s.conversation_id; };
+  const over = async said => {
+    if (S.revising !== mine) return;
+    await load();
+    const now = S.data.waiting.find(x => x.id === w.id), same = now?.revision === mine.revision;
+    // Unchanged: the card keeps what was asked and shows the team's own answer, so the next step is on it.
+    if (same) Object.assign(mine, { busy: false, said }); else S.revising = null;
+    draw(); say(!same && now ? 'Đội đã sửa. Xem lại rồi duyệt.' : '');
+  };
+  soot.ask(W.REVISE(w.title, w.id, note), { onState: seen }).then(done => { seen(done); return over(String(done?.reply?.text ?? '').trim() || W.ASKED); }, e => { seen(e); return over(e?.code === 'unsupported' ? W.ASK_OLD : W.ASK_FAILED); });
+}
+/** The change the owner asked for in this draft; null once a newer draft is here. */
+const revising = w => (S.revising?.id === w.id && S.revising.revision === w.revision ? S.revising : null);
+/** What was asked and, once the team is done without a new draft, what it answered. */
+const revision = r => [el('p', { class: 'small', role: 'status' }, `${r.busy ? 'Đội đang sửa theo ý bạn' : 'Bạn nhờ sửa'}: ${r.note}`),
+  ...(r.busy ? [] : [el('p', { class: 'small' }, `Mục tiêu chưa đổi. Đội trả lời: ${r.said}`)])];
+const reword = w => () => { S.form = w.id; draw(); const n = $('note'); if (n) { n.value = revising(w)?.note ?? ''; n.focus(); } };
 
 function buttons(w, first) {
   if (!S.data.can_act) return [];
@@ -55,7 +84,10 @@ function buttons(w, first) {
     case 'opportunity': return [
       w.can_build ? go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Đội dựng bắt đầu trong vài phút.') : go('Làm', 'primary', { op: 'go' }, 'Đã nhận. Chưa có máy dựng: bấm Tôi tự làm nếu bạn tự lo việc này.'),
       go('Để sau', '', { op: 'later' }, 'Đã để sau.'), go('Bỏ', 'quiet', { op: 'drop' }, 'Đã bỏ. Mở lại được trong Đã quyết.')];
-    case 'goal_draft': return [go('Duyệt', 'primary', { op: 'goal_approve', revision: w.revision }, 'Mục tiêu đã chạy.'), go('Bỏ', 'quiet', { op: 'goal_drop', revision: w.revision }, 'Đã bỏ mục tiêu nháp.')];
+    // The old numbers are not offered for approval while the team changes them, and never as the first choice after.
+    case 'goal_draft': return revising(w)?.busy ? [button('Không chờ nữa', '', () => { S.revising = null; say(''); draw(); })]
+      : revising(w) ? [button('Mở trò chuyện', first ? 'primary' : '', () => soot.open(revising(w)?.chat ? `soot://conversation/${revising(w).chat}` : 'soot://team')), button('Nhờ sửa lại', '', reword(w)), go('Duyệt bản này', 'quiet', { op: 'goal_approve', revision: w.revision }, 'Mục tiêu đã chạy.')]
+      : [go('Duyệt', 'primary', { op: 'goal_approve', revision: w.revision }, 'Mục tiêu đã chạy.'), button('Sửa', '', reword(w)), go('Bỏ', 'quiet', { op: 'goal_drop', revision: w.revision }, 'Đã bỏ mục tiêu nháp.')];
     case 'question': return w.in_needs ? [button('Mở Cần bạn để trả lời', first ? 'primary' : '', () => soot.open('soot://needs'))] : [go('Đồng ý', 'primary', { op: 'answer', action: 'approve' }, 'Đã đồng ý. Đội dựng làm tiếp.'),
       button('Góp ý', '', () => { S.form = w.id; draw(); $('note')?.focus(); }), go('Dừng việc này', 'quiet', { op: 'answer', action: 'drop' }, 'Đã dừng việc này.')];
     case 'release': return [go('Đã phát hành', 'primary', { op: 'shipped' }, 'Đã ghi. Kết quả được đo từ hôm nay.')];
@@ -75,6 +107,8 @@ function ask(w, i) {
     el('h3', {}, w.title),
     ...(body ? [el('p', {}, body)] : []),
     ...(meta ? [el('p', { class: 'small muted' }, meta)] : []),
+    ...(w.guardrails?.length ? [el('ul', { class: 'small plain' }, ...w.guardrails.map(rail))] : []),
+    ...(revising(w) ? revision(revising(w)) : []),
     ...(extra.length ? [fold(`ask:${w.id}`, 'small', el('summary', {}, w.kind === 'question' ? 'Nguyên văn câu hỏi' : 'Vì sao'), ...extra)] : []));
   return S.form === w.id ? el('li', { class: 'ask' }, words, answerForm(w)) : el('li', { class: 'ask line' }, words, el('div', { class: 'buttons' }, ...buttons(w, i === 0)));
 }
@@ -85,6 +119,34 @@ function waiting() {
   const shown = S.all ? list : list.slice(0, SHOWN);
   show('waiting', el('h2', {}, `Chờ bạn (${list.length})`), el('ul', { class: 'rows' }, ...shown.map(ask)),
     list.length > shown.length ? button(`Xem thêm ${list.length - shown.length}`, 'quiet after', () => { S.all = true; draw(); }) : null);
+}
+
+// ---------- the first open ----------
+/** Nothing is followed, waiting or being built yet: the page says what to do first, never only what is missing. */
+const fresh = () => { const p = S.data; return !p.source_error && !p.has_source && !p.period && !p.direction && ![p.waiting, p.goals, p.ended, p.numbers, p.running, p.results.items].some(x => x.length) && p.topics.queued + p.topics.handed === 0; };
+
+/** Asks the team in the owner's own thread with it, and keeps the answer on the page. */
+async function askTeam(kind) {
+  if (S.asked?.busy) return;
+  S.asked = { busy: true }; draw();
+  const seen = s => { if (s?.conversation_id) S.asked.chat = s.conversation_id; };
+  try { const done = await soot.ask(W.ASK[kind], { onState: seen }); seen(done); S.asked = { ...S.asked, busy: false, reply: String(done?.reply?.text ?? '').trim() }; await load(); }
+  catch (e) { seen(e); S.asked = { ...S.asked, busy: false, failed: e?.code === 'unsupported' ? W.ASK_OLD : W.ASK_FAILED }; }
+  draw();
+}
+const openChat = () => soot.open(S.asked?.chat ? `soot://conversation/${S.asked.chat}` : 'soot://team');
+
+function start() {
+  if (!fresh()) return show('start');
+  const a = S.asked, can = S.data.can_act;
+  const said = !a ? null : a.busy ? el('p', { class: 'muted', role: 'status' }, W.ASKING)
+    : el('div', { class: 'reply', role: 'status' }, a.failed ? el('p', { class: 'down' }, a.failed) : el('p', { class: 'raw' }, a.reply || W.ASKED), button('Mở trò chuyện', '', openChat));
+  show('start', el('div', { class: 'first' },
+    el('h2', {}, 'Bắt đầu bằng một mục tiêu'),
+    el('p', { class: 'muted' }, 'Đội đề xuất, bạn duyệt. Mỗi tuần đội đo số và chọn vài việc đáng làm để tới đích.'),
+    can ? el('div', { class: 'buttons' }, button('Nhờ đội đề xuất mục tiêu', 'primary', () => askTeam('goal')), button('Nối số đang theo dõi', '', () => askTeam('numbers'))) : null,
+    said));
+  if (a?.busy) $('start').querySelectorAll('.buttons button').forEach(b => { b.disabled = true; });
 }
 
 // ---------- goals and numbers ----------
@@ -110,8 +172,6 @@ function goalRow(g) {
     button('Xong mục tiêu này', '', () => act({ op: 'goal_done', id: g.id, revision: g.revision }, 'Đã đóng mục tiêu.')),
     button('Bỏ', 'quiet', e => sure(e.currentTarget, 'Bấm lần nữa để bỏ', () => act({ op: 'goal_drop', id: g.id, revision: g.revision }, 'Đã bỏ mục tiêu.')))) : null;
   const dates = g.start || g.end ? `${W.day(g.start ?? '') || '…'} – ${W.day(g.end ?? '') || '…'}${W.known(g.baseline) ? ` · bắt đầu từ ${W.num(g.baseline, g.unit)}` : ''}` : '';
-  const rail = r => el('li', { class: r.breached ? 'down' : 'muted' },
-    `${r.breached ? 'Vượt ngưỡng' : 'Giữ'}: ${r.label} ${W.known(r.limit) ? `${r.good === 'down' ? 'không quá' : 'ít nhất'} ${W.num(r.limit, r.unit)}` : '(chưa đặt ngưỡng)'}${W.known(r.value) ? `, đang ${W.num(r.value, r.unit)}` : ''}`);
   const more = el('div', { class: 'more' }, ...[
     el('p', {}, g.title),
     dates ? el('p', { class: 'small muted' }, dates) : null,
@@ -138,11 +198,18 @@ function sure(btn, label, run) {
 }
 
 function goals() {
+  if (fresh()) return show('goals');
   const p = S.data, now = p.goals.filter(g => g.state !== 'upcoming'), next = p.goals.filter(g => g.state === 'upcoming');
-  const note = p.source_error ? W.SOURCE[p.source_error] ?? W.SOURCE.failed : p.stale ? `Số mới nhất là ${W.day(p.period?.to ?? '')}, đã cũ hơn một tuần.` : !p.period ? (p.has_source ? 'Bảng số chưa đọc lần nào. Lượt đọc đầu tiên chạy theo lịch tuần.' : 'Chưa nối bảng số. Nói với Lead số nào bạn đang theo dõi để nối.') : '';
+  const note = p.source_error ? W.SOURCE[p.source_error] ?? W.SOURCE.failed : p.stale ? `Số mới nhất là ${W.day(p.period?.to ?? '')}, đã cũ hơn một tuần.` : !p.period ? (p.has_source ? 'Bảng số chưa đọc lần nào. Lượt đọc đầu tiên chạy theo lịch tuần.' : 'Chưa nối số nào, nên đội chưa đo được tiến độ.') : '';
+  // Nothing linked yet: what links it stands beside the line that says so.
+  const link = p.can_act && !p.source_error && !p.period && !p.has_source ? button(S.asked?.busy ? W.ASKING : 'Nối số', '', () => askTeam('numbers')) : null;
+  if (link && S.asked?.busy) link.disabled = true;
+  const said = S.asked && !S.asked.busy ? el('div', { class: 'notice reply', role: 'status' }, el('p', { class: S.asked.failed ? 'down' : 'raw' }, S.asked.failed || S.asked.reply || W.ASKED), button('Mở trò chuyện', '', openChat)) : null;
+  // A goal still waiting for its answer is above: no empty heading under it.
+  if (link && !p.goals.length && !p.numbers.length && !p.direction && !p.ended.length && p.waiting.length) return show('goals');
   show('goals', el('h2', {}, 'Mục tiêu'),
     p.direction ? el('p', { class: 'lead' }, p.direction.title) : null,
-    note ? el('p', { class: 'notice small' }, note) : null,
+    note ? el('div', { class: 'notice small line' }, el('span', { class: 'grow' }, note), link) : null, said,
     now.length ? el('ul', { class: 'rows' }, ...now.map(goalRow)) : p.numbers.length || (p.direction && p.has_source) ? el('p', { class: 'muted small' }, 'Chưa có mục tiêu đang chạy. Nhờ Lead đề xuất một mục tiêu.') : null,
     next.length ? fold('next', 'small', el('summary', { class: 'muted' }, `Chu kỳ sau: ${next.length} mục tiêu`), el('ul', { class: 'rows' }, ...next.map(goalRow))) : null,
     p.ended.length ? fold('ended', 'small', el('summary', { class: 'muted' }, `Kỳ vừa xong: ${p.ended.length} mục tiêu`), el('ul', { class: 'rows' }, ...p.ended.map(endedRow))) : null,
@@ -192,7 +259,8 @@ async function toggleHistory() {
 function draw() {
   if (!S.data) return;
   $('period').textContent = W.period(S.data.period);
-  waiting(); goals(); running(); results(); history();
+  $('head').classList.toggle('sr', !S.data.period);
+  start(); waiting(); goals(); running(); results(); history();
 }
 
 function take(out) {
@@ -216,7 +284,7 @@ async function act(payload, done) {
   say('Đang lưu…');
   try {
     await soot.run('act', payload);
-    S.form = null;
+    S.form = null; S.asked = null;
     if (S.history) S.history = (await soot.view('view', { args: { history: true } })).history ?? [];
     say(done);
   } catch (e) { say(W.REFUSED[e.code] ?? `Chưa lưu được: ${e.message}`, true); }

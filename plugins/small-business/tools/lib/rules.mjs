@@ -57,7 +57,7 @@ function normalizeMetric(m) {
 }
 function normalizeGuardrail(r) {
   if (!r || typeof r !== 'object') return r;
-  return { ref: String(r.ref ?? '').trim(), good: r.good ?? 'up', limit: numOrNull(r.limit), ...(r.unit ? { unit: String(r.unit) } : {}) };
+  return { ref: String(r.ref ?? '').trim(), good: r.good ?? 'up', limit: numOrNull(r.limit), ...(r.unit ? { unit: String(r.unit) } : {}), ...(r.label ? { label: String(r.label).trim().slice(0, 80) } : {}) };
 }
 
 /** Refs of the guardrails that have no number yet. Goals from before this plugin may hold one; a new guardrail may not. */

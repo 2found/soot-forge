@@ -244,6 +244,12 @@
       "SOOT_BROWSER_PROFILE",
       "SOOT_BROWSER_PROXIES"
     ],
+    "env_info": {
+      "SOOT_BROWSER_PERSISTENT_SOOTS": {
+        "title": "Trợ lý giữ đăng nhập trên trình duyệt",
+        "description": "Mã các trợ lý dùng chung một lần đăng nhập cho mọi cuộc trò chuyện, cách nhau bằng dấu phẩy. Để trống thì mỗi cuộc trò chuyện có trình duyệt riêng."
+      }
+    },
     "credentials": {
       "FILE_ROOT": {
         "title": "Thư mục làm việc",

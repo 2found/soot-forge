@@ -73,6 +73,12 @@ async function migrateLegacy(store, row) {
 export const LEGACY_TIKTOK = 'tiktok';
 const tiktokAccountRequired = () => fail('tiktok_account_required', 'TikTok đăng theo từng tài khoản: dùng kênh tiktok-<tài khoản> (channels_setup {from_setup: true} tạo sẵn từ setup.json).');
 
+/** The fields that hand a setup-made hand channel to the browser: paused until its sign-in. */
+export function browserAgain(row) {
+  const { publisher_by: _by, ...rules } = row.rules ?? {};
+  return { publisher: 'browser', rules, paused: true, paused_reason: 'signed_out' };
+}
+
 export async function channel(store, key) {
   const row = await store.one('channels', [eq('key', key)]);
   // An existing `tiktok` row is returned as it is (retired, or still waiting for its repair), so its old posts resolve.
@@ -309,7 +315,7 @@ export async function schedule(input, { store, now, env }, { owner = false } = {
   if (last !== undefined && (last?.verdict !== 'pass' || last.content_hash !== p.content_hash)) fail('not_ready', 'Bài cần Editor kiểm tra lại.');
   await requireVideo(store, p, env);
   const ch = await channel(store, p.channel);
-  if (ch.publisher === 'hand') fail('handoff_channel', `Kênh ${ch.key} do người sáng lập tự đăng: để bài ở bàn Marketing làm việc giao tay, không xếp lịch.`);
+  if (ch.publisher === 'hand') fail('handoff_channel', `Kênh ${ch.key} do bạn tự đăng: bài đã chờ sẵn trên trang Marketing, không xếp lịch.`);
   const settings = await getSettings(store);
   const action = p.kind === 'reply' ? 'reply' : 'publish';
   const { mine, times } = await takenTimes(store, ch.key, now, p.ref, action);
@@ -778,6 +784,26 @@ export async function record(input, { store, now }) {
   return { state: done, ...(done === 'published' ? outcome(url) : {}) };
 }
 
+/**
+ * A post the founder put out by hand (its channel is `hand`) and pasted the link of. The log row makes it count like any
+ * posted one (caps, reports, numbers). The same link again changes nothing.
+ */
+export async function recordByHand(store, p, url, now) {
+  if (p.state === 'published' && !p.url && url) {
+    // Said to be out before its link was at hand: the link joins the post it belongs to.
+    await store.update('publish_log', [eq('intent_id', `hand-${p.ref}`)], { url });
+    await store.update('posts', [eq('ref', p.ref)], { url });
+    return { url };
+  }
+  if (p.state === 'published') return { already: p.url === url || !url, url: p.url };
+  if (p.state !== 'draft' && p.state !== 'checking' && p.state !== 'ready' && p.state !== 'refused') fail('conflict', `Bài đang ${STATE_LABEL[p.state]}, chưa ghi link được.`);
+  try {
+    await store.insert('publish_log', { post: p.ref, channel: p.channel, action: 'publish', intent_id: `hand-${p.ref}`, status: 'published', body: p.body, link: p.link ?? null, url, platform_id: null, reason: null, at: iso(now) });
+  } catch (e) { if (e.code !== 'conflict') throw e; }
+  await store.update('posts', [eq('ref', p.ref)], { state: 'published', url, reason: null });
+  return { url };
+}
+
 export async function failIntent(input, { store, now, env, fetch: fetchImpl }) {
   const row = await intentRow(store, input.intent_id);
   const status = input.status;
@@ -1116,10 +1142,13 @@ export async function channels_setup(input, { store, env, now }) {
       if (typeof c.profile === 'string' && !rules.profile) rules.profile = c.profile;
       if (JSON.stringify(rules) !== JSON.stringify(row.rules ?? {})) set.rules = rules;
     }
+    // A browser profile on a channel the founder posts by hand only because setup had none: the browser takes it over,
+    // waiting for its first sign-in like any new browser channel.
+    if (!c.publisher && typeof c.profile === 'string' && row.publisher === 'hand' && row.rules?.publisher_by === 'setup') Object.assign(set, browserAgain({ ...row, rules: set.rules ?? row.rules }));
     // A channel's publisher changes only when asked, and then it is a person's word (a later default never takes it back).
     if (c.publisher && c.publisher !== row.publisher) { set.publisher = c.publisher; set.rules = { ...(set.rules ?? row.rules ?? {}), publisher_by: 'person' }; }
     if (Object.keys(set).length) await store.update('channels', [eq('key', row.key)], set);
-    out.push({ id: row.key, platform: row.platform ?? platformOf(row.key), paused: !!row.paused, paused_reason: row.paused_reason ?? null, created: !existed, profile: profileOf({ rules: set.rules ?? row.rules }), publisher: set.publisher ?? row.publisher });
+    out.push({ id: row.key, platform: row.platform ?? platformOf(row.key), paused: !!(set.paused ?? row.paused), paused_reason: set.paused_reason ?? row.paused_reason ?? null, created: !existed, profile: profileOf({ rules: set.rules ?? row.rules }), publisher: set.publisher ?? row.publisher });
   }
   const settings = await getSettings(store);
   if (input.quiet_hours && !(await store.one('settings', [eq('key', 'quiet_hours')]))) {

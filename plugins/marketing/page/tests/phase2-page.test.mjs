@@ -65,7 +65,7 @@ test('plan rows: hand-off, sending, exported, written and no_account read as the
   assert.equal(p('no_account', { channel: 'blog' }).line, 'Chưa có blog, bài này không lên');
   // After approval, with no hub: the founder posts by hand, the folder is written, the newsletter waits for a press.
   const a = (via) => M.planText({ state: 'after_approval', channel: 'x', via }, c, 'approval').line;
-  assert.deepEqual([a('hand'), a('folder'), a('send')], ['Duyệt xong thì bạn đăng tay rồi dán link', 'Duyệt xong thì bàn ghi bài vào thư mục site', 'Duyệt xong thì bạn bấm gửi']);
+  assert.deepEqual([a('hand'), a('folder'), a('send')], ['Duyệt xong thì bạn đăng tay rồi dán link', 'Duyệt xong thì đội ghi bài vào thư mục site', 'Duyệt xong thì bạn bấm gửi']);
 });
 
 test('blockers and cells of phase 2: community target, an approved newsletter, hand posting, no list, no blog', () => {
@@ -137,7 +137,7 @@ test('setup: a name, a real site, a folder inside, an account for a checked chan
     ['', 'https://quabietnoi.vn', 'https://acme.example', 'http://a.io', null, null, null, null, 'https://shop.acme.dev/vi']);
   const sp = (step, f) => M.setupProblem(step, f);
   assert.deepEqual(sp('about', { name: '  ' }), { key: 'name', text: 'Ghi tên.' });
-  assert.deepEqual(sp('about', { name: 'Quà biết nói', site: 'quà' }), { key: 'site', text: 'Chưa phải địa chỉ trang. Ví dụ: quabietnoi.vn' });
+  assert.deepEqual(sp('about', { name: 'Quà biết nói', site: 'quà' }), { key: 'site', text: 'Chưa phải địa chỉ trang. Ví dụ: tiembanh.vn' });
   assert.equal(sp('about', { name: 'Quà biết nói', site: '' }), null, 'a site is optional');
   assert.equal(sp('blog', { blog: 'folder', dir: '../ngoai' }).key, 'dir');
   assert.equal(sp('blog', { blog: 'folder', dir: '' }).key, 'dir');
@@ -194,7 +194,8 @@ test('Tạo nội dung: six kinds in a radio group, arrows move the choice, and 
   const w = await world();
   await declare(w, WITH_TARGETS);
   const d = await desk(w);
-  await press(d, d.find('[data-k="create"]'));
+  assert.equal(d.find('[data-k="create"]'), null, 'an empty desk has one create button');
+  await press(d, d.find('[data-k="create:first"]'));
   const radios = d.all('[role="radio"]');
   assert.deepEqual(radios.map(r => r.getAttribute('data-k')), M.KINDS.map(k => `cf:kind:${k.id}`));
   assert.deepEqual(radios.map(r => r.getAttribute('aria-checked')), ['true', 'false', 'false', 'false', 'false', 'false']);
@@ -232,40 +233,61 @@ test('Tạo nội dung: six kinds in a radio group, arrows move the choice, and 
   assert.equal(w.publishes(), 0);
 });
 
-test('Bắt đầu marketing: four steps refuse an empty name and a checked channel with no account, save once, end on the done panel', async () => {
+test('a live refresh that starts right after the save never makes the desk forget the setup just saved', async () => {
+  const w = await world({ hub: false });
+  await rm(w.root, { recursive: true });
+  await mkdir(w.root);
+  let d, after = 0, late = () => {};
+  const held = new Promise(r => { late = r; });
+  d = await desk(w, async ({ mode, input }) => {
+    if (!d || mode !== 'view' || !input.with_summary || !acts(d, 'setup').length) return null;
+    // The first read after the save: the runtime says something changed while it is on its way. That second read stays out.
+    if (++after === 1) d.refresh(); else await held;
+    return null;
+  });
+  await press(d, d.find('[data-k="setup:start"]'));
+  type(d.find('#su-name'), 'Tiệm bánh An');
+  type(d.find('#su-about'), 'Tiệm bánh nhà làm, bán bánh sinh nhật.');
+  await press(d, d.find('[data-k="su:ch:facebook"]'));
+  type(d.find('#su-ch-facebook'), 'Tiệm bánh An');
+  d.find('[data-k="su:save"]').click();
+  for (let i = 0; i < 400 && !d.find('#f-topic') && !/Đội chưa biết/.test(sheet(d)); i++) await new Promise(r => setTimeout(r, 5));
+  assert.equal(after, 2, 'both reads were under way');
+  assert.ok(d.find('#f-topic'), sheet(d));
+  late();
+  await d.flush();
+});
+
+test('Bắt đầu marketing: one form refuses an empty name and a checked channel with no account, saves once, goes on to the first post', async () => {
   const w = await world({ hub: false });
   await rm(w.root, { recursive: true });
   await mkdir(w.root);
   const d = await desk(w);
   assert.match(main(d), /Bắt đầu marketing/);
-  assert.match(main(d), /Bàn chưa biết bạn làm gì/);
+  assert.doesNotMatch(main(d), /Đội chưa biết bạn làm gì/, 'the card says it, once');
   await press(d, d.find('[data-k="setup:start"]'));
-  assert.match(sheet(d), /Bước 1\/4/);
-  await press(d, d.find('[data-k="su:next"]'));
+  assert.doesNotMatch(sheet(d), /Bước \d/, 'one form, no steps');
+  await press(d, d.find('[data-k="su:save"]'));
   assert.match(sheet(d), /Ghi tên\./);
   assert.equal(d.find('#su-name').getAttribute('aria-invalid'), 'true');
   type(d.find('#su-name'), 'Quà biết nói');
   type(d.find('#su-site'), 'quà');
-  await press(d, d.find('[data-k="su:next"]'));
+  await press(d, d.find('[data-k="su:save"]'));
   assert.match(sheet(d), /Chưa phải địa chỉ trang/);
   type(d.find('#su-site'), 'quabietnoi.vn');
-  await press(d, d.find('[data-k="su:next"]'));
-  // Blog: no hub here, so Máy chủ đăng bài is off and the folder is the default.
-  assert.match(sheet(d), /Bước 2\/4/);
-  assert.equal(d.find('[data-k="su:blog:hub"]').disabled, true);
-  assert.equal(d.find('[data-k="su:blog:folder"]').getAttribute('aria-checked'), 'true');
-  assert.equal(d.find('#su-dir').value, 'site/posts');
-  await press(d, d.find('[data-k="su:next"]'));
-  // Nơi đăng: X checked with no account is refused in place.
+  // Blog is off until asked for; with no hub here it goes to a folder, with no choice to make.
+  assert.equal(d.find('[data-k="su:ch:blog"]').getAttribute('aria-checked'), 'false');
+  assert.equal(d.find('#su-ch-blog'), null);
+  await press(d, d.find('[data-k="su:ch:blog"]'));
+  assert.equal(d.find('[data-k="su:blog:hub"]'), null);
+  assert.equal(d.find('#su-ch-blog').value, 'site/posts');
+  // X checked with no account is refused in place.
   await press(d, d.find('[data-k="su:ch:x"]'));
   assert.equal(d.find('[data-k="su:ch:x"]').getAttribute('aria-checked'), 'true');
-  await press(d, d.find('[data-k="su:next"]'));
+  await press(d, d.find('[data-k="su:save"]'));
   assert.match(sheet(d), /Ghi tài khoản X, hoặc bỏ chọn kênh này\./);
   type(d.find('#su-ch-x'), '@quabietnoi');
   await press(d, d.find('[data-k="su:ch:newsletter"]'));
-  await press(d, d.find('[data-k="su:next"]'));
-  assert.match(sheet(d), /Bước 4\/4/);
-  assert.match(sheet(d), /X \(@quabietnoi\), Bản tin/);
   assert.equal(acts(d).length, 0, 'nothing is written before Lưu');
   // Closing a filled form asks first.
   await press(d, d.find('[aria-label="Đóng"]'));
@@ -275,18 +297,25 @@ test('Bắt đầu marketing: four steps refuse an empty name and a checked chan
   const setup = acts(d, 'setup');
   assert.equal(setup.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(setup[0].input.setup)), { name: 'Quà biết nói', site: 'https://quabietnoi.vn', langs: ['vi'], blog: { dir: 'site/posts' }, channels: { x: '@quabietnoi', newsletter: true } });
-  assert.match(sheet(d), /Đã lưu/);
-  // The team is the growth template's job, not a step of this sheet.
-  assert.doesNotMatch(sheet(d), /Nhờ Lead|đội growth/);
-  assert.equal(d.find('[data-k="su:lead"]'), null);
+  // The first post is next, on the same press.
+  assert.match(sheet(d), /Tạo nội dung/);
+  assert.equal(d.find('[aria-checked="true"]')?.getAttribute('data-k'), 'cf:kind:blog');
   assert.equal(d.opened.length, 0);
-  // Now it is filled: the channels tab opens the same sheet with what was saved.
-  await press(d, d.find('[data-k="su:close"]'));
+  // Now it is filled: the channels tab opens the same form with what was saved.
+  await press(d, d.find('[aria-label="Đóng"]'));
   await press(d, d.find('[data-k="tab:channels"]'));
   await press(d, d.find('[data-k="setup:edit"]'));
   assert.match(sheet(d), /Sửa phần khai báo/);
   assert.equal(d.find('#su-name').value, 'Quà biết nói');
   assert.equal(acts(d, 'setup').length, 1);
+});
+
+test('Tạo nội dung opens on a kind the team has a place for', () => {
+  const off = { blog: { state: 'off' }, x: { state: 'off' }, facebook: { state: 'off' }, tiktok: { state: 'off' }, newsletter: { state: 'off' } };
+  assert.equal(M.firstFormat({ blog: 'folder' }, off), 'blog');
+  assert.equal(M.firstFormat({ blog: 'none' }, { ...off, facebook: { state: 'by_hand' } }), 'social');
+  assert.equal(M.firstFormat({ blog: 'none' }, { ...off, tiktok: { state: 'manual' } }), 'video');
+  assert.equal(M.firstFormat({ blog: 'none' }, off), 'social');
 });
 
 test('community hand-off: four steps, a wrong link is refused before a call, a thread of that subreddit is saved', async () => {
@@ -322,7 +351,7 @@ test('community hand-off: four steps, a wrong link is refused before a call, a t
   assert.equal(w.publishes(), 0);
 });
 
-test('hubless: a Facebook part is no bundle part now; the blog approves alone and the desk offers no Facebook hand-off', async () => {
+test('hubless: a Facebook part is no bundle part now; the blog approves alone and the Facebook post waits for the founder, who posts it and pastes the link', async () => {
   const w = await world({ hub: false });
   const FB = { channel: 'facebook', lang: 'vi', text: 'Chín bộ tiên hiệp, đọc trên Acme.' };
   const s = await w.call('item_save', { slug: 'tien-hiep', langs: [{ lang: 'vi', title: 'Chín bộ tiên hiệp nên đọc', summary: 'x', body: 'y' }], posts: [FB] });
@@ -333,6 +362,12 @@ test('hubless: a Facebook part is no bundle part now; the blog approves alone an
   assert.equal(done.ok, true, JSON.stringify(done));
   const d = await desk(w);
   assert.doesNotMatch(main(d), /Chưa nối marketing hub/);
-  assert.equal(d.all('.mk-row').find(r => /bài Facebook chờ bạn đăng tay/.test(text(r))), undefined);
+  const wait = d.all('.mk-row').find(r => /bài Facebook chờ bạn đăng tay/.test(text(r)));
+  assert.ok(wait, 'Hôm nay lists it');
+  await press(d, wait.querySelector('button'));
+  assert.ok(d.find('[data-k="cp:post"]'), 'the text is one press from the clipboard');
+  type(d.find('#f-url'), 'https://www.facebook.com/acme/posts/pfbid02abc');
+  await press(d, d.find('[data-k="save-hand"]'));
+  assert.equal((await w.view({ view: 'item', ref: s.ref })).plan.find(p => p.channel === 'facebook').state, 'posted');
   assert.equal(w.publishes(), 0);
 });

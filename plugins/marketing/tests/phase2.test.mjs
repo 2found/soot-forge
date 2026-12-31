@@ -86,12 +86,12 @@ test('setup non-happy: a blog folder outside the library is bad_dir; no library 
 
 // ---------- hubless: the site folder and hand-offs ----------
 
-test('hubless: one approval writes the blog into the site folder at its slot; the social parts saved with it are files, not part of the bundle', async () => {
+test('hubless: one approval writes the blog into the site folder at its slot; the social parts saved with it are not part of the bundle', async () => {
   const w = await world({ hub: false });
   const { s, b } = await hublessBundle(w);
   assert.equal(s.revision, 1);
   assert.deepEqual(s.blog.map(l => l.local), [true]);
-  assert.deepEqual(s.social.map(p => [p.channel, p.id, p.local]), [['x', null, true], ['facebook', null, true]], 'no channel row: the parts stay files');
+  assert.deepEqual(s.social.map(p => [p.channel, /^P-/.test(p.id ?? ''), p.local ?? false]), [['x', false, true], ['facebook', true, false]], 'nobody named an X account: it stays a file; the named Facebook page gets a draft the founder posts');
   const pre = await w.call('publish_bundle', b, { hook: 'tool.preflight' }, { env: {} });
   assert.match(pre.preview, /ghi vào thư mục site/);
   const done = await w.call('publish_bundle', b);
@@ -109,7 +109,7 @@ test('hubless: one approval writes the blog into the site folder at its slot; th
   const replay = await w.call('release_due', {});
   assert.equal(replay.released?.length ?? 0, 0, 'written once: nothing is left to write');
   const it = await itemOf(w, s.ref);
-  assert.deepEqual([plan(it, 'blog').state, it.stage, it.state], ['written', 'live', 'written']);
+  assert.deepEqual([plan(it, 'blog').state, it.stage, it.state], ['written', 'scheduled', 'handoff'], 'the blog is out, the Facebook post still waits for the founder');
   const ch = await w.view({ view: 'channels' });
   assert.deepEqual([ch.cells.blog.state, ch.cells.blog.posted_7d, ch.cells.blog.dir_ok], ['folder', 1, true]);
   // X was not chosen at setup (no account in setup.json): the desk says Không dùng, not a missing account.
@@ -152,11 +152,11 @@ test('hubless non-happy: a blog changed after Duyệt is held, not written; a so
 
 // ---------- P2-7: a channel the team cannot post to ----------
 
-test('hub: a Facebook part of an item whose page is not connected stays a file, the bundle is the blog alone, and the desk reads the channel as not connected', async () => {
+test('hub: a Facebook part of an item whose page is not connected is the founder\'s to post, and the bundle is the blog alone', async () => {
   const w = await world();
   const s = await w.call('item_save', { slug: 'tien-hiep', langs: [BLOG], posts: [XPOST, FB] });
-  assert.deepEqual(s.social.map(p => [p.channel, p.local]), [['x', true], ['facebook', true]]);
-  assert.ok(s.notes.some(n => /no facebook channel/.test(n)));
+  assert.deepEqual(s.social.map(p => [p.channel, p.local]), [['x', true], ['facebook', undefined]]);
+  assert.equal((await itemOf(w, s.ref)).plan.find(p => p.channel === 'facebook').state, 'handoff');
   const b = await bundleOf(w, s.ref).catch(() => null);
   const blog = w.hub.cms.get('acme/tien-hiep');
   const done = await w.call('publish_bundle', { ref: s.ref, posts: [{ channel: 'blog', lang: 'vi', site: 'acme', slug: 'tien-hiep', revision: blog.revision, title: blog.title }] });

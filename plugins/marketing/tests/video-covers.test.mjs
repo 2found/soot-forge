@@ -280,7 +280,7 @@ test('re-import after the owner edited the caption keeps the edit, the cover, th
     const { tiktok } = ids(await w.import());
     await ready(w, tiktok, T0 + 5 * H);
     const cover = { root: 'MARKETING_ROOT', path: `${FOLDER}/tiktok/spot-0.jpg` };
-    await w.page('edit', { ref: tiktok, revision: w.post(tiktok).revision, text: 'Chữ của chủ bàn, đọc ngay.', cover, music: { mode: 'original' } });
+    await w.page('edit', { ref: tiktok, revision: w.post(tiktok).revision, text: 'Chữ của chủ đội, đọc ngay.', cover, music: { mode: 'original' } });
     const before = { ...w.post(tiktok) };
     const out = await w.import({ request_id: 'v-again' });
     const again = out.posts.find(p => p.id === tiktok);

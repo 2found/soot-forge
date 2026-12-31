@@ -32,6 +32,7 @@ test('the seed shows every waiting kind, goal state, stage and verdict, and each
   for (const s of STAGES) assert.ok(words.STAGE[s], s);
   for (const s of VERDICTS) assert.ok(words.VERDICT[s], s);
   for (const s of SOURCE_ERRORS) assert.ok(words.SOURCE[s], s);
+  for (const s of ['goal', 'numbers']) assert.ok(words.ASK[s], s);
   for (const s of ['go', 'later', 'drop']) assert.ok(words.DECISION[s], s);
   for (const s of ['direction', 'cycle']) assert.ok(words.LEVEL[s], s);
   for (const s of ['goal_cap', 'goal_direction_exists', 'goal_guardrail_required', 'stale', 'forbidden']) assert.ok(words.REFUSED[s], s);
@@ -84,6 +85,13 @@ test('a member reads the page and cannot act; a Soot is refused every action', a
     for (const ctx of [member, {}, { soot: 'lead' }]) await assert.rejects(w.call('overview_action', { op, id }, ctx), e => e.code === 'forbidden', op);
   }
   assert.equal(JSON.stringify(w.store.data), before, 'nothing written');
+});
+
+test('a draft goal is read in the person\'s words: its unit, and the name the assistant gave a safety limit', async () => {
+  const w = world();
+  await w.call('goal_propose', { level: 'cycle', title: '30 đơn mỗi tuần', metric: { ref: 'small-business:orders', baseline: 12, target: 30, unit: 'đơn' }, guardrails: [{ ref: 'small-business:refund_rate', good: 'down', limit: 3, unit: '%', label: 'tỉ lệ hoàn tiền' }], start: '2026-12-31' });
+  const draft = of(await all(w), 'goal_draft')[0];
+  assert.deepEqual([draft.unit, draft.guardrails[0].label], ['đơn', 'tỉ lệ hoàn tiền']);
 });
 
 test('the page approves and closes goals; a stale revision is refused', async () => {

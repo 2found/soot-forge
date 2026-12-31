@@ -51,16 +51,19 @@ async function load(store) {
   return { oppOf: new Map(opps.map(o => [o.ref, o])), opps, handoffs, decisions, topics, goals: goals.map(goalOf), workshop: events.length > 0 };
 }
 
+/** A goal's safety limits in words, with where each number is now. */
+const railsOf = (g, readBoard) => Promise.all((g.guardrails ?? []).map(async r => {
+  const n = await numberOf(r.ref, readBoard);
+  return { label: n.label ?? r.label ?? humanLabel(n.key ?? r.ref), unit: r.unit || n.unit, good: r.good, limit: r.limit, value: n.value, breached: breaks(r, n.value) };
+}));
+
 /** Where the business stands: the numbers' period and source, the direction, the running goals, the ended ones, the other numbers. */
 async function standing(d, { store, env, now }, readBoard) {
   const board = await readBoard(), sync = await getState(store, SYNC), code = sync?.ok === false ? sync.code : null;
   const active = d.goals.filter(g => g.status === 'active'), direction = active.find(g => g.level === 'direction');
   const goals = await Promise.all(active.filter(g => g.level === 'cycle').map(async g => ({
     ...await goalNow(g, readBoard, now),
-    guardrails: await Promise.all(g.guardrails.map(async r => {
-      const n = await numberOf(r.ref, readBoard);
-      return { label: n.label ?? humanLabel(n.key ?? r.ref), unit: r.unit || n.unit, good: r.good, limit: r.limit, value: n.value, breached: breaks(r, n.value) };
-    })),
+    guardrails: await railsOf(g, readBoard),
   })));
   const shown = new Set(goals.map(g => g.key)), north = northStarOf(env) ?? board?.north?.key;
   const numbers = (board?.tiles ?? []).filter(t => known(t.value) && !shown.has(t.key)).sort((a, b) => (b.key === north) - (a.key === north)).slice(0, MAX_NUMBERS)
@@ -93,7 +96,7 @@ async function waitingOf(d, readBoard, now) {
   for (const g of d.goals.filter(x => x.status === 'draft')) {
     const n = await numberOf(g.metric?.ref, readBoard);
     out.push({ kind: 'goal_draft', id: g.id, title: g.title, level: g.level, why: g.why || null, label: n.label, unit: g.metric?.unit || n.unit,
-      baseline: g.metric?.baseline ?? null, target: g.metric?.target ?? null, start: g.start || null, end: g.end || null, revision: g.revision, at: g.created_at });
+      baseline: g.metric?.baseline ?? null, target: g.metric?.target ?? null, start: g.start || null, end: g.end || null, guardrails: await railsOf(g, readBoard), revision: g.revision, at: g.created_at });
   }
   for (const o of d.opps.filter(x => x.state === 'proposed')) {
     out.push({ kind: 'opportunity', id: o.ref, title: o.title, summary: o.summary ?? null, pain: o.pain ?? null, effort: o.est_effort ?? null, ...await metricOf(o.target_outcome, readBoard),

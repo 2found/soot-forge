@@ -116,7 +116,7 @@ test('item_save with no channel for the platform keeps the part as a file and sa
   assert.equal(s.ok, true, JSON.stringify(s));
   assert.deepEqual(s.social.map(p => [p.channel, p.id, p.local]), [['x', null, true], ['tiktok', null, true], ['reddit', null, true]]);
   assert.equal(s.notes.length, 3);
-  assert.match(s.notes[0], /no x channel/);
+  assert.match(s.notes[0], /no x account/);
   assert.equal(w.store.data.posts.length, 0, 'no draft without a channel');
   assert.equal(w.hub.calls.filter(c => c[0].startsWith('social')).length, 0);
 });

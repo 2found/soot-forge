@@ -543,7 +543,7 @@ export async function item_save(input, { store, env, now, team, fetch: fetchImpl
     const old = meta.posts.find(x => x.channel === p.channel && x.lang === p.lang) ?? {};
     const entry = { ...old, channel: p.channel, lang: p.lang, file: `${p.channel}.${p.lang}.txt`, hash: p.hash, link: p.link };
     // A social part is a P- draft of the posts chain (item-social.mjs); one with no channel to go on stays a file.
-    const saved = await savePart({ store, now, soot }, { ref, primary: setup.langs?.[0] ?? 'vi', old, part: p });
+    const saved = await savePart({ store, now, soot }, { ref, primary: setup.langs?.[0] ?? 'vi', accounts: setup.accounts, old, part: p });
     if (saved.entry) { Object.assign(entry, saved.entry); delete entry.local; } else Object.assign(entry, local(old, p.hash));
     if (saved.note) hubNotes.push(saved.note);
     meta.posts = [...meta.posts.filter(x => !(x.channel === p.channel && x.lang === p.lang)), entry];
@@ -568,7 +568,7 @@ export async function item_save(input, { store, env, now, team, fetch: fetchImpl
     ...(meta.newsletter ? { newsletter: { lang: meta.newsletter.lang, revision: meta.newsletter.revision } } : {}),
     ...(meta.waiting ? { waiting: meta.waiting.question } : {}),
     ...(hubNotes.length ? { notes: hubNotes } : {}),
-    next: hub ? `Saved. The Editor reviews ${ref} and asks the founder once with publish_bundle.` : `Saved as files. With no hub the Editor still asks once with publish_bundle (revision ${meta.revision ?? 1}, no hub ids); approved blogs are written to the site folder and the rest is the founder's hand-off.`,
+    next: hub ? `Saved. The Editor reviews ${ref} and asks the founder once with publish_bundle.${SOCIAL_SAVED}` : `Saved as files. With no hub the Editor still asks once with publish_bundle (revision ${meta.revision ?? 1}, no hub ids); approved blogs are written to the site folder and the rest is the founder's hand-off.${SOCIAL_SAVED}`,
   };
 }
 
@@ -630,6 +630,10 @@ function pretestInput(t) {
   return out;
 }
 
+const SOCIAL_SAVED = ' X and Facebook parts never go in publish_bundle: check, then schedule; on a channel the founder posts by hand they already wait on the Marketing page.';
+/** Where a reviewed social draft goes: publish_bundle takes none. */
+export const SOCIAL_NEXT = 'Bài X, Facebook: check đạt thì schedule; kênh bạn tự đăng thì để đó, bài đã chờ sẵn trên trang Marketing.';
+
 /** What the desk asks the Editor for a new item. One function: a resend from the item sheet says the same words. */
 export function askText({ ref, to, format, topic, channels = [], series = null, target = null, source = null, changelog = null, notes = null, tiktok = [] }) {
   // TikTok goes out per account: the ask names the team's tiktok-<handle> channels, the ones video_import takes.
@@ -643,7 +647,7 @@ export function askText({ ref, to, format, topic, channels = [], series = null, 
     target ? `Nơi đăng: ${targetLabel(target)}${target.rules ? ` (luật: ${target.rules})` : ''}. Lưu bằng item_save community {target: ${JSON.stringify(target.id ?? target)}, title, body}.` : null,
     format === 'newsletter' ? `Nguồn: ${source === 'topic' ? 'chủ đề trên' : 'những gì đã lên trong tuần'}. Lưu bằng item_save newsletter {subject, preheader, body}.` : null,
     format === 'launch' ? `Nguồn: ${changelog ? `CHANGELOG ${changelog}` : 'ghi chú phát hành'}, chép ở cuối việc này. Chỉ viết điều ghi chú nói. Lưu blog (langs), bài X (posts) và Show HN (community) trong cùng một mục.` : null,
-    to === 'writer' ? `Writer lưu bằng item_save với ref ${ref}, rồi Editor xem và xin duyệt một lần bằng publish_bundle.` : `Producer dựng theo series, để video trong thư mục chiến dịch và nhập bằng video_import vào kênh tiktok-<tài khoản>; máy đăng đăng sau khi duyệt.`,
+    to === 'writer' ? `Writer lưu bằng item_save với ref ${ref}, rồi Editor xem. ${format === 'social' ? SOCIAL_NEXT : format === 'launch' ? `Blog và Show HN xin duyệt một lần bằng publish_bundle. ${SOCIAL_NEXT}` : 'Xin duyệt một lần bằng publish_bundle.'}` : `Producer dựng theo series, để video trong thư mục chiến dịch và nhập bằng video_import vào kênh tiktok-<tài khoản>; máy đăng đăng sau khi duyệt.`,
     format === 'launch' && notes ? `Ghi chú phát hành:\n${notes}` : null,
   ].filter(Boolean).join('\n');
 }

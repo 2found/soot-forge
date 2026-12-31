@@ -284,7 +284,7 @@ test('create: one press writes the item and hands it to the Editor under ask-<re
     if (mode === 'ask') { if (refuse) { const code = refuse; refuse = refuse === 'unsupported' ? 'gesture_required' : false; throw Object.assign(new Error('x'), { code }); } return { text: 'ok' }; }
   });
   await d.flush();
-  await press(d, d.find('[data-k="create"]'));
+  await press(d, d.find('[data-k="create:first"]'));
   assert.match(sheet(d), /Tạo nội dung/);
   await press(d, d.find('[data-k="cf:send"]'));
   assert.equal(d.calls.filter(c => c.mode === 'action').length, 0, 'no topic, nothing sent');
@@ -301,7 +301,7 @@ test('create: one press writes the item and hands it to the Editor under ask-<re
   assert.match(ref, M.ITEM_REF);
   assert.match(sheet(d), /đội chưa nhận tin/);
   const toastText = () => text(d.find('.mk-toast') ?? d.doc.body);
-  assert.match(toastText(), /Mở bàn Marketing trong app Soot/, 'a host with no ask says where it works');
+  assert.match(toastText(), /Mở Marketing trong app Soot/, 'a host with no ask says where it works');
   await press(d, d.find('[data-k="cf:ask"]'));
   assert.match(toastText(), /Bấm nút thêm lần nữa/);
   await press(d, d.find('[data-k="cf:ask"]'));
@@ -405,8 +405,8 @@ test('numbers and failures: "—" for no source, a failed summary offers Thử l
     throw Object.assign(new Error('x'), { code: 'busy' });
   });
   await broken.flush();
-  assert.match(main(broken), /Không mở được bàn Marketing/);
-  assert.match(main(broken), /Bàn đang bận/);
+  assert.match(main(broken), /Không mở được Marketing/);
+  assert.match(main(broken), /Đội đang bận/);
   assert.ok(broken.find('[data-k="retry"]'));
 });
 
@@ -617,7 +617,7 @@ test('Thêm tài khoản TikTok: handle and profile, checked in place; the new a
   await pick(d, d.find('[data-k="acct:new-profile"]'), 'tt-two');
   assert.equal(handle().value, '@acme', 'the typed handle survives a redraw');
   await press(d, d.find('[data-k="acct:create"]'));
-  assert.match(sheet(d), /Bàn đã có tài khoản TikTok này/);
+  assert.match(sheet(d), /Đội đã có tài khoản TikTok này/);
   assert.equal(handle().getAttribute('aria-invalid'), 'true');
   await type(d, handle(), '@acme.two');
   await press(d, d.find('[data-k="acct:create"]'));

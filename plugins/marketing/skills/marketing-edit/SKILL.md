@@ -52,8 +52,8 @@ turn, and that is when you review. For a
 newsletter of "the week", list in the task what went live in
 the last 7 days (`page_view {view: "content"}`, stage `live`: titles
 and links), since the Writer does not read the desk. When the saved item
-passes your review, take it to `publish_bundle` as the `marketing-publish`
-skill says; never approve it yourself and never publish it by hand. A founder
+passes your review, take it to `publish_bundle` (blog, community, newsletter) or
+`schedule` (X, Facebook) as the `marketing-publish` skill says; never approve it yourself and never publish it by hand. A founder
 asking on the desk to reopen a stopped item is the only reason to save it with
 `reopen: true`.
 
@@ -197,7 +197,9 @@ draft. Update a rule rather than adding a near-copy of it.
 A passed blog item goes to `publish_bundle`, as the `marketing-publish` skill
 says. A passed social draft (a post of the team's own chain that the Writer
 has checked) takes the next free slot under its channel's cap, spacing and
-quiet hours with `schedule {id}`; the Poster posts it when it is due. You never
+quiet hours with `schedule {id}`; the Poster posts it when it is due. On a
+channel the founder posts by hand it already waits for them on the Marketing
+page: tell them so and do not schedule it. You never
 publish by hand. Comment "approved" with the ids and revisions on the task and
 move it to `done`.
 

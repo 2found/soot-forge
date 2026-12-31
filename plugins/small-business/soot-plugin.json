@@ -1120,7 +1120,7 @@
       "name": "goal_propose",
       "effects": ["inside"],
       "title": "Đề xuất mục tiêu",
-      "description": "Propose a goal as a draft; it runs only once approved (goal_approve). A cycle goal needs at least one guardrail; it may hang under a direction (parent), which has no parent itself. With a start and no end, a cycle goal lasts one cycle. Never invent a baseline or a target: read the number, or leave it out and say so.",
+      "description": "Propose a goal as a draft; it runs only once approved (goal_approve). A cycle goal needs at least one guardrail; it may hang under a direction (parent), which has no parent itself. With a start and no end, a cycle goal lasts one cycle. Write the title, the why, the unit and each guardrail's label in the person's language. Never invent a baseline or a target: read the number, or leave it out and say so.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1184,7 +1184,8 @@
               },
               "unit": {
                 "type": "string",
-                "maxLength": 32
+                "maxLength": 32,
+                "description": "What is counted, in the person's language (\"đơn\", \"đồng\", \"%\")."
               }
             },
             "required": [
@@ -1216,6 +1217,11 @@
                 "unit": {
                   "type": "string",
                   "maxLength": 32
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "description": "What the number is called, in the person's language (\"tỉ lệ hoàn tiền\"): the person reads it before they approve."
                 }
               },
               "required": [
@@ -1335,7 +1341,8 @@
               },
               "unit": {
                 "type": "string",
-                "maxLength": 32
+                "maxLength": 32,
+                "description": "What is counted, in the person's language (\"đơn\", \"đồng\", \"%\")."
               }
             },
             "required": [
@@ -1367,6 +1374,11 @@
                 "unit": {
                   "type": "string",
                   "maxLength": 32
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 80,
+                  "description": "What the number is called, in the person's language (\"tỉ lệ hoàn tiền\"): the person reads it before they approve."
                 }
               },
               "required": [
@@ -2620,7 +2632,8 @@
             "act": {
               "tool": "overview_action"
             }
-          }
+          },
+          "ask": true
         },
         "bundle": "page/"
       },
@@ -2635,6 +2648,7 @@
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>",
         "access": "operator",
         "data": {
+          "ask": true,
           "queries": {
             "view": {
               "source": "tool",

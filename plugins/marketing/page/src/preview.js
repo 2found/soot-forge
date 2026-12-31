@@ -226,7 +226,7 @@ function stateLine(/** @type {any} */ d, /** @type {any} */ f, /** @type {any} *
 // ---------- the post card and its facts ----------
 
 const initials = (/** @type {any} */ s) => String(s ?? '').replace(/^@/, '').slice(0, 2).toUpperCase() || '·';
-function card(/** @type {any} */ u, /** @type {{who: string, via: string, text: string | null, len: number | null, max: number | null, copy: string | null, copyK: string, empty?: string, link?: string | null, pinned?: string | null, edit?: any}} */ c) {
+export function card(/** @type {any} */ u, /** @type {{who: string, via: string, text: string | null, len: number | null, max: number | null, copy: string | null, copyK: string, empty?: string, link?: string | null, pinned?: string | null, edit?: any}} */ c) {
   const { h, ic, btn, copyBtn } = u;
   const e = c.edit;
   const parts = c.text ? T.captionParts(c.text).map(p => (p.tag ? h('span', { class: 'tag' }, p.text) : p.text)) : [];
@@ -267,7 +267,7 @@ function hooksBlock(/** @type {any} */ d, /** @type {any} */ f, /** @type {any} 
   if (!['approval', 'handoff', 'weak'].includes(f.kind) || (!hooks.length && !p?.caveat)) return null;
   if (f.kind === 'weak') {
     return h('details', { class: 'mk-disc', 'data-k': 'pv:hooks' }, h('summary', null, ic('right', 's12'), `Vòng thử gần nhất${p?.method ? ` · ${method(p.method)}` : ''}`),
-      h('div', null, h('p', { class: 'muted mk-fine' }, p?.caveat || d.video?.reason || 'Bàn chỉ tính vòng Micro Fish hoặc panel mô phỏng, nên video này vẫn là nháp.')));
+      h('div', null, h('p', { class: 'muted mk-fine' }, p?.caveat || d.video?.reason || 'Đội chỉ tính vòng Micro Fish hoặc panel mô phỏng, nên video này vẫn là nháp.')));
   }
   const bar = Number.isFinite(p?.bar) ? p.bar : null;
   const meter = (/** @type {any} */ score) => {

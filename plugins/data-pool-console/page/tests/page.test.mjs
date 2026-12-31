@@ -50,11 +50,11 @@ test('the public switch sends one guarded pool_update and reads as plain words i
     assert.match(t.confirmPublic('Giá'), /Giá/);
     assert.ok(t.saved.pool_update, `${locale}: the switch has its own saved notice`);
   }
-  assert.match(strings('vi').publicLabel, /Công khai/);
+  assert.match(strings('vi').publicLabel, /trợ lý trả lời khách/, 'the switch says who gets to read, not a mode');
   assert.doesNotMatch(strings('vi').publicOn + strings('vi').publicOff + strings('vi').confirmPublic('x'), /\b(pool|public|knowledge|reader)\b/i, 'no developer words on screen');
   const app = await readFile(new URL('app.js', page), 'utf8');
   assert.match(app, /id: 'pool-public', type: 'checkbox'/, 'the switch is in the shipped page');
-  assert.match(app, /S\.confirm = \{ text: t\.confirmPublic\(pool\.name\)/, 'turning it on asks first');
+  assert.match(app, /S\.confirm = \{ text: S\.t\.confirmPublic\(pool\.name\)/, 'turning it on asks first');
   assert.match(app, /showNews\(root\);\n\}/, 'a question or an outcome is scrolled into view: the button that raised it may be a long page below');
 });
 
@@ -157,6 +157,14 @@ test('draft recovery keeps the request id and metadata only, and survives blocke
   assert.equal(M.remember(blocked, pending), false);
   assert.equal(M.recall(blocked), null);
   assert.equal(M.remember(() => undefined, pending), false);
+});
+
+test('the first document makes its collection with the readers the person chose, and saying saved says who reads it', async () => {
+  assert.equal('public' in M.createPool({ pool: 'c1', name: 'Nội bộ' }, 'lib-0123456789abcdef01234567').input, false, 'the service refuses public at creation: it is opened by its own change');
+  assert.equal(strings('vi').savedFor(['Lead']), 'Đã lưu. Chỉ Lead đọc được.');
+  const app = await readFile(new URL('app.js', page), 'utf8');
+  assert.match(app, /const next = S\.after\.shift\(\)/, 'made, opened, then the document, on one press');
+  assert.doesNotMatch(app, /Cài đặt › Quyền hạn|Settings › Permissions/, 'no page is named that the app does not have');
 });
 
 test('labels are localized in Vietnamese and English with the same keys; titles and readers read as people see them', () => {

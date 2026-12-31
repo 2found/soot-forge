@@ -38,13 +38,16 @@ never fetches: every read and write goes through the app's kit
 - Lost answer: the page says the outcome is unknown, then resends the same
   `request_id` (the service answers with the earlier receipt, so nothing is
   saved twice) or checks it with `view` kind `status`.
-- Public: a switch (*Công khai*, manager only; the service refuses anyone
+- First document: with no collection yet, one form takes the title, the text and who reads it (every assistant, also those
+  that answer customers, or only the Lead; nothing is chosen for the person), makes the collection *Tài liệu chung* and saves
+  the document into it. After every save the page says who can read it, with one press to open it to the rest.
+- Public: a switch (*Cho mọi trợ lý đọc*, manager only; the service refuses anyone
   else) on the collection's access tab. Turning it on asks first, because the
   reserved `knowledge` reader that answers customers can then search and read
   every document in it; turning it off does not. It sends one `pool_update`
   with the `generation` and `expected_policy_revision` the person read.
-- Read access: shown read-only. Per-Soot changes go through the Soot's Quyền
-  hạn page; a page grants nothing.
+- Read access: shown read-only. A grant to one Soot is asked of the
+  Lead; a page grants nothing.
 - Activity: bounded and paged.
 - Recovery: only `{request_id, kind, action, pool, at}` goes to
   `sessionStorage`, never document content. Inside the app's opaque-origin frame,

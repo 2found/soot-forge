@@ -12,7 +12,7 @@ import { itemRow, putItem, refFor, itemDir, slugify, markRadar, appendVideo, ref
 import { fold as foldAccents } from './guard.mjs';
 import { setPause, setRules, deskState, rulesFor, stopReleases, holdApproved, LOCAL_ID } from './bundle.mjs';
 import { gather, cellFor, isoWeek } from './desk.mjs';
-import { pause } from './ops.mjs';
+import { pause, recordByHand } from './ops.mjs';
 import { addAccount } from './accounts.mjs';
 import { pullPending, POST_REF } from './review-window.mjs';
 import { localDay } from './time.mjs';
@@ -167,6 +167,8 @@ async function confirm(input, deps) {
   }
   const local = await confirmLocal(input, deps);
   if (local) return local;
+  const byHand = await confirmHandPost(input, deps);
+  if (byHand) return byHand;
   if (!hubBinding(env).ok) fail('needs_credential', 'Confirming a post reads the marketing hub: set MARKETING_HUB first.');
   const W = await gather(deps, { hub: true, remember: true });
   const it = W.items.find(i => i.ref === input.ref);
@@ -194,10 +196,34 @@ async function confirm(input, deps) {
   return { ok: true, op: 'confirm', ref: input.ref, state: 'draft' };
 }
 
+/** "Posted, without a link": said on purpose, never read out of a link that is merely missing. */
+const noLink = input => input.outcome === 'posted' && input.no_link === true && !String(input.url ?? '').trim();
+
 /** A pasted post link as it is kept: no query or fragment, except a Hacker News item keeps only its id. */
 function canonicalUrl(url) {
   const hn = /^https:\/\/news\.ycombinator\.com\/item\?(?:[^#]*&)?id=(\d+)/.exec(url);
   return hn ? `https://news.ycombinator.com/item?id=${hn[1]}` : url.replace(/[?#].*$/, '');
+}
+
+/** An item's X or Facebook draft on a channel the founder posts themselves (posts chain, publisher `hand`): the pasted
+ *  link closes it. null when the item has no such draft. */
+async function confirmHandPost(input, { store, now }) {
+  const parts = ((await itemRow(store, input.ref))?.meta?.posts ?? []).filter(p => POST_REF.test(p.id ?? '') && (!input.channel || p.channel === input.channel) && (!input.lang || p.lang === input.lang));
+  const open = [];
+  for (const part of parts) {
+    const post = await store.one('posts', [eq('ref', part.id)]);
+    const row = post && await store.one('channels', [eq('key', post.channel)]);
+    if (row?.publisher === 'hand') open.push({ part, post });
+  }
+  const { part, post } = open.find(x => x.post.state !== 'published') ?? open[0] ?? {};
+  if (!post) return null;
+  const said = { ok: true, op: 'confirm', ref: input.ref, channel: part.channel, lang: part.lang };
+  if (input.outcome === 'not_posted') return post.state === 'published' ? fail('conflict', 'This post is already recorded as posted.') : { ...said, state: 'draft', already: true };
+  // The founder posted it and has no link: the post still counts as out, with nothing made up.
+  const url = noLink(input) ? null : canonicalUrl(String(input.url ?? '').trim());
+  if (input.outcome !== 'posted' || url !== null && !URLS[part.channel]?.test(url)) fail('bad_url', part.channel === 'x' ? 'The link is https://x.com/<account>/status/<digits>.' : 'The link is the address of the post on Facebook.');
+  const done = await recordByHand(store, post, url, now);
+  return { ...said, state: 'posted', url: done.url, ...(done.already ? { already: true } : {}) };
 }
 
 /** A part the founder carries out by hand (community post, newsletter, a hand-off social post, a blog written to the
@@ -233,8 +259,10 @@ async function confirmLocal(input, { store, now }) {
     await store.update('releases', [eq('key', r.key), eq('state', r.state)], { state: 'superseded', reason: 'not_posted' });
     return { ok: true, op: 'confirm', ref: input.ref, channel: r.channel, lang: r.lang, state: 'draft' };
   }
+  const bare = noLink(input) && ['facebook', 'x'].includes(r.channel);
   let check;
-  if (r.channel === 'community') {
+  if (bare) check = null;
+  else if (r.channel === 'community') {
     const item = await itemRow(store, input.ref);
     const target = item?.meta?.community?.target ?? { kind: 'other' };
     check = COMMUNITY_URLS[target.kind]?.(target) ?? COMMUNITY_URLS.other();
@@ -242,8 +270,8 @@ async function confirmLocal(input, { store, now }) {
   } else if (r.channel === 'blog') {
     if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(url)) fail('bad_url', 'The link is the https:// address of the post on the site.');
   } else if (!URLS[r.channel]?.test(url.replace(/\?.*$/, ''))) fail('bad_url', r.channel === 'x' ? 'The link is https://x.com/<account>/status/<digits>.' : 'The link is the address of the post on Facebook.');
-  const clean = url;
-  if (r.state === 'posted' && r.url === clean) return { ok: true, op: 'confirm', ref: input.ref, channel: r.channel, lang: r.lang, state: 'posted', url: clean, already: true };
+  const clean = bare ? r.url ?? null : url;
+  if (r.state === 'posted' && (r.url ?? null) === clean) return { ok: true, op: 'confirm', ref: input.ref, channel: r.channel, lang: r.lang, state: 'posted', url: clean, already: true };
   // A blog written to the site folder stays written; the founder only tells the desk where it is live.
   const next = r.channel === 'blog' ? r.state : 'posted';
   await store.update('releases', [eq('key', r.key), eq('state', r.state)], { state: next, url: clean, outcome: { ...(r.outcome ?? {}), status: 'published', at: r.outcome?.at ?? stamp, by: 'founder' } });

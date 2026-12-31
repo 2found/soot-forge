@@ -10,7 +10,7 @@
 import { fail, eq } from './store.mjs';
 import { platformOf } from './guard.mjs';
 import { tiktokChannelId, TIKTOK_HANDLE } from './library.mjs';
-import { PROFILE_RE, profileOf, channels_setup, clearAttention } from './ops.mjs';
+import { PROFILE_RE, profileOf, channels_setup, clearAttention, browserAgain } from './ops.mjs';
 import { PLATFORM_HOST, readProfiles, siteState, handleMismatch, setUsage, removeUsage, signInLink, grantLink } from './profiles.mjs';
 
 /** Where Kho khóa's "Dùng cho" line opens: the Marketing desk (its rail mini app). */
@@ -101,9 +101,11 @@ export async function bindProfile(key, profile, deps) {
   if (other) fail('profile_in_use', `Hồ sơ ${profile} đang dùng cho ${other.account ?? other.key} (${other.key}); mỗi tài khoản một hồ sơ.`);
   let settled = {};
   if (before !== profile) {
-    const rules = { ...(row.rules ?? {}), profile };
-    await store.update('channels', [eq('key', key)], { rules });
-    settled = await settleSignIn(store, { ...row, rules }, read, profile, now);
+    // A channel the founder posted by hand only because setup had no browser for it goes to the browser now.
+    const set = { ...(row.publisher === 'hand' && row.rules?.publisher_by === 'setup' ? browserAgain(row) : {}) };
+    set.rules = { ...(set.rules ?? row.rules ?? {}), profile };
+    await store.update('channels', [eq('key', key)], set);
+    settled = await settleSignIn(store, { ...row, ...set }, read, profile, now);
   }
   const after = await store.one('channels', [eq('key', key)]);
   return { id: key, profile, previous: before, ...(before === profile ? { unchanged: true } : {}), paused: !!after.paused, paused_reason: after.paused_reason ?? null,

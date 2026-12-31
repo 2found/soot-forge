@@ -598,8 +598,8 @@
     ],
     "env_info": {
       "VOC_TIMEZONE": {
-        "title": "Ledger time zone",
-        "description": "The IANA time zone whose calendar day the desk ledger files notes under and reports as today, for example Europe/Berlin. Empty means UTC."
+        "title": "Múi giờ của sổ góp ý",
+        "description": "Sổ góp ý tính ngày theo múi giờ này, ví dụ Asia/Ho_Chi_Minh. Để trống thì tính theo giờ quốc tế (UTC)."
       }
     }
   }

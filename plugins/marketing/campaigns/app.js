@@ -163,8 +163,8 @@ function doneNotice(/** @type {any} */ t, /** @type {string} */ op, /** @type {a
 
 // ---------- Chiến dịch ----------
 
-const GOAL_FORM = { signups: 'người đăng ký mới', first_topups: 'người nạp lần đầu', clicks: 'lượt bấm', published: 'bài đã đăng' };
-const GOAL_SHORT = { signups: 'người đăng ký', first_topups: 'người nạp lần đầu', clicks: 'lượt bấm', published: 'bài đã đăng' };
+const GOAL_FORM = { signups: 'người đăng ký mới', first_topups: 'người trả tiền lần đầu', clicks: 'lượt bấm', published: 'bài đã đăng' };
+const GOAL_SHORT = { signups: 'người đăng ký', first_topups: 'người trả tiền lần đầu', clicks: 'lượt bấm', published: 'bài đã đăng' };
 /** The campaign code the server makes from a name (also the utm_campaign). @param {string} name */
 const slugOf = name => String(name ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 64).replace(/-+$/, '');
@@ -177,19 +177,28 @@ const goalPct = goal => (goal?.value == null || !goal.target ? null : Math.min(1
 /** "126 / 300 người đăng ký"; "— / 300 …" before the first read. @param {any} goal */
 const goalLine = goal => `${goal?.value == null ? '—' : num(goal.value)} / ${num(goal?.target ?? 0)} ${GOAL_SHORT[goal?.metric] ?? ''}`.trim();
 
-/** @param {any} [choices] */
-const newCampaign = (choices = []) => ({ name: '', metric: 'signups', target: '', channels: choices.map((/** @type {any} */ c) => c.id), starts: '', ends: '', budget: '' });
+/** The goals to pick from: without the product's api only what the desk counts by itself. @param {boolean} counts */
+const goalsFor = counts => Object.entries(GOAL_FORM).filter(([k]) => counts || k === 'published');
+/** A new one runs from today for 30 days on the channels already in use. @param {any} [choices] @param {{counts?: boolean, landing?: string, now?: number}} [o] */
+const newCampaign = (choices = [], { counts = true, landing = '', now = Date.now() } = {}) => {
+  const day = (/** @type {number} */ d) => localInput(new Date(now + d * 86_400_000).toISOString()).slice(0, 10);
+  return { name: '', metric: goalsFor(counts)[0][0], target: '', channels: choices.filter((/** @type {any} */ c) => c.known !== false).map((/** @type {any} */ c) => c.id), starts: day(0), ends: day(29), budget: '', landing, plain: !counts };
+};
+/** A page as people write it, with https:// put before a bare name. @param {string} s */
+const pageOf = s => { const t = String(s ?? '').trim(); return !t || /^[a-z]+:\/\//i.test(t) ? t : `https://${t}`; };
 /** What still stops "Tạo chiến dịch", as the footer hint; null when it can be sent. @param {any} f */
 function campaignProblem(f) {
-  if (!f.name.trim() || !f.starts || !f.ends) return 'Điền tên và ngày để tạo.';
+  if (!f.name.trim()) return 'Đặt tên cho chiến dịch.';
+  if (!f.starts || !f.ends) return 'Chọn ngày bắt đầu và kết thúc.';
   if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(slugOf(f.name))) return 'Tên cần ít nhất 2 chữ hoặc số.';
   if (f.ends < f.starts) return 'Ngày kết thúc phải từ ngày bắt đầu trở đi.';
-  if (!(digits(f.target) >= 1)) return 'Mục tiêu là một số lớn hơn 0.';
+  if (!(digits(f.target) >= 1)) return 'Đặt mục tiêu, một số lớn hơn 0.';
   if (!f.channels.length) return 'Chọn ít nhất một kênh.';
+  if (f.plain && f.landing.trim() && !/^https:\/\/[^\s]+\.[^\s]+$/.test(pageOf(f.landing))) return 'Trang khách tới cần một địa chỉ như tiembanh.vn.';
   return null;
 }
 /** The campaign_save body (page_action `campaign`). @param {any} f */
-const campaignBody = f => ({ name: f.name.trim(), goal: { metric: f.metric, target: digits(f.target) ?? 0 }, channels: [...f.channels], starts: f.starts, ends: f.ends, token_budget: digits(f.budget) ?? 0 });
+const campaignBody = f => ({ name: f.name.trim(), goal: { metric: f.metric, target: digits(f.target) ?? 0 }, channels: [...f.channels], starts: f.starts, ends: f.ends, token_budget: digits(f.budget) ?? 0, ...(f.plain && f.landing.trim() ? { landing: pageOf(f.landing) } : {}) });
 /** The api failure line: "api.lohi2.com không trả lời lúc 07:00. Số bài, …". @param {any} read */
 const readFailLine = read => `${String(read?.error?.message ?? 'Không đọc được').replace(/\.$/, '')} lúc ${read?.at ? hm(read.at) : '—'}. Số bài, tiếp cận dưới đây là của Soot; đăng ký và lượt bấm sẽ cập nhật ở lần đọc tới.`;
 /** "Token đã dùng: 820.000 / 2.000.000 (41%)." @param {number} used @param {number} budget */
@@ -212,7 +221,7 @@ const LOGIN_PAGE = { x: 'https://x.com/i/flow/login', facebook: 'https://www.fac
 const reviseLink = (writer, p) => (writer ? `soot://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(`Sửa bài "${p.title}" (mã ${p.id}): `)}` : null);
 const SETUP_LINK = 'soot://settings/setup';
 /** Vietnamese names for the keys a page action may ask for. */
-const KEY_LABEL = { PRODUCT_ADMIN_KEY: 'Khoá quản trị Lohi' };
+const KEY_LABEL = { PRODUCT_MARKETING_KEY: 'Khóa API của sản phẩm', PRODUCT_ADMIN_KEY: 'Khóa API của sản phẩm' };
 
 /** A failed publish's reason in words: the publisher's own code never reaches the person. @param {any} reason */
 function failWhy(reason) {
@@ -356,16 +365,19 @@ function limitsAsk(c, body) {
 }
 
 /** soot://new for the writer: write posts for this campaign, using its links. @param {string} writer @param {any} c @param {{label: string, url: string}[]} links */
-const campaignWriteLink = (writer, c, links) => `soot://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(`Viết bài cho chiến dịch "${c.name}" (mã ${c.id}). Dùng liên kết của từng kênh: ${links.map(l => `${l.label} ${l.url}`).join('; ')}.`)}`;
+const campaignWriteLink = (writer, c, links) => `soot://new?soot=${encodeURIComponent(writer)}&text=${encodeURIComponent(campaignWriteAsk(c, links))}`;
+/** The same request in words, for the team itself. @param {any} c @param {{label: string, url: string}[]} links */
+const campaignWriteAsk = (c, links) => `Viết bài cho chiến dịch "${c.name}" (mã ${c.id})${links.length ? `. Dùng liên kết của từng kênh: ${links.map(l => `${l.label} ${l.url}`).join('; ')}` : `, kênh ${c.channels.join(', ')}`}.`;
 
-/** One line for a campaign row: what Soot does next, or what to look at. @param {{phase?: string, starts?: string}} c */
-function campaignNextLine(c) {
+/** One line for a campaign row: what Soot does next, or what to look at. @param {{phase?: string, starts?: string}} c @param {boolean} [counts] */
+function campaignNextLine(c, counts = true) {
+  if (!counts && c.phase === 'running') return 'Bài đăng lên là được đếm ở đây.';
   if (c.phase === 'planned') return `Soot bắt đầu theo dõi từ ${day(c.starts)}. Không cần làm gì.`;
   if (c.phase === 'running') return 'Soot đọc lại số mỗi sáng 07:00. Không cần làm gì.';
   if (c.phase === 'ended') return 'Chiến dịch đã kết thúc. Mở để xem kết quả.';
   return 'Mở để xem liên kết và kết quả.';
 }
-return { strings, num, pos, when, hm, shortUrl, spacing, writeLink, ruleLabel, localInput, fromLocalInput, postLine, metricLine, tone, holdTone, hookRows, randomID, outcome, LOST, done, viewBody, actionBody, errorText, output, doneNotice, GOAL_FORM, GOAL_SHORT, slugOf, digits, dayRange, goalPct, goalLine, newCampaign, campaignProblem, campaignBody, readFailLine, tokenLine, signInLink, LOGIN_PAGE, reviseLink, SETUP_LINK, failWhy, nextLine, queueHeadline, channelLine, mdBlocks, limitsBody, limitsAsk, campaignWriteLink, campaignNextLine };
+return { strings, num, pos, when, hm, shortUrl, spacing, writeLink, ruleLabel, localInput, fromLocalInput, postLine, metricLine, tone, holdTone, hookRows, randomID, outcome, LOST, done, viewBody, actionBody, errorText, output, doneNotice, GOAL_FORM, GOAL_SHORT, slugOf, digits, dayRange, goalPct, goalLine, goalsFor, newCampaign, pageOf, campaignProblem, campaignBody, readFailLine, tokenLine, signInLink, LOGIN_PAGE, reviseLink, SETUP_LINK, failWhy, nextLine, queueHeadline, channelLine, mdBlocks, limitsBody, limitsAsk, campaignWriteLink, campaignWriteAsk, campaignNextLine };
 })();
 
 // ---- src/app.js ----
@@ -385,7 +397,7 @@ const S = {
   /** @type {{ label: string, link: string } | null} */ sheetFix: null,
   /** @type {{ title: string, yes: string, run: () => void, help?: string, keep?: string, keepRun?: () => void } | null} */ confirm: null,
   caps: false, editing: '', /** @type {Record<string, any>} */ limits: {},
-  campaign: '', /** @type {any} */ sheet: null, sheetError: '',
+  campaign: '', asked: '', /** @type {any} */ sheet: null, sheetError: '',
 };
 
 const soot = /** @type {any} */ (window).soot;
@@ -401,7 +413,7 @@ function h(tag, attrs = {}, ...kids) {
   for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(typeof kid === 'string' ? document.createTextNode(kid) : kid);
   return el;
 }
-const button = (/** @type {string} */ text, /** @type {() => void} */ fn, cls = 'btn sm ghost', more = {}) => h('button', { class: cls, type: 'button', disabled: S.busy, onclick: fn, ...more }, text);
+const button = (/** @type {string} */ text, /** @type {(e: Event) => void} */ fn, cls = 'btn sm ghost', more = {}) => h('button', { class: cls, type: 'button', disabled: S.busy, onclick: fn, ...more }, text);
 const badge = (/** @type {string} */ text, /** @type {string} */ state) => h('span', { class: `badge ${M.tone(state)}` }, text);
 
 async function load() {
@@ -463,7 +475,7 @@ function postList(d) {
     h('select', { class: 'input sm', onchange: (/** @type {any} */ e) => { S.filter = e.target.value; void run(load); } },
       ...Object.entries(t.tabs).map(([k, label]) => h('option', { value: k, selected: S.filter === k }, `${label} (${d.counts[k] ?? 0})`)))) : null;
   const top = h('div', { class: 'line wrap' }, filter ?? h('span'), askWriter(d));
-  if (!d.items.length) return [top, h('div', { class: 'empty' }, h('span', { class: 'face big', 'aria-hidden': 'true' }), h('b', {}, t.noPosts), h('span', {}, t.noPostsHelp))];
+  if (!d.items.length) return [top, h('div', { class: 'empty' }, h('b', {}, t.noPosts), h('span', {}, t.noPostsHelp))];
   return [top, h('ul', { class: 'list card' }, ...d.items.map((/** @type {any} */ p) => {
     const state = p.unpublishing ? 'unpublishing' : p.state;
     const { line, button: primary } = nextBlock(d, p);
@@ -577,7 +589,7 @@ function queue(d) {
   if (S.caps) out.push(...limitsCard(d));
   else out.push(h('p', { class: 'muted line' }, `${t.quiet(d.quiet_hours.from, d.quiet_hours.to)} · `, h('button', { class: 'link small', type: 'button', 'aria-expanded': 'false', onclick: () => { S.caps = true; render(); } }, `${t.caps}: đổi số bài mỗi ngày, khoảng cách`)));
   out.push(h('h3', {}, 'Sắp đăng'));
-  if (d.empty) out.push(h('div', { class: 'empty' }, h('span', { class: 'face big', 'aria-hidden': 'true' }), h('b', {}, t.emptyQueue), h('span', {}, t.emptyHelp), askWriter(d)));
+  if (d.empty) out.push(h('div', { class: 'empty' }, h('b', {}, t.emptyQueue), h('span', {}, t.emptyHelp), askWriter(d)));
   else out.push(h('ul', { class: 'list card' }, ...d.items.map((/** @type {any} */ q) => queueRow(d, q))));
   if (d.items.some((/** @type {any} */ q) => q.kind === 'video')) out.push(h('p', { class: 'muted' }, t.videoNote));
   if (d.recent.length) out.push(h('h3', {}, t.recent), h('ul', { class: 'list' }, ...d.recent.map((/** @type {any} */ r) =>
@@ -726,7 +738,7 @@ function render() {
   else if (d.page === 'channels') out.push(...channelsPage(d));
   else if (d.page === 'campaigns') out.push(...(d.campaign ? campaignDetail(d) : campaignList(d)));
   else out.push(...(d.post ? postDetail(d) : postList(d)));
-  if (S.notice) { const n = S.notice; out.push(h('div', { class: `notice ${n.kind}`, role: 'status' }, h('span', {}, n.text), n.fix && button(n.fix.label, () => soot.open(/** @type {{link: string}} */ (n.fix).link), 'btn sm primary'))); }
+  if (S.notice) { const n = S.notice; out.splice(d?.campaign ? 1 : 0, 0, h('div', { class: `notice ${n.kind}`, role: 'status' }, h('span', {}, n.text), n.fix && button(n.fix.label, () => soot.open(/** @type {{link: string}} */ (n.fix).link), 'btn sm primary'))); }
   if (S.sheet && d?.page === 'campaigns') out.push(...campaignSheet(d));
   const c = S.confirm;
   if (c) out.push(h('div', { class: 'scrim', onclick: closeConfirm }),
@@ -744,18 +756,19 @@ function render() {
 /** A bar fill, sized through CSSOM (the frame's CSP refuses style attributes). @param {number} pct */
 const fill = pct => { const i = h('i'); i.style.width = `${pct}%`; return i; };
 const openCampaign = (/** @type {string} */ id) => { S.campaign = id; S.notice = null; void run(load); };
-const openSheet = (/** @type {any} */ d) => { S.sheet = M.newCampaign(d.choices); S.sheetError = ''; S.sheetFix = null; S.pending = null; render(); /** @type {HTMLElement | null} */ (document.getElementById('mk-name'))?.focus(); };
+const openSheet = (/** @type {any} */ d) => { S.sheet = M.newCampaign(d.choices, { counts: d.counts !== false, landing: d.landing || soot.team?.site || '' }); S.sheetError = ''; S.sheetFix = null; S.pending = null; render(); /** @type {HTMLElement | null} */ (document.getElementById('mk-name'))?.focus(); };
 const closeSheet = () => { S.sheet = null; S.sheetError = ''; render(); };
 
 function campaignList(/** @type {any} */ d) {
   const top = h('div', { class: 'line end' }, button('+ Tạo chiến dịch', () => openSheet(d), 'btn primary'));
-  if (d.empty) return [top, h('div', { class: 'empty' }, h('span', { class: 'face big', 'aria-hidden': 'true' }), h('b', {}, 'Chưa có chiến dịch'),
-    h('span', {}, 'Một chiến dịch gom các bài theo một mục tiêu, có liên kết riêng cho từng kênh để đếm lượt bấm và người đăng ký.'))];
+  if (d.empty) return [h('div', { class: 'empty' }, h('b', {}, 'Chưa có chiến dịch'),
+    h('span', {}, 'Một chiến dịch gom các bài theo một mục tiêu, có liên kết riêng cho từng kênh.'),
+    button('Tạo chiến dịch đầu tiên', () => openSheet(d), 'btn primary'))];
   return [top, h('ul', { class: 'list card' }, ...d.items.map((/** @type {any} */ c) => {
     const pct = M.goalPct(c.goal);
     const line = [M.dayRange(c.starts, c.ends), c.channels.join(', '), c.published ? `${c.published} bài đã đăng` : null].filter(Boolean).join(' · ');
     return h('li', { class: 'row' },
-      h('div', { class: 'who' }, h('button', { class: 'link', type: 'button', onclick: () => openCampaign(c.id) }, c.name), h('small', { class: 'muted' }, line), h('small', { class: 'muted' }, M.campaignNextLine(c)),
+      h('div', { class: 'who' }, h('button', { class: 'link', type: 'button', onclick: () => openCampaign(c.id) }, c.name), h('small', { class: 'muted' }, line), h('small', { class: 'muted' }, M.campaignNextLine(c, d.counts !== false)),
         c.phase === 'running' && h('div', { class: 'bar2', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': pct == null ? null : String(pct), 'aria-label': M.goalLine(c.goal) }, fill(pct ?? 0)),
         c.phase === 'running' && h('small', { class: 'muted' }, M.goalLine(c.goal))),
       h('span', { class: `badge ${c.phase === 'running' ? 'ok' : ''}` }, c.phase_label));
@@ -765,11 +778,23 @@ function campaignList(/** @type {any} */ d) {
 const kpi = (/** @type {string} */ k, /** @type {string} */ v, /** @type {string | null} */ sub) => h('div', { class: 'card pad kpi-card' }, h('small', { class: 'muted' }, k), h('strong', {}, v), sub && h('small', { class: 'muted' }, sub));
 const n = (/** @type {number | null} */ v) => (v == null ? '—' : /** @type {string} */ (M.num(v)));
 
+/** The frame may be refused the clipboard: the link is then selected for ⌘C. */
+async function copyLink(/** @type {string} */ url, /** @type {HTMLElement} */ b) {
+  try { await navigator.clipboard.writeText(url); b.textContent = 'Đã chép'; } catch { const link = b.previousElementSibling; if (link) getSelection()?.selectAllChildren(link); b.textContent = 'Bấm ⌘C'; }
+}
+
+/** Asks the team for the campaign's posts; the first word back means the app took it. */
+function askWrite(/** @type {any} */ c, /** @type {any[]} */ links) {
+  const took = () => { if (S.asked !== c.id) { S.asked = c.id; S.notice = null; render(); } };
+  soot.ask(M.campaignWriteAsk(c, links), { onState: took }).then(took, (/** @type {any} */ e) => { if (S.asked === c.id) return; S.notice = { kind: 'info', text: M.errorText(S.t, e) }; render(); });
+}
+
 function campaignDetail(/** @type {any} */ d) {
   const c = d.campaign, t = d.totals;
   const back = h('button', { class: 'btn sm ghost back', type: 'button', onclick: () => { S.campaign = ''; S.notice = null; void run(load); } }, '← Tất cả chiến dịch');
   const failed = d.read && !d.read.ok;
-  const when = d.read?.ok ? `đọc số lúc ${M.hm(d.read.at)}` : d.read ? null : 'chưa đọc số';
+  const plain = d.counts === false;
+  const when = plain ? null : d.read?.ok ? `đọc số lúc ${M.hm(d.read.at)}` : d.read ? null : 'chưa đọc số';
   const head = h('div', { class: 'line' }, h('b', { class: 'title' }, c.name), h('span', { class: 'muted' }, ['', M.dayRange(c.starts, c.ends), when].filter(x => x !== null).join(' · ')));
   const out = [back];
   if (failed) out.push(h('div', { class: 'notice plain', role: 'alert' }, h('b', {}, 'Chưa đọc được số đăng ký'), h('span', {}, M.readFailLine(d.read)),
@@ -777,26 +802,30 @@ function campaignDetail(/** @type {any} */ d) {
   out.push(head);
   // The next step: links first (nothing can be tracked without them), then the first read of the numbers.
   const noLinks = d.links_missing.length > 0, unread = !d.read;
-  out.push(h('div', { class: `notice ${noLinks ? 'plain warn' : 'plain'}`, role: 'status' }, h('b', {}, noLinks ? 'Cần làm' : 'Soot đang theo dõi'),
+  if (!plain) out.push(h('div', { class: `notice ${noLinks ? 'plain warn' : 'plain'}`, role: 'status' }, h('b', {}, noLinks ? 'Cần làm' : 'Soot đang theo dõi'),
     h('span', {}, noLinks ? 'Chưa đủ liên kết cho mọi kênh, nên lượt bấm và đăng ký của kênh thiếu chưa đếm được. Tạo lại liên kết.' : unread ? 'Soot đọc số lượt bấm và đăng ký mỗi sáng 07:00. Bấm Đọc số ngay nếu muốn xem liền.' : 'Soot đọc lại số mỗi sáng 07:00 và báo bạn khi dùng 80% token. Không cần làm gì.'),
     button(noLinks ? 'Tạo lại liên kết' : '↻ Đọc số ngay', () => void (noLinks ? act('campaign_save', { campaign: { id: c.id, name: c.name, goal: { metric: c.goal.metric, target: c.goal.target }, channels: c.channel_ids, starts: M.localInput(c.starts).slice(0, 10), ends: M.localInput(c.ends).slice(0, 10), token_budget: c.token_budget } }) : act('campaign_refresh', { campaign_id: c.id })), (noLinks || unread) ? 'btn sm primary' : 'btn sm out')));
   const goal = c.goal, of = (/** @type {string} */ m) => (goal.metric === m ? ` / ${M.num(goal.target)}` : '');
-  out.push(failed
+  if (plain) out.push(h('div', { class: 'kpis four' }, kpi('Đã đăng / mục tiêu', n(t.published) + of('published'), 'bài + video'), kpi('Tiếp cận', n(t.reach), 'hiển thị + lượt xem')));
+  else out.push(failed
     ? h('div', { class: 'kpis four' }, kpi('Đã đăng', n(t.published), null), kpi('Tiếp cận', n(t.reach), null), kpi('Lượt bấm', '—', 'chưa rõ'), kpi('Đăng ký', '—', 'chưa rõ'))
     : h('div', { class: 'kpis four' }, kpi(goal.metric === 'published' ? 'Đã đăng / mục tiêu' : 'Đã đăng', n(t.published) + of('published'), 'bài + video'), kpi('Tiếp cận', n(t.reach), 'hiển thị + lượt xem'),
       kpi(goal.metric === 'clicks' ? 'Lượt bấm / mục tiêu' : 'Lượt bấm', n(t.clicks) + of('clicks'), 'qua liên kết chiến dịch'),
-      kpi(goal.metric === 'signups' ? 'Đăng ký / mục tiêu' : 'Đăng ký', n(t.signups) + of('signups'), t.first_topups == null ? null : `${M.num(t.first_topups)}${of('first_topups')} người nạp lần đầu`)));
+      kpi(goal.metric === 'signups' ? 'Đăng ký / mục tiêu' : 'Đăng ký', n(t.signups) + of('signups'), t.first_topups == null ? null : `${M.num(t.first_topups)}${of('first_topups')} người trả tiền lần đầu`)));
   if (!failed) out.push(h('div', { class: 'card scroll' }, h('table', { class: 'table channels' },
-    h('thead', {}, h('tr', {}, h('th', {}, 'Kênh'), ...['Đã đăng', 'Tiếp cận', 'Bấm', 'Đăng ký', 'Nạp lần đầu'].map(x => h('th', { class: 'num' }, x)))),
-    h('tbody', {}, ...d.rows.map((/** @type {any} */ r) => h('tr', {}, h('td', {}, r.label), ...[r.published, r.reach, r.clicks, r.signups, r.first_topups].map(v => h('td', { class: 'num' }, n(v)))))))));
+    h('thead', {}, h('tr', {}, h('th', {}, 'Kênh'), ...['Đã đăng', 'Tiếp cận', ...(plain ? [] : ['Bấm', 'Đăng ký', 'Trả tiền lần đầu'])].map(x => h('th', { class: 'num' }, x)))),
+    h('tbody', {}, ...d.rows.map((/** @type {any} */ r) => h('tr', {}, h('td', {}, r.label), ...[r.published, r.reach, ...(plain ? [] : [r.clicks, r.signups, r.first_topups])].map(v => h('td', { class: 'num' }, n(v)))))))));
   if (d.links_missing.length) out.push(h('div', { class: 'notice plain', role: 'status' }, h('b', {}, `Chưa có liên kết cho ${d.links_missing.join(', ')}`),
     h('span', {}, 'Bài trên kênh này chưa đếm được lượt bấm. Tạo lại khi api trả lời.'),
     h('span', {}, button('Tạo lại liên kết', () => void act('campaign_save', { campaign: { id: c.id, name: c.name, goal: { metric: goal.metric, target: goal.target }, channels: c.channel_ids, starts: M.localInput(c.starts).slice(0, 10), ends: M.localInput(c.ends).slice(0, 10), token_budget: c.token_budget } }), 'btn sm out'))));
   // The links to use: one per channel, tagged so every click and signup is counted.
-  if (d.links.length) out.push(h('div', { class: 'card pad stack' }, h('h3', {}, 'Liên kết của chiến dịch'), h('small', { class: 'muted' }, 'Dán đúng liên kết của kênh vào bài; Soot viết bài tự gắn khi viết cho chiến dịch.'),
-    ...d.links.map((/** @type {any} */ l) => h('div', { class: 'line' }, h('b', {}, l.label), h('button', { class: 'link inline', type: 'button', title: l.url, onclick: () => soot.open(l.url) }, l.url))),
+  if (d.links.length) out.push(h('div', { class: 'card pad stack' }, h('h3', {}, 'Liên kết của chiến dịch'), h('small', { class: 'muted' }, 'Đội tự gắn vào bài. Bạn tự đăng thì chép liên kết của kênh đó.'),
+    ...d.links.map((/** @type {any} */ l) => h('div', { class: 'line' }, h('b', {}, l.label), h('button', { class: 'link inline', type: 'button', title: l.url, onclick: () => soot.open(l.url) }, l.url), button('Chép', (/** @type {Event} */ e) => void copyLink(l.url, /** @type {HTMLElement} */ (e.currentTarget)), 'btn sm out'))),
     d.writer && button('Nhờ viết bài cho chiến dịch', () => soot.open(M.campaignWriteLink(d.writer, c, d.links)), 'btn sm out')));
-  out.push(h('p', { class: 'muted' }, `${M.tokenLine(c.tokens_used, c.token_budget)} Đăng ký tính theo liên kết người đó bấm đầu tiên khi tạo tài khoản.`));
+  // The next step of a team that named no writer: the team itself writes, and the draft waits in Nội dung.
+  if (!d.writer && c.state !== 'stopped' && c.phase !== 'done') out.splice(2, 0, h('div', { class: 'line' }, S.asked === c.id ? h('span', { class: 'muted', role: 'status' }, 'Đã nhờ đội viết. Bài xong nằm ở Nội dung, chờ bạn duyệt.')
+    : button('Nhờ đội viết bài', () => askWrite(c, d.links), t.published ? 'btn out' : 'btn primary')));
+  if (!plain) out.push(h('p', { class: 'muted' }, `${M.tokenLine(c.tokens_used, c.token_budget)} Đăng ký tính theo liên kết người đó bấm đầu tiên khi tạo tài khoản.`));
   return out;
 }
 
@@ -830,15 +859,16 @@ function campaignSheet(/** @type {any} */ d) {
     } }, `${on ? '✓ ' : ''}${c.label}`);
   }));
   const metric = h('select', { id: 'mk-metric', class: 'input', 'aria-label': 'Đơn vị mục tiêu', disabled: S.busy, onchange: (/** @type {Event} */ e) => { f.metric = /** @type {HTMLSelectElement} */ (e.target).value; } },
-    ...Object.entries(M.GOAL_FORM).map(([k, v]) => h('option', { value: k, selected: f.metric === k }, v)));
+    ...M.goalsFor(d.counts !== false).map(([k, v]) => h('option', { value: k, selected: f.metric === k }, v)));
   const body = h('div', { class: 'sheet-body' },
     field('Tên', 'mk-name', [textInput('mk-name', 'name', { maxlength: '120', autocomplete: 'off' })], h('span', { id: 'mk-code', class: 'muted' }, `Mã trong liên kết: ${M.slugOf(f.name) || '—'}`)),
-    field('Mục tiêu', 'mk-target', [h('div', { class: 'goal' }, textInput('mk-target', 'target', { inputmode: 'numeric', placeholder: '300' }), metric)]),
+    field('Mục tiêu', 'mk-target', [h('div', { class: 'goal' }, textInput('mk-target', 'target', { inputmode: 'numeric', placeholder: d.counts === false ? '12' : '300' }), d.counts === false ? h('span', { class: 'unit' }, M.GOAL_FORM.published) : metric)]),
     h('div', { class: 'field' }, h('span', { class: 'label' }, 'Kênh'), chips),
     h('div', { class: 'two' }, field('Từ', 'mk-starts', [textInput('mk-starts', 'starts', { type: 'date' })]), field('Đến', 'mk-ends', [textInput('mk-ends', 'ends', { type: 'date' })])),
-    field('Ngân sách token', 'mk-budget', [textInput('mk-budget', 'budget', { inputmode: 'numeric', placeholder: '2.000.000', onchange: groupDigits })],
-      h('span', { class: 'muted' }, 'Đầu mối báo bạn khi dùng 80%. Chi tiền (quảng cáo, công cụ trả phí) vẫn do bạn quyết.')),
-    h('div', { class: 'field' }, h('span', { class: 'label' }, 'Liên kết'), h('span', { class: 'muted' }, `Mỗi kênh một liên kết ${d.api_host ? `${d.api_host}/r/…` : 'rút gọn'} riêng cho từng kênh, tạo khi lưu để đếm được lượt bấm và đăng ký.`)));
+    ...(d.counts === false
+      ? [field('Trang khách tới', 'mk-landing', [textInput('mk-landing', 'landing', { inputmode: 'url', placeholder: 'tiembanh.vn', autocomplete: 'off' })], h('span', { class: 'muted' }, 'Mỗi kênh có một liên kết riêng tới trang này. Chưa có trang thì để trống.'))]
+      : [field('Giới hạn AI (token)', 'mk-budget', [textInput('mk-budget', 'budget', { inputmode: 'numeric', placeholder: 'Không giới hạn', onchange: groupDigits })], h('span', { class: 'muted' }, 'Đội báo bạn khi dùng tới 80%.')),
+        h('span', { class: 'muted' }, 'Mỗi kênh có một liên kết riêng để đếm lượt bấm và người đăng ký.')]));
   return [h('div', { class: 'scrim', onclick: closeSheet }),
     h('aside', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'mk-sheet-title', onkeydown: (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Escape') closeSheet(); } },
       h('header', {}, h('h2', { id: 'mk-sheet-title' }, 'Tạo chiến dịch'), h('button', { class: 'btn sm ghost', type: 'button', 'aria-label': 'Đóng', onclick: closeSheet }, '✕')),
@@ -861,7 +891,7 @@ async function saveCampaign() {
     try { out = M.output(M.done(r)); } catch (e) { S.sheetError = M.errorText(S.t, e); S.sheetFix = e?.link ? { label: 'Mở Kho khóa', link: e.link } : null; return; }
     S.sheet = null;
     S.campaign = out.id;
-    S.notice = out.links_error ? { kind: 'info', text: `Đã tạo chiến dịch. Chưa tạo được liên kết: ${out.links_error.message}` } : { kind: 'success', text: 'Đã tạo chiến dịch và liên kết cho từng kênh.' };
+    S.notice = out.links_error ? { kind: 'info', text: `Đã tạo chiến dịch. Chưa tạo được liên kết: ${out.links_error.message}` } : { kind: 'success', text: out.links?.length ? 'Đã tạo chiến dịch và liên kết cho từng kênh.' : 'Đã tạo chiến dịch.' };
     await load();
   });
 }

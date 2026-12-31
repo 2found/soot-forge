@@ -23,11 +23,11 @@ test('titles lose inline markdown, and keep a snake_case word', () => {
   assert.equal(late.title, 'Duyệt gấp: What 2srv plan cannot prove');
 });
 
-test('the clicks tile says the clicks came through the links Marketing tagged, not "của bàn"', () => {
+test('the clicks tile says the clicks came through the links Marketing tagged, not "của đội"', () => {
   const sub = M.tileText({ id: 'reads', value: 12, sub_code: 'link_clicks', sub_args: {} }, ctx).sub;
-  assert.doesNotMatch(sub, /của bàn/);
+  assert.doesNotMatch(sub, /của đội/);
   assert.match(sub, /link Marketing gắn mã/);
-  assert.doesNotMatch(M.topLine({ basis: 'utm', clicks: 3 }), /của bàn/);
+  assert.doesNotMatch(M.topLine({ basis: 'utm', clicks: 3 }), /của đội/);
 });
 
 test('a hand-off says how long its oldest has waited; an item tag too, and a week-old one is a wait', () => {

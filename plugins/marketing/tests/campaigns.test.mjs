@@ -179,22 +179,42 @@ for (const [name, setup, code] of [
   });
 }
 
-test('no key: every campaign op answers needs_credential with a Vietnamese line that links Kho khóa, and saves nothing', async () => {
+test('no product api: a campaign works with the team\'s own page tagged per channel, a hand channel, and no key asked', async () => {
   api.reset();
   const w = world();
   delete w.env.PRODUCT_ADMIN_KEY;
-  for (const [tool, input] of [['page_action', { op: 'campaign_save', request_id: 'rq', campaign: CAMPAIGN }], ['page_action', { op: 'campaign_refresh', request_id: 'rq3', campaign_id: 'x-y' }], ['campaign_save', CAMPAIGN]]) {
-    const out = await w.call(tool, input, { page: { page: 'campaigns' } });
-    assert.deepEqual([out.ok, out.reason_code, out.key], [false, 'needs_credential', 'PRODUCT_MARKETING_KEY'], tool);
-    assert.match(out.message, /Kho khóa.*PRODUCT_MARKETING_KEY|PRODUCT_MARKETING_KEY.*Kho khóa/, tool);
-    assert.equal(out.link, 'soot://settings/setup');
-    assert.equal(out.error.code, 'needs_credential', 'the page prints this line');
-  }
-  assert.equal(w.store.data.campaigns.length, 0, 'nothing half-saved');
+  const TET = { name: 'Bánh Tết', goal: { metric: 'published', target: 12 }, channels: ['facebook'], starts: '2026-12-01', ends: '2026-12-31', landing: 'https://tiembanhan.vn/' };
+  const out = await w.call('page_action', { op: 'campaign_save', request_id: 'rq', campaign: TET }, { page: { page: 'campaigns' } });
+  assert.deepEqual(out.links.map(l => l.url), ['https://tiembanhan.vn/?utm_source=facebook&utm_medium=social&utm_campaign=banh-tet']);
+  assert.equal(out.links_missing, undefined);
+  assert.equal(w.store.data.channels.find(c => c.key === 'facebook').publisher, 'hand', 'no sign-in is asked for');
+  await w.call('campaign_save', { ...TET, id: out.id });
+  assert.equal(w.store.data.links.length, 1, 'made once');
+  const d = await view(w, { campaign: out.id });
+  assert.deepEqual([d.counts, d.read, d.links_missing], [false, null, []]);
+  // No website: a campaign without links. A goal nobody can count is refused.
+  assert.deepEqual((await w.call('campaign_save', { ...TET, name: 'Không trang', landing: undefined })).links, []);
+  await assert.rejects(w.call('campaign_save', { ...TET, name: 'Đăng ký', goal: { metric: 'signups', target: 3 } }), /số bài đã đăng/);
   assert.equal(api.calls.length, 0);
+  // Reading the api's numbers still needs its key.
+  const read = await w.call('page_action', { op: 'campaign_refresh', request_id: 'rq3', campaign_id: out.id }, { page: { page: 'campaigns' } });
+  assert.deepEqual([read.reason_code, read.key, read.link], ['needs_credential', 'PRODUCT_MARKETING_KEY', 'soot://settings/setup']);
   // The schedule's plain read is a quiet skip, not a failure; an explicit {id, tokens_used} still updates the count.
   const r = await w.call('campaign_report', {});
   assert.deepEqual([r.skipped, r.reason_code, r.notify, r.wake], [true, 'optional_credential', false, false]);
+});
+
+test('the api connected later: the tagged links become counted short ones on the next save', async () => {
+  api.reset();
+  const w = world(), key = w.env.PRODUCT_ADMIN_KEY;
+  delete w.env.PRODUCT_ADMIN_KEY;
+  const c = { ...CAMPAIGN, channels: ['x-lohi'], goal: { metric: 'published', target: 3 }, landing: 'https://lohi2.com/' };
+  const first = await w.call('campaign_save', c);
+  assert.match(first.links[0].url, /^https:\/\/lohi2\.com\/\?utm_source=x/);
+  w.env.PRODUCT_ADMIN_KEY = key;
+  const then = await w.call('campaign_save', { ...c, id: first.id });
+  assert.match(then.links[0].url, /\/r\//);
+  assert.equal(w.store.data.links.length, 1);
 });
 
 test('the key goes only to PRODUCT_API_URL: no tool takes an api address from its input', () => {

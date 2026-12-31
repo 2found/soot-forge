@@ -42,7 +42,7 @@ export const TABS = [
 ];
 export const FORMAT = { blog: 'Bài blog', social: 'Bài mạng xã hội', video: 'Tập video', community: 'Bài cộng đồng', newsletter: 'Bản tin', launch: 'Gói ra mắt' };
 // Plain words (glossary, spec §G): the founder reads the team, never internal role names (one general Soot does the work).
-export const WHO = { writer: 'Đội', editor: 'Đội', poster: 'Máy đăng', builder: 'Đội', producer: 'Đội', desk: 'Bàn Marketing', founder: 'Bạn' };
+export const WHO = { writer: 'Đội', editor: 'Đội', poster: 'Máy đăng', builder: 'Đội', producer: 'Đội', desk: 'Marketing', founder: 'Bạn' };
 /** Who made an item, in words: a Soot by any other id is the team. */
 export const whoText = (/** @type {string | null | undefined} */ by) => (by ? WHO[by] ?? 'Đội' : null);
 export const LANG = { vi: 'Tiếng Việt', en: 'English' };
@@ -153,19 +153,19 @@ const ERRORS = {
   not_found: 'Không còn thấy mục này. Có thể nó vừa đổi; tải lại để xem bản mới.',
   conflict: 'Mục này vừa đổi ở nơi khác. Tải lại để xem bản mới.',
   bad_url: 'Link chưa đúng dạng.',
-  needs_credential: 'Bàn Marketing còn thiếu một khoá. Mở Kho khóa để nhập.',
-  credential_missing: 'Bàn Marketing còn thiếu một khoá. Mở Kho khóa để nhập.',
+  needs_credential: 'Marketing còn thiếu một khoá. Mở Kho khóa để nhập.',
+  credential_missing: 'Marketing còn thiếu một khoá. Mở Kho khóa để nhập.',
   hub_refused: 'Máy chủ đăng bài không nhận thay đổi này.',
   hub_unreachable: 'Máy chủ đăng bài không trả lời. Thử lại sau ít phút.',
   hub_timeout: 'Máy chủ đăng bài không trả lời kịp. Thử lại sau ít phút.',
   hub_rate_limited: 'Máy chủ đăng bài đang hết lượt đọc trong phút này. Chờ một phút rồi thử lại.',
-  hub_unauthorized: 'Máy chủ đăng bài từ chối khoá của bàn Marketing.',
+  hub_unauthorized: 'Máy chủ đăng bài từ chối khoá của đội.',
   folder_refused: 'Không ghi được vào thư mục site. Kiểm lại thư mục ở Bắt đầu marketing.',
   no_root: 'Chưa chọn thư mục marketing. Chọn ở Kho khóa rồi thử lại.',
   path_refused: 'Thư mục marketing không cho ghi vào đường dẫn này.',
   approval_required: 'Việc này cần bạn duyệt trong Cần bạn.',
   rate_limited: 'Bấm hơi nhanh. Chờ vài giây rồi thử lại.',
-  busy: 'Bàn đang bận. Thử lại sau vài giây.',
+  busy: 'Đội đang bận. Thử lại sau vài giây.',
   owner_unavailable: 'Đội đang không nhận việc. Thử lại sau.',
   not_authorized: 'Bạn không có quyền làm việc này.',
   unsupported: 'Soot trên máy này chưa hỗ trợ việc này. Cập nhật Soot rồi thử lại.',
@@ -175,13 +175,13 @@ const ERRORS = {
   request_in_flight: 'Việc này đang chạy. Chờ một chút rồi bấm lại.',
   input_too_large: 'Nội dung quá dài.',
   gesture_required: 'Màn hình chỉ gửi được khi bạn bấm nút trên đó. Bấm lại nút.',
-  tool_refused: 'Bàn chưa nhận việc này. Thử lại sau ít phút.',
+  tool_refused: 'Đội chưa nhận việc này. Thử lại sau ít phút.',
   ask_failed: 'Đội chưa nhận được tin. Thử lại sau ít phút.',
   profile_in_use: 'Hồ sơ này đang dùng cho một tài khoản TikTok khác. Mỗi tài khoản một hồ sơ.',
   browser_profile_unknown: 'Máy không còn hồ sơ trình duyệt này. Tải lại rồi chọn hồ sơ khác.',
   profiles_unread: 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.',
   handle_invalid: 'Tên tài khoản chỉ gồm chữ, số, dấu chấm và gạch dưới, 2–24 ký tự.',
-  account_exists: 'Bàn đã có tài khoản TikTok này.',
+  account_exists: 'Đội đã có tài khoản TikTok này.',
 };
 /** What a failed call says to the founder. */
 export const errorText = (e) => ERRORS[e?.code] ?? 'Chưa làm được. Thử lại sau ít phút.';
@@ -201,7 +201,7 @@ const URLS = {
 export const validUrl = (channel, url) => !!URLS[channel]?.test(String(url ?? '').trim());
 export const URL_HINT = {
   x: 'Link có dạng https://x.com/<tài khoản>/status/<số>.',
-  facebook: 'Link là địa chỉ bài trên facebook.com.',
+  facebook: 'Bấm vào giờ đăng của bài trên Facebook, rồi chép địa chỉ facebook.com của nó.',
   tiktok: 'Link có dạng https://www.tiktok.com/@<kênh>/video/<số>.',
   reddit: 'Link bài trên Reddit, có dạng https://www.reddit.com/r/<nhóm>/comments/….',
   hn: 'Link có dạng https://news.ycombinator.com/item?id=<số>.',
@@ -233,7 +233,7 @@ export function statusText(status, ctx) {
     case 'x_returns': return { tone: 'err', icon: 'x_circle', text: `${a.account ?? 'Tài khoản'} đã đăng xuất: ${a.n} bài về nháp ${when(a.time, now) || 'sớm'} nếu chưa đăng nhập lại.` };
     case 'signed_out': return { tone: 'err', icon: 'x_circle', text: `${a.account ?? CH[a.channel] ?? 'Một kênh'} đã đăng xuất. Bài lên kênh này đang đứng.` };
     case 'paused': return { tone: 'warn', icon: 'pause', text: `Bạn đang tạm dừng mọi lượt đăng${a.since ? ` từ ${when(a.since, now)}` : ''}. Bài đã duyệt nằm chờ.` };
-    case 'setup': return { tone: '', icon: 'activity', text: 'Bàn chưa biết bạn làm gì.' };
+    case 'setup': return { tone: '', icon: 'activity', text: 'Đội chưa biết bạn làm gì.' };
     case 'empty': return { tone: '', icon: 'activity', text: 'Chưa có bài nào. Tạo bài đầu tiên, xong thì nó nằm ở đây chờ bạn duyệt.' };
     case 'approvals': return { tone: 'warn', icon: 'hourglass', text: `${a.n} bài chờ bạn duyệt${a.asks ? `, ${a.asks} câu hỏi chờ bạn trả lời` : ''}${a.cards ? `, ${a.cards} việc của đội chờ bạn trong Cần bạn` : ''}${a.replies ? `, ${a.replies} bình luận cần bạn trả lời` : ''}.${a.posted_today ? ` Hôm nay đã lên ${a.posted_today} bài.` : ''}${next(a.next)}` };
     case 'waits': {
@@ -277,7 +277,7 @@ export function tileText(tile, ctx) {
     // The tile counts bài (items), as the Đã lên stage does; the line under it says how many lượt đăng they made.
     case 'published_posts': sub = a.posts ? `${num(a.posts)} lượt đăng trên ${a.channels} kênh` : 'Chưa có lượt đăng nào'; break;
     case 'oldest_wait': sub = `Lâu nhất ${a.hours} giờ`; break;
-    case 'next': sub = ctx.hubless && a.handoff ? `${a.handoff} bài chờ bạn đăng` : a.at ? `Kế tiếp lúc ${when(a.at, ctx.now).replace(/ hôm nay$/, '')}` : a.handoff ? `${a.handoff} bài chờ bạn đăng` : tile.value ? 'Chờ máy đăng hoặc chờ bạn' : 'Chưa có lịch'; break;
+    case 'next': sub = ctx.hubless && a.handoff ? 'Bạn tự đăng' : a.at ? `Kế tiếp lúc ${when(a.at, ctx.now).replace(/ hôm nay$/, '')}` : a.handoff ? 'Bạn tự đăng' : tile.value ? 'Chờ máy đăng hoặc chờ bạn' : 'Chưa có lịch'; break;
     case 'first_fix': sub = `${CH[a.channel] ?? a.channel} ${a.state === 'signed_out' ? 'đăng xuất' : 'tạm dừng'}`; break;
     case 'search_clicks': sub = 'Lượt bấm từ Google'; break;
     // P2: before Search Console, the desk's own UTM links still count clicks; say which number it is.
@@ -390,7 +390,7 @@ export function planText(p, ctx, itemStateCode) {
       if (itemStateCode !== 'approval') return { line: 'Chưa gửi duyệt', tag: 'Nháp', tone: 'idle' };
       // With no hub nothing posts itself: the founder posts by hand and pastes the link.
       if (p.via === 'hand') return { line: 'Duyệt xong thì bạn đăng tay rồi dán link', tag: 'Chờ duyệt', tone: 'wait' };
-      if (p.via === 'folder') return { line: 'Duyệt xong thì bàn ghi bài vào thư mục site', tag: 'Chờ duyệt', tone: 'wait' };
+      if (p.via === 'folder') return { line: 'Duyệt xong thì đội ghi bài vào thư mục site', tag: 'Chờ duyệt', tone: 'wait' };
       if (p.via === 'send') return { line: 'Duyệt xong thì bạn bấm gửi', tag: 'Chờ duyệt', tone: 'wait' };
       if (p.via === 'export') return { line: 'Duyệt xong thì bạn xuất ra file rồi gửi bằng công cụ của bạn', tag: 'Chờ duyệt', tone: 'wait' };
       return { line: 'Lên theo nhịp sau khi bạn duyệt', tag: 'Chờ duyệt', tone: 'wait' };
@@ -506,17 +506,17 @@ export function cellWhat(c) {
   const ch = CH[c.channel] ?? c.channel;
   switch (c.state) {
     case 'ok': return c.via === 'browser' ? 'Máy đăng bài trên Mac này đăng qua trình duyệt, theo nhịp bên dưới.' : c.channel === 'blog' ? 'Máy chủ đăng bài đưa bài blog đã duyệt lên theo nhịp bên dưới.' : 'Máy chủ đăng bài đăng thẳng bài đã duyệt theo nhịp bên dưới.';
-    case 'folder': return c.dir_ok === false ? `Thư mục site không ghi được. Sửa ở Bắt đầu marketing rồi bài duyệt xong mới ghi vào được.` : `Duyệt xong, bàn ghi bài blog thành file Markdown vào thư mục site. Bạn đưa trang lên như mọi khi; dán link bài khi trang đã lên để có số Google.`;
-    case 'by_hand': return c.channel === 'community' ? 'Đội soạn bài, bạn duyệt rồi tự đăng. Soot không đăng lên Reddit, Hacker News hay dev.to. Dán link bài Reddit thì Soot theo dõi bình luận.' : `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.`;
-    case 'email': return 'Duyệt xong, bạn bấm Gửi bản tin; đội gửi qua email và app Soot hỏi bạn duyệt lần gửi đó một lần nữa. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
-    case 'export': return 'Đội chưa có cách gửi email, nên duyệt xong bàn xuất bản tin ra file để bạn gửi bằng công cụ của bạn. Bàn chỉ đếm người nhận, không hiện địa chỉ.';
-    case 'no_list': return 'Chưa có danh sách người nhận. Dán danh sách vào bàn (mỗi dòng một địa chỉ); bàn chỉ đếm số người, không hiện địa chỉ ra đây.';
+    case 'folder': return c.dir_ok === false ? `Thư mục site không ghi được. Sửa ở Bắt đầu marketing rồi bài duyệt xong mới ghi vào được.` : `Duyệt xong, đội ghi bài blog thành file Markdown vào thư mục site. Bạn đưa trang lên như mọi khi; dán link bài khi trang đã lên để có số Google.`;
+    case 'by_hand': return c.channel === 'community' ? 'Đội soạn bài, bạn duyệt rồi tự đăng. Soot không đăng lên Reddit, Hacker News hay dev.to. Dán link bài Reddit thì Soot theo dõi bình luận.' : `Bạn tự đăng lên ${ch}: đội viết xong thì bài chờ ở Hôm nay để bạn chép, đăng rồi dán link.`;
+    case 'email': return 'Duyệt xong, bạn bấm Gửi bản tin; đội gửi qua email và app Soot hỏi bạn duyệt lần gửi đó một lần nữa. Đội chỉ đếm người nhận, không hiện địa chỉ.';
+    case 'export': return 'Đội chưa có cách gửi email, nên duyệt xong đội xuất bản tin ra file để bạn gửi bằng công cụ của bạn. Đội chỉ đếm người nhận, không hiện địa chỉ.';
+    case 'no_list': return 'Chưa có danh sách người nhận. Dán danh sách vào đây (mỗi dòng một địa chỉ); đội chỉ đếm số người, không hiện địa chỉ ra đây.';
     case 'paused': return 'Bạn đang tạm dừng kênh này. Bài đã duyệt nằm chờ, không có gì tự lên.';
     case 'signed_out': return `Máy đăng mở ${ch} thì gặp trang đăng nhập. Máy đăng không tự đăng nhập, không gõ mật khẩu. Bài đã duyệt đang đứng; quá 48 giờ thì về nháp và cần duyệt lại.`;
     case 'not_connected': return `Tài khoản ${c.account ?? ''} có rồi nhưng chưa nối vào máy chủ đăng bài, nên chưa có bài nào lên kênh này.`;
     case 'no_account': return `Chưa có tài khoản ${ch}.${c.drafts ? ` ${c.drafts} nháp đang chờ.` : ''}`;
-    case 'manual': return c.channel === 'tiktok' ? `Máy đăng chưa có tài khoản TikTok nào. Video xong thì bạn đăng rồi dán link vào đây.` : `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.`;
-    case 'unknown': return c.why === 'hubless' ? `Chưa có máy đăng cho ${ch}: duyệt xong bạn đăng tay rồi dán link.` : 'Chưa đọc được máy chủ đăng bài, nên chưa biết kênh này ra sao.';
+    case 'manual': return c.channel === 'tiktok' ? `Máy đăng chưa có tài khoản TikTok nào. Video xong thì bạn đăng rồi dán link vào đây.` : `Bạn tự đăng lên ${ch}: đội viết xong thì bài chờ ở Hôm nay để bạn chép, đăng rồi dán link.`;
+    case 'unknown': return c.why === 'hubless' ? `Bạn tự đăng lên ${ch}: đội viết xong thì bài chờ ở Hôm nay để bạn chép, đăng rồi dán link.` : 'Chưa đọc được máy chủ đăng bài, nên chưa biết kênh này ra sao.';
     case 'off': return c.why === 'no_blog' ? `Chưa có blog: đội chỉ soạn bài mạng xã hội, cộng đồng và bản tin.` : c.channel === 'community' ? 'Chưa đăng lên cộng đồng nào. Thêm nơi đăng ở Sửa phần khai báo.' : c.channel === 'newsletter' ? 'Chưa có bản tin.' : c.why === 'not_chosen' ? `Lúc thiết lập bạn không chọn ${ch}, nên đội không soạn bài cho kênh này.` : 'Chưa dùng kênh này.';
   }
   return '';
@@ -528,7 +528,7 @@ export function stepText(s, c) {
     case 'sign_in': return { title: `Đăng nhập ${s.args?.account ?? ch}`, hint: s.args?.profile
       ? `Trên hồ sơ trình duyệt ${s.args.profile}: đăng nhập trên trang vừa mở rồi bấm Tôi đã đăng nhập. Máy đăng tự chạy lại sau đó.`
       : 'Ở Kho khóa › Đăng nhập trình duyệt, chọn hồ sơ của tài khoản này rồi đăng nhập.', button: 'Đăng nhập' };
-    case 'budget': return { title: 'Cho máy đăng đủ ngân sách', hint: 'Bàn chưa đọc được ngân sách của máy đăng. Xem ở Cần bạn nếu nó báo hết.', button: 'Mở Cần bạn' };
+    case 'budget': return { title: 'Cho máy đăng đủ ngân sách', hint: 'Đội chưa đọc được ngân sách của máy đăng. Xem ở Cần bạn nếu nó báo hết.', button: 'Mở Cần bạn' };
     case 'resume': return { title: s.args?.account ? `Bật lại ${s.args.account}` : 'Bật lại kênh', hint: 'Máy đăng nhận bài ở lượt kế tiếp.', button: s.args?.channel ? 'Bật lại' : null };
     case 'connect': return { title: `Nối ${ch} vào máy chủ đăng bài`, hint: 'Đội soạn sẵn các bước cho bạn.', button: 'Nhờ đội' };
     case 'create_account': return { title: `Tạo tài khoản ${ch}`, hint: 'Tài khoản đang có trên máy chủ chỉ đăng cho trang khác.', button: null };
@@ -552,16 +552,16 @@ export function cadenceText(cadence, cells) {
 }
 /** The publishing-server row of Kênh đăng. Unbound is a way of working (hubless), not a fault. */
 export function hubLine(hub, source, ctx) {
-  if (!hub || hub.error === 'not_configured') return { tone: 'idle', text: 'Chưa nối · bài blog ghi vào thư mục site', fix: 'connect' };
+  if (!hub || hub.error === 'not_configured') return { tone: 'idle', text: 'Chưa nối. Có máy chủ thì bài blog tự lên.', fix: 'connect' };
   if (hub.ok) return { tone: 'ok', text: [`Đăng blog cho ${hub.sites?.length ?? 0} trang`, source?.ms ? `trả lời sau ${num(source.ms)} ms` : null].filter(Boolean).join(' · '), fix: null };
   const last = source?.last_ok_at ? ` · lần cuối đọc được ${when(source.last_ok_at, ctx.now)}` : '';
-  if (hub.error === 'unauthorized') return { tone: 'err', text: `Từ chối khoá của bàn Marketing${last}`, fix: 'connect' };
+  if (hub.error === 'unauthorized') return { tone: 'err', text: `Từ chối khoá của đội${last}`, fix: 'connect' };
   const why = hub.error === 'timeout' ? 'Không trả lời kịp' : hub.error === 'rate_limited' ? 'Hết lượt đọc trong phút này' : 'Không trả lời';
   return { tone: hub.error === 'rate_limited' ? 'wait' : 'err', text: `${why}${last}`, fix: 'retry' };
 }
 /** The máy đăng row of Kênh đăng; its budget and skips are not read yet (null + why). */
 export function posterLine(poster, ctx) {
-  if (!poster) return { tone: 'idle', text: 'Chưa có · bài X, Facebook do bạn đăng tay rồi dán link' };
+  if (!poster) return { tone: 'idle', text: 'Chưa nối tài khoản nào. Bài X, Facebook do bạn đăng rồi dán link.' };
   const seen = poster.seen_at ? `Hỏi bài lần cuối ${when(poster.seen_at, ctx.now)}` : 'Chưa thấy máy đăng hỏi bài';
   return { tone: poster.paused ? 'wait' : poster.seen_at ? 'ok' : 'wait', text: `${seen} · ngân sách và lượt bỏ qua: chưa đọc được` };
 }
@@ -700,13 +700,6 @@ export function pretestText(p, ctx) {
   }
   return { state: 'none' };
 }
-/** The setup wizard's steps. */
-export const SETUP_STEPS = [
-  { id: 'about', label: 'Giới thiệu' },
-  { id: 'blog', label: 'Blog' },
-  { id: 'channels', label: 'Nơi đăng' },
-  { id: 'done', label: 'Xem lại' },
-];
 // ---------- phase 2: what a sheet refuses before it sends (spec §6, §8.2) ----------
 
 /** The kinds grid of Tạo nội dung: six kinds, one choice. */
@@ -718,6 +711,12 @@ export const KINDS = [
   { id: 'newsletter', icon: 'mail', label: 'Bản tin', sub: 'Thư gửi người đăng ký' },
   { id: 'launch', icon: 'rocket', label: 'Gói ra mắt', sub: 'Blog, X, Show HN cho bản mới' },
 ];
+/** What Tạo nội dung opens on: the kind for a place the team uses; a team with no blog does not start from a blog post. */
+export function firstFormat(setup, cells) {
+  if (setup?.blog && setup.blog !== 'none') return 'blog';
+  const on = (c) => !!cells?.[c] && !['off', 'unused', 'none'].includes(cells[c].state);
+  return on('x') || on('facebook') ? 'social' : on('tiktok') ? 'video' : on('newsletter') ? 'newsletter' : 'social';
+}
 /** Giao việc refuses an empty field here, before anything is written: the field to focus and the toast. */
 export function createProblem(f) {
   const has = (v) => !!String(v ?? '').trim();
@@ -751,13 +750,13 @@ export function siteUrl(v) {
   return m && !m[1].split('.').some(l => !l || l.startsWith('-') || l.endsWith('-')) ? x : null;
 }
 /**
- * The setup step's first problem, or null. key names the field (its hint turns
+ * One part of the setup form's first problem, or null. key names the field (its hint turns
  * red).
  */
 export function setupProblem(step, f) {
   if (step === 'about') {
     if (!String(f.name ?? '').trim()) return { key: 'name', text: 'Ghi tên.' };
-    if (siteUrl(f.site) === null) return { key: 'site', text: 'Chưa phải địa chỉ trang. Ví dụ: quabietnoi.vn' };
+    if (siteUrl(f.site) === null) return { key: 'site', text: 'Chưa phải địa chỉ trang. Ví dụ: tiembanh.vn' };
   }
   if (step === 'blog' && f.blog === 'folder') {
     const dir = String(f.dir ?? '').trim();

@@ -50,7 +50,7 @@ export function saveDocument(d, requestID) {
 }
 /** @param {{ pool: string, generation: string }} pool @param {{ id: string, revision: number }} doc @param {string} requestID */
 export const removeDocument = (pool, doc, requestID) => actionBody('write', { action: 'remove', pool: pool.pool, id: doc.id, generation: pool.generation, expected_revision: doc.revision, request_id: requestID });
-/** @param {{ pool: string, name: string, organized?: boolean }} p @param {string} requestID */
+/** A collection starts closed: the service opens one only once it exists (setPublic). @param {{ pool: string, name: string, organized?: boolean }} p @param {string} requestID */
 export const createPool = (p, requestID) => actionBody('manage', { action: 'pool_create', pool: p.pool, name: p.name, ...(p.organized ? { parent: '', inherit: true } : {}), request_id: requestID });
 /** @param {{ id: string, generation: string, policy_revision: number }} pool @param {string} requestID */
 export const removePool = (pool, requestID) => actionBody('manage', { action: 'pool_remove', pool: pool.id, generation: pool.generation, expected_policy_revision: pool.policy_revision, request_id: requestID });

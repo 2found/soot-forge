@@ -6,7 +6,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const el = (...a) => soot.el(...a);
-const S = { busy: false, data: null, editing: null };
+const S = { busy: false, data: null, editing: null, asked: null };
 
 const LEGAL = { 'ho-kinh-doanh': 'Hộ kinh doanh', 'cong-ty': 'Công ty', 'chua-dang-ky': 'Chưa đăng ký', unknown: 'Chưa rõ' };
 const FILING = { 'tu-khai': 'Tự khai', 'ke-toan': 'Kế toán dịch vụ', unknown: 'Chưa rõ' };
@@ -54,17 +54,43 @@ function revisionsBlock(rev) {
     S.data.can_act ? el('button', { type: 'button', class: 'quiet', onclick: e => restore(e.currentTarget, r.revision) }, 'Khôi phục') : el('span'))));
 }
 
+// One press sends the sentence to the team; its answer stands under what was pressed.
+async function ask(text) {
+  if (S.asked?.busy) return;
+  S.asked = { text, busy: true }; draw(S.data);
+  const seen = s => { if (s?.conversation_id) S.asked.chat = s.conversation_id; };
+  try { const done = await soot.ask(text, { onState: seen }); seen(done); S.asked = { ...S.asked, busy: false, reply: String(done?.reply?.text ?? '').trim() }; await load(); }
+  catch (e) { seen(e); S.asked = { ...S.asked, busy: false, failed: e?.code === 'unsupported' ? 'App này chưa nhắn đội từ đây được. Mở trò chuyện và nhắn đội.' : 'Đội chưa trả lời được. Mở trò chuyện để xem vì sao.' }; }
+  draw(S.data);
+}
+const START = 'Giúp tôi bắt đầu với Doanh nghiệp nhỏ';
+function answer(text) {
+  const a = S.asked;
+  if (!a || a.text !== text) return null;
+  if (a.busy) return el('p', { class: 'muted', role: 'status' }, 'Đội đang nghĩ…');
+  return el('div', { class: 'reply', role: 'status' }, el('p', { class: a.failed ? 'error' : 'raw' }, a.failed || a.reply || 'Đội đã nhận.'),
+    el('button', { type: 'button', onclick: () => soot.open(a.chat ? `soot://conversation/${a.chat}` : 'soot://team') }, 'Mở trò chuyện'));
+}
+function samplesBlock(out) {
+  return el('section', { class: 'stack tight' }, el('h2', {}, 'Hỏi đội'),
+    el('ul', { class: 'list samples' }, ...out.samples.map(s => {
+      const press = el('button', { type: 'button', class: 'quiet sample', onclick: () => ask(s) }, s);
+      press.disabled = !!S.asked?.busy;
+      return el('li', {}, press, answer(s));
+    })));
+}
+
 function draw(out) {
   S.data = out;
   const b = out.business;
   const start = $('start');
   if (!out.exists) {
     start.hidden = false;
-    start.replaceChildren(el('strong', {}, 'Chưa có hồ sơ doanh nghiệp'),
-      el('span', { class: 'muted' }, 'Hồ sơ do Lead lập trong vài phút, sau khi bạn gửi một file số liệu thật. Nói với Lead:'),
-      el('code', { class: 'sample' }, 'Giúp tôi bắt đầu với Doanh nghiệp nhỏ'));
-    $('body').replaceChildren(el('section', { class: 'stack tight' }, el('h2', {}, 'Vài câu bạn có thể nói với Lead'),
-      el('ul', { class: 'list stack tight' }, ...out.samples.map(s => el('li', {}, el('code', { class: 'sample' }, s))))));
+    const go = el('button', { type: 'button', class: 'primary', onclick: () => ask(START) }, 'Nhờ đội lập hồ sơ');
+    go.disabled = !!S.asked?.busy;
+    start.replaceChildren(...[el('h2', {}, 'Chưa có hồ sơ doanh nghiệp'),
+      el('p', { class: 'muted' }, 'Đội hỏi bạn vài câu và đọc một file số liệu thật, mất vài phút.'), go, answer(START)].filter(Boolean));
+    $('body').replaceChildren(samplesBlock(out));
     return;
   }
   start.hidden = true;
@@ -83,8 +109,7 @@ function draw(out) {
       fieldRow('cadence', 'Bản tin tuần', b.cadence ? `${DAY[b.cadence.day]} lúc ${b.cadence.time}${b.output ? ` · ${OUTPUT[b.output]}` : ''}` : '', b)),
     el('section', { class: 'stack tight' }, el('h2', {}, 'Nguồn số liệu'), sourcesBlock(b)),
     el('section', { class: 'stack tight' }, el('h2', {}, 'Các bản cũ'), revisionsBlock(out.revisions)),
-    el('section', { class: 'stack tight' }, el('h2', {}, 'Vài câu bạn có thể nói với Lead'),
-      el('ul', { class: 'list stack tight' }, ...out.samples.map(s => el('li', {}, el('code', { class: 'sample' }, s))))));
+    samplesBlock(out));
 }
 
 const REFUSED = {

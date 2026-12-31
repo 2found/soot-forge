@@ -82,7 +82,7 @@ test('an item the team asked about: Hôm nay shows Chờ bạn trả lời with 
   assert.equal(d.opened.at(-1), 'soot://needs');
 });
 
-test('setup: the sheet is Sửa phần khai báo once it was filled; a missing marketing folder is said on step 1 with its fix', async () => {
+test('setup: the sheet is Sửa phần khai báo once it was filled; a missing marketing folder is said in the form with its fix', async () => {
   const w = await world({ hub: false });
   const d = await desk(w);
   await tab(d, 'channels');
@@ -91,7 +91,7 @@ test('setup: the sheet is Sửa phần khai báo once it was filled; a missing m
   assert.doesNotMatch(sheet(d), /Bắt đầu marketing/);
   assert.equal(d.find('[data-k="su:root"]'), null, 'the folder is set: no notice');
 
-  // The folder is not set: the server refuses with needs_credential, and step 1 says it in place.
+  // The folder is not set: the server refuses with needs_credential, and the form says it in place.
   const none = await world({ hub: false });
   await rm(none.root, { recursive: true });
   await mkdir(none.root);
@@ -106,10 +106,8 @@ test('setup: the sheet is Sửa phần khai báo once it was filled; a missing m
   await press(e, e.find('[data-k="su:root"]'));
   assert.equal(e.opened.at(-1), 'soot://settings/setup?key=MARKETING_ROOT');
   type(e.find('#su-name'), 'Quà biết nói');
-  for (let i = 0; i < 3; i++) await press(e, e.find('[data-k="su:next"]'));
   await press(e, e.find('[data-k="su:save"]'));
   assert.equal(acts(e, 'setup').length, 1);
-  assert.match(sheet(e), /Bước 1\/4/, 'back on step 1');
   assert.match(sheet(e), /Chọn thư mục trong Kho khóa rồi bấm Lưu lại/);
   assert.equal(e.find('#su-name').value, 'Quà biết nói', 'what was typed stays');
 });

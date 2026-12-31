@@ -3,7 +3,7 @@
 // out or say how it ended are the app's own (soot.desk), drawn over this page.
 const $ = id => document.getElementById(id), el = soot.el;
 let W = WORDS.vi, lang = "vi-VN";
-let about = null, tab = "open", label = "", source = "", query = "", folded = new Set(["visitor"]);
+let about = null, tab = "open", label = "", source = "", query = "", folded = new Set(["visitor"]), foldedByHand = false;
 let page = null, seenSources = [], rows = [], pages = 1, listFailed = false, listRun = 0;
 let openId = "", guest = null, lines = [], more = false, chatFailed = false, chatRun = 0, drawn = "";
 let leaving = "", after = "", undo = null, toastTimer = 0, opener = null, stuck = true; // stuck: the last words are in view and stay so
@@ -53,7 +53,7 @@ function drawTabs() {
 function rowNode(r) {
   const late = isLate(r.due), first = (r.next.holders || [])[0], group = groupOf(r, about.me), at = tab === "done" ? when(r.at) : span(Date.now() - Date.parse(r.next.since), W);
   const tail = tab === "done" ? "" : late ? el("span", { class: "warn" }, W.late) : group === "other" || group === "work" ? el("span", {}, holderName(first, about, W)) : group === "mine" && r.due ? el("span", {}, W.due(when(r.due))) : "";
-  const does = r.wants ? matterWords(r.wants, "", about.kinds).words + (r.matters_open > 1 ? ` +${r.matters_open - 1}` : "") : r.asked || r.last || r.labels.map(labelName).join(", ");
+  const does = r.wants ? matterWords(r.wants, "", about.kinds).words + (r.matters_open > 1 ? ` +${r.matters_open - 1}` : "") : group !== "visitor" && r.asked || r.last || r.labels.map(labelName).join(", ");
   return el("li", {}, button({ class: "guest", "data-k": r.id, "aria-current": String(r.id === openId), onclick: () => pick(r.id) },
     el("span", { class: "line" }, r.flag && el("span", { class: "warn", title: W.flagged }, icon("flag")), el("b", { class: "cut" }, nameOf(r)), el("time", { class: "cut" }, [r.name && from(r), at].filter(Boolean).join(" · "))),
     el("span", { class: "line sub" }, el("span", { class: "cut" }, does), tail)));
@@ -66,13 +66,14 @@ function drawList() {
   const out = [];
   if (listFailed || page.partial) out.push(el("div", { class: "notice" }, el("span", {}, listFailed ? W.listFailed : W.partial), listFailed && button({ onclick: () => load(true) }, W.retry)));
   const asked = query || label || source;
-  if (!rows.length) out.push(asked ? state("", W.noMatch, W.clear, clearAsk) : page.open + page.done === 0 ? state(W.none, W.noneHow) : state("", W.allDone));
+  if (!rows.length) out.push(asked ? state("", W.noMatch, W.clear, clearAsk) : page.open + page.done === 0 ? state(W.none, W.noneHow, about.acts && soot.team && W.addChannel, () => soot.open(`soot://team/${soot.team.id}/channels`)) : state("", W.allDone));
   else if (tab === "done") out.push(el("ul", {}, rows.map(rowNode)));
   else for (const key of GROUPS) {
     const set = rows.filter(r => groupOf(r, about.me) === key);
     if (!set.length) continue;
-    const shut = folded.has(key) && !asked;
-    out.push(button({ class: "group " + key, "data-k": "g:" + key, "aria-expanded": String(!shut), onclick: () => { folded.has(key) ? folded.delete(key) : folded.add(key); drawList(); } }, W[key], el("span", {}, set.length + (page.next ? "+" : "")), icon("down")));
+    // A list of one group stays open: folded, it would look empty.
+    const shut = folded.has(key) && !asked && (foldedByHand || set.length < rows.length);
+    out.push(button({ class: "group " + key, "data-k": "g:" + key, "aria-expanded": String(!shut), onclick: () => { shut ? folded.delete(key) : folded.add(key); foldedByHand = true; drawList(); } }, W[key], el("span", {}, set.length + (page.next ? "+" : "")), icon("down")));
     // The one that is open keeps its row when its group is folded.
     const shown = shut ? set.filter(r => r.id === openId) : set;
     if (shown.length) out.push(el("ul", {}, shown.map(rowNode)));
@@ -105,7 +106,7 @@ async function loadList() {
   if (leaving && leaving === openId && tab === "open" && !listFailed && !rows.some(r => r.id === openId)) {
     leaving = "";
     const next = narrow.matches ? null : rows.find(r => r.id === after) || rows.find(r => groupOf(r, about.me) === "mine") || rows[0];
-    if (next) pick(next.id, true); else { openId = ""; guest = null; backToList(); }
+    if (next) pick(next.id, true); else { chatRun++; openId = ""; guest = null; drawInfo(); backToList(); }
     drawList();
   }
   if (!openId && rows.length && !narrow.matches) pick(rows.find(r => tab === "done" || groupOf(r, about.me) === "mine")?.id || rows[0].id, true);
@@ -147,7 +148,7 @@ const allDone = () => guest.threads.every(t => t.done_by) && !mineFirst().length
 
 function drawChat() {
   const box = $("chat");
-  if (!openId && (page && about || listFailed)) { drawn = ""; return put(box, page && page.open + page.done ? state("", W.pick) : null); }
+  if (!openId && (page && about || listFailed)) { drawn = ""; return put(box, rows.length ? state("", W.pick) : null); }
   if (chatFailed && !guest) { drawn = ""; return put(box, state(W.chatFailed, "", W.retry, () => { chatFailed = false; drawChat(); loadChat(); })); }
   if (!guest) { drawn = ""; return put(box, openId || !page && !listFailed ? el("div", { id: "wait", "aria-hidden": "true" }, bones(5, "talk")) : null); }
   if (drawn !== openId) {

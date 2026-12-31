@@ -17,16 +17,18 @@ const S = {
   /** @type {Doc | null} */ selected: null, content: '', offset: 0, complete: false,
   /** @type {any} */ draft: null, conflict: false, latestLoaded: false, tab: 'documents',
   /** @type {any[]} */ activity: [], activityNext: '', oldest: 0,
-  busy: false, goTo: '', /** @type {{ kind: 'info' | 'success' | 'wait', text: string } | null} */ notice: null, loadError: '',
-  /** @type {any} */ pending: null, /** @type {{ text: string, run: () => void, yes?: string } | null} */ confirm: null, creating: false,
+  busy: false, goTo: '', /** @type {{ kind: 'info' | 'success' | 'wait', text: string, detail?: string, act?: { label: string, run: () => void } } | null} */ notice: null, loadError: '',
+  /** @type {any} */ pending: null, /** @type {{ text: string, run: () => void, yes?: string } | null} */ confirm: null, creating: false, who: '', whoMissing: false, poolName: '', /** @type {(() => Promise<void>)[]} */ after: [],
 };
 
 const soot = /** @type {any} */ (window).soot;
 
 // Draft recovery rides the kit when there is a host (B20); sessionStorage only without one.
 // The page starts by asking for the draft, so it does not wait the kit's full time for it.
-const draftIO = window.parent === window ? undefined : /** @type {M.DraftIO} */ (async (kind, value) => ({
-  ok: true, output: await Promise.race([soot.view('view', { args: { kind, ...(value ? { value } : {}) } }), new Promise((_, late) => setTimeout(() => late(new Error('late')), 5000))]),
+// A host that keeps no drafts says so once; after that it is not asked again.
+let noDrafts = false;
+const draftIO = window.parent === window ? undefined : /** @type {M.DraftIO} */ (async (kind, value) => noDrafts ? { ok: false } : ({
+  ok: true, output: await Promise.race([soot.view('view', { args: { kind, ...(value ? { value } : {}) } }), new Promise((_, late) => setTimeout(() => late(new Error('late')), 5000))]).catch(e => { noDrafts = e?.message !== 'late'; throw e; }),
 }));
 
 // ---- calls ----
@@ -78,7 +80,7 @@ async function mutate(body) {
   if (S.pending || S.busy) return;
   const p = { request_id: body.input.request_id, kind: body.kind, action: body.input.action, pool: body.input.pool, at: new Date().toISOString(), body, state: 'sending' };
   S.pending = p; S.notice = null; S.conflict = false;
-  if (!(await M.rememberDraft(draftIO, storage, p))) S.notice = { kind: 'info', text: S.t.noStorage };
+  /** @type {any} */ (p).unkept = !(await M.rememberDraft(draftIO, storage, p));
   await send();
 }
 async function send() {
@@ -91,15 +93,35 @@ async function send() {
 /** @param {ReturnType<typeof M.classify>} c */
 async function settle(c) {
   const p = S.pending; if (!p) return;
+  if (c.state === 'conflict' || c.state === 'rejected' || c.state === 'failed') S.after = [];
   if (c.state === 'unknown' || c.state === 'busy') { p.state = c.state; S.notice = c.state === 'busy' ? { kind: 'wait', text: S.t.busy } : null; render(); return; }
   S.pending = null; await M.rememberDraft(draftIO, storage, null);
   if (c.state === 'conflict') { S.conflict = !!S.draft; S.notice = { kind: 'info', text: S.draft ? S.t.conflict : S.t.conflictPool }; render(); return; }
-  if (c.state === 'rejected' || c.state === 'failed') { S.notice = { kind: 'info', text: c.state === 'failed' ? S.t.failed : c.message || S.t.failed }; render(); return; }
+  if (c.state === 'rejected' || c.state === 'failed') { S.notice = { kind: 'info', text: S.t.failed, detail: c.state === 'rejected' ? c.message : '' }; render(); return; }
   const at = c.replayed ? new Date(c.output?.document?.updated_at ?? p.at).toLocaleTimeString(S.locale === 'en' ? 'en-GB' : 'vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+  // One press may take several changes: a collection is made, opened to its readers, and the first document put in it.
+  const next = S.after.shift();
+  if (next) {
+    S.goTo = p.pool; await run(load);
+    if (S.detail?.pool?.id !== p.pool) { S.after = []; return; }
+    if (S.draft) Object.assign(S.draft, { pool: p.pool, generation: S.detail.pool.generation, newPool: false });
+    await next();
+    return;
+  }
   S.notice = { kind: 'success', text: c.replayed ? S.t.replayed(at) : /** @type {any} */ (S.t.saved)[p.action] || S.t.saved.upsert };
-  S.draft = null; S.conflict = false; S.latestLoaded = false; S.selected = null; S.confirm = null; S.creating = false;
+  S.draft = null; S.conflict = false; S.latestLoaded = false; S.selected = null; S.confirm = null; S.creating = false; S.poolName = '';
   S.goTo = p.action === 'pool_create' ? p.pool : '';
   await run(load);
+  // Saved is not yet read: say who reads it, and let the person open it to the others from here.
+  if (p.action !== 'upsert' || c.replayed || !S.detail || !S.notice) return;
+  const pool = S.detail.pool;
+  S.notice = pool.public ? { kind: 'success', text: S.t.savedForAll } : { kind: 'success', text: S.t.savedFor(readerIds(S.detail).map(name)), act: { label: S.t.openToAll, run: () => askPublic(pool) } };
+  render();
+}
+/** Opening a collection to every assistant asks first: customers may hear what is in it. */
+function askPublic(/** @type {any} */ pool) {
+  S.confirm = { text: S.t.confirmPublic(pool.name), yes: S.t.confirmPublicYes, run: () => void mutate(M.setPublic(pool, true, M.randomID('lib'))) };
+  render();
 }
 async function checkStatus() {
   const p = S.pending; if (!p || S.busy) return;
@@ -117,12 +139,19 @@ async function checkStatus() {
 
 // ---- drafts ----
 function edit(/** @type {'text' | 'url'} */ mode, /** @type {Doc | undefined} */ doc) {
-  S.draft = { pool: S.detail.pool.id, id: doc?.id || M.randomID('doc', 8), title: doc?.title || '', content: doc ? S.content : '', source: doc?.source || '', url: '', tags: doc?.tags?.join(', ') || '', revision: doc?.revision || 0, generation: S.detail.pool.generation, mode };
+  S.who = '';
+  S.draft = { newPool: !S.detail, pool: S.detail?.pool.id ?? M.randomID('collection', 8), id: doc?.id || M.randomID('doc', 8), title: doc?.title || '', content: doc ? S.content : '', source: doc?.source || '', url: '', tags: doc?.tags?.join(', ') || '', revision: doc?.revision || 0, generation: S.detail?.pool.generation ?? '', mode };
   S.selected = null; S.notice = null; S.conflict = false; S.latestLoaded = false; S.tab = 'documents';
 }
 function saveDraft() {
   const d = S.draft;
+  if (d.newPool) return makePool(d.pool, S.t.firstCollection, saveDraft);
   return mutate(M.saveDocument({ ...d, tags: parseTags(d.tags), ...(d.mode === 'url' ? { url: d.url } : { url: '' }) }, M.randomID('lib')));
+}
+/** Makes a collection, opens it when every assistant is to read it, then does `then`. */
+function makePool(/** @type {string} */ id, /** @type {string} */ title, /** @type {(() => Promise<void>) | undefined} */ then = undefined) {
+  S.after = [...(S.who === 'all' ? [() => mutate(M.setPublic(S.detail.pool, true, M.randomID('lib')))] : []), ...(then ? [then] : [])];
+  return mutate(M.createPool({ pool: id, name: title, organized: organized() }, M.randomID('lib')));
 }
 /** The conflict path: read the latest, keep the person's text, save over that revision when they say so. */
 async function viewLatest() {
@@ -171,12 +200,12 @@ function noticeView() {
   const t = S.t, p = S.pending, out = [];
   if (p) {
     if (p.recovered) out.push(h('div', { class: 'notice', role: 'status' }, h('span', { class: 'grow' }, t.recovered), btn(t.checkStatus, checkStatus, 'sm')));
-    else if (p.state === 'unknown') out.push(h('div', { class: 'notice', role: 'status' }, h('span', { class: 'grow' }, t.unknown), btn(t.checkStatus, checkStatus, 'sm quiet'), btn(t.resend, send, 'sm')));
+    else if (p.state === 'unknown') out.push(h('div', { class: 'notice', role: 'status' }, h('span', { class: 'grow' }, t.unknown + (p.unkept ? ' ' + t.noStorage : '')), btn(t.checkStatus, checkStatus, 'sm quiet'), btn(t.resend, send, 'sm')));
     else if (p.state === 'busy') out.push(h('div', { class: 'status wait', role: 'status' }, t.busy + ' ', btn(t.retry, send, 'sm')));
     else out.push(h('p', { class: 'muted', role: 'status' }, t.working));
     out.push(h('details', { class: 'support' }, h('summary', {}, t.support), h('p', { class: 'mono' }, `${t.requestID}: ${p.request_id}`)));
   }
-  if (S.notice) out.push(h('div', { class: 'notice ' + S.notice.kind, role: S.notice.kind === 'success' ? 'status' : 'alert' }, h('span', { class: 'grow' }, S.notice.text)));
+  if (S.notice) out.push(h('div', { class: 'notice ' + S.notice.kind, role: S.notice.kind === 'success' ? 'status' : 'alert' }, h('span', { class: S.notice.act ? '' : 'grow' }, S.notice.text), S.notice.act ? btn(S.notice.act.label, S.notice.act.run, 'sm') : null, S.notice.detail ? h('details', { class: 'support' }, h('summary', {}, t.support), h('p', { class: 'mono' }, S.notice.detail)) : null));
   if (S.confirm) {
     const c = S.confirm;
     out.push(h('div', { class: 'notice confirm', role: 'alertdialog' }, h('span', { class: 'grow' }, c.text), btn(t.cancel, () => { S.confirm = null; render(); }, 'quiet sm'), btn(c.yes || t.confirmYes, () => { S.confirm = null; c.run(); }, c.yes ? 'primary sm' : 'danger sm')));
@@ -186,21 +215,23 @@ function noticeView() {
 
 function headerView() {
   const t = S.t, blocked = !!S.pending;
+  // Nothing here yet, or a document being written: the one thing to do is below.
+  if (!S.pools.length || S.draft) return null;
   const options = S.pools.map(p => h('option', { value: p.id, selected: S.detail?.pool?.id === p.id || undefined }, p.name));
-  return h('div', { class: 'row toolbar' },
-    S.pools.length ? h('label', { class: 'sr-only', for: 'pool' }, t.chooseCollection) : null,
-    S.pools.length ? h('select', { id: 'pool', class: 'input pool', disabled: S.busy || blocked || !!S.draft || undefined, onchange: (/** @type {Event} */ e) => { const id = /** @type {HTMLSelectElement} */ (e.target).value; void run(() => openPool(id)); } }, options) : null,
+  return h('div', { class: 'row' },
+    S.pools.length > 1 ? h('label', { class: 'sr-only', for: 'pool' }, t.chooseCollection) : null,
+    S.pools.length > 1 ? h('select', { id: 'pool', class: 'input pool', disabled: S.busy || blocked || !!S.draft || undefined, onchange: (/** @type {Event} */ e) => { const id = /** @type {HTMLSelectElement} */ (e.target).value; void run(() => openPool(id)); } }, options) : null,
     S.poolNext ? btn(t.moreCollections, later(async () => { const page = await view(M.listPools(organized(), S.poolNext)); S.pools = [...S.pools, ...(page.pools ?? [])]; S.poolNext = page.next ?? ''; }), 'quiet sm') : null,
-    h('span', { class: 'sp' }),
     btn(t.reload, later(load), 'quiet sm', blocked),
-    S.overview ? btn(t.newCollection, () => { S.creating = true; render(); document.getElementById('c-name')?.focus(); }, 'sm', blocked) : null);
+    S.overview ? btn(t.newCollection, () => { S.creating = true; S.who = ''; render(); document.getElementById('c-name')?.focus(); }, 'sm', blocked) : null);
 }
 
 function createView() {
   const t = S.t;
-  const submit = () => { const value = /** @type {HTMLInputElement} */ (document.getElementById('c-name')).value.trim(); if (value) void mutate(M.createPool({ pool: M.randomID('collection', 8), name: value, organized: organized() }, M.randomID('lib'))); else document.getElementById('c-name')?.focus(); };
+  const submit = () => { const value = /** @type {HTMLInputElement} */ (document.getElementById('c-name')).value.trim(); if (value && !S.who) { S.whoMissing = true; render(); document.getElementById('who-all')?.focus(); } else if (value) void makePool(M.randomID('collection', 8), value); else document.getElementById('c-name')?.focus(); };
   return h('div', { class: 'card stack', role: 'team', 'aria-label': t.newCollection },
-    h('div', { class: 'field' }, h('label', { for: 'c-name' }, t.collectionName), h('input', { id: 'c-name', class: 'input', required: true, maxLength: 128, onkeydown: onEnter(submit) })),
+    h('div', { class: 'field' }, h('label', { for: 'c-name' }, t.collectionName), h('input', { id: 'c-name', class: 'input', required: true, maxLength: 128, value: S.poolName, oninput: (/** @type {Event} */ e) => { S.poolName = /** @type {HTMLInputElement} */ (e.target).value; }, onkeydown: onEnter(submit) })),
+    whoField(),
     h('div', { class: 'row' }, h('span', { class: 'sp' }), btn(t.cancel, () => { S.creating = false; render(); }, 'quiet'), btn(t.create, submit, 'primary', !!S.pending)));
 }
 
@@ -209,10 +240,9 @@ function listView() {
   const t = S.t, d = S.detail;
   return [
     h('div', { class: 'row' },
-      h('div', { class: 'row grow', role: 'search' },
-        h('label', { class: 'sr-only', for: 'q' }, t.searchLabel), h('input', { id: 'q', class: 'input grow', type: 'search', placeholder: t.searchHint, value: S.searched, onkeydown: onEnter(search) }),
-        btn(t.search, search)),
-      btn(t.importURL, () => { edit('url'); render(); }, '', !!S.pending), btn(t.addDocument, () => { edit('text'); render(); }, 'primary', !!S.pending)),
+      !S.docs.length && !S.searched ? h('span', { class: 'sp' }) : h('div', { class: 'row grow', role: 'search' },
+        h('label', { class: 'sr-only', for: 'q' }, t.searchLabel), h('input', { id: 'q', class: 'input grow', type: 'search', placeholder: t.searchHint, value: S.searched, onkeydown: onEnter(search) })),
+      btn(t.importURL, () => write('url'), '', !!S.pending), btn(t.addDocument, () => write('text'), 'primary', !!S.pending)),
     S.searched && S.docs.length ? h('div', { class: 'row' }, h('span', { class: 'muted', role: 'status' }, t.resultsFor(S.docs.length, S.searched)), btn(t.clearSearch, later(() => browse('', '')), 'quiet sm')) : null,
     !S.docs.length ? h('div', { class: 'empty' }, h('b', {}, S.searched ? t.notFound(S.searched) : t.emptyCollection), h('p', { class: 'muted' }, S.searched ? '' : t.emptyHint), S.searched ? btn(t.clearSearch, later(() => browse('', '')), 'sm') : null)
       : h('ul', { class: 'card list', 'aria-label': t.tabDocuments }, S.docs.map(doc => h('li', {}, h('button', { type: 'button', class: 'edge', disabled: S.busy || undefined, onclick: later(() => readDoc(doc.id)) },
@@ -221,7 +251,7 @@ function listView() {
       S.docNext || S.searchOffset > 0 ? btn(t.nextPage, later(() => browse(S.docNext, S.searched, S.searchOffset)), 'sm') : null) : null,
     h('hr', { class: 'rule' }),
     h('div', { class: 'row' }, h('span', { class: 'who grow' }, t.documents(d.documents ?? S.docs.length)),
-      btn(t.removeCollection, () => { S.confirm = { text: t.confirmRemovePool(d.pool.name, d.documents ?? 0), run: () => void mutate(M.removePool(d.pool, M.randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)),
+      btn(t.removeCollection, () => { S.confirm = { text: t.confirmRemovePool(d.pool.name, d.documents ?? 0), run: () => void mutate(M.removePool(d.pool, M.randomID('lib'))) }; render(); }, 'danger quiet sm', !!S.pending)),
   ];
 }
 
@@ -243,12 +273,25 @@ function docView() {
       btn(t.remove, () => { S.confirm = { text: t.confirmRemoveDoc(docTitle(doc.title, doc.id, t)), run: () => void mutate(M.removeDocument({ pool: S.detail.pool.id, generation: S.detail.pool.generation }, doc, M.randomID('lib'))) }; render(); }, 'danger sm', !!S.pending)));
 }
 
+/** Opens the editor on its first field. */
+function write(/** @type {'text' | 'url'} */ mode) { edit(mode); render(); document.getElementById('d-title')?.focus(); }
+
+/** Who reads a new collection. No answer is chosen for the person: one of them lets customers hear what is written. */
+function whoField() {
+  const t = S.t, pick = (/** @type {'all' | 'lead'} */ v) => () => { S.who = v; S.whoMissing = false; document.getElementById('who-err')?.setAttribute('hidden', ''); };
+  const one = (/** @type {'all' | 'lead'} */ v, /** @type {string} */ label, /** @type {string} */ hint) => h('label', { class: 'pick', for: `who-${v}` },
+    h('input', { id: `who-${v}`, type: 'radio', name: 'who', checked: S.who === v, onchange: pick(v) }), h('span', {}, label, h('span', { class: 'muted' }, hint)));
+  return h('fieldset', { class: 'field', 'aria-describedby': S.whoMissing ? 'who-err' : undefined }, h('legend', {}, t.whoReads), one('all', t.whoAll, t.whoAllHint), one('lead', t.whoLead, t.whoLeadHint),
+    h('p', { id: 'who-err', class: 'error', hidden: !S.whoMissing || undefined }, t.whoNeeded));
+}
+
 function editorView() {
   const t = S.t, d = S.draft, limit = S.overview?.limits?.inline_content_bytes;
   const tooLong = d.mode === 'text' && overInlineLimit(utf8Bytes(d.content), limit);
   const bind = (/** @type {string} */ key) => (/** @type {Event} */ e) => { d[key] = /** @type {HTMLInputElement} */ (e.target).value; if (d.invalid) { d.invalid = ''; document.querySelectorAll('[data-invalid]').forEach(n => n.setAttribute('hidden', '')); document.querySelectorAll('[aria-invalid]').forEach(n => n.removeAttribute('aria-invalid')); } if (key === 'content') document.getElementById('too-long')?.toggleAttribute('hidden', !(d.mode === 'text' && overInlineLimit(utf8Bytes(d.content), limit))); };
   const submit = () => {
     if (S.busy || S.pending) return;
+    if (d.newPool && !S.who && d.title.trim() && (d.content.trim() || d.url.trim())) { S.whoMissing = true; render(); document.getElementById('who-all')?.focus(); return; }
     const missing = !d.title.trim() ? 'd-title' : d.mode === 'url' ? (!/^https?:\/\/\S+$/i.test(d.url.trim()) ? 'd-url' : '') : (!d.content.trim() ? 'd-body' : '');
     if (missing) { d.invalid = missing; render(); document.getElementById(missing)?.focus(); return; }
     if (!tooLongNow()) void saveDraft();
@@ -263,11 +306,13 @@ function editorView() {
       ? h('div', { class: 'field' }, h('label', { for: 'd-url' }, t.fieldURL), h('input', { id: 'd-url', class: 'input', type: 'url', required: true, value: d.url, oninput: bind('url'), ...bad('d-url') }), err('d-url'), h('p', { class: 'muted' }, t.urlHint))
       : h('div', { class: 'field' }, h('label', { for: 'd-body' }, S.conflict ? t.yourVersion : t.fieldBody), h('textarea', { id: 'd-body', class: 'input', rows: 10, required: true, value: d.content, oninput: bind('content'), ...bad('d-body') }), err('d-body'),
           h('p', { id: 'too-long', class: 'error', hidden: !tooLong || undefined }, t.tooLong)),
-    h('div', { class: 'field' }, h('label', { for: 'd-tags' }, t.fieldTags), h('input', { id: 'd-tags', class: 'input', value: d.tags, oninput: bind('tags') }), h('p', { class: 'muted' }, t.tagsHint)),
-    d.mode === 'text' ? h('details', {}, h('summary', {}, t.source), h('div', { class: 'field' }, h('label', { for: 'd-source' }, t.fieldSource), h('input', { id: 'd-source', class: 'input', value: d.source, oninput: bind('source') }))) : null,
+    d.newPool ? whoField() : null,
+    h('details', { open: !!d.tags || undefined }, h('summary', {}, d.mode === 'text' ? t.moreFields : t.fieldTags), h('div', { class: 'stack more' },
+      h('div', { class: 'field' }, h('label', { for: 'd-tags' }, t.fieldTags), h('input', { id: 'd-tags', class: 'input', value: d.tags, oninput: bind('tags') }), h('p', { class: 'muted' }, t.tagsHint)),
+      d.mode === 'text' ? h('div', { class: 'field' }, h('label', { for: 'd-source' }, t.fieldSource), h('input', { id: 'd-source', class: 'input', value: d.source, oninput: bind('source') })) : null)),
     S.conflict
       ? h('div', { class: 'row' }, btn(t.viewLatest, viewLatest), h('span', { class: 'sp' }), btn(t.copyMine, copyMine), btn(t.overwrite, submit, 'primary', !!S.pending || !S.latestLoaded))
-      : h('div', { class: 'row' }, h('span', { class: 'who' }, t.editing(d.revision)), h('span', { class: 'sp' }),
+      : h('div', { class: 'row' }, h('span', { class: 'who' }, d.revision ? t.editing(d.revision) : ''), h('span', { class: 'sp' }),
           btn(t.cancel, () => { S.draft = null; S.notice = null; render(); }, 'quiet', !!S.pending),
           btn(t.save, submit, 'primary', !!S.pending)));
 }
@@ -278,9 +323,7 @@ function publicView() {
   const change = (/** @type {boolean} */ value) => { void mutate(M.setPublic(pool, value, M.randomID('lib'))); };
   const toggle = (/** @type {Event} */ e) => {
     const want = /** @type {HTMLInputElement} */ (e.target).checked;
-    if (want) S.confirm = { text: t.confirmPublic(pool.name), yes: t.confirmPublicYes, run: () => change(true) };
-    if (!want) change(false);
-    render();
+    if (want) askPublic(pool); else { change(false); render(); }
   };
   return h('div', { class: 'card stack', role: 'team', 'aria-label': t.publicTitle },
     h('div', { class: 'row' }, h('input', { id: 'pool-public', type: 'checkbox', checked: on, disabled: !!S.pending || S.busy || undefined, onchange: toggle }), h('label', { for: 'pool-public' }, h('b', {}, t.publicLabel))),
@@ -290,11 +333,10 @@ function publicView() {
 function grantsView() {
   const t = S.t, d = S.detail, managers = new Set(d.host_managers ?? []);
   const rows = [...new Set([...(d.host_managers ?? []), ...(d.bound_soots ?? [])])];
-  return h('div', { class: 'stack' }, publicView(), h('p', { class: 'muted' }, t.grantsIntro), h('p', { class: 'who' }, t.readers(readerIds(d).map(name))),
-    h('div', { class: 'card tbl' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t.grantSoot), h('th', {}, t.grantLevel), h('th', {}))),
-      h('tbody', {}, rows.map(id => h('tr', {}, h('td', {}, h('b', {}, name(id)), name(id) !== id ? h('span', { class: 'who' }, ` · ${id}`) : null),
-        h('td', {}, managers.has(id) ? t.hostManager : /** @type {any} */ (t.levels)[d.effective_permissions?.[id] ?? d.grants?.[id] ?? ''] ?? t.levels['']),
-        h('td', { class: 'who' }, managers.has(id) ? '' : t.changeAt)))))));
+  return h('div', { class: 'stack' }, publicView(), h('p', { class: 'muted' }, t.grantsIntro),
+    h('div', { class: 'card tbl' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t.grantSoot), h('th', {}, t.grantLevel))),
+      h('tbody', {}, rows.map(id => h('tr', {}, h('td', {}, h('b', {}, name(id))),
+        h('td', {}, managers.has(id) ? t.hostManager : /** @type {any} */ (t.levels)[d.effective_permissions?.[id] ?? d.grants?.[id] ?? ''] ?? t.levels[''])))))));
 }
 
 function activityView() {
@@ -319,18 +361,19 @@ function render() {
   if (!S.started || (S.busy && !S.overview && !S.loadError)) body.push(h('div', { class: 'stack', 'aria-hidden': 'true' }, h('div', { class: 'skel w60' }), h('div', { class: 'skel w85' }), h('div', { class: 'skel w40' })), h('p', { class: 'sr-only', role: 'status' }, t.loading));
   else if (S.loadError) body.push(h('div', { class: S.loadError === t.busy ? 'status wait' : 'notice', role: 'alert' }, S.loadError + ' ', btn(t.retry, later(load), 'sm')));
   else {
-    body.push(headerView(), ...noticeView());
+    body.push(...noticeView());
     if (S.creating) body.push(createView());
-    if (!S.pools.length && !S.creating) body.push(h('div', { class: 'empty' }, h('b', {}, t.noCollections), h('p', { class: 'muted' }, t.noCollectionsHint)));
+    if (!S.pools.length) body.push(S.draft ? editorView() : h('div', { class: 'empty' }, h('b', {}, t.noCollections), h('p', { class: 'muted' }, t.noCollectionsHint),
+      h('div', { class: 'row' }, btn(t.importURL, () => write('url'), '', !!S.pending), btn(t.addDocument, () => write('text'), 'primary', !!S.pending))));
     if (S.detail) {
-      body.push(h('div', { class: 'row' }, h('h2', {}, S.detail.pool.name), S.detail.pool.public ? h('span', { class: 'who' }, '· ' + t.publicBadge) : null), tabsView());
+      body.push(h('div', { class: 'row' }, h('h2', {}, S.detail.pool.name), h('span', { class: 'who' }, S.detail.pool.public ? t.publicBadge : t.readers(readerIds(S.detail).map(name)))), tabsView());
       if (S.tab === 'grants') body.push(grantsView());
       else if (S.tab === 'activity') body.push(activityView());
       else body.push(S.draft ? editorView() : S.selected ? docView() : listView());
     }
     if (S.busy) body.push(h('p', { class: 'sr-only', role: 'status' }, t.working));
   }
-  root.replaceChildren(h('header', { class: 'head' }, h('h2', { class: 'page-title' }, t.title), h('p', { class: 'muted' }, t.intro)), ...body.flat(4).filter(Boolean));
+  root.replaceChildren(h('header', { class: 'head row' }, h('div', { class: 'grow' }, h('h2', { class: 'page-title' }, t.title), h('p', { class: 'muted' }, t.intro)), S.started && !S.loadError && S.overview ? headerView() : null), ...body.flat(4).filter(Boolean));
   if (focus) document.getElementById(focus)?.focus();
   showNews(root);
 }

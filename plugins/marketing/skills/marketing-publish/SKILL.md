@@ -23,7 +23,10 @@ The old hub social queue is retired. A social post (X, Facebook) is a draft of
 the posts chain: the Writer saves it (the item save writes each part as a draft
 `<item>:<platform>`), checks it, you review it, and you give it a slot with
 `schedule {id}`. The Poster's browser posts it when it is due and records the
-link. You never post, claim or record one, and a bundle never carries one:
+link. On a channel the founder posts by hand (an account named at setup with no
+browser profile) `schedule` answers `handoff_channel`: the draft already waits on
+the Marketing page with its steps, so say that in one line and stop. You never
+post, claim or record one, and a bundle never carries one:
 `publish_bundle` refuses a social part with the code `retired`. TikTok posts
 come from the Producer's video; Reddit is a hand-off.
 

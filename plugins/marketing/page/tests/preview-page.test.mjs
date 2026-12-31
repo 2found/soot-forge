@@ -341,7 +341,7 @@ test('jobs that could not be read: a partial line with Thử lại that reads ag
   let healthy = false;
   const d = await desk(w, { view: (input, out) => (out.view === 'today' ? today(healthy ? { rows: [jobs.run], partial: false } : { rows: [], partial: true, why: 'unreachable' })(input, out) : out) });
   assert.match(main(d), /Chưa đọc được việc dựng video.*Thử lại/);
-  assert.match(main(d), /Bàn vẫn hiện bài đang viết/);
+  assert.match(main(d), /Đội vẫn hiện bài đang viết/);
   healthy = true;
   await press(d, k(d, 'jobs:retry'));
   assert.doesNotMatch(main(d), /Chưa đọc được việc dựng video/);
@@ -377,7 +377,7 @@ test('Nơi lưu: the team folder, a chosen folder and an unreadable one; the pat
   const rootOf = (root) => (input, out) => (out.view === 'library' ? { ...out, root: input.with_path ? { ...root, path: '/data/team/MARKETING_ROOT' } : root } : out);
   let d = await desk(w, { view: rootOf({ ok: true, kind: 'team', team: 'growth', label: null }) });
   await tab(d, 'library');
-  assert.match(main(d), /Nơi lưu.*Thư mục của đội Growth.*Nằm trong dữ liệu máy\./);
+  assert.match(main(d), /Nơi lưu.*Thư mục của đội.*Nằm trong dữ liệu máy\./);
   assert.doesNotMatch(main(d), /\/data\/team/, 'no path until asked');
   assert.doesNotMatch(main(d), /sao lưu/, 'no claim the team folder is backed up');
   await press(d, k(d, 'root:copy'));
@@ -392,7 +392,7 @@ test('Nơi lưu: the team folder, a chosen folder and an unreadable one; the pat
 
   d = await desk(w, { view: rootOf({ ok: false, kind: 'team', team: 'growth', label: null, error: 'unreadable' }) });
   await tab(d, 'library');
-  assert.match(main(d), /Thư mục của đội Growth.*Không đọc được thư mục này\./);
+  assert.match(main(d), /Thư mục của đội.*Không đọc được thư mục này\./);
   assert.equal(k(d, 'root:copy'), null);
   assert.match(text(k(d, 'root:set')), /Mở Kho khóa/);
 });

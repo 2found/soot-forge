@@ -7,6 +7,12 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 **One team per product, with everything it needs. Teams by profession, and the plugin made for them, are gone.**
 
+- **marketing: campaigns work for any product.** Without the product's own API a campaign asks for no key: each channel gets the team's own page with the UTM tags in it, the goal is posts published, and one press asks the team for the first post. Before, it asked for Lohi's API key and linked to lohi2.com. With the API nothing changes; connecting it later turns the links into counted short ones at the next save.
+- **marketing: the first post by hand can be posted.** A page named at setup is a channel you post to yourself, with the words to copy and a place for the link. A post that is out but has no link can be recorded as posted.
+- **marketing: a setup just saved is never read as missing.** A refresh that began right after the save made the desk ask for the setup again.
+- **data-pool-console: the first document is one form.** Title, text and who reads it; the collection is made with it. It says plainly when only the Lead reads a document.
+- **live-chat: a list with one group stays open**, and closing the last chat clears the page beside it. A chat you answered shows the last words said.
+- **small-business: a proposed goal shows its numbers, their unit and its limit in your language** before you decide. **Sửa** asks the team to change it, and approval waits while they do. `goal_propose` and `goal_update` take a `label` on each guardrail.
 - **Renamed with Soot: links are `soot://`, the preset key is `app`, and prose says the Soot app or the machine.** Also the chat adapter's `open_app_*`, `open_in_app` and `app_url`, and the setting scope `machine`. No old name is read: the plugins need the Soot version that has these names.
 - **Cards.** `cards/` holds a logo, one line and what each plugin gives you, in Vietnamese and English. The Soot app shows them in the plugin store and before an install.
 - **One team to start from: Đội cho một sản phẩm** (`templates/product.json`). A main assistant with small-business, live-chat, voc, marketing, research, writing and health, and Tiếp khách, which answers customers and holds only what that takes. It ships in `cards.json` and as one `.sootteam`. The factory (Xưởng) is set up once and has no file.

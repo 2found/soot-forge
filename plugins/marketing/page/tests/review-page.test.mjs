@@ -381,7 +381,7 @@ test('Kênh đăng: Trước giờ đăng shows the window; a bad number is said
   w.store.data.settings = w.store.data.settings.filter(r => r.key !== 'review_window'); // the world seeds lead 0; read the default
   const d = await desk(w, page);
   await press(d, k(d, 'tab:channels'));
-  assert.match(main(d), /Trước giờ đăng.*Xếp lịch.*sớm 12 tiếng trước giờ đăng.*Khóa sửa.*15 phút trước giờ đăng.*Nguồn.*Mặc định/);
+  assert.match(main(d), /Trước giờ đăng.*Xếp lịch.*sớm 12 tiếng trước giờ đăng.*Khóa sửa.*15 phút trước giờ đăng/);
   await press(d, k(d, 'window:edit'));
   assert.equal(d.find('#w-lead').value, '12');
   assert.equal(d.find('#w-lock').value, '15');
@@ -400,7 +400,7 @@ test('Kênh đăng: Trước giờ đăng shows the window; a bad number is said
   await save('12', '30');
   assert.deepEqual([acts()[0].lead_h, acts()[0].lock_min], [12, 30]);
   assert.match(toasts(d), /Đã lưu\. Bài xếp lịch từ giờ theo mốc mới; bài đã xếp giữ giờ khóa cũ\./);
-  assert.match(main(d), /sớm 12 tiếng trước giờ đăng.*30 phút trước giờ đăng.*Bạn đặt/);
+  assert.match(main(d), /sớm 12 tiếng trước giờ đăng.*30 phút trước giờ đăng/);
   assert.deepEqual((await w.call('page_view', { view: 'channels' })).publishers.window, { lead_h: 12, lock_min: 30, default: false });
 });
 

@@ -15,6 +15,14 @@ section { display: flex; flex-direction: column; gap: 10px; }
 .lead { color: var(--muted-foreground, GrayText); max-width: 70ch; }
 [hidden] { display: none !important; }
 
+/* the first open: one sentence, one strong button */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.first { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 24px; text-align: center; }
+.first h2 { font-size: 16px; }
+.first > p { max-width: 48ch; text-wrap: balance; }
+.first .buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.first .reply { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; max-width: 60ch; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--border, GrayText); text-align: left; }
+
 /* a list of rows in one card */
 .rows { list-style: none; margin: 0; padding: 0; background: var(--card, Canvas); border: 1px solid var(--border, GrayText); border-radius: var(--radius, 0); }
 .rows > li { padding: 12px 14px; }
@@ -63,6 +71,9 @@ svg.bar { display: block; width: 100%; height: 6px; border-radius: 9999px; }
 .line .grow { min-width: 0; }
 .line .aside { flex: none; text-align: right; }
 .notice { padding: 10px 14px; border: 1px solid var(--border, GrayText); border-radius: var(--radius, 0); background: var(--muted, Canvas); }
+.notice.line { align-items: center; }
+.notice .grow { flex: 1 1 auto; }
+.notice.reply { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .after { align-self: flex-start; }
 button.link { padding-inline: 0; min-height: 0; background: transparent; border-color: transparent; color: var(--muted-foreground, GrayText); text-decoration: underline; text-underline-offset: 2px; }
 button:focus-visible, summary:focus-visible, textarea:focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: 2px; }
@@ -70,3 +81,4 @@ button:focus-visible, summary:focus-visible, textarea:focus-visible { outline: 2
 .goal .name::after { content: "›"; display: inline-block; margin-left: 6px; color: var(--muted-foreground, GrayText); }
 .goal[open] .name::after { transform: rotate(90deg); }
 .goal summary:hover .name { text-decoration: underline; text-underline-offset: 2px; }
+ul.plain { list-style: none; margin: 0; padding: 0; }
