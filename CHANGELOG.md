@@ -3,7 +3,7 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
-## Unreleased
+## 0.37.0 — 2026-12-31
 
 - **marketing: videos go to the factory, and the wait is counted right.** The brief says where the factory finds the video skill, finished files that wait to be posted by hand count as waiting, and an account you post to by hand gets its videos without a sign-in. When every account is full or signed out, nobody is asked to choose an episode.
 - **marketing: a video you posted yourself is recognised.** The daily numbers find it on the TikTok account by its caption and link it, with the day it was really posted. **Không đăng nữa** takes a video off the list and **Đưa lại vào chờ đăng** brings it back. Views after 48 hours and 7 days come from the daily numbers.
