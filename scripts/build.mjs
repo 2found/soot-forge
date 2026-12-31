@@ -15,9 +15,9 @@ const dist = join(root, 'dist');
 await mkdir(dist, { recursive: true });
 const work = await mkdtemp(join(tmpdir(), 'soot-forge-build-'));
 try {
-  const sums = [], projected = [];
+  const sums = [], projected = [], directories = {};
   for (const plugin of catalog.plugins) {
-    const directory = await materialize(plugin, root, work);
+    const directory = directories[plugin.id] = await materialize(plugin, root, work);
     const name = `${plugin.id}-plugin_${version}.tar.gz`;
     const archive = join(dist, name);
     await archivePlugin(directory, archive, plugin.id);
@@ -29,6 +29,6 @@ try {
   }
   await writeFile(join(dist, 'catalog.json'), JSON.stringify({ ...catalog, plugins: projected }, null, 2) + '\n');
   sums.push(...await buildGeneral(root, dist, version, catalog));
-  sums.push(...await buildCards(root, dist, version, catalog));
+  sums.push(...await buildCards(root, dist, version, catalog, directories));
   await writeFile(join(dist, 'SHA256SUMS'), sums.join('\n') + '\n');
 } finally { await rm(work, { recursive: true, force: true }); }

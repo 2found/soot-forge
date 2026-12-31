@@ -1,9 +1,10 @@
 #!/bin/sh
-# health probe — HTTP readiness of operator-configured endpoints (soot/v1 tool).
+# health probe — HTTP readiness of the addresses a team gave (soot/v1 tool).
 #
-# Destinations come only from operator config, never from the model or an
-# event: one URL in argv (soot-plugin.json), or the granted env HEALTH_TARGETS,
-# "name=url" pairs separated by spaces or commas. HEALTH_TARGETS wins when set.
+# Destinations come only from the team's setting SITES (the last argument), never
+# from the model or an event: addresses separated by spaces, commas or lines. One
+# without a scheme is https. Each goes by its host and path, or by a name of its
+# own written before it ("shop=https://example.com/").
 # A target that does not answer, or answers 5xx, is tried once more after
 # RETRY_SECONDS before it counts, and that second try may take longer: one lost
 # packet, a restart or a slow half minute is not an outage. Each target prints one line: "<name> status=<code> latency_ms=<n>" or
@@ -39,6 +40,8 @@ valid_url() {
   authority=${rest%%/*}
   case "$authority" in
     ''|*@*) return 1 ;;
+    *.*|*:*|localhost) ;;
+    *) return 1 ;;
   esac
   return 0
 }
@@ -113,30 +116,31 @@ if [ "${1:-}" = "--json" ]; then json=1; shift; fi
 
 command -v curl >/dev/null 2>&1 || fail "health probe needs curl on the host"
 
-targets=${HEALTH_TARGETS:-}
-if [ -z "$targets" ]; then
-  [ "$#" -eq 1 ] || fail "expected one configured HTTP(S) health URL, or HEALTH_TARGETS"
-  valid_url "$1" || fail "invalid health URL"
-  probe endpoint "$1"
-  finish
-fi
+# The part before the first = is a name only when it is no part of an address.
+split() { # pair; sets name and url
+  case "${1%%=*}" in
+    "$1"|*[/:?.]*) name='' url=$1 ;;
+    *) name=${1%%=*} url=${1#*=} ;;
+  esac
+  case "$url" in *://*) ;; *) url="https://$url" ;; esac
+  [ -n "$name" ] || name=$(printf '%s' "${url#*://}" | sed 's/[?].*$//; s/[^A-Za-z0-9_.-]/-/g; s/-*$//')
+  name=$(printf '%.40s' "$name")
+}
 
 # Validate every target before probing any, so a typo is a config error.
-list=$(printf '%s' "$targets" | tr ',' ' ')
+list=$(printf '%s' "${1:-}" | tr ',\n\t' '   ')
 count=0
 for pair in $list; do
   count=$((count + 1))
-  [ "$count" -le "$MAX_TARGETS" ] || fail "HEALTH_TARGETS has more than $MAX_TARGETS targets"
-  case "$pair" in
-    *=*) ;;
-    *) fail "HEALTH_TARGETS entry $count is not name=url" ;;
-  esac
-  valid_name "${pair%%=*}" || fail "HEALTH_TARGETS entry $count has an invalid name"
-  valid_url "${pair#*=}" || fail "HEALTH_TARGETS entry $count has an invalid URL"
+  [ "$count" -le "$MAX_TARGETS" ] || fail "more than $MAX_TARGETS addresses"
+  split "$pair"
+  valid_name "$name" || fail "address $count has an invalid name"
+  valid_url "$url" || fail "address $count is not a web address"
 done
-[ "$count" -gt 0 ] || fail "HEALTH_TARGETS is empty"
+[ "$count" -gt 0 ] || fail "no address to check: fill in the setting of the plugin"
 
 for pair in $list; do
-  probe "${pair%%=*}" "${pair#*=}"
+  split "$pair"
+  probe "$name" "$url"
 done
 finish

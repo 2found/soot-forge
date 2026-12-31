@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readCatalog } from './catalog.mjs';
-import { buildCards, checkPluginCard, checkTemplate, readCards, teamFile } from './cards.mjs';
+import { buildCards, checkGroups, checkPluginCard, checkTemplate, factsOf, readCards, teamFile } from './cards.mjs';
 
 const root = resolve(import.meta.dirname, '..'), catalog = await readCatalog(root), ids = catalog.plugins.map(p => p.id);
 const template = async () => JSON.parse(await readFile(join(root, 'templates/product.json'), 'utf8'));
@@ -15,7 +15,7 @@ test('every plugin has a card and a logo, every template a logo', async () => {
   assert.deepEqual(Object.keys(cards.plugins).sort(), [...ids].sort());
   assert.ok(cards.templates.length >= 1);
   for (const c of [...Object.values(cards.plugins), ...cards.templates]) assert.match(c.logo, /^<svg /);
-  assert.deepEqual(cards.plugins['live-chat'].name, { vi: 'Trò chuyện với khách', en: 'Customer conversations' }, 'named as its manifest does');
+  assert.deepEqual(cards.plugins['live-chat'].name, { vi: 'Chat khách', en: 'Customer conversations' }, 'named as its manifest does');
 });
 
 test('the release carries one cards.json with the team files inside, and the files beside it', async t => {
@@ -36,10 +36,10 @@ test('the release carries one cards.json with the team files inside, and the fil
 });
 
 test('a card that does not say what it brings is refused', () => {
-  const line = { vi: 'Một dòng', en: 'One line' };
-  assert.throws(() => checkPluginCard({ line, gives: [] }, 'x'), /1 to 4 lines/);
-  assert.throws(() => checkPluginCard({ line: { vi: 'chỉ tiếng Việt' }, gives: [line] }, 'x'), /en is missing/);
-  assert.throws(() => checkPluginCard({ line, gives: [line] }, 'x', ['week']), /every recurring command: week/);
+  const line = { vi: 'Một dòng', en: 'One line' }, group = 'web';
+  assert.throws(() => checkPluginCard({ group, line, gives: [] }, 'x'), /1 to 4 lines/);
+  assert.throws(() => checkPluginCard({ group, line: { vi: 'chỉ tiếng Việt' }, gives: [line] }, 'x'), /en is missing/);
+  assert.throws(() => checkPluginCard({ group, line, gives: [line] }, 'x', ['week']), /every recurring command: week/);
 });
 
 test('a template names only what Soot Forge carries and steps the app knows', async () => {
@@ -51,10 +51,26 @@ test('a template names only what Soot Forge carries and steps the app knows', as
   assert.throws(await bad(c => { c.team.soots[1].id = 'feedback'; }), /keeps this id for itself/);
   assert.throws(await bad(c => { c.team.icon = 'newspaper'; }), /draws no icon newspaper/);
   assert.throws(await bad(c => { c.team.soots[1].only.push('crm'); }), /the team has no crm/);
+  assert.throws(await bad(c => { c.answers[0].blank = '(gì đó)'; }), /a blank and a plugin of the team/);
+  assert.throws(await bad(c => { c.answers[0].plugin = 'crm'; }), /a blank and a plugin of the team/);
 });
 
 test('a changed team changes its digest', async () => {
   const { team } = await template(), before = JSON.parse(teamFile(team)).sha256;
   team.name = 'Tên khác';
   assert.notEqual(JSON.parse(teamFile(team)).sha256, before);
+});
+
+test('a plugin stands on one shelf, and says before the download what it asks of the machine', async () => {
+  const { groups, plugins } = await readCards(root, catalog), line = { vi: 'a', en: 'a' };
+  assert.throws(() => checkPluginCard({ group: 'nowhere', line, gives: [line] }, 'x', undefined, groups), /nowhere is not in cards\/groups\.json/);
+  assert.throws(() => checkGroups([...groups, groups[0]]), /a name of its own/);
+  // What only an operator uses is never offered to a team.
+  assert.deepEqual(Object.keys(plugins).filter(id => groups.find(g => g.id === plugins[id].group).machine).sort(), ['chat-channels', 'data-pool-console']);
+  assert.deepEqual(plugins['live-chat'].facts, { needs: { chats: true }, tab: { label: { vi: 'Chat khách', en: 'Customer chats' }, icon: 'messages-square', order: 100 } });
+  assert.deepEqual(plugins.product.facts.needs, { env: ['FACTORY_TEAM'], runtime: ['tasks.send', 'tasks.read'] });
+  assert.equal(plugins.product.facts.on_host, true);
+  assert.equal(plugins.research.facts.on_host, undefined);
+  // A key's title is the plugin's own page's to say: only where it comes from travels.
+  assert.deepEqual(factsOf({ needs: { credentials: { KEY: { from: 'workspace', title: 'x' }, TOKEN: { title: 'y' } } } }).needs, { credentials: { KEY: { from: 'workspace' }, TOKEN: {} } });
 });

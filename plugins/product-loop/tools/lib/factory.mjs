@@ -18,7 +18,7 @@ async function call({ call: c }, method, path, body, fetchImpl = fetch) {
   } catch { return { ok: false, status: 0, json: null }; }
 }
 
-const NO_RIGHTS = 'Soot trên máy dựng chưa cho plugin giao việc cho đội xưởng. Cấp cho Vòng sản phẩm hai quyền tasks.send và tasks.read; không thấy hai quyền đó thì cập nhật Soot trước.';
+const NO_RIGHTS = 'Soot trên máy dựng chưa cho plugin giao việc cho đội xưởng. Cấp cho Cầu nối với xưởng hai quyền tasks.send và tasks.read; không thấy hai quyền đó thì cập nhật Soot trước.';
 const KEPT = 'Yêu cầu được giữ lại và tự gửi khi sửa xong.';
 /**
  * Why the factory cannot take the work, in the owner's words, by the runtime's refusal; null when nothing is known (no

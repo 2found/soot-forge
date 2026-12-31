@@ -270,11 +270,11 @@ export const TOOLS = { ledger_file, ledger_update, ledger_merge, ledger_query, l
 /** The time a tool sees: the context's `now` when the caller gives one, else the wall clock. */
 const clockNow = (ctx) => { const t = Date.parse(ctx?.now ?? ''); return Number.isFinite(t) ? t : Date.now(); };
 
-export async function run(name, ctx, { env = process.env, store, now = clockNow(ctx), fetchImpl = fetch } = {}) {
+export async function run(name, ctx, { env = process.env, store, now = clockNow(ctx), zone, fetchImpl = fetch } = {}) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : null;
   if (!tool) fail('invalid_request', `Unknown tool ${name}.`);
   const team = env.SOOT_TEAM || NO_TEAM;
-  return tool(ctx?.input ?? {}, { store: store ?? storage(env, fetchImpl), now, env, team, zone: zoneOf(env), fetch: fetchImpl });
+  return tool(ctx?.input ?? {}, { store: store ?? storage(env, fetchImpl), now, env, team, zone: zoneOf(zone), fetch: fetchImpl });
 }
 
 async function readStdin() {
@@ -288,9 +288,9 @@ async function readStdin() {
   return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
 }
 
-export async function main(name) {
+export async function main(name, zone) {
   try {
-    process.stdout.write(JSON.stringify(await run(name, await readStdin())) + '\n');
+    process.stdout.write(JSON.stringify(await run(name, await readStdin(), { zone })) + '\n');
   } catch (e) {
     const known = e instanceof LedgerError;
     process.stdout.write(JSON.stringify({ error: { code: known ? e.code : 'failed', message: known ? e.message : 'The voc ledger tool could not complete the request.' } }) + '\n');
@@ -300,4 +300,4 @@ export async function main(name) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main(process.argv[2]);
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main(process.argv[2], process.argv[3]);

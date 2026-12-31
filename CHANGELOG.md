@@ -6,6 +6,11 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 ## Unreleased
 
 - **product: Chat sửa mã opens from a repository.** What its code chats start with, what they may do without asking and the copies that can go open over the page, straight on that repository. The app's own settings no longer have repositories.
+- **Plugins stand on shelves.** Customers, business and marketing, documents, web and email, media, software; those for the whole machine stand apart. A card also says what the plugin asks of the computer and which tab it brings, taken from its manifest, so the app can show it before you add it.
+- **Clearer names in Vietnamese.** Kinh doanh (was Doanh nghiệp nhỏ), Chat khách, Sổ khách hàng, Sổ góp ý, Canh trang web, Cầu nối với xưởng, Tra cứu kho tài liệu.
+- **health: each team types the sites it watches**, in the plugin's settings; `tiembanh.vn` is enough. The variable `HEALTH_TARGETS` is no longer read.
+- **voc: the day's time zone is a setting**, Vietnam time unless you change it. The variable `VOC_TIMEZONE` is no longer read.
+- **The product team asks for the website address once**, for its texts and for the watch on the site.
 
 ## 0.40.0 — 2026-12-31
 

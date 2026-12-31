@@ -102,12 +102,12 @@ export function scrub(s) {
 }
 
 // ---------- time ----------
-// The ledger day is a calendar day in the host's zone: the plugin setting VOC_TIMEZONE (an IANA name such as
+// The ledger day is a calendar day in the zone of the plugin setting VOC_TIMEZONE (an IANA name such as
 // Europe/Berlin), UTC when it is not set. A zone the platform does not know is refused, never guessed.
 const DAY = 86_400_000;
 export const iso = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
-export function zoneOf(env) {
-  const zone = String(env?.VOC_TIMEZONE ?? '').trim() || 'UTC';
+export function zoneOf(given) {
+  const zone = String(given ?? '').trim() || 'UTC';
   try { new Intl.DateTimeFormat('en-CA', { timeZone: zone }); } catch { fail('invalid_config', `VOC_TIMEZONE ${JSON.stringify(zone.slice(0, 64))} is not an IANA time zone (for example Europe/Berlin).`); }
   return zone;
 }

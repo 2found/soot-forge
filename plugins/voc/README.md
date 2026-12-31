@@ -29,9 +29,8 @@ runner contract's decided refusal, which the model reads and a schedule records 
 
 ### Settings
 
-- `VOC_TIMEZONE` (`needs.env`, optional): the IANA time zone whose calendar day a note is filed under and `today`
-  means, for example `Europe/Berlin`. Unset means UTC. An unknown zone is refused (`invalid_config`). Set it in the
-  runtime's environment and grant it: `"grants": {"plugins": {"voc": {"env": ["VOC_TIMEZONE"]}}}`.
+- `VOC_TIMEZONE` (one for the machine, `Asia/Ho_Chi_Minh` until changed): the IANA time zone whose calendar day a
+  note is filed under and `today` means. An unknown zone is refused (`invalid_config`). Change it on the plugin's page.
 - The plugin declares no runtime scope. Released Soot runtimes (0.29.3) refuse a plugin that names `files.write`, so
   this version leaves it out and `ledger_import` takes its rows inline; its file route works only for a call that
   holds that scope.

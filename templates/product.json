@@ -69,6 +69,13 @@
       "optional": true
     }
   ],
+  "answers": [
+    {
+      "blank": "(địa chỉ trang web)",
+      "plugin": "health",
+      "setting": "SITES"
+    }
+  ],
   "team": {
     "name": "Đội sản phẩm",
     "description": "Lo mọi việc của (tên sản phẩm): khách hàng, marketing, mục tiêu và trang web.",

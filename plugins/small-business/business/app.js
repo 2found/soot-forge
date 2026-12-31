@@ -63,7 +63,7 @@ async function ask(text) {
   catch (e) { seen(e); S.asked = { ...S.asked, busy: false, failed: e?.code === 'unsupported' ? 'App này chưa nhắn đội từ đây được. Mở trò chuyện và nhắn đội.' : 'Đội chưa trả lời được. Mở trò chuyện để xem vì sao.' }; }
   draw(S.data);
 }
-const START = 'Giúp tôi bắt đầu với Doanh nghiệp nhỏ';
+const START = 'Giúp tôi bắt đầu với trang Kinh doanh';
 function answer(text) {
   const a = S.asked;
   if (!a || a.text !== text) return null;

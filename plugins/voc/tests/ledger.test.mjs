@@ -265,7 +265,7 @@ test('soot-plugin.json: every ledger tool runs tools/ledger.mjs with its own nam
   const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url)));
   const ledger = plugin.tools.filter(t => t.name.startsWith('ledger_'));
   assert.deepEqual(ledger.map(t => t.name).sort(), ['ledger_file', 'ledger_import', 'ledger_merge', 'ledger_query', 'ledger_sweep', 'ledger_update']);
-  for (const t of ledger) assert.deepEqual(t.run.args, ['tools/ledger.mjs', t.name]);
+  for (const t of ledger) assert.deepEqual(t.run.args, ['tools/ledger.mjs', t.name, '${user_config.VOC_TIMEZONE}']);
   assert.equal(plugin.tools.find(t => t.name === 'ledger_query').run.mode, 'read');
   assert.ok(plugin.storage.version >= 3);
   const cols = plugin.storage.tables.find(t => t.name === 'ledger').columns.map(c => c.name);
@@ -275,15 +275,15 @@ test('soot-plugin.json: every ledger tool runs tools/ledger.mjs with its own nam
 
 test('the ledger day follows VOC_TIMEZONE (UTC when unset); an unknown zone is refused', async () => {
   const late = Date.parse('2026-12-12T23:30:00Z');
-  const at = (env, ref) => run('ledger_file', { input: note({ ref, answered: 'no' }) }, { store: s, now: late, env });
+  const at = (zone, ref) => run('ledger_file', { input: note({ ref, answered: 'no' }) }, { store: s, now: late, zone });
   const s = fakeStore();
-  await at({}, 'FB-T1');
-  await at({ VOC_TIMEZONE: 'Asia/Tokyo' }, 'FB-T2');
-  await at({ VOC_TIMEZONE: 'America/Los_Angeles' }, 'FB-T3');
+  await at(undefined, 'FB-T1');
+  await at('Asia/Tokyo', 'FB-T2');
+  await at('America/Los_Angeles', 'FB-T3');
   assert.deepEqual(s.rows('ledger').map(r => r.day), ['2026-12-12', '2026-12-13', '2026-12-12']);
-  const today = await run('ledger_query', { input: { day: 'today' } }, { store: s, now: late, env: { VOC_TIMEZONE: 'Asia/Tokyo' } });
+  const today = await run('ledger_query', { input: { day: 'today' } }, { store: s, now: late, zone: 'Asia/Tokyo' });
   assert.equal(today.today, '2026-12-13');
-  await assert.rejects(at({ VOC_TIMEZONE: 'Mars/Olympus' }, 'FB-T4'), { code: 'invalid_config' });
+  await assert.rejects(at('Mars/Olympus', 'FB-T4'), { code: 'invalid_config' });
 });
 
 test('a note belongs to the team of the run, chung outside a team', async () => {

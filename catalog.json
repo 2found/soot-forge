@@ -3,67 +3,16 @@
   "repository": "2found/soot-forge",
   "plugins": [
     {
-      "id": "health",
-      "name": "Health",
-      "description": "Observe HTTP readiness through a bounded standalone probe.",
+      "id": "live-chat",
+      "name": "Live chat",
+      "description": "How a Soot answers customers: sorts each message, answers from the team's documents, hands work to a person, keeps one tone and remembers people. Adds the Chat khách tab and the website chat widget.",
       "tags": [
-        "operations"
+        "communication",
+        "support"
       ],
       "source": {
         "kind": "bundled",
-        "path": "plugins/health"
-      }
-    },
-    {
-      "id": "vibe_cf",
-      "name": "Cloudflare",
-      "description": "Share files, deploy Workers, use D1 and manage DNS in a bound account.",
-      "tags": [
-        "cloud",
-        "sharing"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/vibe_cf"
-      }
-    },
-    {
-      "id": "browser-use",
-      "name": "Browser use",
-      "description": "Browser control skills with a separately installed browser adapter.",
-      "tags": [
-        "browser"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/browser-use"
-      }
-    },
-    {
-      "id": "chat-channels",
-      "name": "Chat channels",
-      "description": "Telegram and Discord chat adapter (soot-channel) that the deployment starts; adds no tools.",
-      "tags": [
-        "communication"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/chat-channels"
-      }
-    },
-    {
-      "id": "2build",
-      "name": "2build",
-      "description": "Product engineering workflows and skills maintained in the 2build repository.",
-      "tags": [
-        "engineering"
-      ],
-      "source": {
-        "kind": "github",
-        "repository": "2found/2build",
-        "path": "plugins/2build",
-        "ref": "04994dc5be63b1313a5291584d41f4d72e1b579c",
-        "version": "1.145.1"
+        "path": "plugins/live-chat"
       }
     },
     {
@@ -80,40 +29,16 @@
       }
     },
     {
-      "id": "data-pool",
-      "name": "Data pool",
-      "description": "Query and manage shared company data pools through explicitly bound tools.",
+      "id": "voc",
+      "name": "Voice of the customer",
+      "description": "Identity-free notes of what customers ask, report or want, and a private ledger of every note: only money, account and policy reach the founder, bugs go to the engineering backlog.",
       "tags": [
-        "data",
-        "search"
+        "communication",
+        "support"
       ],
       "source": {
         "kind": "bundled",
-        "path": "plugins/data-pool"
-      }
-    },
-    {
-      "id": "data-pool-console",
-      "name": "Data pool console",
-      "description": "The Kho tài liệu page in the app's Data area: browse, edit and manage collections through the operator binding, with conflict-safe edits and replay-safe saves.",
-      "tags": [
-        "data"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/data-pool-console"
-      }
-    },
-    {
-      "id": "email",
-      "name": "Email",
-      "description": "Send SMTP email through host-bound credentials, TLS and durable delivery receipts.",
-      "tags": [
-        "communication"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/email"
+        "path": "plugins/voc"
       }
     },
     {
@@ -127,57 +52,6 @@
       "source": {
         "kind": "bundled",
         "path": "plugins/librarian"
-      }
-    },
-    {
-      "id": "live-chat",
-      "name": "Live chat",
-      "description": "How a Soot answers customers: sorts each message, answers from the team's documents, hands work to a person, keeps one tone and remembers people. Adds the Chat khách tab and the website chat widget.",
-      "tags": [
-        "communication",
-        "support"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/live-chat"
-      }
-    },
-    {
-      "id": "research",
-      "name": "Research",
-      "description": "Research guidance using the Soot runtime web search and fetch tools.",
-      "tags": [
-        "research"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/research"
-      }
-    },
-    {
-      "id": "website",
-      "name": "Website",
-      "description": "Review and publish website content and manage a scoped CMS through bound tools.",
-      "tags": [
-        "website",
-        "publishing"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/website"
-      }
-    },
-    {
-      "id": "writing",
-      "name": "Writing",
-      "description": "Article and copywriting guidance with scoped artifact export.",
-      "tags": [
-        "writing",
-        "files"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/writing"
       }
     },
     {
@@ -207,43 +81,29 @@
       }
     },
     {
-      "id": "product",
-      "name": "Product",
-      "description": "A team's product in one place: features, bugs, videos and texts in versions, the repositories and how each is deployed. One press gives an item to the factory team, and the page follows it until it is out. The factory can read the record instead of asking. Needs a factory team to build.",
+      "id": "website",
+      "name": "Website",
+      "description": "Review and publish website content and manage a scoped CMS through bound tools.",
       "tags": [
-        "engineering",
-        "operations"
+        "website",
+        "publishing"
       ],
       "source": {
         "kind": "bundled",
-        "path": "plugins/product"
+        "path": "plugins/website"
       }
     },
     {
-      "id": "product-loop",
-      "name": "Product loop",
-      "description": "For a business that builds its own software: on the computer with a factory team, it gives that team the changes a person approved in Small business, shows their progress and questions on the page, hands topics to Marketing and counts token use per team. Needs Small business and a factory team.",
+      "id": "writing",
+      "name": "Writing",
+      "description": "Article and copywriting guidance with scoped artifact export.",
       "tags": [
-        "engineering",
-        "operations"
+        "writing",
+        "files"
       ],
       "source": {
         "kind": "bundled",
-        "path": "plugins/product-loop"
-      }
-    },
-    {
-      "id": "claude-code",
-      "name": "Soot x Claude Code",
-      "description": "Hand long creative or coding work to a Claude Code session on your own machine (your Claude subscription): a Soot starts it, a tool-only schedule watches it, and its result chains into the next tool without a model call.",
-      "tags": [
-        "engineering",
-        "productivity",
-        "video"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/claude-code"
+        "path": "plugins/writing"
       }
     },
     {
@@ -259,34 +119,6 @@
       "source": {
         "kind": "bundled",
         "path": "plugins/office"
-      }
-    },
-    {
-      "id": "ocr",
-      "name": "OCR",
-      "description": "Extract native PDF text first; recognize scans with a host-bound DeepSeek OCR model.",
-      "tags": [
-        "files",
-        "ocr",
-        "research"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/ocr"
-      }
-    },
-    {
-      "id": "tts",
-      "name": "Text to speech",
-      "description": "Generate measured WAV narration with OmniVoice through a resident host-owned service.",
-      "tags": [
-        "audio",
-        "voice",
-        "media"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/tts"
       }
     },
     {
@@ -307,17 +139,91 @@
       }
     },
     {
-      "id": "video-editor",
-      "name": "Video editor",
-      "description": "Plan and produce short videos with FFmpeg, measured audio, safe captions and optional HyperFrames motion.",
+      "id": "data-pool",
+      "name": "Data pool",
+      "description": "Query and manage shared company data pools through explicitly bound tools.",
       "tags": [
-        "video",
-        "media",
-        "creation"
+        "data",
+        "search"
       ],
       "source": {
         "kind": "bundled",
-        "path": "plugins/video-editor"
+        "path": "plugins/data-pool"
+      }
+    },
+    {
+      "id": "ocr",
+      "name": "OCR",
+      "description": "Extract native PDF text first; recognize scans with a host-bound DeepSeek OCR model.",
+      "tags": [
+        "files",
+        "ocr",
+        "research"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/ocr"
+      }
+    },
+    {
+      "id": "research",
+      "name": "Research",
+      "description": "Research guidance using the Soot runtime web search and fetch tools.",
+      "tags": [
+        "research"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/research"
+      }
+    },
+    {
+      "id": "browser-use",
+      "name": "Browser use",
+      "description": "Browser control skills with a separately installed browser adapter.",
+      "tags": [
+        "browser"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/browser-use"
+      }
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "description": "Send SMTP email through host-bound credentials, TLS and durable delivery receipts.",
+      "tags": [
+        "communication"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/email"
+      }
+    },
+    {
+      "id": "vibe_cf",
+      "name": "Cloudflare",
+      "description": "Share files, deploy Workers, use D1 and manage DNS in a bound account.",
+      "tags": [
+        "cloud",
+        "sharing"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/vibe_cf"
+      }
+    },
+    {
+      "id": "health",
+      "name": "Health",
+      "description": "Observe HTTP readiness through a bounded standalone probe.",
+      "tags": [
+        "operations"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/health"
       }
     },
     {
@@ -338,16 +244,110 @@
       }
     },
     {
-      "id": "voc",
-      "name": "Voice of the customer",
-      "description": "Identity-free notes of what customers ask, report or want, and a private ledger of every note: only money, account and policy reach the founder, bugs go to the engineering backlog.",
+      "id": "video-editor",
+      "name": "Video editor",
+      "description": "Plan and produce short videos with FFmpeg, measured audio, safe captions and optional HyperFrames motion.",
       "tags": [
-        "communication",
-        "support"
+        "video",
+        "media",
+        "creation"
       ],
       "source": {
         "kind": "bundled",
-        "path": "plugins/voc"
+        "path": "plugins/video-editor"
+      }
+    },
+    {
+      "id": "tts",
+      "name": "Text to speech",
+      "description": "Generate measured WAV narration with OmniVoice through a resident host-owned service.",
+      "tags": [
+        "audio",
+        "voice",
+        "media"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/tts"
+      }
+    },
+    {
+      "id": "product",
+      "name": "Product",
+      "description": "A team's product in one place: features, bugs, videos and texts in versions, the repositories and how each is deployed. One press gives an item to the factory team, and the page follows it until it is out. The factory can read the record instead of asking. Needs a factory team to build.",
+      "tags": [
+        "engineering",
+        "operations"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/product"
+      }
+    },
+    {
+      "id": "2build",
+      "name": "2build",
+      "description": "Product engineering workflows and skills maintained in the 2build repository.",
+      "tags": [
+        "engineering"
+      ],
+      "source": {
+        "kind": "github",
+        "repository": "2found/2build",
+        "path": "plugins/2build",
+        "ref": "04994dc5be63b1313a5291584d41f4d72e1b579c",
+        "version": "1.145.1"
+      }
+    },
+    {
+      "id": "claude-code",
+      "name": "Soot x Claude Code",
+      "description": "Hand long creative or coding work to a Claude Code session on your own machine (your Claude subscription): a Soot starts it, a tool-only schedule watches it, and its result chains into the next tool without a model call.",
+      "tags": [
+        "engineering",
+        "productivity",
+        "video"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/claude-code"
+      }
+    },
+    {
+      "id": "product-loop",
+      "name": "Product loop",
+      "description": "For a business that builds its own software: on the computer with a factory team, it gives that team the changes a person approved in Small business, shows their progress and questions on the page, hands topics to Marketing and counts token use per team. Needs Small business and a factory team.",
+      "tags": [
+        "engineering",
+        "operations"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/product-loop"
+      }
+    },
+    {
+      "id": "chat-channels",
+      "name": "Chat channels",
+      "description": "Telegram and Discord chat adapter (soot-channel) that the deployment starts; adds no tools.",
+      "tags": [
+        "communication"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/chat-channels"
+      }
+    },
+    {
+      "id": "data-pool-console",
+      "name": "Data pool console",
+      "description": "The Kho tài liệu page in the app's Data area: browse, edit and manage collections through the operator binding, with conflict-safe edits and replay-safe saves.",
+      "tags": [
+        "data"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/data-pool-console"
       }
     }
   ]

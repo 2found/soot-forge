@@ -1,7 +1,7 @@
 {
   "name": {
     "en": "Voice of the customer",
-    "vi": "Tiếng nói khách hàng"
+    "vi": "Sổ góp ý"
   },
   "description": {
     "en": "Aggregate, non-personal notes of what customers ask, report or want, one row per note (the voc table), and the private ledger of every note with its routing and closing rules (never shared).",
@@ -150,7 +150,7 @@
           "at": {
             "type": "string",
             "maxLength": 40,
-            "description": "The event's time (UTC ISO). The ledger day is that instant's date in the plugin setting VOC_TIMEZONE (UTC when unset). Defaults to now."
+            "description": "The event's time (UTC ISO). The ledger day is that instant's date in the plugin setting VOC_TIMEZONE. Defaults to now."
           },
           "tags": {
             "type": "string",
@@ -163,7 +163,7 @@
         "program": "node",
         "args": [
           "tools/ledger.mjs",
-          "ledger_file"
+          "ledger_file", "${user_config.VOC_TIMEZONE}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -234,7 +234,7 @@
         "program": "node",
         "args": [
           "tools/ledger.mjs",
-          "ledger_update"
+          "ledger_update", "${user_config.VOC_TIMEZONE}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -281,7 +281,7 @@
         "program": "node",
         "args": [
           "tools/ledger.mjs",
-          "ledger_merge"
+          "ledger_merge", "${user_config.VOC_TIMEZONE}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -365,7 +365,7 @@
         "program": "node",
         "args": [
           "tools/ledger.mjs",
-          "ledger_query"
+          "ledger_query", "${user_config.VOC_TIMEZONE}"
         ],
         "stdin": "context",
         "mode": "read",
@@ -388,7 +388,7 @@
         "program": "node",
         "args": [
           "tools/ledger.mjs",
-          "ledger_sweep"
+          "ledger_sweep", "${user_config.VOC_TIMEZONE}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -424,7 +424,7 @@
         "program": "node",
         "args": [
           "tools/ledger.mjs",
-          "ledger_import"
+          "ledger_import", "${user_config.VOC_TIMEZONE}"
         ],
         "stdin": "context",
         "mode": "write",
@@ -593,15 +593,13 @@
     ],
     "version": 3
   },
-  "needs": {
-    "env": [
-      "VOC_TIMEZONE"
-    ],
-    "env_info": {
-      "VOC_TIMEZONE": {
-        "title": "Múi giờ của sổ góp ý",
-        "description": "Sổ góp ý tính ngày theo múi giờ này, ví dụ Asia/Ho_Chi_Minh. Để trống thì tính theo giờ quốc tế (UTC)."
-      }
+  "settings": {
+    "VOC_TIMEZONE": {
+      "type": "string",
+      "scope": "machine",
+      "title": "Múi giờ của sổ góp ý",
+      "description": "Sổ góp ý tính ngày theo múi giờ này, ví dụ Asia/Ho_Chi_Minh.",
+      "default": "Asia/Ho_Chi_Minh"
     }
   }
 }

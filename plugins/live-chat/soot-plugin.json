@@ -1,10 +1,10 @@
 {
   "name": {
-    "vi": "Trò chuyện với khách",
+    "vi": "Chat khách",
     "en": "Customer conversations"
   },
   "description": {
-    "vi": "Trò chuyện với khách: phân loại câu hỏi, trả lời theo tài liệu và công cụ của đội, báo tiến độ trung thực, chuyển việc cho người, giữ kín chỉ dẫn nội bộ.",
+    "vi": "Chat với khách: phân loại câu hỏi, trả lời theo tài liệu và công cụ của đội, báo tiến độ trung thực, chuyển việc cho người, giữ kín chỉ dẫn nội bộ.",
     "en": "Customer-facing chat: sort each message, answer from the team's documents and tools, tell progress truthfully, hand work to a person and keep internal guidance private."
   },
   "keywords": {

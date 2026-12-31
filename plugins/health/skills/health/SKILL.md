@@ -4,10 +4,10 @@ description: "Inspect readiness of the configured HTTP endpoints"
 ---
 # Inspect readiness
 
-Call `health_probe` with `{}`. It checks every endpoint the
-operator configured and returns one line per endpoint: its name, the HTTP
+Call `health_probe` with `{}`. It checks every address the
+team gave and returns one line per address: its name, the HTTP
 status and the latency, or `unreachable`. You cannot choose the address; the
-operator sets it.
+person fills it in on the plugin's page. Told that it is missing, say so.
 
 - A 2xx status means that endpoint answers. It does not prove every subsystem
   works: a 200 from a health route does not prove database writes succeed.

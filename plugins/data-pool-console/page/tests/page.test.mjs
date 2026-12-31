@@ -65,7 +65,7 @@ test('the declaration matches soot-pages v2: data.tab mini app, operator, a quer
   assert.equal(tool(p.data.queries.view.tool).run.mode, 'read');
   assert.equal(tool(p.data.queries.view.tool).run.stdin, 'context');
   assert.equal(tool(p.data.actions.act.tool).run.stdin, 'context');
-  assert.deepEqual(plugin.name, { vi: 'Kho tài liệu', en: 'Library' });
+  assert.deepEqual(plugin.name, { vi: 'Màn quản lý kho tài liệu', en: 'Library' });
 });
 
 test('the bundle makes no network call and has no inline script or style (CSP default-src self, connect-src none)', async () => {

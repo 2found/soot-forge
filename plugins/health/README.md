@@ -1,73 +1,41 @@
 # Health
 
-Kiểm tra một hoặc nhiều dịch vụ đã sẵn sàng chưa qua địa chỉ HTTP(S) do
-operator cấu hình. Tool `probe` là một script POSIX sh dùng `curl`, nên plugin
-chạy được ngay sau `soot plugin add health`, không cần build hay cài thêm
-toolchain.
+Canh trang web và dịch vụ của đội. Tool là một script POSIX sh dùng `curl`: chạy được ngay, không cần build.
 
-## Cấu hình địa chỉ
+## Địa chỉ
 
-Địa chỉ chỉ đến từ cấu hình của operator, không bao giờ từ model hay nội dung
-event.
+Mỗi đội một danh sách, điền ở trang của plugin trong app (**Địa chỉ cần canh**, setting `SITES`). Địa chỉ chỉ đến
+từ đó, không bao giờ từ model hay nội dung event.
 
-- **Một địa chỉ:** URL trong `run.args` của `soot-plugin.json` (mặc định là health
-  endpoint của runtime, `http://127.0.0.1:7788/healthz`).
-- **Nhiều địa chỉ:** đặt biến môi trường `HEALTH_TARGETS` cho service của
-  runtime và cấp nó cho plugin (`soot grant health`, hoặc
-  `"grants": {"plugins": {"health": {"env": ["HEALTH_TARGETS"]}}}`). Giá trị là các cặp
-  `name=url`, cách nhau bằng dấu cách hoặc dấu phẩy, tối đa 16 cặp:
+```
+tiembanh.vn api=https://api.tiembanh.vn/healthz
+```
 
-  ```sh
-  HEALTH_TARGETS="web=https://example.com/ api=https://api.example.com/healthz"
-  ```
+- Cách nhau bằng dấu cách, dấu phẩy hoặc xuống dòng, tối đa 16.
+- Không ghi `http://` thì hiểu là `https://`.
+- Tên trong báo cáo lấy theo địa chỉ; muốn tên khác thì ghi `tên=` ở trước.
+- Địa chỉ sai (không phải web, có user/password hay `#`) thì tool báo lỗi trước khi gọi bất cứ chỗ nào.
 
-  Khi `HEALTH_TARGETS` có giá trị, nó thay cho URL trong `run.args`.
+Mỗi địa chỉ chờ 3 giây, không theo redirect, không đọc hay in nội dung trang. Không gọi được hoặc trả 5xx thì cả
+lượt chờ 15 giây rồi thử lại một lần, nên một lần rớt mạng hay một dịch vụ đang khởi động lại không thành sự cố.
 
-Mỗi địa chỉ được kiểm tra với timeout 3 giây, không follow redirect, không đọc
-hay in body. Kết quả mỗi dòng là `<name> status=<code> latency_ms=<n>` hoặc
-`<name> unreachable (network, TLS or timeout)`. 2xx, 3xx, 5xx và unreachable
-đều là quan sát; chỉ cấu hình sai (URL không phải http/https, có user/password
-hay fragment, tên không hợp lệ, quá 16 cặp, thiếu `curl`) mới làm tool lỗi.
-Cả danh sách được kiểm tra trước khi gọi địa chỉ nào.
+## Hai tool
 
-Địa chỉ không gọi tới được hoặc trả 5xx được thử lại một lần sau 4 giây (cả lượt
-chỉ chờ một lần) rồi mới tính là hỏng, nên một lần rớt mạng hay một dịch vụ đang
-khởi động lại không thành sự cố.
-
-## Lịch chỉ đánh thức khi có sự cố (`health_check`)
-
-Tool thứ hai, `check`, chạy cùng script với `--json` và trả một object JSON thay
-cho các dòng chữ (tool `probe` giữ nguyên đầu ra cũ):
+| Tool | Trả về |
+| --- | --- |
+| `health_probe` | mỗi địa chỉ một dòng: `<tên> status=<mã> latency_ms=<n>` hoặc `<tên> unreachable (…)` |
+| `health_check` | một object JSON, cho việc lặp lại |
 
 ```json
 {"healthy":false,"targets":[{"name":"api","status":503,"latency_ms":41,"healthy":false}],
  "down":true,"notify":true,"wake":true,"summary":"down: api status=503"}
 ```
 
-- `status` là mã HTTP, `null` khi không gọi tới được (khi đó `latency_ms` cũng là `null`).
-- 2xx và 3xx là `healthy`. `notify`/`wake` (và `down`) chỉ `true` khi có địa chỉ
-  không gọi tới được hoặc trả 5xx.
-- 4xx: không `healthy`, ở cả địa chỉ lẫn kết quả chung, nhưng không `notify`. Dịch vụ đã trả
-  lời nên vẫn đang chạy; 4xx từ một health URL là sai đường dẫn hoặc thiếu quyền
-  trong cấu hình, người sửa cấu hình chứ đánh thức model mỗi lần kiểm cũng không
-  sửa được. `summary` vẫn ghi nó (`up, not healthy: …`).
-- Độ trễ không bao giờ làm `notify`.
+- 2xx và 3xx là `healthy`. `down`, `notify` và `wake` chỉ `true` khi có địa chỉ không gọi được hoặc trả 5xx.
+- 4xx không `healthy` nhưng không báo: dịch vụ vẫn trả lời, chỉ sai đường dẫn hoặc thiếu quyền. `summary` vẫn ghi.
+- Chậm không bao giờ làm `notify`.
 
-Mẫu việc `health-watch` (thư mục `commands/`) là lịch này: 10 phút một lần, chỉ
-đánh thức khi kết quả đổi (có địa chỉ hỏng, hoặc đã chạy lại), nên một sự cố dài
-chỉ báo một lần. Chọn mẫu trong app, hoặc để Lead đề xuất.
+## Canh định kỳ
 
-Tự khai lịch thì nên chạy tool trước, chỉ gọi model khi có sự cố: một việc
-lặp lại với `tool` `{"plugin":"health","name":"check","input":{}}` và
-`wake_when` `{"notify": true}`. Lần kiểm yên ổn chỉ chạy tool, không tốn token;
-mẫu nhóm `operations` dùng đúng cách này (`ops-health`).
-
-## Chọn plugin
-
-Trong Soot definition dùng `"plugins": ["health"]`; model gọi tool `health_probe` (hoặc `health_check` khi cần JSON) với `{}`. Chạy
-`soot check --show` để xem plugin đã được cấp `HEALTH_TARGETS` chưa. Validation
-không gọi địa chỉ nào.
-
-Plugin không tự chạy lịch nào. Muốn kiểm tra định kỳ, tạo việc lặp từ mẫu
-`health-watch`; muốn cảnh báo có debounce/SLA, dùng
-monitoring bên ngoài rồi gửi event. 
+Mẫu việc `health-watch` thử 10 phút một lần và chỉ gọi model khi kết quả đổi: có chỗ vừa hỏng, hoặc vừa chạy lại.
+Lượt yên ổn chỉ chạy tool, không tốn token. Plugin không tự bật lịch nào.

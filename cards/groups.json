@@ -1,0 +1,9 @@
+[
+  { "id": "customers", "name": { "vi": "Khách hàng", "en": "Customers" } },
+  { "id": "grow", "name": { "vi": "Kinh doanh và marketing", "en": "Business and marketing" } },
+  { "id": "documents", "name": { "vi": "Tài liệu", "en": "Documents" } },
+  { "id": "web", "name": { "vi": "Web và email", "en": "Web and email" } },
+  { "id": "media", "name": { "vi": "Ảnh, giọng đọc và video", "en": "Pictures, voice and video" } },
+  { "id": "product", "name": { "vi": "Làm phần mềm", "en": "Software" } },
+  { "id": "machine", "name": { "vi": "Cho cả máy", "en": "For the whole machine" }, "machine": true }
+]

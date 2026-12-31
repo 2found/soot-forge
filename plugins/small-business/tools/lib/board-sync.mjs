@@ -73,7 +73,7 @@ export function waitingCount(board) {
 /** Read before, with no address in Cài đặt now: the numbers would grow old in silence, so the person gets one card. */
 const ADDRESS_GROUP = 'sb:scoreboard:address', FORBIDDEN_GROUP = 'sb:scoreboard:forbidden';
 const lostAddress = ctx => ({ raise: { id: teamCard(ctx, ADDRESS_GROUP), group: ADDRESS_GROUP, title: 'Nhập lại địa chỉ bảng số',
-  why: 'Soot từng đọc bảng số nhưng giờ không còn địa chỉ. Mở Cài đặt của plugin Doanh nghiệp nhỏ, nhập Địa chỉ bảng số và Khoá bảng số. Các số đã đọc vẫn còn.',
+  why: 'Soot từng đọc bảng số nhưng giờ không còn địa chỉ. Mở Cài đặt của plugin Kinh doanh, nhập Địa chỉ bảng số và Khoá bảng số. Các số đã đọc vẫn còn.',
   options: [{ id: 'fixed', label: 'Đã nhập', recommended: true }, { id: 'later', label: 'Để sau' }], reraise_after_hours: 72 } });
 
 export async function scoreboard_sync(input, deps) {

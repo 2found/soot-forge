@@ -81,7 +81,13 @@ still select it; the old `soot`, app and lead plugins (now `desktop-app`, `machi
 What the Soot app shows before a person installs anything. Both are words and drawings: they grant nothing.
 
 - **A plugin's card** is its entry in `cards/plugins.json` and `cards/logos/<id>.svg`. `line` says what it does for
-  the person; `gives` lists what they get, two to four; `jobs` names every command that can repeat. Write `vi` and `en`.
+  the person; `gives` lists what they get, two to four; `jobs` names every command that can repeat; `group` is its shelf.
+  Write `vi` and `en`. The order of the entries, in the cards and in `catalog.json`, is the order in the app.
+- **The shelves** are `cards/groups.json`, in order. One with `machine: true` serves the whole computer and is not
+  offered to a team.
+- **What a plugin asks for is never written by hand.** The build reads it from the manifest into the card's `facts`: what
+  it needs from the host, whether it runs outside the sandbox, the tab it brings. The app shows them before the person
+  presses, and that press grants no more than they say.
 - **A logo** is 48 by 48: a rounded square in one colour and a white mark. Shapes only: no script, text, style,
   picture or link. The app shows it as an image from 20 px up, so keep the mark simple.
 - **A team template** is `templates/<id>.json` and `cards/logos/team-<id>.svg`. `order` is its place in the list; `gives` and `jobs` read as in a
@@ -89,6 +95,7 @@ What the Soot app shows before a person installs anything. Both are words and dr
   `connection` (its words and plugins are asked for without being named), each with its `why`, and `optional: true` when the team works without it. `team` is what a team
   file holds. A team is one product with every plugin it needs: a template never stands for one kind of job (support,
   sales, finance). Write a blank such as `(tên sản phẩm)` where the person's own words go.
+  When a blank is also a plugin's team setting, name both in `answers`, so the person types it once.
 
 `node scripts/plugin-table.mjs` writes the table of plugins in README.md from the cards and manifests.
 `node scripts/validate.mjs` checks all three. A release turns them into `cards.json` and one `<id>_<version>.sootteam` each.
