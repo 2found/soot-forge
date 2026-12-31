@@ -161,10 +161,10 @@ test('work begun in the factory\'s chat shows here once and ends here; a bad row
   assert.deepEqual([out.bad_events, w.store.data.items.length, w.item('P-1').state, w.item('P-1').source], [2, 1, 'sent', 'factory']);
   await w.event('work', { state: 'done', note: 'Nút xanh.' }, 'factory-give-1'); await w.tool('items_watch');
   assert.equal(w.item('P-1').state, 'landed');
-  await w.event('release', { place: 'web', version: '1.3', items: ['factory-give-1'], url: 'javascript:x' }); await w.event('release', { place: 'web', version: '1.3', items: [] });
+  await w.event('release', { place: 'web', when: 'manual', live: { version: '1.3' }, out: [{ version: '1.3', state: 'live', at: '2026-12-31T06:00:00Z', url: 'javascript:x', changes: [{ id: 'factory-give-1', line: 'feat: green' }] }] });
   await w.tool('items_watch');
-  const r = (await w.view()).repos[0].releases;
-  assert.deepEqual([w.item('P-1').state, r.length, r[0].url, r[0].items], ['live', 1, null, ['Đổi màu nút']]);
+  const r = (await w.view()).repos[0].factory.releases;
+  assert.deepEqual([w.item('P-1').state, w.item('P-1').release, r.length, r[0].url, r[0].items], ['live', '1.3', 1, null, ['Đổi màu nút']]);
 });
 
 test('a runtime that does not answer changes nothing; work that is gone is said', async () => {
@@ -182,4 +182,108 @@ test('a repository with open work stays; the short record for a Soot names what 
   assert.equal(await w.code(w.act({ op: 'repo_remove', place: 'web' })), 'open_items');
   await w.act({ op: 'drop', ref: 'P-1' }); await w.act({ op: 'repo_remove', place: 'web' });
   assert.deepEqual((await w.tool('product_get')).missing, ['repos', 'version']);
+});
+
+const DAY = '2026-12-31T06:00:00Z', change = id => ({ id, line: `feat: ${id}` });
+/** Work `P-n` finished at the factory, by its task there. */
+async function finished(w, ...titles) {
+  for (const t of titles) await w.act({ op: 'add', send: true, item: item(t) });
+  for (const t of w.f.tasks) w.f.set(answered('done', 'Xong.'), t.request_id);
+  await w.tool('items_watch');
+  return w.f.tasks.map(t => t.id);
+}
+
+test('an item says the number it waits for, then the one it went out in; a release taken back brings it back', async () => {
+  const w = world(), v = (await w.act({ op: 'version_add', version: { name: 'Tết' } })).ref, [a, b] = await finished(w, 'A', 'B');
+  await w.act({ op: 'move', ref: 'P-1', version: v });
+  const tell = async body => { await w.event('release', { place: 'shop', when: 'manual', ...body }); return w.tool('items_watch'); };
+  await tell({ live: { version: '1.0.0' }, next: { version: '1.1.0', state: 'gathering', changes: [change(a), change(b), { line: 'chore: x' }] } });
+  let page = await w.view();
+  assert.deepEqual([w.item('P-1').state, w.item('P-1').release, page.product.version_now, page.repos[0].factory.next.count, page.repos[0].factory.next.items], ['landed', '1.1.0', '1.0.0', 3, 2]);
+  await tell({ live: { version: '1.1.0', at: DAY }, next: { version: '1.1.1', changes: [change(b)] }, out: [{ version: '1.1.0', state: 'live', at: DAY, changes: [change(a)] }] });
+  assert.deepEqual([w.item('P-1').state, w.item('P-1').release, w.item('P-2').state, w.item('P-2').release], ['live', '1.1.0', 'landed', '1.1.1']);
+  await w.act({ op: 'version_out', id: v });
+  page = await w.view();
+  assert.deepEqual([page.versions[0].number, page.product.version_now], ['1.1.0', '1.1.0'], 'the plan has the real number, and what customers use is the factory\'s word');
+  const back = { live: { version: '1.0.0' }, next: { version: '1.1.1', changes: [change(a), change(b)] }, out: [{ version: '1.1.0', state: 'rolled_back', at: DAY, changes: [change(a)] }] };
+  await tell(back);
+  assert.deepEqual([w.item('P-1').state, w.item('P-1').release], ['landed', '1.1.1']);
+  assert.match(w.item('P-1').note, /1\.1\.0 đã bị lùi/);
+  await tell({ live: { version: '1.1.1', at: DAY }, out: [{ version: '1.1.1', state: 'live', at: DAY, changes: [change(a), change(b)] }, back.out[0]] });
+  await tell({ live: { version: '1.1.1', at: DAY }, out: [{ version: '1.1.1', state: 'live', at: DAY, changes: [change(a), change(b)] }, back.out[0]] });
+  assert.deepEqual([w.item('P-1').state, w.item('P-1').release, w.item('P-1').note, w.store.data.releases.length], ['live', '1.1.1', null, 2], 'told twice is the same');
+});
+
+const FLOW = { flow: 'develop', base: 'develop', production: 'main', merge: 'auto', approve: 'ask', by: 'ci', when: 'daily', version: 'semver', tag: 'v' };
+const asks = w => w.store.data.brief[0].asks.map(({ id, ...a }) => a);
+const place = async (w, name) => (await w.view()).repos.find(r => r.factory?.place === name).factory;
+
+test('the owner asks for a release: it is written for the factory once, and nothing is sent or goes out', async () => {
+  const w = world(), [a] = await finished(w, 'A'), next = { version: '1.1.0', changes: [change(a)] }, tell = async body => { await w.event('release', { place: 'shop', settings: FLOW, live: { version: '1.0.0' }, ...body }); await w.tool('items_watch'); };
+  assert.equal(await w.code(w.act({ op: 'release_ask', place: 'shop' })), 'not_found');
+  await tell({ next: { ...next, waits: true } });
+  assert.equal(await w.code(w.act({ op: 'release_ask', place: 'shop' })), 'stale', 'it waits in Cần bạn already');
+  await tell({ next });
+  await w.act({ op: 'release_ask', place: 'shop' }); const { id } = w.store.data.brief[0].asks[0]; w.now += 1000; await w.act({ op: 'release_ask', place: 'shop' });
+  assert.deepEqual([asks(w), w.store.data.brief[0].asks[0].id, w.f.tasks.length], [[{ place: 'shop', do: 'release' }], id, 1]);
+  await tell({ next: { ...next, waits: true }, asks: [{ id, do: 'release', state: 'waits' }] });
+  assert.deepEqual([asks(w), (await place(w, 'shop')).asked], [[], { open: [], refused: null }], 'from here its card is the release\'s own');
+  await tell({ next }); await w.act({ op: 'release_ask', place: 'shop' });
+  await tell({ next, asks: [{ id: w.store.data.brief[0].asks[0].id, do: 'release', state: 'refused', why: 'release_busy' }] });
+  assert.equal((await place(w, 'shop')).asked.refused.why, 'release_busy');
+  assert.equal(await w.code(w.tool('product_action', { op: 'release_ask', place: 'shop' })), 'forbidden');
+});
+
+test('other settings are asked by what differs, one wish a repository, until a person answered', async () => {
+  const w = world(), tell = body => w.event('release', { place: 'shop', repo: 'acme/shop', settings: FLOW, ...body });
+  await tell({}); await w.tool('items_watch');
+  const wish = set => w.act({ op: 'settings_ask', place: 'shop', settings: { ...FLOW, ...set } });
+  assert.deepEqual([(await wish({})).asked, asks(w)], [false, []]);
+  await wish({ merge: 'ask' }); w.now += 1000;
+  await wish({ flow: 'trunk', base: 'main', approve: 'auto', when: 'weekly', on: 'fri', at: '09:30' });
+  assert.deepEqual(asks(w), [{ place: 'shop', do: 'settings', set: { flow: 'trunk', base: 'main', approve: 'auto', when: 'weekly', on: 'fri', at: '09:30' } }]);
+  const { id } = w.store.data.brief[0].asks[0];
+  await tell({ asks: [{ id, do: 'settings', state: 'waits' }] });
+  assert.equal((await place(w, 'shop')).asked.open[0].waits, true, 'seen before the watch took the word in');
+  await tell({ settings: { ...FLOW, flow: 'trunk', base: 'main' }, asks: [{ id, do: 'settings', state: 'yes' }] });
+  assert.deepEqual([(await place(w, 'shop')).settings.flow, (await place(w, 'shop')).asked.open], ['trunk', []]);
+  await w.tool('items_watch');
+  assert.deepEqual(asks(w), []);
+  for (const bad of [{ flow: 'develop', base: 'main' }, { flow: 'gitflow' }, { production: '../x' }, { shell: 'x' }]) assert.equal(await w.code(wish(bad)), 'invalid_request', JSON.stringify(bad));
+  await wish({ merge: 'ask' }); await w.act({ op: 'ask_withdraw', place: 'shop', what: 'settings' });
+  assert.deepEqual(asks(w), []);
+});
+
+test('a repository without a way for its code is asked one before its releases; a folder has none', async () => {
+  const w = world();
+  await w.event('release', { place: 'shop', repo: 'acme/shop', settings: { base: 'main', merge: 'auto' } }); await w.event('release', { place: 'docs', repo: 'docs', folder: true });
+  assert.equal(await w.code(w.act({ op: 'settings_ask', place: 'shop', settings: { approve: 'auto' } })), 'invalid_request');
+  assert.equal((await w.act({ op: 'settings_ask', place: 'shop', settings: { flow: 'develop', base: 'develop', production: 'main', approve: 'auto' } })).asked, true);
+  assert.equal(await w.code(w.act({ op: 'settings_ask', place: 'docs', settings: { merge: 'ask' } })), 'invalid_request');
+});
+
+test('a repository written here and one of the factory are one, by name or address; its branches are the factory\'s', async () => {
+  const w = world();
+  await w.act({ op: 'repo_save', repo: { ...REPO, remote: 'git@github.com:Acme/Shop.git', base: 'old', deploy_how: null } });
+  await w.event('release', { place: 'shop', repo: 'acme/shop', settings: FLOW, next: { version: '1.0.0', changes: [{ line: 'feat: x' }] } }); await w.event('release', { place: 'api', repo: 'acme/api', settings: FLOW });
+  await w.tool('items_watch');
+  const page = await w.view(), brief = w.store.data.brief[0];
+  assert.deepEqual(page.repos.map(r => [r.place, r.written, r.factory.place]), [['web', true, 'shop'], ['api', false, 'api']]);
+  assert.deepEqual([brief.repos.length, brief.repos[0].base, brief.missing, page.repos[0].factory.next.lines], [1, 'develop', ['version'], ['feat: x']]);
+  await w.act({ op: 'add', send: true, item: item('A', { repo: 'web' }) }); await w.act({ op: 'add', send: true, item: item('B', { repo: 'api' }) });
+  assert.match(w.f.tasks[0].sent.detail, /^place: shop\n[^]*work goes to: develop/);
+  assert.match(w.f.tasks[1].sent.detail, /^place: api\n/);
+});
+
+test('a watch with nothing new writes no item, makes the card the factory reads, and forgets old events', async () => {
+  const w = world();
+  await w.tool('items_watch');
+  assert.deepEqual([w.store.data.brief.length, (await w.view()).watching], [1, true]);
+  await w.act({ op: 'add', send: true, item: item('A') }); await w.event('release', {});
+  await w.tool('items_watch');
+  const at = w.item('P-1').updated_at;
+  w.now += 31 * 86_400_000;
+  assert.equal((await w.view()).watching, false);
+  await w.act({ op: 'sync' });
+  assert.deepEqual([w.item('P-1').updated_at, w.store.data.factory_events.length, (await w.view()).watching], [at, 0, false]);
 });

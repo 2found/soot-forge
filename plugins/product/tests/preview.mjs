@@ -17,5 +17,9 @@ export const cases = {
     await add('Giỏ hàng nhớ món đã chọn khi khách đóng trang rồi mở lại trên một thiết bị khác, kể cả khi chưa đăng nhập');
     await add('Tên món bị cắt ở màn hình nhỏ', { item: { kind: 'bug' } });
     await add('Video giới thiệu bản 1.2', { item: { kind: 'video', version: undefined } });
+    const settings = { flow: 'develop', base: 'develop', production: 'main', merge: 'auto', approve: 'ask', by: 'ci', when: 'manual', version: 'semver', tag: 'v' }, at = '2026-12-30T10:00:00Z';
+    await w.event('release', { place: 'web', repo: 'shop/web', pr: true, settings, live: { version: '1.1.0', at }, next: { version: '1.2.0', changes: [{ line: 'feat: trả tiền bằng mã QR' }, { line: 'fix: giỏ hàng trống sau khi tải lại' }] }, out: [{ version: '1.1.0', state: 'live', at, changes: [{ line: 'feat: tìm món' }] }] });
+    await w.event('release', { place: 'api', repo: 'shop/api', settings: { base: 'main', production: 'main', merge: 'auto' } });
+    await w.tool('items_watch');
   }),
 };

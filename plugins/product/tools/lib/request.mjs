@@ -9,7 +9,7 @@ Begin the answer with what people can now do, then what is left for the owner, i
 
 export function requestText(item, { version, repo, before } = {}) {
   const lines = (...l) => l.filter(Boolean).join('\n');
-  const where = repo && lines(
+  const where = repo && (repo.remote || repo.folder || repo.base || repo.deploy_how) && lines(
     'About the code (the team\'s own words; the settings of the factory win where they differ):',
     repo.remote && `- repository: ${repo.remote}`, repo.folder && `- folder: ${repo.folder}${repo.machine ? ` on ${repo.machine}` : ''}`,
     repo.base && `- work goes to: ${repo.base}`, repo.production && `- running for customers: ${repo.production}`,
@@ -17,7 +17,7 @@ export function requestText(item, { version, repo, before } = {}) {
     repo.deploy_how && `- how it goes out: ${HOW[repo.deploy_how]}`, repo.deploy_steps && `- steps: ${repo.deploy_steps}`,
     ...(repo.environments ?? []).map(e => `- ${e.id}: ${[e.branch, e.url].filter(Boolean).join(', ')}`));
   return [
-    lines(item.repo && `place: ${item.repo}`, version && `version: ${version.name}`, `item: ${item.ref}`),
+    lines(repo && `place: ${repo.place}`, version && `version: ${version.name}`, `item: ${item.ref}`),
     lines(`Why: ${FROM[item.source] ?? FROM.person}${version?.goal ? `; the version is for: ${version.goal}` : ''}`, `Wanted: ${item.detail ?? item.title}`),
     item.done_when && `Done when:\n${item.done_when.split('\n').map(l => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean).map(l => `- ${l}`).join('\n')}`,
     where,

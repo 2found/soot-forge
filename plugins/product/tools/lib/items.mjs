@@ -3,7 +3,9 @@
 import { eq, fail, inList, insertNumbered, iso, onPage, short, textOf } from './base.mjs';
 import { answerOf, readWork, sendWork, stateOfWork } from './factory.mjs';
 import { requestText } from './request.mjs';
-import { dropOffer, profileOf, refreshBrief, saveRepo, takeOffer } from './brief.mjs';
+import { dropOffer, matched, profileOf, refreshBrief, saveRepo, takeOffer } from './brief.mjs';
+import { askRelease, askSettings, withdraw } from './asks.mjs';
+import { known, placeNamed, readPlaces } from './releases.mjs';
 
 export const KINDS = ['feature', 'bug', 'video', 'content', 'other'], STATES = ['idea', 'planned', 'sent', 'asking', 'stopped', 'landed', 'live', 'done', 'dropped'];
 export const ENDED = ['live', 'done', 'dropped'], WITH_FACTORY = ['sent', 'asking'], SEND_MAX = 20;
@@ -17,7 +19,7 @@ async function fieldsOf(store, i) {
   const title = textOf(i?.title, 140, 'Việc cần làm') ?? fail('invalid_request', 'Ghi việc cần làm trước đã.');
   if (!KINDS.includes(i.kind)) fail('invalid_request', 'Loại việc không có trong danh sách.');
   if (i.version) { const v = await versionOf(store, i.version); if (v.state === 'out') fail('stale', 'Phiên bản này đã ra rồi. Chọn phiên bản khác.'); }
-  if (i.repo && !await store.one('repos', [eq('place', i.repo)])) fail('not_found', 'Không còn thấy kho mã này. Trang đã đọc lại.');
+  if (i.repo && !await known(store, String(i.repo))) fail('not_found', 'Không còn thấy kho mã này. Trang đã đọc lại.');
   return { title: title.replace(/\s+/g, ' '), kind: i.kind, detail: textOf(i.detail, 4000, 'Nói rõ hơn'), done_when: textOf(i.done_when, 1000, 'Xong khi'), version: i.version || null, repo: i.repo || null };
 }
 
@@ -26,9 +28,15 @@ export const finishedAs = item => (item.repo || ['feature', 'bug'].includes(item
 export const nameOf = (item, tries) => `${item.ref}${tries > 1 ? `-${tries}` : ''}`;
 export async function settle(store, item, task, more = {}) {
   const s = stateOfWork(task), state = s.state === 'finished' ? finishedAs(item) : s.state;
-  const set = { state, note: s.note, work: task.id, ...more };
-  await store.update('items', item.id, set);
+  const set = { state, note: s.note, work: task.id, ...(typeof more === 'function' ? (state === item.state ? {} : more(['landed', 'done'].includes(state))) : more) };
+  if (Object.keys(set).some(k => (item[k] ?? null) !== (set[k] ?? null))) await store.update('items', item.id, set);
   return { ...item, ...set };
+}
+
+/** The repository of an item as the factory calls it, with the branches the factory uses. */
+async function repoAtFactory(store, name) {
+  const written = await store.one('repos', [eq('place', name)]), places = await readPlaces(store), p = written ? matched([written], places).get(name) : places.find(x => x.place === name);
+  return { ...written, place: p?.place ?? name, base: p?.settings.base ?? written?.base, production: p?.settings.production ?? written?.production };
 }
 
 /** Give one item to the factory. An item whose work ended unfinished gets new work that is told of the last. */
@@ -42,7 +50,7 @@ async function sendOne(deps, item) {
     before = { id: item.work, said: short(answerOf(got.task?.reply).text || item.note || 'nothing', 1500) };
     tries += 1;
   }
-  const version = item.version ? await store.one('versions', [eq('ref', item.version)]) : null, repo = item.repo ? await store.one('repos', [eq('place', item.repo)]) : null;
+  const version = item.version ? await store.one('versions', [eq('ref', item.version)]) : null, repo = item.repo ? await repoAtFactory(store, item.repo) : null;
   // What customers or an assistant wrote stays unsaid, so the factory asks before anything leaves its copy.
   const out = await sendWork(deps, { request: nameOf(item, tries), title: item.title, detail: requestText(item, { version, repo, before }), ...(item.source === 'person' ? { guest: false } : {}) });
   if (!out.task) { await store.update('items', item.id, { note: out.note, ...(item.state === 'idea' ? { state: 'planned' } : {}) }); return { ref: item.ref, note: out.note, why: out.why }; }
@@ -86,13 +94,18 @@ const OPS = {
   async version_out(p, d) {
     const v = await versionOf(d.store, p.id), items = await d.store.query('items', [eq('version', v.ref)]);
     mustBe(v, ['planned', 'active'], 'Phiên bản này đã ra rồi.');
+    const number = [...new Set(items.map(i => i.state !== 'dropped' && i.release).filter(Boolean))].join(', ');
     const open = items.filter(i => !ENDED.includes(i.state) && i.state !== 'landed');
     if (open.length || !items.some(i => i.state !== 'dropped')) fail('open_items', open.length ? `Còn ${open.length} việc chưa xong. Chuyển sang phiên bản khác, hoặc bỏ, rồi bấm lại.` : 'Phiên bản này chưa có việc nào xong.');
     await d.store.update('items', [eq('version', v.ref), eq('state', 'landed')], { state: 'live', ended_at: iso(d.now) });
-    await d.store.update('versions', v.id, { state: 'out', out_at: iso(d.now) });
+    await d.store.update('versions', v.id, { state: 'out', out_at: iso(d.now), number: number || null });
     await refreshBrief(d, { version_now: v.name });
     return {};
   },
+  async release_ask(p, d) { await askRelease(d, await placeNamed(d.store, p.place)); await refreshBrief(d); return {}; },
+  async settings_ask(p, d) { const asked = await askSettings(d, await placeNamed(d.store, p.place), p.settings); await refreshBrief(d); return { asked }; },
+  async ask_withdraw(p, d) { if (!['release', 'settings'].includes(p.what)) fail('invalid_request', 'Không có gì để rút lại.'); await withdraw(d, String(p.place ?? ''), p.what); await refreshBrief(d); return {}; },
+  async sync(_, d) { const { events, changed } = await d.look(d); return { news: events.taken + changed.length }; },
   async version_remove(p, d) { const v = await versionOf(d.store, p.id); mustBe(v, ['planned', 'active'], 'Phiên bản này đã ra rồi.'); if ((await d.store.query('items', [eq('version', v.ref)], { limit: 1 })).length) fail('open_items', 'Phiên bản này còn việc. Chuyển hết sang chỗ khác rồi xóa.'); await d.store.remove('versions', v.id); await refreshBrief(d); return {}; },
   async profile_save(p, d) { await refreshBrief(d, profileOf(p.profile)); return {}; },
   async repo_save(p, d) { await saveRepo(d, p.repo); return {}; },

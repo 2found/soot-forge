@@ -1,0 +1,101 @@
+// Phiên bản: what waits for the owner, the versions with their items, and what is in none.
+'use strict';
+const versions = (() => {
+const W = words, { S, $, el, say, button, sure, can, facts, fold, act, openForm, isOpen, cancel, field, choose } = ui;
+const CODE = ['feature', 'bug'], EDITABLE = ['idea', 'planned', 'stopped'];
+const ENDED = ['live', 'done', 'dropped'], ORDER = ['asking', 'stopped', 'sent', 'planned', 'idea', 'landed', 'live', 'done', 'dropped'];
+const byState = (a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state);
+const badge = i => { const [label, tone] = W.STATE[i.state]; return el('span', { class: `badge ${tone}` }, i.release && W.IN[i.state] ? W.IN[i.state](i.release) : label); };
+const open = () => S.data.versions.filter(v => v.state !== 'out');
+const itemsOf = id => S.data.items.filter(i => (i.version ?? null) === id && i.state !== 'dropped').sort(byState);
+const atFactory = i => soot.open(`soot://task/${encodeURIComponent(i.work)}`);
+
+// ---------- one item ----------
+const openItem = i => openForm('item', i?.ref, i ? { ...i, version: i.version ?? '', repo: i.repo ?? '' }
+  : { kind: 'feature', title: '', detail: '', done_when: '', repo: '', version: S.data.current ?? '', only: S.data.repos.length === 1 ? S.data.repos[0].place : '' }, { wide: !!i, focus: 'title' });
+const send = i => act({ op: 'send', refs: [i.ref] }, 'Đã giao xưởng.');
+function buttonsOf(i) {
+  const drop = button('Bỏ', 'quiet', () => act({ op: 'drop', ref: i.ref }, 'Đã bỏ. Mở lại được ở phần Đã bỏ.')), edit = button('Sửa', '', () => openItem(i));
+  switch (i.state) {
+    case 'idea': return [button('Giao xưởng', 'primary', () => send(i)), button('Để dành', '', () => act({ op: 'keep', ref: i.ref }, 'Đã giữ lại, chưa giao.')), edit, drop];
+    case 'planned': return [button('Giao xưởng', 'primary', () => send(i)), edit, drop];
+    case 'asking': return [button('Trả lời ở Cần bạn', 'primary', () => soot.open('soot://needs'))];
+    case 'stopped': return [button('Giao lại', 'primary', () => send(i)), edit, drop];
+    case 'sent': return i.work ? [button('Mở việc ở xưởng', '', () => atFactory(i))] : [];
+    case 'landed': return [i.release ? null : button('Đã phát hành', 'primary', () => act({ op: 'live', ref: i.ref }, 'Đã ghi là ra rồi.')), i.work ? button('Xem kết quả', '', () => atFactory(i)) : null];
+    case 'dropped': return [button('Mở lại', '', () => act({ op: 'reopen', ref: i.ref }, 'Đã mở lại.'))];
+    default: return [];
+  }
+}
+function versionPick(i) {
+  if (ENDED.includes(i.state) || !S.data.can_act) return S.data.versions.find(v => v.id === i.version)?.name ?? 'Chưa xếp';
+  const pick = el('select', { 'aria-label': 'Phiên bản', id: `v-${i.ref}` }, el('option', { value: '' }, 'Chưa xếp'), ...open().map(v => el('option', { value: v.id }, v.name)));
+  pick.value = i.version ?? '';
+  pick.addEventListener('change', () => act({ op: 'move', ref: i.ref, version: pick.value || null }, 'Đã chuyển.'));
+  return pick;
+}
+function row(i) {
+  const shown = S.open === i.ref;
+  return el('li', { 'data-row': i.ref }, el('div', { class: 'line' }, el('span', { class: 'kind' }, W.KIND[i.kind]),
+    button(i.title, 'open', () => { S.open = shown ? null : i.ref; S.form = null; say(''); ui.draw(); }, { 'aria-expanded': String(shown) }), badge(i)),
+  shown ? el('div', { class: 'more' }, isOpen('item', i.ref) ? itemForm() : [
+    i.note ? el('p', {}, i.note) : null, i.detail ? el('p', { class: 'muted' }, i.detail) : null,
+    facts([['Phiên bản', versionPick(i)], ['Xong khi', i.done_when], ['Kho mã', i.repo], ['Từ', W.FROM[i.source]]]), el('div', { class: 'buttons' }, ...can(...buttonsOf(i)))]) : null);
+}
+const rows = list => el('ul', { class: 'rows' }, ...list.map(row));
+
+// ---------- forms ----------
+function itemForm() {
+  const isNew = !S.form.ref, save = toFactory => {
+    const { kind, title, detail, done_when, version, only } = S.draft, repo = S.draft.repo || (isNew && !S.wide && CODE.includes(kind) ? only : '');
+    if (!title.trim()) { say('Ghi việc cần làm trước đã.', true); return $('f-title').focus(); }
+    return act({ op: isNew ? 'add' : 'edit', ref: S.form.ref, send: toFactory, item: { kind, title: title.trim(), detail, done_when, repo: repo || null, version: version || null } }, toFactory ? 'Đã giao xưởng.' : 'Đã lưu.');
+  };
+  return el('div', { class: `form ${isNew ? 'card' : ''}` },
+    field('title', 'Việc cần làm', 'input', { maxlength: '140', placeholder: 'Ví dụ: chọn nhạc nền cho thiệp' }),
+    el('div', { class: 'chips', role: 'group', 'aria-label': 'Loại việc' }, ...Object.entries(W.KIND).map(([k, t]) => button(t, '', () => { S.draft.kind = k; ui.draw(); }, { 'aria-pressed': String(S.draft.kind === k) }))),
+    S.wide ? [field('detail', 'Nói rõ hơn', 'textarea', { maxlength: '4000' }), field('done_when', 'Xong khi (mỗi dòng một điều)', 'textarea', { placeholder: 'Bạn nhìn vào đâu để biết là xong', maxlength: '1000' }),
+      el('div', { class: 'pair' }, choose('version', 'Phiên bản', [['', 'Chưa xếp'], ...open().map(v => [v.id, v.name])]), choose('repo', 'Kho mã', [['', S.data.repos.length ? 'Để xưởng chọn' : 'Chưa khai kho nào'], ...S.data.repos.map(r => [r.place, r.place])]))] : null,
+    el('div', { class: 'buttons' }, isNew || EDITABLE.includes(S.draft.state) ? button('Lưu và giao xưởng', 'primary', () => save(true)) : null, button('Lưu', '', () => save(false)),
+      S.wide ? null : button('Thêm chi tiết', 'quiet', () => { S.wide = true; ui.draw(); }), cancel()));
+}
+const openVersion = v => openForm('version', v?.id, { name: '', goal: '', target: '', ...v }, { focus: 'name' });
+function versionForm() {
+  const id = S.form.ref, next = S.data.repos.filter(r => r.factory?.next?.version), save = () => {
+    const { name, goal, target } = S.draft;
+    if (!name.trim()) { say('Đặt tên phiên bản trước đã.', true); return $('f-name').focus(); }
+    return act({ op: id ? 'version_edit' : 'version_add', id, version: { name: name.trim(), goal: (goal ?? '').trim(), target: target || null } }, 'Đã lưu phiên bản.');
+  };
+  return el('div', { class: 'form card' }, el('div', { class: 'pair' }, field('name', 'Tên phiên bản', 'input', { maxlength: '40', placeholder: '1.24' }), field('target', 'Muốn ra ngày', 'input', { type: 'date' })),
+    field('goal', 'Người dùng được gì', 'input', { maxlength: '160' }), next.length ? el('p', { class: 'small muted' }, `Đây là kế hoạch của bạn. Số bản thật do xưởng tính lúc phát hành, bản kế tiếp dự kiến là ${next.map(r => (next.length > 1 ? `${r.place} ${r.factory.next.version}` : r.factory.next.version)).join(', ')}.`) : null,
+    el('div', { class: 'buttons' }, button('Lưu', 'primary', save), id && !itemsOf(id).length ? sure('Xóa phiên bản', 'Bấm lần nữa để xóa', () => act({ op: 'version_remove', id }, 'Đã xóa phiên bản.')) : null, cancel()));
+}
+
+// ---------- the tab ----------
+const waits = () => S.data.items.filter(i => ['asking', 'stopped', 'idea'].includes(i.state)).sort(byState);
+function waiting() {
+  const list = waits(), o = S.data.offer;
+  if (!list.length && !o) return null;
+  return el('section', { 'aria-label': 'Chờ bạn' }, el('h2', {}, 'Chờ bạn'), el('ul', { class: 'rows' }, o ? repos.offered(o) : null, ...list.map(i => el('li', { class: 'line', 'data-row': `w-${i.ref}` },
+    el('div', { class: 'grow' }, el('div', {}, i.title), el('div', { class: 'small muted' }, i.note || `${W.STATE[i.state][0]} · ${W.FROM[i.source]}`)), el('div', { class: 'buttons' }, ...can(...buttonsOf(i).slice(0, i.state === 'idea' ? 2 : 1)))))));
+}
+function block(v) {
+  if (isOpen('version', v.id)) return versionForm();
+  const items = itemsOf(v.id), over = items.filter(i => ENDED.includes(i.state)).length, ready = items.filter(i => i.state === 'planned'), out = v.state === 'out';
+  const when = out ? `ra ngày ${W.day(v.out_at)}${v.number && v.number !== v.name ? `, bản ${v.number}` : ''}` : v.target ? `muốn ra ${W.day(v.target)}` : '';
+  return el('section', { class: 'version', 'aria-label': `Phiên bản ${v.name}` },
+    el('header', {}, el('div', { class: 'grow' }, el('h2', {}, `Phiên bản ${v.name}`), el('p', { class: 'muted' }, [v.goal, when, items.length ? `${over}/${items.length} đã ra` : ''].filter(Boolean).join(' · '))),
+      ...(out ? [] : can(ready.length ? button(`Giao ${ready.length} việc chưa giao`, '', () => act({ op: 'send', refs: ready.map(i => i.ref) }, `Đã giao xưởng ${ready.length} việc.`)) : null,
+        items.length && items.every(i => ENDED.includes(i.state) || i.state === 'landed' && !i.release) ? button('Phiên bản này đã ra', 'primary', () => act({ op: 'version_out', id: v.id }, `Đã ghi là phiên bản ${v.name} đã ra.`)) : null, button('Sửa phiên bản', 'quiet', () => openVersion(v))))),
+    items.length ? el('div', { class: 'bar', 'aria-hidden': 'true' }, ...items.toReversed().map(i => el('i', { class: i.state }))) : null,
+    items.length ? rows(items) : el('p', { class: 'muted' }, 'Chưa có việc nào. Thêm việc mới, hoặc chuyển một việc chưa xếp vào đây.'));
+}
+function draw() {
+  const out = S.data.versions.filter(v => v.state === 'out'), loose = itemsOf(null), dropped = S.data.items.filter(i => i.state === 'dropped');
+  if (!S.data.versions.length && !S.data.items.length && !S.form && !S.data.offer) return [el('div', { class: 'empty' }, el('h2', {}, 'Chưa có việc nào'), el('p', {}, 'Ghi một việc đội muốn làm: tính năng, lỗi, video, bài viết. Xưởng làm xong thì kết quả về đây.'), ...can(button('Thêm việc', 'primary', () => openItem())))];
+  return [isOpen('item') ? itemForm() : null, isOpen('version') ? versionForm() : null, waiting(), ...open().map(block),
+    loose.length ? el('section', { 'aria-label': 'Chưa xếp' }, el('h2', {}, 'Chưa xếp phiên bản'), rows(loose)) : null,
+    out.length ? fold('out', `Đã ra (${out.length})`, ...out.map(block)) : null, dropped.length ? fold('dropped', `Đã bỏ (${dropped.length})`, rows(dropped)) : null];
+}
+return { label: 'Phiên bản', draw, waits: () => waits().length + (S.data.offer ? 1 : 0), buttons: () => [button('Phiên bản mới', '', () => openVersion()), button('Thêm việc', 'primary', () => openItem())] };
+})();

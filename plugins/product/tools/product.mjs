@@ -2,7 +2,7 @@
 import { pathToFileURL } from 'node:url';
 import { ProductError, fail, storage } from './lib/base.mjs';
 import { item_propose, product_action } from './lib/items.mjs';
-import { items_watch } from './lib/watch.mjs';
+import { items_watch, look } from './lib/watch.mjs';
 import { product_get, product_view } from './lib/view.mjs';
 import { offer } from './lib/brief.mjs';
 
@@ -12,7 +12,7 @@ export const TOOLS = { product_view, product_get, product_action, item_propose, 
 
 export async function run(name, ctx, { env = process.env, store, now = Date.now(), fetchImpl = fetch } = {}) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : fail('invalid_request', `Unknown tool ${name}.`);
-  return tool(ctx?.input && typeof ctx.input === 'object' ? ctx.input : {}, { store: store ?? storage(env, fetchImpl), now, fetchImpl, env, ctx: ctx ?? {} });
+  return tool(ctx?.input && typeof ctx.input === 'object' ? ctx.input : {}, { store: store ?? storage(env, fetchImpl), look, now, fetchImpl, env, ctx: ctx ?? {} });
 }
 
 async function readStdin() {

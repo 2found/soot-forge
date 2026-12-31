@@ -1,6 +1,8 @@
 // The product's card for the factory: what it is, its versions, where the code is and how it goes out. One row, `brief`, made again after every
 // change; a team opens it to its factory with a share, so a request typed there needs no second telling. Words of the team,
-// never an order: the factory connects a repository and changes its settings only with a person's yes.
+// never an order: the factory connects a repository, releases and changes settings (`asks`) only with a person's yes.
+import { briefAsks } from './asks.mjs';
+import { readPlaces, versionReported } from './releases.mjs';
 import { eq, fail, inList, iso, setState, getState, textOf, webUrl } from './base.mjs';
 
 export const HOW = ['factory', 'ci', 'person', 'none'];
@@ -30,25 +32,35 @@ export function profileOf(p) {
   return { product: textOf(p?.product, 80, 'Tên sản phẩm'), about: textOf(p?.about, 300, 'Sản phẩm là gì'), version_now: textOf(p?.version_now, 40, 'Bản đang chạy'), version_rule: textOf(p?.version_rule, 200, 'Cách đánh số') };
 }
 
+const slug = remote => /[/:]([^/:]+\/[^/:]+?)(?:\.git)?\/?$/.exec(remote ?? '')?.[1].toLowerCase() ?? null, last = path => path?.split('/').filter(Boolean).at(-1) ?? null;
+/** What the factory calls each repository written here: by its name, else by its address. Each of the factory's is met once. */
+export function matched(repos, places) {
+  const out = new Map(), free = new Set(places), meet = same => { for (const r of repos) { const p = !out.has(r.place) && [...free].find(x => same(r, x)); if (p) { out.set(r.place, p); free.delete(p); } } };
+  meet((r, p) => r.place === p.place);
+  meet((r, p) => !!p.repo && (p.repo.includes('/') ? slug(r.remote) === p.repo.toLowerCase() : last(r.folder) === p.repo));
+  return out;
+}
+
 const KEY = [eq('key', 'brief')];
 export const readBrief = store => store.one('brief', KEY);
 /** What the factory would still have to ask before it can build and release. */
-export function missingOf(brief, repos) {
-  const out = [];
-  if (!repos.length) out.push('repos');
-  if (repos.some(r => !r.remote && !r.folder)) out.push('source');
-  if (repos.some(r => !r.deploy_how)) out.push('deploy');
+export function missingOf(brief, repos, places = []) {
+  const out = [], theirs = matched(repos, places);
+  if (!repos.length && !places.length) out.push('repos');
+  if (repos.some(r => !r.remote && !r.folder && !theirs.has(r.place))) out.push('source');
+  if (repos.some(r => !r.deploy_how && !theirs.get(r.place)?.settings.flow)) out.push('deploy');
   if (!brief?.version_now) out.push('version');
   return out;
 }
-const served = r => ({ id: r.place, kind: r.remote ? 'git' : 'folder', remote: r.remote, folder: r.folder, machine: r.machine, about: r.about, base: r.base, production: r.production, check: r.checks ?? [],
+const served = (r, p) => ({ id: r.place, kind: r.remote ? 'git' : 'folder', remote: r.remote, folder: r.folder, machine: r.machine, about: r.about, base: p?.settings.base ?? r.base, production: p?.settings.production ?? r.production, check: r.checks ?? [],
   deploy: { how: r.deploy_how ?? 'unknown', steps: r.deploy_steps, environments: r.environments ?? [], rollback: r.rollback, needs: r.needs } });
 
 /** Write the card again from the tables, with `set` laid over what the owner typed about the product. */
 export async function refreshBrief({ store, now, env }, set = {}) {
-  const had = await readBrief(store), repos = await store.query('repos', [], { order: 'place' }), next = (await store.query('versions', [inList('state', ['active', 'planned'])], { order: 'no' })).sort((a, b) => (b.state === 'active') - (a.state === 'active'))[0];
-  const typed = { product: had?.product ?? env.SOOT_TEAM ?? null, about: had?.about ?? null, version_now: had?.version_now ?? null, version_rule: had?.version_rule ?? null, ...set };
-  const row = { form: 1, ...typed, version_next: next?.name ?? null, version_goal: next?.goal ?? null, repos: repos.map(served), missing: missingOf(typed, repos), at: iso(now) };
+  const had = await readBrief(store), places = await readPlaces(store), repos = await store.query('repos', [], { order: 'place' }), next = (await store.query('versions', [inList('state', ['active', 'planned'])], { order: 'no' })).sort((a, b) => (b.state === 'active') - (a.state === 'active'))[0];
+  const typed = { product: had?.product ?? env.SOOT_TEAM ?? null, about: had?.about ?? null, version_now: had?.version_now ?? null, version_rule: had?.version_rule ?? null, ...set }, reported = versionReported(places), theirs = matched(repos, places);
+  if (reported) typed.version_now = reported; // the factory knows; what was typed is older
+  const row = { form: 1, ...typed, version_next: next?.name ?? null, version_goal: next?.goal ?? null, repos: repos.map(r => served(r, theirs.get(r.place))), missing: missingOf(typed, repos, places), asks: briefAsks(await store.query('state', [])), at: iso(now) };
   if (had) await store.update('brief', had.id, row); else await store.insert('brief', { key: 'brief', ...row });
   return row;
 }

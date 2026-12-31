@@ -6,6 +6,11 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 ## Unreleased
 
 - **small-business: see how your product runs.** A new page, **Kinh doanh › Cách vận hành**, says each flow as one sentence: when it happens, what the team does, what you decide, what comes of it. Press a flow for its steps and what is still missing, or ask your team to change it. The team can add lines of its own to a flow, or a page of its own that opens from it. With the next Soot it also shows when each flow last ran, what failed, what waits for you, and what it read, changed and sent out in 14 days.
+- **product: an item says which release has it.** It reads "Đã gộp, chờ bản 1.22.1" and then "Đã ra ở bản 1.22.1", by the factory's own numbers; a release that is taken back brings its items back. Needs a Soot later than 0.37.0 on the factory's machine.
+- **product: git and release settings are on the page.** On **Kho mã**, three questions a repository: which way the code goes (only main, develop to main, with staging, or pull requests into main), whether a pull request merges by itself, and whether a release goes out by itself. The schedule and the numbering are there too. The factory puts what you ask for in Cần bạn, and only your yes there changes it.
+- **product: a tab for releases.** What customers use, what is going out, what gathers for the next release and those before, for each repository. **Đề nghị phát hành** has the factory ask for your yes in Cần bạn. Repositories the factory works in show by themselves.
+- **product: the page leaves what you type alone.** It no longer draws itself again under an open form, keeps the keyboard's place after a press, and asks once more before a repository or a version is removed. When nothing follows the factory by itself, the page says so and offers **Hỏi xưởng ngay**.
+- **product: the factory finds the team's record from the first watch**, before anything was typed, and events older than a month are forgotten.
 
 ## 0.39.0 — 2026-12-31
 

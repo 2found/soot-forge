@@ -38,8 +38,9 @@ They meet at two narrow places, both inside one team (`in_team`), and each works
 The factory makes more than code: a video, a page, pictures, anything its coding agent can do. Only the title is needed; a
 repository and a version are filled when there are some, and nothing is refused for its kind.
 
-An item with code is `live` when every repository its work changed has released it; any other is done when its result is handed over. A version is `out` when all of its items are `live`
-or `dropped`. Both are worked out from releases, never typed.
+An item with code is `live` when the factory tells of a live release that has its work; any other is done when its result is
+handed over. A version is the owner's plan: they close it once all of its items are out, and it keeps the numbers it went out
+in. The number of a release is the factory's and is never typed here.
 
 ## Between the team and the factory
 
@@ -48,7 +49,8 @@ or `dropped`. Both are worked out from releases, never typed.
  product (role desk)                           product (role factory)
    items_send ── task: tasks.send ───────────▶ the factory's own inbox, as from any team
    items_watch ◀─ tasks.read (question, answer)
-   factory_events ◀─ data.insert, a share ──── releases_report: soot factory release --json
+   factory_events ◀─ a share ───────────────── each look at a repository's releases, when it changed
+   brief.asks ── a share ────────────────────▶ read every two minutes, no model: a card in Cần bạn
 ```
 
 - **Work goes by ordinary work mail.** A team without the plugin still asks the factory as before.
@@ -58,11 +60,13 @@ or `dropped`. Both are worked out from releases, never typed.
   reads it as text.
 - **Sending is one press, never a loop.** The `request_id` is fixed by the item, so two presses are one piece of work. A team may
   send 20 pieces a day to another team: what does not fit stays unsent and the page says so.
-- **A request has a different task id on each machine.** What both know is its `request_id`, so releases are matched by that.
-- **The factory's machine reports**, with no model, every few minutes and only what changed. Machine off: the page keeps the last
-  report and says how old it is.
+- **A request has a different task id on each machine.** A release names work
+  the factory began by its `request_id`, and work the team sent by the team's own task id (`items.work`).
+- **The factory's machine reports**, with no model: the runtime itself (2agent `docs/factory-product.md`), for no plugin scope
+  reads the book of releases. It sends the whole of one repository each time, so a word that was lost is made good by the next.
 - **Nothing a plugin says is a person's yes.** A question is answered in Cần bạn. A release is proposed, and the owner says yes
-  on the runtime's own card. The git flow of a repository is shown here and changed on the factory's side.
+  on the runtime's own card. Other git and release settings are asked for here (`brief.asks`)
+  and changed on the factory's side by the yes to its card, since the team's assistants can write the brief too.
 
 ## A wish typed in the factory's own chat
 
@@ -87,5 +91,4 @@ The owner, on the page. What a Soot proposes waits there, a bug too. An item tha
 3. `small-business` loses its build half and `product-loop` is removed, in one release: they must be updated together.
 4. Teams move over. Open builds are carried across by their `request_id`, so nothing is sent twice.
 
-Later, only if missed: applying a repository's settings from the team with one card, and the version on a task in the Việc screen.
-Both need the runtime.
+Later, only if missed: the version on a task in the Việc screen. It needs the runtime.

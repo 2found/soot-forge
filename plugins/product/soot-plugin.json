@@ -53,7 +53,7 @@
     ]
   },
   "storage": {
-    "version": 1,
+    "version": 2,
     "tables": [
       {
         "name": "items",
@@ -160,6 +160,11 @@
           {
             "name": "ended_at",
             "type": "timestamp"
+          },
+          {
+            "name": "release",
+            "type": "text",
+            "description": "Số bản mà việc này ra cùng, do xưởng báo; việc chưa ra thì là số dự kiến."
           }
         ]
       },
@@ -207,6 +212,11 @@
           {
             "name": "out_at",
             "type": "timestamp"
+          },
+          {
+            "name": "number",
+            "type": "text",
+            "description": "Số bản thật mà phiên bản này đã ra, do xưởng báo."
           }
         ]
       },
@@ -307,6 +317,14 @@
           {
             "name": "items",
             "type": "json"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "enum": [
+              "live",
+              "rolled_back"
+            ]
           }
         ]
       },
@@ -355,6 +373,11 @@
           {
             "name": "missing",
             "type": "json"
+          },
+          {
+            "name": "asks",
+            "type": "json",
+            "description": "Điều chủ đội đề nghị xưởng: phát hành ngay, hoặc đổi cài đặt git và phát hành. Xưởng hỏi người rồi mới làm."
           },
           {
             "name": "at",
@@ -481,7 +504,7 @@
     {
       "name": "product_get",
       "title": "Đọc hồ sơ sản phẩm",
-      "description": "What this team's product is, read before answering about it or asking the factory for work: version customers use now, versions planned with their goal, the repositories (where the code is, branches, checks, how it is deployed), missing (what nobody filled in yet: repos, source, deploy, version), and every open item with where it stands. A null is not known: say so, never guess.",
+      "description": "What this team's product is, read before answering about it or asking the factory for work: version customers use now, versions planned with their goal, the repositories (where the code is, branches, checks, how it is deployed), missing (what nobody filled in yet: repos, source, deploy, version), what the factory says of each repository (git and release settings, live, going out, gathering for the next), and every open item with where it stands and the release it goes with. A null is not known: say so, never guess.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -506,7 +529,7 @@
         "outside"
       ],
       "title": "Thao tác trang Sản phẩm",
-      "description": "The owner acting on the Sản phẩm page: add, edit, send, keep, drop, reopen, move or finish an item; versions; repositories; take or drop what was filled in for them. Only the page with an operator viewer may call it: a Soot is refused and uses item_propose or product_propose.",
+      "description": "The owner acting on the Sản phẩm page: add, edit, send, keep, drop, reopen, move or finish an item; versions; repositories; ask the factory for the next release or for other git and release settings; read the factory again; take or drop what was filled in for them. Only the page with an operator viewer may call it: a Soot is refused and uses item_propose or product_propose.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -529,7 +552,11 @@
               "repo_save",
               "repo_remove",
               "offer_take",
-              "offer_drop"
+              "offer_drop",
+              "release_ask",
+              "settings_ask",
+              "ask_withdraw",
+              "sync"
             ]
           },
           "ref": {
@@ -567,6 +594,17 @@
           },
           "repo": {
             "type": "object"
+          },
+          "settings": {
+            "type": "object",
+            "description": "Git and release settings to ask of the factory for place."
+          },
+          "what": {
+            "type": "string",
+            "enum": [
+              "release",
+              "settings"
+            ]
           }
         },
         "required": [

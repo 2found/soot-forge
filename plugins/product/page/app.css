@@ -8,6 +8,7 @@ h2 { font-size: 14px; }
 #head .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 #head .top .grow { min-width: 180px; }
 #state:empty { display: none; }
+#state:focus { outline: none; }
 #body { display: flex; flex-direction: column; gap: 24px; }
 section { display: flex; flex-direction: column; gap: 10px; }
 .small { font-size: 12px; }
@@ -41,8 +42,26 @@ dd { margin: 0; }
 .bar i.sent { background: var(--kit-muted); }
 .bar i.asking, .bar i.stopped { background: var(--kit-warning); }
 
+.warn { color: var(--kit-warning); }
+.repo.card { gap: 12px; }
+.repo ul.plain { margin: 0; }
+.git { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--kit-line); }
+.git h3 { margin: 0; }
+.ask { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--kit-well); border-radius: calc(var(--kit-radius) - 4px); }
+.tabs .badge { margin-left: 4px; }
+fieldset { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0 0 6px; font-weight: 600; }
+.form label.choice { flex-direction: row; align-items: flex-start; gap: 10px; padding: 8px 12px; border: 1px solid var(--kit-line); border-radius: calc(var(--kit-radius) - 4px); cursor: pointer; }
+.form label.choice.on { border-color: var(--kit-fg); }
+.choice input { min-height: 0; margin: 3px 0 0; accent-color: var(--kit-primary); }
+.choice .grow { display: flex; flex-direction: column; gap: 2px; }
+.choice .what { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-weight: 500; }
+.choice .small { font-size: 12px; color: var(--kit-muted); }
+
+button.danger { color: var(--kit-error); border-color: var(--kit-error); background: transparent; }
+
 .form { display: flex; flex-direction: column; gap: 10px; }
-.form input[type="text"], .form textarea { width: 100%; }
+.form input:not([type="radio"]), .form select, .form textarea { width: 100%; }
 .form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--kit-muted); }
 .form label > * { color: var(--kit-fg); font-size: 13px; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }

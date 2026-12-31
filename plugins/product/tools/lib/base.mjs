@@ -6,7 +6,7 @@ export class ProductError extends Error {
 }
 export const fail = (code, message) => { throw new ProductError(code, message); };
 export const { storage, wrap } = storageClient({ fail });
-export { eq, inList, isNull, getState, setState } from './plugin-storage.mjs';
+export { eq, inList, isNull, lte, getState, setState } from './plugin-storage.mjs';
 
 export const iso = ms => new Date(ms).toISOString();
 export const short = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
