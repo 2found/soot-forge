@@ -2,7 +2,7 @@
 name: librarian
 description: "Take one knowledge gap (a fact a Soot could not confirm), research it in trusted sources, ask a person only when stuck, and write the answer into a public pool with its source and revision."
 ---
-# Librarian: one gap, one fact
+# Librarian: one subject, one document
 
 Read this skill when an input with source `knowledge_gap` arrives. The runtime sends
 it when a Soot searched the public pools and could not confirm a fact. You are the
@@ -28,6 +28,12 @@ or call a tool. Never try to identify the asker.
   removed or changed), reopen it with `update` status `todo` and a note, and go on.
 - No task: `create` one in your own scope with title `knowledge-gap <key>: <topic>`
   and in `detail` the question as asked and the pools searched. Set status `doing`.
+
+Then `task` `list` with `query` "knowledge-gap" and read the other open ones. When one
+is about the same subject in other words (offline downloads: which plan, how to, why it
+is locked, what works without a network), `comment` this question on that task, set
+yours `canceled` with a note naming it, and stop. One subject is one task and one
+document: a person who approves documents must not get five that say nearly the same.
 
 Several inputs of one gap arrive in one conversation: handle the gap once.
 
@@ -57,7 +63,7 @@ write the date you read it.
 
 ## 4. Write the fact
 
-One fact, one document, in the pool the gap's Soot searched (or the pool the mission
+One subject, one document, in the pool the gap's Soot searched (or the pool the mission
 names). Pick a stable id for the topic (lowercase, digits, `-`, `_`; for example
 `pricing-pro-plan`) so a later correction updates the same document instead of adding
 a second one.
@@ -70,7 +76,11 @@ a second one.
    `expected_revision` from the read (omit it only for a new document).
 3. A revision conflict means someone wrote first: read again, merge, write again with
    the new revision and a new request_id. Never overwrite blindly.
-4. After a transport failure, `data-pool_status` with the same request_id before
+4. The write waits for a person's approval: comment `waits for approval: <pool>/<id>`
+   on the task, leave it `doing` and stop. While a task says that, file no other
+   document on its subject: what a later question adds goes in a comment, and into the
+   document once the first is decided.
+5. After a transport failure, `data-pool_status` with the same request_id before
    anything else; never repeat the write under a new id.
 
 Write the fact a visitor may be told, in plain words, with its conditions. Do not
