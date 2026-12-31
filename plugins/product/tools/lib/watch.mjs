@@ -19,7 +19,7 @@ const EVENTS = {
     if (!state || !request) throw new ProductError('invalid_request', 'work');
     const had = await store.one('items', [eq('request', request)]), kind = KINDS.includes(b.kind) ? b.kind : had?.kind ?? 'other';
     const repo = b.place && await known(store, String(b.place)) ? String(b.place) : had?.repo ?? null;
-    const set = { note: textOf(b.note, 600, 'note'), state: state === 'finished' ? finishedAs({ kind, repo }) : state, ...(['finished', 'dropped'].includes(state) ? { ended_at: iso(now) } : {}) };
+    const set = { note: textOf(b.note, 600, 'note'), ...(state === 'finished' ? finishedAs({ ...had, kind, repo }) : { state }), ...(['finished', 'dropped'].includes(state) ? { ended_at: iso(now) } : {}) };
     if (had) { if (!ENDED.includes(had.state)) { await store.update('items', had.id, set); if (OUT.includes(set.state)) over.add(had.version); } return; }
     const version = b.version ? await store.one('versions', [eq('name', String(b.version))]) : null;
     await insertNumbered(store, 'items', 'P', { title: textOf(b.title, 200, 'title') ?? request, kind, repo, version: version && version.state !== 'out' ? version.ref : null, source: 'factory', request, tries: 1, sent_at: iso(now), ...set });

@@ -22,9 +22,15 @@ doing. Each works without the other. Product loop still carries the changes appr
 | Xưởng đang làm | the factory has it |
 | Xưởng hỏi bạn | the factory waits for you; the answer is given in Cần bạn |
 | Bị dừng | it ended unfinished; **Giao lại** sends new work that is told of the last |
+| Xong, chờ gộp | finished code whose pull request is still open, or that waits to be merged |
 | Xong, chờ phát hành | finished code that people do not have yet |
 | Đã gộp, chờ bản 1.22.1 | the same, and the factory says which release has it; the number is planned until that release is out |
 | Đã ra ở bản 1.22.1, Đã ra, Xong | people have it; the result was handed over |
+
+**Merged or not, with the proof.** An item whose code went to a repository on GitHub shows its pull request, on its line and
+when it is opened: waiting, merged, or closed. A repository without GitHub has the commit on its branch instead. Both are what git
+and GitHub say, never the worker's word. A version is not ready while a pull request of it is open, and an item whose pull request
+somebody closed comes back to you as *Bị dừng*.
 
 **Never twice.** An item names its work. A second press, or a press after an answer that got lost, finds the work that is
 there. **Only the owner sends.** A Soot proposes (`item_propose`) or fills in the code's details (`product_propose`), and
@@ -50,7 +56,7 @@ The factory's machine holds them; the page shows them and asks for others. **Đ�
 
 | Question | Answers |
 | --- | --- |
-| Mã đi đường nào? | *Chỉ main* (`trunk`): work goes straight in, no pull request. *develop → main* (`develop`): a pull request into develop, released from main. *develop → staging → main* (`staging`): the same with a try on staging. *Pull request vào main* (`review`): for a repository shared with others. The branches can have other names |
+| Mã đi đường nào? | *Chỉ main* (`trunk`): a pull request into main, released from main too. *develop → main* (`develop`): a pull request into develop, released from main. *develop → staging → main* (`staging`): the same with a try on staging. *Pull request vào main* (`review`): for a repository shared with others. The branches can have other names. A repository that is not on GitHub has no pull requests: finished work becomes a commit on the branch work goes to |
 | Pull request tự gộp? | yes, once its checks pass; or it waits for a person |
 | Được tự phát hành cho khách? | no, you are asked first; the factory's reviewer looks instead of you; or it goes out by the schedule. One answer for all repositories of the team |
 

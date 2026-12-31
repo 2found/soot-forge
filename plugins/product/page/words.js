@@ -10,6 +10,8 @@ const words = (() => {
   };
   /** With the number of the release it goes or went out in. */
   const IN = { landed: v => `Đã gộp, chờ bản ${v}`, live: v => `Đã ra ở bản ${v}` };
+  /** Finished work whose code is not in, and where a pull request or a commit stands. */
+  const UNMERGED = ['Xong, chờ gộp', 'warning'], PROOF = { waits: 'chưa gộp', open: 'đang chờ gộp', closed: 'đã đóng, chưa gộp', in: 'đã gộp' };
   const GOING = { fixing: 'đang được sửa gấp', frozen: 'đã chốt, sắp ra', releasing: 'đang ra' };
   const BLOCKED = {
     no_factory: 'chưa xưởng nào được làm trong kho này', no_github: 'kho cần có trên GitHub', no_production: 'trên GitHub chưa có nhánh khách dùng', no_workflow: 'chưa có workflow phát hành',
@@ -42,7 +44,7 @@ const words = (() => {
   // ---------- git and release settings ----------
   /** The ways code travels: its branches as people say them, the name the Soot app has for it, and what happens. `b` work, `p` live. */
   const FLOW = {
-    trunk: { way: (b, p) => `Chỉ ${p}`, name: 'Vào thẳng bản chính', tag: 'Đơn giản nhất', says: (b, p) => `Việc xong vào thẳng ${p}, phát hành cũng từ ${p}. Không có pull request.` },
+    trunk: { way: (b, p) => `Chỉ ${p}`, name: 'Vào thẳng bản chính', tag: 'Đơn giản nhất', says: (b, p) => `Việc xong vào ${p} bằng pull request, phát hành cũng từ ${p}.` },
     develop: { way: (b, p) => `${b} → ${p}`, name: 'Gom lại rồi ra', tag: 'Thông dụng nhất', says: (b, p) => `Việc xong vào ${b} bằng pull request, phát hành từ ${p}.` },
     staging: { way: (b, p) => `${b} → staging → ${p}`, name: 'Thử trước rồi mới ra', says: (b, p) => `Như trên, thêm một bước thử ở staging trước khi vào ${p}.` },
     review: { way: (b, p) => `Pull request vào ${p}`, name: 'Người xem rồi mới gộp', says: (b, p) => `Mỗi việc là một pull request vào ${p}, phát hành từ ${p}. Hợp với kho làm chung với người khác.` },
@@ -61,6 +63,6 @@ const words = (() => {
     [pr ? 'Pull request tự gộp' : 'Việc xong tự gộp', MERGE[s.merge]], ['Tự phát hành', APPROVE[s.approve]], ['Khi nào ra', whenLine(s)], ['Đánh số', NUMBER[s.version]], ['Dựng bản ở', BY[s.by]], ['Lệnh phải đạt trước khi gộp', s.check?.split('\n').join('; ')],
   ].filter(([, v]) => v);
   const NAME = { flow: 'mã đi đường nào', base: 'nhánh làm việc', production: 'nhánh khách dùng', merge: 'tự gộp', approve: 'tự phát hành', when: 'khi nào ra', on: 'ngày ra', at: 'giờ ra', version: 'cách đánh số', tag: 'chữ đứng trước số', by: 'nơi dựng bản', check: 'lệnh phải đạt trước khi gộp' };;
-  return { day, time, KIND, STATE, IN, GOING, RELEASE, BLOCKED, REFUSED, COPY, WHY_COPY, WRITE, FROM, HOW, MISSING, FLOW, TWO, DAYS, MERGE, APPROVE, WHEN, BY, NUMBER, NAME, whenLine, settingLines };
+  return { day, time, KIND, STATE, IN, UNMERGED, PROOF, GOING, RELEASE, BLOCKED, REFUSED, COPY, WHY_COPY, WRITE, FROM, HOW, MISSING, FLOW, TWO, DAYS, MERGE, APPROVE, WHEN, BY, NUMBER, NAME, whenLine, settingLines };
 })();
 if (typeof module !== 'undefined') module.exports = words;

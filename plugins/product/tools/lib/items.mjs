@@ -5,7 +5,7 @@ import { answerOf, readWork, sendWork, stateOfWork } from './factory.mjs';
 import { requestText } from './request.mjs';
 import { dropOffer, matched, profileOf, refreshBrief, saveRepo, takeOffer } from './brief.mjs';
 import { askRelease, askSettings } from './asks.mjs';
-import { known, placeNamed, readPlaces, releasesOf } from './releases.mjs';
+import { closed, known, landing, placeNamed, readPlaces, releasesOf, unmerged } from './releases.mjs';
 import { REPO_OPS } from './repos.mjs';
 
 export const KINDS = ['feature', 'bug', 'video', 'content', 'other'], STATES = ['idea', 'planned', 'sent', 'asking', 'stopped', 'landed', 'live', 'done', 'dropped'];
@@ -25,11 +25,11 @@ async function fieldsOf(store, i) {
 }
 
 /** The end of finished work: code waits for its release, anything else is handed over and done. */
-export const finishedAs = item => (item.repo || ['feature', 'bug'].includes(item.kind) ? 'landed' : 'done');
+export const finishedAs = item => (item.repo || ['feature', 'bug'].includes(item.kind) ? landing(item) : { state: 'done' });
 export const nameOf = (item, tries) => `${item.ref}${tries > 1 ? `-${tries}` : ''}`;
 export async function settle(store, item, task, more = {}) {
-  const s = stateOfWork(task), state = s.state === 'finished' ? finishedAs(item) : s.state;
-  const set = { state, note: s.note, work: task.id, ...(typeof more === 'function' ? (state === item.state ? {} : more(['landed', 'done'].includes(state))) : more) };
+  const s = stateOfWork(task), is = { note: s.note, ...(s.state === 'finished' ? finishedAs(item) : { state: s.state }) }, { state } = is;
+  const set = { ...is, work: task.id, ...(typeof more === 'function' ? (state === item.state ? {} : more(['landed', 'done'].includes(state))) : more) };
   if (Object.keys(set).some(k => (item[k] ?? null) !== (set[k] ?? null))) await store.update('items', item.id, set);
   return { ...item, ...set };
 }
@@ -47,7 +47,7 @@ async function sendOne(deps, item) {
   if (item.state === 'stopped' && item.work) {
     const got = await readWork(deps, item.work);
     if (got.why) return { ref: item.ref, note: got.note, why: got.why };
-    if (got.task && stateOfWork(got.task).state !== 'stopped') { const s = await settle(store, item, got.task); return { ref: item.ref, state: s.state }; } // it went on meanwhile
+    if (got.task && stateOfWork(got.task).state !== 'stopped' && !closed(item)) { const s = await settle(store, item, got.task); return { ref: item.ref, state: s.state }; } // it went on meanwhile
     before = { id: item.work, said: short(answerOf(got.task?.reply).text || item.note || 'nothing', 1500) };
     tries += 1;
   }
@@ -55,7 +55,7 @@ async function sendOne(deps, item) {
   // What customers or an assistant wrote stays unsaid, so the factory asks before anything leaves its copy.
   const out = await sendWork(deps, { request: nameOf(item, tries), title: item.title, detail: requestText(item, { version, repo, before }), ...(item.source === 'person' ? { guest: false } : {}) });
   if (!out.task) { await store.update('items', item.id, { note: out.note, ...(item.state === 'idea' ? { state: 'planned' } : {}) }); return { ref: item.ref, note: out.note, why: out.why }; }
-  const s = await settle(store, item, out.task, { tries, sent_at: iso(now), ended_at: null });
+  const s = await settle(store, { ...item, proof: null }, out.task, { tries, sent_at: iso(now), ended_at: null, proof: null });
   if (version?.state === 'planned') await store.update('versions', version.id, { state: 'active' });
   return { ref: item.ref, state: s.state, ...(out.kept ? { note: 'Xưởng đã nhận việc này từ trước, theo lời cũ. Muốn đổi thì nhắn ở việc đó.' } : {}) };
 }
@@ -81,8 +81,9 @@ async function saveVersion({ store }, v) {
 }
 
 const itemsIn = (store, ref) => store.query('items', [eq('version', ref)]), counts = items => items.filter(i => i.state !== 'dropped');
-/** All of a version is made: what is not out yet only waits for its release. */
-export const ready = items => { const its = counts(items); return its.length > 0 && its.every(i => ENDED.includes(i.state) || i.state === 'landed'); };
+const made = i => ENDED.includes(i.state) || i.state === 'landed' && !unmerged(i);
+/** All of a version is made and merged: what is not out yet only waits for its release. */
+export const ready = items => { const its = counts(items); return its.length > 0 && its.every(made); };
 /** It keeps the numbers it went out in. */
 async function close(d, v, items) {
   await d.store.update('versions', v.id, { state: 'out', out_at: iso(d.now), number: [...new Set(counts(items).map(i => i.release).filter(Boolean))].join(', ') || null });
@@ -109,13 +110,13 @@ const OPS = {
   // Work that ended unfinished stays named, so sending it again is a new try and never the old, ended one.
   async reopen(p, d) { const i = await itemOf(d.store, p.ref); mustBe(i, ['dropped'], 'Việc này đã đổi. Trang đã đọc lại.'); await d.store.update('items', i.id, { state: i.work ? 'stopped' : 'planned', ended_at: null }); return {}; },
   async move(p, d) { const i = await itemOf(d.store, p.ref); mustBe(i, STATES.filter(s => !ENDED.includes(s)), 'Việc này đã xong.'); if (p.version) { const v = await versionOf(d.store, p.version); if (v.state === 'out') fail('stale', 'Phiên bản này đã ra rồi.'); } await d.store.update('items', i.id, { version: p.version || null }); return {}; },
-  async live(p, d) { const i = await itemOf(d.store, p.ref); mustBe(i, ['landed'], 'Việc này chưa xong ở xưởng.'); await d.store.update('items', i.id, { state: 'live', ended_at: iso(d.now) }); await followVersions(d, [i.version]); return {}; },
+  async live(p, d) { const i = await itemOf(d.store, p.ref); mustBe(i, ['landed'], 'Việc này chưa xong ở xưởng.'); if (unmerged(i)) fail('stale', 'Mã của việc này chưa gộp nên chưa thể ra.'); await d.store.update('items', i.id, { state: 'live', ended_at: iso(d.now) }); await followVersions(d, [i.version]); return {}; },
   async version_add(p, d) { const ref = await insertNumbered(d.store, 'versions', 'V', { ...await saveVersion(d, p.version), state: 'planned' }); await refreshBrief(d); return { ref }; },
   async version_edit(p, d) { const v = await versionOf(d.store, p.id); mustBe(v, ['planned', 'active'], 'Phiên bản này đã ra rồi.'); await d.store.update('versions', v.id, await saveVersion(d, p.version)); await refreshBrief(d); return {}; },
   async version_out(p, d) {
     const v = await versionOf(d.store, p.id), items = await itemsIn(d.store, v.ref);
     mustBe(v, ['planned', 'active'], 'Phiên bản này đã ra rồi.');
-    const left = items.filter(i => !ENDED.includes(i.state) && i.state !== 'landed');
+    const left = items.filter(i => !made(i));
     if (!ready(items)) fail('open_items', left.length ? `Còn ${left.length} việc chưa xong. Chuyển sang phiên bản khác, hoặc bỏ, rồi bấm lại.` : 'Phiên bản này chưa có việc nào xong.');
     await d.store.update('items', [eq('version', v.ref), eq('state', 'landed')], { state: 'live', ended_at: iso(d.now) });
     await close(d, v, items);

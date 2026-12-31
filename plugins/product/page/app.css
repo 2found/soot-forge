@@ -32,6 +32,7 @@ button.open:hover { background: transparent; text-decoration: underline; text-un
 dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; }
 dt { color: var(--kit-muted); }
 dd { margin: 0; }
+ul.bare { padding: 0; list-style: none; }
 
 .version > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .version > header .grow { min-width: 200px; }

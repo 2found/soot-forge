@@ -34,7 +34,7 @@ function form(r) {
   return el('div', { class: 'form' },
     pick('flow', '1. Mã đi đường nào?', FLOWS.map(f => [f, W.FLOW[f].way(base, main), W.FLOW[f].tag, W.FLOW[f].says(base, main)]), { changed: changeFlow }),
     el('div', { class: 'pair' }, two(d.flow) ? field('base', 'Nhánh làm việc', 'input', { maxlength: '100', placeholder: 'develop' }) : null, field('production', two(d.flow) ? 'Nhánh khách dùng' : 'Tên nhánh', 'input', { maxlength: '100', placeholder: 'main' })),
-    pick('merge', d.flow === 'trunk' ? '2. Việc xong tự vào nhánh chính?' : '2. Pull request tự gộp?', Object.entries(W.MERGE)),
+    pick('merge', '2. Pull request tự gộp?', Object.entries(W.MERGE), { note: 'Kho không có trên GitHub thì không có pull request: việc xong thành một commit trên nhánh làm việc.' }),
     pick('approve', '3. Được tự phát hành cho khách?', Object.entries(W.APPROVE), { note: `Chung cho mọi kho của đội này.${d.approve ? '' : ' Không chọn thì giữ như đội đang đặt.'}` }),
     d.approve === 'auto' && d.when === 'manual' ? el('p', { class: 'warn' }, 'Lịch đang là chỉ khi có người bấm, nên bản sẽ không tự ra.') : null,
     more, el('p', { class: 'small muted' }, 'Trong khoảng hai phút sẽ có một thẻ ở Cần bạn. Bạn đồng ý ở đó thì mới đổi.'),

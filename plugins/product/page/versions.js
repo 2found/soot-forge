@@ -5,9 +5,17 @@ const W = words, { S, $, el, say, button, sure, can, needs, facts, fold, act, op
 const CODE = ['feature', 'bug'], EDITABLE = ['idea', 'planned', 'stopped'];
 const ENDED = ['live', 'done', 'dropped'], ORDER = ['asking', 'stopped', 'sent', 'planned', 'idea', 'landed', 'live', 'done', 'dropped'];
 const byState = (a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state);
-const badge = i => { const [label, tone] = W.STATE[i.state]; return el('span', { class: `badge ${tone}` }, i.release && W.IN[i.state] ? W.IN[i.state](i.release) : label); };
+/** Finished, and its code is not in yet. */
+const unmerged = i => i.state === 'landed' && !!i.proof?.some(p => ['waits', 'open'].includes(p.state));
+const badge = i => { const [label, tone] = unmerged(i) ? W.UNMERGED : W.STATE[i.state]; return el('span', { class: `badge ${tone}` }, i.release && W.IN[i.state] ? W.IN[i.state](i.release) : label); };
 const open = () => S.data.versions.filter(v => v.state !== 'out');
 const itemsOf = id => S.data.items.filter(i => (i.version ?? null) === id && i.state !== 'dropped').sort(byState);
+const pull = p => { const n = /\/pull\/(\d+)/.exec(p.url)?.[1], name = n ? `PR #${n}` : 'Pull request'; return el('a', { href: p.url, title: `${name} ${W.PROOF[p.state]}`, onclick: e => { e.preventDefault(); soot.open(p.url); } }, name); };
+/** What shows that the code went in: the pull request, or the commit where there is none. */
+const proofs = i => i.proof?.length ? el('ul', { class: 'bare' }, ...i.proof.map(p => {
+  const base = S.data.repos.find(r => r.factory?.place === p.place)?.factory.settings.base ?? 'nhánh làm việc', says = `${W.PROOF[p.state]}${p.state === 'closed' ? '' : ` vào ${base}`}`;
+  return el('li', {}, i.proof.length > 1 ? `${p.place}: ` : '', ...(p.url ? [pull(p), ` ${says}`] : [says[0].toUpperCase() + says.slice(1), p.commit ? `, commit ${p.commit}` : '']));
+})) : null;
 const atFactory = i => soot.open(`soot://task/${encodeURIComponent(i.work)}`);
 
 // ---------- one item ----------
@@ -22,7 +30,7 @@ function buttonsOf(i) {
     case 'asking': return [button('Trả lời ở Cần bạn', 'primary', () => soot.open('soot://needs'))];
     case 'stopped': return [button('Giao lại', 'primary', () => send(i)), edit, drop];
     case 'sent': return i.work ? [button('Mở việc ở xưởng', '', () => atFactory(i))] : [];
-    case 'landed': return [i.release ? null : button('Đã phát hành', 'primary', () => act({ op: 'live', ref: i.ref }, 'Đã ghi là ra rồi.')), i.work ? button('Xem kết quả', '', () => atFactory(i)) : null];
+    case 'landed': return [i.release || unmerged(i) ? null : button('Đã phát hành', 'primary', () => act({ op: 'live', ref: i.ref }, 'Đã ghi là ra rồi.')), i.work ? button('Xem kết quả', '', () => atFactory(i)) : null];
     case 'dropped': return [button('Mở lại', '', () => act({ op: 'reopen', ref: i.ref }, 'Đã mở lại.'))];
     default: return [];
   }
@@ -37,10 +45,10 @@ function versionPick(i) {
 function row(i) {
   const shown = S.open === i.ref;
   return el('li', { 'data-row': i.ref }, el('div', { class: 'line' }, el('span', { class: 'kind' }, W.KIND[i.kind]),
-    button(i.title, 'open', () => { S.open = shown ? null : i.ref; S.form = null; say(''); ui.draw(); }, { 'aria-expanded': String(shown) }), badge(i)),
+    button(i.title, 'open', () => { S.open = shown ? null : i.ref; S.form = null; say(''); ui.draw(); }, { 'aria-expanded': String(shown) }), ...(ENDED.includes(i.state) ? [] : i.proof ?? []).filter(p => p.url).map(p => el('span', { class: 'small' }, pull(p))), badge(i)),
   shown ? el('div', { class: 'more' }, isOpen('item', i.ref) ? itemForm() : [
     i.note ? el('p', {}, i.note) : null, i.detail ? el('p', { class: 'muted' }, i.detail) : null,
-    facts([['Phiên bản', versionPick(i)], ['Xong khi', i.done_when], ['Kho mã', i.repo], ['Từ', W.FROM[i.source]]]), el('div', { class: 'buttons' }, ...can(...buttonsOf(i)))]) : null);
+    facts([['Phiên bản', versionPick(i)], ['Xong khi', i.done_when], ['Kho mã', i.repo], ['Mã', proofs(i)], ['Từ', W.FROM[i.source]]]), el('div', { class: 'buttons' }, ...can(...buttonsOf(i)))]) : null);
 }
 const rows = list => el('ul', { class: 'rows' }, ...list.map(row));
 
@@ -112,7 +120,7 @@ function press(v, items) {
   const n = v.releases.filter(r => r.state === 'ask').length;
   if (v.ready && n) return button(n > 1 ? `Đề nghị phát hành ${n} kho` : 'Đề nghị phát hành', 'primary', () => act({ op: 'version_ask', id: v.id }, 'Đã đề nghị. Bạn đồng ý ở Cần bạn thì bản mới ra.'));
   if (v.ready && v.releases.some(r => r.state === 'waits')) return needs();
-  return items.length && items.every(i => ENDED.includes(i.state) || i.state === 'landed' && !i.release) ? button('Phiên bản này đã ra', 'primary', () => act({ op: 'version_out', id: v.id }, `Đã ghi là phiên bản ${v.name} đã ra.`)) : null;
+  return v.ready && items.every(i => ENDED.includes(i.state) || i.state === 'landed' && !i.release) ? button('Phiên bản này đã ra', 'primary', () => act({ op: 'version_out', id: v.id }, `Đã ghi là phiên bản ${v.name} đã ra.`)) : null;
 }
 function block(v) {
   if (isOpen('version', v.id)) return versionForm();

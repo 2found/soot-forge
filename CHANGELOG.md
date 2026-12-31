@@ -3,6 +3,11 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## Unreleased
+
+- **product: each item shows whether its code is merged.** Its pull request is on its line and opens with one press; a repository without GitHub shows the commit. An item whose pull request still waits reads *Xong, chờ gộp* and holds its version back, and one whose pull request was closed comes back to you. Needs Soot 0.37.
+- **product: *Chỉ main* goes through pull requests too**, where the repository is on GitHub. Without GitHub, finished work is a commit on the branch.
+
 ## 0.43.0 — 2026-12-31
 
 - **marketing belongs to no product any more.** It holds no product's address or key. A campaign's links are your own page with the campaign's tags, and its goal is posts published. Clicks, sign-ups and first payments come back as goals once another plugin of the team counts them: it adds rows to `campaign_counts` (the README says which), and may put a short link in place of a tagged one.

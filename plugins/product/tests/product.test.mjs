@@ -368,3 +368,34 @@ test('a release that cannot be asked for is said, and the others still are', asy
   await w.event('release', { place: 'api', settings: FLOW, next: { version: '0.4.0', changes: [change(b)] } }); await w.tool('items_watch');
   assert.deepEqual((await w.act({ op: 'version_ask', id: v })).asked, ['api']);
 });
+
+test('an item shows its pull request or commit, and finished work that is not merged is not ready to go out', async () => {
+  const w = world(), v = (await w.act({ op: 'version_add', version: { name: 'Tết' } })).ref, [a, b] = await finished(w, 'A', 'B'), url = 'https://github.com/acme/shop/pull/7';
+  for (const ref of ['P-1', 'P-2']) await w.act({ op: 'move', ref, version: v });
+  const tell = async (works, more) => { await w.event('release', { place: 'shop', settings: FLOW, live: { version: '1.0.0' }, works, ...more }); await w.tool('items_watch'); }, version = async () => (await w.view()).versions[0];
+  assert.equal((await version()).ready, true, 'a factory that tells no proof changes nothing');
+  await tell([{ id: a, state: 'open', url }, { id: b, state: 'in', commit: '4cf3af3332' }, { id: 'other', state: 'in' }, { id: a, state: 'burnt' }]);
+  const item = (await w.view()).items.find(i => i.ref === 'P-1');
+  assert.deepEqual([item.state, item.proof, w.item('P-2').proof[0].commit, (await version()).ready], ['landed', [{ place: 'shop', state: 'open', url, commit: null }], '4cf3af3332', false]);
+  assert.deepEqual([await w.code(w.act({ op: 'version_out', id: v })), await w.code(w.act({ op: 'live', ref: 'P-1' }))], ['open_items', 'stale']);
+  assert.equal((await w.tool('product_get')).items.find(i => i.ref === 'P-1').code[0].url, url);
+  await tell([{ id: a, state: 'in', url, commit: '0a1b2c3d4e' }]);
+  assert.deepEqual([w.item('P-1').proof.length, w.item('P-1').proof[0].state, (await version()).ready], [1, 'in', true]);
+  await tell([{ id: a, state: 'open', url: 'javascript:alert(1)' }]);
+  assert.equal(w.item('P-1').proof[0].url, null);
+});
+
+test('a pull request somebody closed brings its item back; it can be given again, or goes on when it is merged after all', async () => {
+  const w = world(), [a, b] = await finished(w, 'A', 'B'), url = 'https://github.com/acme/shop/pull/7';
+  const tell = async (...works) => { await w.event('release', { place: 'shop', settings: FLOW, live: { version: '1.0.0' }, works }); await w.tool('items_watch'); };
+  await tell({ id: a, state: 'closed', url }, { id: b, state: 'closed', url });
+  assert.deepEqual([w.item('P-1').state, w.item('P-2').state], ['stopped', 'stopped']); assert.match(w.item('P-1').note, /đã bị đóng/);
+  await tell({ id: b, state: 'in', url, commit: '0a1b2c3d4e' });
+  assert.deepEqual([w.item('P-2').state, w.item('P-2').note], ['landed', null]);
+  await w.act({ op: 'send', refs: ['P-1'] });
+  assert.deepEqual([w.f.tasks.length, w.item('P-1').state, w.item('P-1').tries, w.item('P-1').proof], [3, 'sent', 2, null], 'new work, with nothing of the old pull request');
+  // The pull request is closed before the work is told to be finished.
+  const c = w.item('P-1').work; await tell({ id: c, state: 'closed', url }); assert.equal(w.item('P-1').state, 'sent');
+  w.f.set(answered('done', 'Xong.'), w.f.tasks[2].request_id); await w.tool('items_watch');
+  assert.equal(w.item('P-1').state, 'stopped');
+});

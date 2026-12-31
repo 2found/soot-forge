@@ -6,6 +6,7 @@ import { eq, fail, inList, isNull, iso, setState, short, textOf, webUrl } from '
 
 const PLACE = 'place:', CHANGES = 60, LINES = 8, PLANNED = ['sent', 'asking', 'stopped', 'landed'];
 const BACK = 'Việc này chờ bản sau.';
+const PROOF = ['waits', 'open', 'closed', 'in'], CLOSED = 'Pull request của việc này đã bị đóng nên mã không vào. Giao lại nếu vẫn cần, hoặc bỏ.';
 const code = v => (typeof v === 'string' && /^[a-z_]{1,40}$/.test(v) ? v : null);
 const when = v => (Number.isFinite(Date.parse(v)) && Date.parse(v) > 0 ? iso(Date.parse(v)) : null);
 const text = (v, max) => (typeof v === 'string' && v.trim() ? short(v, max) : null);
@@ -24,6 +25,14 @@ export function placeOf(b) {
   if (!place || !(p.repo || p.live || p.going || p.next || out.length)) fail('invalid_request', 'release');
   return p;
 }
+
+/** Where the code of each piece of work stands, by git and GitHub: its pull request, or the commit where there is none. */
+const worksIn = b => some(b.works, CHANGES).map(w => ({ id: text(w?.id, 128), state: code(w?.state), url: webUrl(w?.url), commit: /^[0-9a-f]{7,40}$/.test(w?.commit) ? w.commit : null })).filter(w => w.id && PROOF.includes(w.state));
+/** Finished work whose code is not in yet, and work whose pull request somebody closed. */
+export const unmerged = i => !!i.proof?.some(p => ['waits', 'open'].includes(p.state));
+export const closed = i => !!i.proof?.some(p => p.state === 'closed');
+/** Finished work as it is kept: with its pull request closed it goes back to the owner. */
+export const landing = i => (closed(i) ? { state: 'stopped', note: CLOSED } : { state: 'landed' });
 
 const asksIn = b => some(b.asks, 20).map(a => ({ id: text(a?.id, 64), state: code(a?.state), why: code(a?.why) }));
 const placesIn = b => some(b.places, 64).filter(p => typeof p === 'string');
@@ -99,6 +108,12 @@ export async function takeReleases(e, { store, now, over, back }) {
   const p = placeOf(e.body), { place, going, next } = p, items = await theirItems(store);
   const set = async (i, s) => { if (Object.keys(s).some(k => (i[k] ?? null) !== s[k])) { await store.update('items', i.id, s); Object.assign(i, s); } };
 
+  for (const w of worksIn(e.body)) for (const i of byWork(items, { changes: [w] })) {
+    const { id, ...is } = w, had = i.proof?.find(x => x.place === place);
+    if (had && Object.keys(is).every(k => (had[k] ?? null) === is[k])) continue;
+    const next = { ...i, proof: [...(i.proof ?? []).filter(x => x.place !== place), { place, ...is }] };
+    await set(i, { proof: next.proof, ...(i.state === 'landed' ? landing(next) : i.state === 'stopped' && i.note === CLOSED && !closed(next) ? { state: 'landed', note: null } : {}) });
+  }
   for (const r of p.out.toReversed()) { // the oldest first: work that was taken back is out again with a later one
     const its = byWork(items, r), key = `${place}@${r.version}`, had = await store.one('releases', [eq('key', key)]), row = { place, version: r.version, at: r.at, url: r.url, state: r.state, items: its.length ? its.map(i => i.title) : had?.items ?? [] };
     if (!had) await store.insert('releases', { key, ...row });

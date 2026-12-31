@@ -35,4 +35,14 @@ export const cases = {
     await w.event('factory', { places: ['web', 'api'] });
     await w.tool('items_watch');
   }),
+  merging: answers(async w => {
+    const { ref: version } = await w.act({ op: 'version_add', version: { name: '1.3', goal: 'Khách mua lại nhanh hơn' } });
+    for (const title of ['Mua lại đơn cũ', 'Nhắc khi món có hàng trở lại, gửi đúng một lần cho mỗi khách đã bấm chờ', 'Sửa giá hiện sai', 'Ghi lại lỗi trả tiền']) await w.act({ op: 'add', send: true, item: { kind: 'feature', title, version } });
+    for (const t of w.f.tasks) w.f.set(answered('done', 'Xong.'), t.request_id);
+    await w.tool('items_watch');
+    const settings = { flow: 'trunk', base: 'main', production: 'main', merge: 'auto', approve: 'ask', by: 'ci', when: 'manual', version: 'semver', tag: 'v' }, pull = n => `https://github.com/shop/web/pull/${n}`, ids = w.f.tasks.map(t => t.id);
+    await w.event('release', { place: 'web', repo: 'shop/web', pr: true, settings, works: [{ id: ids[0], state: 'open', url: pull(12) }, { id: ids[1], state: 'in', url: pull(11), commit: '4cf3af3332' }, { id: ids[2], state: 'closed', url: pull(10) }, { id: ids[3], state: 'in', commit: '0a1b2c3d4e' }] });
+    await w.event('factory', { places: ['web'] });
+    await w.tool('items_watch');
+  }),
 };
