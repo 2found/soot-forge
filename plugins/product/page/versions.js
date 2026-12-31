@@ -1,7 +1,7 @@
 // Phiên bản: what waits for the owner, the versions with their items, and what is in none.
 'use strict';
 const versions = (() => {
-const W = words, { S, $, el, say, button, sure, can, facts, fold, act, openForm, isOpen, cancel, field, choose } = ui;
+const W = words, { S, $, el, say, button, sure, can, needs, facts, fold, act, openForm, isOpen, cancel, field, choose } = ui;
 const CODE = ['feature', 'bug'], EDITABLE = ['idea', 'planned', 'stopped'];
 const ENDED = ['live', 'done', 'dropped'], ORDER = ['asking', 'stopped', 'sent', 'planned', 'idea', 'landed', 'live', 'done', 'dropped'];
 const byState = (a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state);
@@ -101,14 +101,28 @@ function waiting() {
   return el('section', { 'aria-label': 'Chờ bạn' }, el('h2', {}, 'Chờ bạn'), el('ul', { class: 'rows' }, o ? repos.offered(o) : null, ...list.map(i => el('li', { class: 'line', 'data-row': `w-${i.ref}` },
     el('div', { class: 'grow' }, el('div', {}, i.title), el('div', { class: 'small muted' }, i.note || `${W.STATE[i.state][0]} · ${W.FROM[i.source]}`)), el('div', { class: 'buttons' }, ...can(...buttonsOf(i).slice(0, i.state === 'idea' ? 2 : 1)))))));
 }
+/** Where the finished work of a version waits for its release; before all of it is made, only that a schedule may take a part of it out. */
+function waitsFor(v) {
+  const list = v.releases, early = list.filter(r => r.by_itself).map(r => r.place), others = list.reduce((n, r) => n + r.others, 0);
+  if (!v.ready) return early.length ? el('p', { class: 'small muted' }, `${early.join(', ')} ra theo lịch, nên phần đã xong có thể tới khách trước khi đủ việc. Muốn ra cùng lúc thì đặt kho chỉ ra khi có người bấm.`) : null;
+  return list.length ? el('div', { class: 'ask' }, el('ul', { class: 'plain' }, ...list.map(r => el('li', {}, `${r.place} ${r.version ?? ''}`.trim(), `: ${W.RELEASE[r.state]}${r.state === 'blocked' ? `, ${W.BLOCKED[r.problem] ?? 'xem ở Cần bạn'}` : ''}${r.state === 'ask' && r.refused ? `. Lần trước chưa được: ${W.REFUSED[r.refused] ?? 'xem ở máy có xưởng'}` : ''}`))),
+    others ? el('p', { class: 'small muted' }, `Cùng ra còn ${others} thay đổi ngoài phiên bản này.`) : null) : null;
+}
+function press(v, items) {
+  const n = v.releases.filter(r => r.state === 'ask').length;
+  if (v.ready && n) return button(n > 1 ? `Đề nghị phát hành ${n} kho` : 'Đề nghị phát hành', 'primary', () => act({ op: 'version_ask', id: v.id }, 'Đã đề nghị. Bạn đồng ý ở Cần bạn thì bản mới ra.'));
+  if (v.ready && v.releases.some(r => r.state === 'waits')) return needs();
+  return items.length && items.every(i => ENDED.includes(i.state) || i.state === 'landed' && !i.release) ? button('Phiên bản này đã ra', 'primary', () => act({ op: 'version_out', id: v.id }, `Đã ghi là phiên bản ${v.name} đã ra.`)) : null;
+}
 function block(v) {
   if (isOpen('version', v.id)) return versionForm();
-  const items = itemsOf(v.id), over = items.filter(i => ENDED.includes(i.state)).length, ready = items.filter(i => i.state === 'planned'), out = v.state === 'out';
-  const when = out ? `ra ngày ${W.day(v.out_at)}${v.number && v.number !== v.name ? `, bản ${v.number}` : ''}` : v.target ? `muốn ra ${W.day(v.target)}` : '';
-  return el('section', { class: 'version', 'aria-label': `Phiên bản ${v.name}` },
+  const items = itemsOf(v.id), over = items.filter(i => ENDED.includes(i.state)).length, left = items.filter(i => i.state === 'planned'), isOut = v.state === 'out';
+  const when = isOut ? `ra ngày ${W.day(v.out_at)}${v.number && v.number !== v.name ? `, bản ${v.number}` : ''}` : v.target ? `muốn ra ${W.day(v.target)}` : '';
+  return el('section', { class: 'version', 'data-row': `s-${v.id}`, 'aria-label': `Phiên bản ${v.name}` },
     el('header', {}, el('div', { class: 'grow' }, el('h2', {}, `Phiên bản ${v.name}`), el('p', { class: 'muted' }, [v.goal, when, items.length ? `${over}/${items.length} đã ra` : ''].filter(Boolean).join(' · '))),
-      ...(out ? [] : can(ready.length ? button(`Giao ${ready.length} việc chưa giao`, '', () => act({ op: 'send', refs: ready.map(i => i.ref) }, `Đã giao xưởng ${ready.length} việc.`)) : null,
-        items.length && items.every(i => ENDED.includes(i.state) || i.state === 'landed' && !i.release) ? button('Phiên bản này đã ra', 'primary', () => act({ op: 'version_out', id: v.id }, `Đã ghi là phiên bản ${v.name} đã ra.`)) : null, button('Sửa phiên bản', 'quiet', () => openVersion(v))))),
+      ...can(...(isOut ? [button('Mở lại', 'quiet', () => act({ op: 'version_reopen', id: v.id }, 'Đã mở lại. Thêm việc vào được.'))] : [left.length ? button(`Giao ${left.length} việc chưa giao`, '', () => act({ op: 'send', refs: left.map(i => i.ref) }, `Đã giao xưởng ${left.length} việc.`)) : null,
+        press(v, items), button('Sửa phiên bản', 'quiet', () => openVersion(v))]))),
+    isOut ? null : waitsFor(v),
     items.length ? el('div', { class: 'bar', 'aria-hidden': 'true' }, ...items.toReversed().map(i => el('i', { class: i.state }))) : null,
     items.length ? rows(items) : el('p', { class: 'muted' }, 'Chưa có việc nào. Thêm việc mới, hoặc chuyển một việc chưa xếp vào đây.'));
 }

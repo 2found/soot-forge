@@ -39,7 +39,7 @@ both wait on the page.
    done; what only you can decide it asks under the form.
 4. **Lưu và giao xưởng**. A question or a plan that needs you is in Cần bạn, and the item says so.
 5. The work lands and gathers for a release, by the settings below. The release goes out with your yes or by itself, as you set it.
-6. The item reads *Đã ra ở bản …*, and **Phiên bản này đã ra** closes the version.
+6. The item reads *Đã ra ở bản …*, and the version closes by itself with its last item.
 
 **Gỡ khỏi xưởng** lets a repository go: a downloaded copy is deleted on the factory's machine, your own folder never. Files copied into
 each job, library installs and cleaning up copies are in the Soot app; the page has a button that opens them.
@@ -69,9 +69,13 @@ The two meet in the items. You put an item in a version; the factory says which 
 3. The release goes out by the schedule of the repository, or when you say so. **Đề nghị phát hành** has the factory put the
    question in Cần bạn within two minutes; your yes there is the only thing that releases. Another number is typed there too, never here.
 4. The items of that release read *Đã ra ở bản 1.22.1*. The version customers use, at the top of the page, follows by itself.
-5. When all items of a version are out, **Phiên bản này đã ra** closes it, and it keeps the numbers it went out in.
+5. When everything in a version is made, the version itself offers **Đề nghị phát hành**: one press asks for the next release of every
+   repository that has some of it, each with its own card in Cần bạn. It says how many other changes go out along with it. A repository
+   that releases on a schedule may take a finished part out earlier; the version says so.
+6. When all items of a version are out it closes by itself, and keeps the numbers it went out in. **Mở lại** opens it for more. Work whose
+   release the factory never told of is closed with **Phiên bản này đã ra**.
 
-A release that is taken back brings its items back to waiting, with a line that says so.
+A release that is taken back brings its items back to waiting, with a line that says so, and opens their version again.
 
 ## What the factory reads
 

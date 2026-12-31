@@ -3,6 +3,13 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## Unreleased
+
+- **product: a version goes out as a whole.** Once everything in it is made, one press on the version asks for the next release of every repository that has some of it. You still say yes to each in Cần bạn. When a repository's schedule may take out a part of it earlier, the version says so.
+- **product: a version closes by itself** when its last item is out, and opens again when a release is taken back. **Mở lại** opens it for more work.
+- **Five plugins are gone: Soot x Claude Code, Dựng video, Gửi email, Google Docs, Sheets và Drive, and Trang web.** A copy already installed keeps working and gets no more updates. Marketing's videos are made by the factory only, and a newsletter is sent with your own tool from the file the desk gives you.
+- **small-business: a team hears once when a goal falls behind its pace**, with the number, the target and the days left, and again only after it caught up. A factory's worker can save the page Cách vận hành.
+
 ## 0.41.0 — 2026-12-31
 
 - **product: Chat sửa mã opens from a repository.** What its code chats start with, what they may do without asking and the copies that can go open over the page, straight on that repository. The app's own settings no longer have repositories.

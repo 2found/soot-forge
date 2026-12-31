@@ -202,12 +202,13 @@ test('an item says the number it waits for, then the one it went out in; a relea
   assert.deepEqual([w.item('P-1').state, w.item('P-1').release, page.product.version_now, page.repos[0].factory.next.count, page.repos[0].factory.next.items], ['landed', '1.1.0', '1.0.0', 3, 2]);
   await tell({ live: { version: '1.1.0', at: DAY }, next: { version: '1.1.1', changes: [change(b)] }, out: [{ version: '1.1.0', state: 'live', at: DAY, changes: [change(a)] }] });
   assert.deepEqual([w.item('P-1').state, w.item('P-1').release, w.item('P-2').state, w.item('P-2').release], ['live', '1.1.0', 'landed', '1.1.1']);
-  await w.act({ op: 'version_out', id: v });
   page = await w.view();
+  assert.equal(page.versions[0].state, 'out', 'all of it is out, so it closed by itself');
   assert.deepEqual([page.versions[0].number, page.product.version_now], ['1.1.0', '1.1.0'], 'the plan has the real number, and what customers use is the factory\'s word');
   const back = { live: { version: '1.0.0' }, next: { version: '1.1.1', changes: [change(a), change(b)] }, out: [{ version: '1.1.0', state: 'rolled_back', at: DAY, changes: [change(a)] }] };
   await tell(back);
   assert.deepEqual([w.item('P-1').state, w.item('P-1').release], ['landed', '1.1.1']);
+  assert.deepEqual([(await w.view()).versions[0].state, w.store.data.versions[0].number], ['active', null], 'and its version is open again');
   assert.match(w.item('P-1').note, /1\.1\.0 đã bị lùi/);
   await tell({ live: { version: '1.1.1', at: DAY }, out: [{ version: '1.1.1', state: 'live', at: DAY, changes: [change(a), change(b)] }, back.out[0]] });
   await tell({ live: { version: '1.1.1', at: DAY }, out: [{ version: '1.1.1', state: 'live', at: DAY, changes: [change(a), change(b)] }, back.out[0]] });
@@ -312,7 +313,6 @@ test('a team with no repository gets to a release: connect, build, land, out, wi
   await w.event('release', { place: 'shop-web', repo: 'acme/shop.web', state: 'ready', settings: FLOW, next: { version: '1.1.0', changes: [change(a)] } }); await w.tool('items_watch');
   await w.act({ op: 'release_ask', place: 'shop-web' });
   await w.event('release', { place: 'shop-web', repo: 'acme/shop.web', state: 'ready', settings: FLOW, live: { version: '1.1.0' }, out: [{ version: '1.1.0', state: 'live', at: '2026-12-31T08:00:00Z', changes: [change(a)] }], asks: [{ id: brief().asks[0].id, do: 'release', state: 'yes' }] }); await w.tool('items_watch');
-  await w.act({ op: 'version_out', id: version });
   const page = await w.view();
   assert.deepEqual([page.items[0].state, page.items[0].release, page.versions[0].state, page.versions[0].number, page.repos[0].factory.live.version, asks(w)], ['live', '1.1.0', 'out', '1.1.0', '1.1.0', []]);
 });
@@ -331,4 +331,40 @@ test('a new repository, one let go, and one that cannot be: each wish ends with 
   assert.deepEqual(asks(w).map(a => a.do), ['pull', 'remove']);
   await word([], w.store.data.brief[0].asks.map(a => ({ id: a.id, do: a.do, state: 'yes' }))); await w.tool('items_watch');
   assert.deepEqual([(await w.view()).repos, asks(w)], [[], []]);
+});
+
+test('a version goes out as a whole: one press asks for each repository that has its work, and it closes when the last is out', async () => {
+  const w = world(), { ref: v } = await w.act({ op: 'version_add', version: { name: 'Tết' } }), [a, b, c] = await finished(w, 'A', 'B', 'C'), done = { op: 'version_ask', id: v };
+  const tell = async (place, body) => { await w.event('release', { place, settings: { ...FLOW, when: 'manual' }, ...body }); await w.tool('items_watch'); }, now = async () => (await w.view()).versions.find(x => x.id === v);
+  for (const ref of ['P-1', 'P-2']) await w.act({ op: 'move', ref, version: v });
+  await w.act({ op: 'add', item: item('D', { version: v }) });
+  await tell('web', { settings: FLOW, next: { version: '1.1.0', changes: [change(a), change(c)] } }); await tell('api', { next: { version: '0.4.0', changes: [change(b)] } }); await tell('blog', { next: { version: '3.0.1', changes: [{ line: 'fix: x' }] } });
+  assert.deepEqual([(await now()).ready, (await now()).releases.map(r => [r.place, r.state, r.others, r.by_itself])], [false, [['api', 'ask', 0, false], ['web', 'ask', 1, true]]], 'the schedule of web may take its half out');
+  assert.equal(await w.code(w.act(done)), 'open_items');
+  await w.act({ op: 'move', ref: 'P-4', version: null });
+  assert.equal(await w.code(w.tool('product_action', done)), 'forbidden');
+  assert.deepEqual([(await w.act(done)).asked, asks(w).map(x => x.place)], [['api', 'web'], ['api', 'web']], 'not blog, which has none of it');
+  assert.deepEqual([(await now()).releases.map(r => r.state), await w.code(w.act(done))], [['asked', 'asked'], 'stale']);
+  await tell('api', { next: { version: '0.4.0', waits: true, changes: [change(b)] }, asks: [{ id: w.store.data.brief[0].asks[0].id, state: 'waits' }] });
+  assert.equal((await now()).releases[0].state, 'waits');
+  await tell('api', { live: { version: '0.4.0' }, out: [{ version: '0.4.0', state: 'live', at: DAY, changes: [change(b)] }] });
+  assert.notEqual((await now()).state, 'out', 'web is not out yet');
+  await tell('web', { live: { version: '1.1.0' }, out: [{ version: '1.1.0', state: 'live', at: DAY, changes: [change(a), change(c)] }] });
+  assert.deepEqual([(await now()).state, (await now()).number.split(', ').toSorted(), w.store.data.brief[0].version_next], ['out', ['0.4.0', '1.1.0'], null]);
+  await w.act({ op: 'version_reopen', id: v });
+  await tell('web', { live: { version: '1.1.0' }, out: [{ version: '1.1.0', state: 'live', at: DAY, changes: [change(a), change(c)] }] });
+  assert.equal((await now()).state, 'active', 'opened again by the owner, it stays open');
+  await w.act({ op: 'add', send: true, item: { kind: 'video', title: 'Video', version: v } }); w.f.set(answered('done', 'Xong.'), 'P-5'); await w.tool('items_watch');
+  assert.equal((await now()).state, 'out', 'a video that is handed over ends it too');
+});
+
+test('a release that cannot be asked for is said, and the others still are', async () => {
+  const w = world(), { ref: v } = await w.act({ op: 'version_add', version: { name: '2' } }), [a, b] = await finished(w, 'A', 'B');
+  for (const ref of ['P-1', 'P-2']) await w.act({ op: 'move', ref, version: v });
+  await w.event('release', { place: 'web', settings: FLOW, next: { version: '1.1.0', problem: 'no_workflow', changes: [change(a)] } });
+  await w.event('release', { place: 'api', settings: FLOW, going: { version: '0.3.9', state: 'releasing', changes: [{ line: 'x' }] }, next: { version: '0.4.0', changes: [change(b)] } }); await w.tool('items_watch');
+  const at = async () => (await w.view()).versions[0].releases.map(r => [r.place, r.state]);
+  assert.deepEqual([await at(), await w.code(w.act({ op: 'version_ask', id: v }))], [[['api', 'after'], ['web', 'blocked']], 'stale']);
+  await w.event('release', { place: 'api', settings: FLOW, next: { version: '0.4.0', changes: [change(b)] } }); await w.tool('items_watch');
+  assert.deepEqual((await w.act({ op: 'version_ask', id: v })).asked, ['api']);
 });

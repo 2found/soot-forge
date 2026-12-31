@@ -1,5 +1,5 @@
 // Sample data for `soot miniapps preview` and `soot miniapps check`: a shop's product over the tests' own world.
-import { world, PAGE } from './world.mjs';
+import { world, PAGE, answered } from './world.mjs';
 
 const answers = make => async () => {
   const w = world();
@@ -22,6 +22,17 @@ export const cases = {
     await w.event('release', { place: 'api', repo: 'shop/api', state: 'failed', why: 'clone_auth', settings: { base: 'main', production: 'main', merge: 'auto' } });
     await w.event('factory', { places: ['web', 'api'] });
     await w.act({ op: 'repo_connect', source: 'https://git.example/shop/app' });
+    await w.tool('items_watch');
+  }),
+  ready: answers(async w => {
+    const { ref: version } = await w.act({ op: 'version_add', version: { name: 'Tết', goal: 'Khách đặt quà Tết và trả tiền ngay' } });
+    for (const title of ['Trang quà Tết', 'Trả tiền bằng mã QR']) await w.act({ op: 'add', send: true, item: { kind: 'feature', title, version } });
+    for (const t of w.f.tasks) w.f.set(answered('done', 'Xong.'), t.request_id);
+    await w.tool('items_watch');
+    const settings = { flow: 'develop', base: 'develop', production: 'main', merge: 'auto', approve: 'ask', by: 'ci', when: 'manual', version: 'semver', tag: 'v' }, [a, b] = w.f.tasks;
+    await w.event('release', { place: 'web', settings, next: { version: '1.2.0', changes: [{ id: a.id, line: 'feat: a' }, { line: 'fix: b' }] } });
+    await w.event('release', { place: 'api', settings, next: { version: '0.4.0', changes: [{ id: b.id, line: 'feat: c' }] } });
+    await w.event('factory', { places: ['web', 'api'] });
     await w.tool('items_watch');
   }),
 };

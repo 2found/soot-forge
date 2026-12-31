@@ -34,7 +34,7 @@ function kept({ place, out, asks, ...p }, items, at) {
   const one = r => {
     if (!r) return null;
     const { changes, ...rest } = r, its = byWork(items, r), title = c => its.find(i => c.id && [i.work, i.request].includes(c.id))?.title;
-    return { ...rest, count: changes.length, items: its.length, lines: changes.map(c => title(c) ?? c.line).filter(Boolean).slice(0, LINES) };
+    return { ...rest, count: changes.length, items: its.length, refs: its.map(i => i.ref), lines: changes.map(c => title(c) ?? c.line).filter(Boolean).slice(0, LINES) };
   };
   return { ...p, live: one(p.live), going: one(p.going), next: one(p.next), at };
 }
@@ -81,7 +81,21 @@ export function versionReported(places) {
   return live.length > 1 ? short(live.map(p => `${p.place} ${p.live.version}`).join(' · '), 120) : live[0]?.live.version ?? null;
 }
 
-export async function takeReleases(e, { store, now }) {
+/** Where the finished work of a version waits: each release that has some of it, how much else goes out with it, and what can be done now.
+ *  `state`: ask (the owner may ask for it), asked, waits (a person's yes), after (another one goes first), blocked, going. */
+export function releasesOf(version, items, places) {
+  const mine = items.filter(i => i.version === version && i.state === 'landed').map(i => i.ref), out = [];
+  for (const p of places) for (const r of [p.going, p.next]) {
+    const n = r?.refs?.filter(x => mine.includes(x)).length ?? 0;
+    if (!n) continue;
+    const asked = p.asked.open.some(a => a.do === 'release'), state = r === p.going ? (r.waits || r.problem ? 'waits' : 'going') : r.waits ? 'waits' : p.going ? 'after' : r.problem ? 'blocked' : asked ? 'asked' : 'ask';
+    out.push({ place: p.place, version: r.version, state, problem: r.problem, others: r.count - n + (r.more ? 1 : 0), by_itself: r === p.next && !!p.settings.when && p.settings.when !== 'manual', refused: r === p.next && p.asked.refused?.do === 'release' ? p.asked.refused.why : null });
+  }
+  return out;
+}
+
+/** `over` and `back` gather the versions whose work got out, or was taken back. */
+export async function takeReleases(e, { store, now, over, back }) {
   const p = placeOf(e.body), { place, going, next } = p, items = await theirItems(store);
   const set = async (i, s) => { if (Object.keys(s).some(k => (i[k] ?? null) !== s[k])) { await store.update('items', i.id, s); Object.assign(i, s); } };
 
@@ -90,8 +104,8 @@ export async function takeReleases(e, { store, now }) {
     if (!had) await store.insert('releases', { key, ...row });
     else if (['url', 'state'].some(k => (had[k] ?? null) !== row[k]) || had.items?.length !== row.items.length) await store.update('releases', had.id, row);
     for (const i of its) {
-      if (r.state === 'live' && ['sent', 'landed'].includes(i.state)) await set(i, { state: 'live', release: r.version, ended_at: r.at, ...(i.note?.endsWith(BACK) ? { note: null } : {}) });
-      else if (r.state === 'rolled_back' && i.state === 'live' && i.release === r.version) await set(i, { state: 'landed', release: null, note: `Bản ${r.version} đã bị lùi lại. ${BACK}` });
+      if (r.state === 'live' && ['sent', 'landed'].includes(i.state)) { over.add(i.version); await set(i, { state: 'live', release: r.version, ended_at: r.at, ...(i.note?.endsWith(BACK) ? { note: null } : {}) }); }
+      else if (r.state === 'rolled_back' && i.state === 'live' && i.release === r.version) { back.add(i.version); await set(i, { state: 'landed', release: null, note: `Bản ${r.version} đã bị lùi lại. ${BACK}` }); }
     }
   }
   for (const r of [next, going]) for (const i of r?.version ? byWork(items, r) : []) if (PLANNED.includes(i.state)) await set(i, { release: r.version });

@@ -1,9 +1,9 @@
 // product_view: the page as one model. product_get: the same for a Soot, short. Both only read this plugin's tables.
 import { getState, inList, onPage, short } from './base.mjs';
-import { ENDED } from './items.mjs';
+import { ENDED, ready } from './items.mjs';
 import { matched, missingOf, readBrief, readOffer } from './brief.mjs';
 import { factoryTeam } from './factory.mjs';
-import { readFactory } from './releases.mjs';
+import { readFactory, releasesOf } from './releases.mjs';
 import { setupOf } from './setup.mjs';
 
 /** The watch runs every 10 minutes; past this it is off, or was never allowed. */
@@ -26,7 +26,7 @@ export async function product_view(_input, { store, env, ctx, now }) {
   return {
     can_act: onPage(ctx), team: env.SOOT_TEAM ?? null, product: { ...pick(d.brief ?? {}, ['product', 'about', 'version_now', 'version_rule']), name: d.brief?.product ?? env.SOOT_TEAM ?? 'Sản phẩm' },
     factory: { team: factoryTeam(env), ...(d.factory ?? { ok: null }) }, missing: missingOf(d.brief, d.repos, d.places), offer: d.offer, watching, setup: setupOf({ env, factory: d.factory, watching, heard: d.heard }),
-    current: open[0]?.ref ?? null, versions: [...open, ...d.versions.filter(v => v.state === 'out')].map(v => ({ id: v.ref, ...pick(v, ['name', 'goal', 'state', 'target', 'out_at', 'number']) })),
+    current: open[0]?.ref ?? null, versions: [...open, ...d.versions.filter(v => v.state === 'out')].map(v => ({ id: v.ref, ...pick(v, ['name', 'goal', 'state', 'target', 'out_at', 'number']), ...(v.state === 'out' ? { ready: false, releases: [] } : { ready: ready(d.items.filter(i => i.version === v.ref)), releases: releasesOf(v.ref, d.items, d.places) }) })),
     items: d.items.map(i => ({ ...pick(i, ['ref', 'kind', 'title', 'state', 'version', 'source', 'repo', 'work', 'note', 'detail', 'done_when', 'release']) })),
     repos: [...d.repos.map(r => ({ ...pick(r, REPO), written: true, factory: told(d, theirs.get(r.place)) ?? null, asked: d.askedOf(r.place) })), ...d.places.filter(p => ![...theirs.values()].includes(p)).map(p => ({ ...pick({ place: p.place }, REPO), written: false, factory: told(d, p) }))],
   };

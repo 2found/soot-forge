@@ -5,7 +5,7 @@ import { answerOf, readWork, sendWork, stateOfWork } from './factory.mjs';
 import { requestText } from './request.mjs';
 import { dropOffer, matched, profileOf, refreshBrief, saveRepo, takeOffer } from './brief.mjs';
 import { askRelease, askSettings } from './asks.mjs';
-import { known, placeNamed, readPlaces } from './releases.mjs';
+import { known, placeNamed, readPlaces, releasesOf } from './releases.mjs';
 import { REPO_OPS } from './repos.mjs';
 
 export const KINDS = ['feature', 'bug', 'video', 'content', 'other'], STATES = ['idea', 'planned', 'sent', 'asking', 'stopped', 'landed', 'live', 'done', 'dropped'];
@@ -80,6 +80,26 @@ async function saveVersion({ store }, v) {
   return { name, goal: textOf(v.goal, 160, 'Người dùng được gì'), target: v.target || null };
 }
 
+const itemsIn = (store, ref) => store.query('items', [eq('version', ref)]), counts = items => items.filter(i => i.state !== 'dropped');
+/** All of a version is made: what is not out yet only waits for its release. */
+export const ready = items => { const its = counts(items); return its.length > 0 && its.every(i => ENDED.includes(i.state) || i.state === 'landed'); };
+/** It keeps the numbers it went out in. */
+async function close(d, v, items) {
+  await d.store.update('versions', v.id, { state: 'out', out_at: iso(d.now), number: [...new Set(counts(items).map(i => i.release).filter(Boolean))].join(', ') || null });
+  await refreshBrief(d, { version_now: v.name });
+}
+const open = (d, v) => d.store.update('versions', v.id, { state: 'active', out_at: null, number: null });
+/** After work got out (`over`) or was taken back (`back`), by version: one that is all out closes by itself, one that lost some opens again.
+ *  Only then: a version the owner opened again stays open for what they add. */
+export async function followVersions(d, over, back = []) {
+  const of = async ref => ref && d.store.one('versions', [eq('ref', ref)]);
+  for (const ref of new Set(back)) { const v = await of(ref); if (v?.state === 'out') await open(d, v); }
+  for (const ref of new Set(over)) {
+    const v = await of(ref), items = v && v.state !== 'out' ? await itemsIn(d.store, ref) : [];
+    if (counts(items).length && counts(items).every(i => ENDED.includes(i.state))) await close(d, v, items);
+  }
+}
+
 const OPS = {
   async add(p, d) { const ref = await insertNumbered(d.store, 'items', 'P', { ...await fieldsOf(d.store, p.item), state: 'planned', source: 'person', tries: 1 }); return { ref, ...(p.send ? await send(d, [ref]) : {}) }; },
   async edit(p, d) { const i = await itemOf(d.store, p.ref); mustBe(i, EDITABLE, 'Việc này đang ở xưởng nên không sửa ở đây. Mở việc ở xưởng để nhắn thêm.'); await d.store.update('items', i.id, await fieldsOf(d.store, p.item)); return p.send ? send(d, [i.ref]) : {}; },
@@ -89,19 +109,28 @@ const OPS = {
   // Work that ended unfinished stays named, so sending it again is a new try and never the old, ended one.
   async reopen(p, d) { const i = await itemOf(d.store, p.ref); mustBe(i, ['dropped'], 'Việc này đã đổi. Trang đã đọc lại.'); await d.store.update('items', i.id, { state: i.work ? 'stopped' : 'planned', ended_at: null }); return {}; },
   async move(p, d) { const i = await itemOf(d.store, p.ref); mustBe(i, STATES.filter(s => !ENDED.includes(s)), 'Việc này đã xong.'); if (p.version) { const v = await versionOf(d.store, p.version); if (v.state === 'out') fail('stale', 'Phiên bản này đã ra rồi.'); } await d.store.update('items', i.id, { version: p.version || null }); return {}; },
-  async live(p, d) { const i = await itemOf(d.store, p.ref); mustBe(i, ['landed'], 'Việc này chưa xong ở xưởng.'); await d.store.update('items', i.id, { state: 'live', ended_at: iso(d.now) }); return {}; },
+  async live(p, d) { const i = await itemOf(d.store, p.ref); mustBe(i, ['landed'], 'Việc này chưa xong ở xưởng.'); await d.store.update('items', i.id, { state: 'live', ended_at: iso(d.now) }); await followVersions(d, [i.version]); return {}; },
   async version_add(p, d) { const ref = await insertNumbered(d.store, 'versions', 'V', { ...await saveVersion(d, p.version), state: 'planned' }); await refreshBrief(d); return { ref }; },
   async version_edit(p, d) { const v = await versionOf(d.store, p.id); mustBe(v, ['planned', 'active'], 'Phiên bản này đã ra rồi.'); await d.store.update('versions', v.id, await saveVersion(d, p.version)); await refreshBrief(d); return {}; },
   async version_out(p, d) {
-    const v = await versionOf(d.store, p.id), items = await d.store.query('items', [eq('version', v.ref)]);
+    const v = await versionOf(d.store, p.id), items = await itemsIn(d.store, v.ref);
     mustBe(v, ['planned', 'active'], 'Phiên bản này đã ra rồi.');
-    const number = [...new Set(items.map(i => i.state !== 'dropped' && i.release).filter(Boolean))].join(', ');
-    const open = items.filter(i => !ENDED.includes(i.state) && i.state !== 'landed');
-    if (open.length || !items.some(i => i.state !== 'dropped')) fail('open_items', open.length ? `Còn ${open.length} việc chưa xong. Chuyển sang phiên bản khác, hoặc bỏ, rồi bấm lại.` : 'Phiên bản này chưa có việc nào xong.');
+    const left = items.filter(i => !ENDED.includes(i.state) && i.state !== 'landed');
+    if (!ready(items)) fail('open_items', left.length ? `Còn ${left.length} việc chưa xong. Chuyển sang phiên bản khác, hoặc bỏ, rồi bấm lại.` : 'Phiên bản này chưa có việc nào xong.');
     await d.store.update('items', [eq('version', v.ref), eq('state', 'landed')], { state: 'live', ended_at: iso(d.now) });
-    await d.store.update('versions', v.id, { state: 'out', out_at: iso(d.now), number: number || null });
-    await refreshBrief(d, { version_now: v.name });
+    await close(d, v, items);
     return {};
+  },
+  async version_reopen(p, d) { const v = await versionOf(d.store, p.id); mustBe(v, ['out'], 'Phiên bản này đang mở rồi.'); await open(d, v); await refreshBrief(d); return {}; },
+  /** The next release of every repository that has work of this version, in one press. Each still waits for its own yes in Cần bạn. */
+  async version_ask(p, d) {
+    const v = await versionOf(d.store, p.id), items = await itemsIn(d.store, v.ref), places = await readPlaces(d.store), can = releasesOf(v.ref, items, places).filter(r => r.state === 'ask').map(r => r.place);
+    mustBe(v, ['planned', 'active'], 'Phiên bản này đã ra rồi.');
+    if (!ready(items)) fail('open_items', 'Phiên bản này còn việc chưa xong. Muốn ra trước phần đã xong thì đề nghị ở tab Phát hành.');
+    if (!can.length) fail('stale', 'Không còn bản nào của phiên bản này để đề nghị. Trang đã đọc lại.');
+    for (const place of can) await askRelease(d, places.find(x => x.place === place));
+    await refreshBrief(d);
+    return { asked: can };
   },
   async release_ask(p, d) { await askRelease(d, await placeNamed(d.store, p.place)); await refreshBrief(d); return {}; },
   async settings_ask(p, d) { const asked = await askSettings(d, await placeNamed(d.store, p.place), p.settings); await refreshBrief(d); return { asked }; },

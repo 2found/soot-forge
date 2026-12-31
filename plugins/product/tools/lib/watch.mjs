@@ -2,24 +2,25 @@
 // Cần bạn while something here waits for the owner; a question of the factory has its own card there already.
 import { createHash } from 'node:crypto';
 import { ProductError, eq, inList, insertNumbered, isNull, iso, lte, setState, short, textOf } from './base.mjs';
-import { ENDED, KINDS, WITH_FACTORY, finishedAs, settle } from './items.mjs';
+import { ENDED, KINDS, WITH_FACTORY, finishedAs, followVersions, settle } from './items.mjs';
 import { readWork } from './factory.mjs';
 import { offer, readBrief, readOffer, refreshBrief } from './brief.mjs';
 import { known, takeFactory, takeReleases } from './releases.mjs';
 
 const GROUP = 'product:waiting', KEEP_EVENTS = 30 * 86_400_000;
+const OUT = ['live', 'done'];
 const TOLD = { given: 'sent', doing: 'sent', asking: 'asking', stopped: 'stopped', done: 'finished', dropped: 'dropped' };
 
 /** What the factory says of work it began in its own chat for this team, and of releases. Its words are data: checked like any input. */
 const EVENTS = {
   brief: (e, d) => offer(d, { profile: e.body, repos: e.body.repos }, 'factory'),
-  async work(e, { store, now }) {
+  async work(e, { store, now, over }) {
     const b = e.body, state = TOLD[b.state ?? 'given'], request = textOf(e.request_id, 128, 'request_id');
     if (!state || !request) throw new ProductError('invalid_request', 'work');
     const had = await store.one('items', [eq('request', request)]), kind = KINDS.includes(b.kind) ? b.kind : had?.kind ?? 'other';
     const repo = b.place && await known(store, String(b.place)) ? String(b.place) : had?.repo ?? null;
     const set = { note: textOf(b.note, 600, 'note'), state: state === 'finished' ? finishedAs({ kind, repo }) : state, ...(['finished', 'dropped'].includes(state) ? { ended_at: iso(now) } : {}) };
-    if (had) { if (!ENDED.includes(had.state)) await store.update('items', had.id, set); return; }
+    if (had) { if (!ENDED.includes(had.state)) { await store.update('items', had.id, set); if (OUT.includes(set.state)) over.add(had.version); } return; }
     const version = b.version ? await store.one('versions', [eq('name', String(b.version))]) : null;
     await insertNumbered(store, 'items', 'P', { title: textOf(b.title, 200, 'title') ?? request, kind, repo, version: version && version.state !== 'out' ? version.ref : null, source: 'factory', request, tries: 1, sent_at: iso(now), ...set });
   },
@@ -50,6 +51,7 @@ async function followWork(deps) {
     status = { ok: true };
     const s = await settle(store, i, got.task, ended => ({ ended_at: ended ? iso(deps.now) : null }));
     if (s.state !== i.state || s.note !== i.note) changed.push(i.ref);
+    if (OUT.includes(s.state)) deps.over.add(i.version);
   }
   if (!items.length) { const got = await readWork(deps, 'none'); status = got.gone ? { ok: true } : got.why ? { ok: false, why: got.why, note: got.note } : null; } // may this page read at all?
   // An unanswered call is passing; the page keeps the last word on rights and the factory's address.
@@ -58,8 +60,10 @@ async function followWork(deps) {
 }
 
 /** One look at the factory: what it wrote, and where the work given to it stands. */
-export async function look(deps) {
+export async function look(given) {
+  const deps = { ...given, over: new Set(), back: new Set() };
   const events = await takeEvents(deps), changed = await followWork(deps);
+  await followVersions(deps, deps.over, deps.back);
   // The factory reads the card: with none it tells people to install this plugin.
   if (events.taken || !await readBrief(deps.store)) await refreshBrief(deps);
   return { events, changed };

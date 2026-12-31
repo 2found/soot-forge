@@ -15,6 +15,8 @@ const words = (() => {
     no_factory: 'chưa xưởng nào được làm trong kho này', no_github: 'kho cần có trên GitHub', no_production: 'trên GitHub chưa có nhánh khách dùng', no_workflow: 'chưa có workflow phát hành',
     ci_blocked: 'GitHub đang không chạy được workflow', twobuild_old: '2build trên máy xưởng cần cập nhật', remote_unread: 'máy xưởng chưa đọc được kho trên mạng', other_tags: 'các bản trước đánh số kiểu khác, chọn cách đánh số tiếp ở Cần bạn',
   };
+  /** Where the release that has the work of a version stands. */
+  const RELEASE = { ask: 'xong việc, chưa đề nghị', asked: 'đã đề nghị, trong khoảng hai phút lời hỏi sẽ tới Cần bạn', waits: 'đang chờ bạn ở Cần bạn', after: 'ra sau bản đang trên đường', blocked: 'chưa ra được', going: 'đang ra' };
   /** Why the factory could not do what was asked here. */
   const REFUSED = {
     folder: 'thư mục này không có git', needs_flow: 'chưa chọn mã đi đường nào', same_branch: 'nhánh làm việc và nhánh khách dùng đang là một', no_reviewer: 'xưởng chưa có người duyệt',
@@ -59,6 +61,6 @@ const words = (() => {
     [pr ? 'Pull request tự gộp' : 'Việc xong tự gộp', MERGE[s.merge]], ['Tự phát hành', APPROVE[s.approve]], ['Khi nào ra', whenLine(s)], ['Đánh số', NUMBER[s.version]], ['Dựng bản ở', BY[s.by]], ['Lệnh phải đạt trước khi gộp', s.check?.split('\n').join('; ')],
   ].filter(([, v]) => v);
   const NAME = { flow: 'mã đi đường nào', base: 'nhánh làm việc', production: 'nhánh khách dùng', merge: 'tự gộp', approve: 'tự phát hành', when: 'khi nào ra', on: 'ngày ra', at: 'giờ ra', version: 'cách đánh số', tag: 'chữ đứng trước số', by: 'nơi dựng bản', check: 'lệnh phải đạt trước khi gộp' };;
-  return { day, time, KIND, STATE, IN, GOING, BLOCKED, REFUSED, COPY, WHY_COPY, WRITE, FROM, HOW, MISSING, FLOW, TWO, DAYS, MERGE, APPROVE, WHEN, BY, NUMBER, NAME, whenLine, settingLines };
+  return { day, time, KIND, STATE, IN, GOING, RELEASE, BLOCKED, REFUSED, COPY, WHY_COPY, WRITE, FROM, HOW, MISSING, FLOW, TWO, DAYS, MERGE, APPROVE, WHEN, BY, NUMBER, NAME, whenLine, settingLines };
 })();
 if (typeof module !== 'undefined') module.exports = words;

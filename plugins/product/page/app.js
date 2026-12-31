@@ -34,5 +34,5 @@ ui.load = async (live = false) => {
     ui.draw();
   } catch (e) { say(`Chưa đọc được trang: ${e.message}`, true); }
 };
-soot.ready(() => { const kept = soot.cached('view'); if (kept?.setup && kept.repos?.every(r => 'factory' in r)) { S.data = kept; ui.draw(); } soot.live(() => ui.load(true)); });
+soot.ready(() => { const kept = soot.cached('view'); if (kept?.setup && kept.repos?.every(r => 'factory' in r) && kept.versions?.every(v => v.releases)) { S.data = kept; ui.draw(); } soot.live(() => ui.load(true)); });
 })();

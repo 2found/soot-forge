@@ -549,6 +549,8 @@
               "version_add",
               "version_edit",
               "version_out",
+              "version_reopen",
+              "version_ask",
               "version_remove",
               "profile_save",
               "repo_save",
