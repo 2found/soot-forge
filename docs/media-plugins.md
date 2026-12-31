@@ -81,8 +81,7 @@ of speech intelligibility, loudness normalization or side-chain ducking.
 
 [HyperFrames](https://github.com/heygen-com/hyperframes), reviewed source
 `6ae1af7470133db72de6d9bbceeaf80e85695c68`, is optional for authored HTML motion.
-The operator npm lock pins CLI 0.8.153, the version the 2build
-`marketing-video` flow (`mvf`) renders with, so a host runs one HyperFrames. The CLI alone is about 33 MiB unpacked
+The operator npm lock pins CLI 0.10.84. The CLI alone is about 33 MiB unpacked
 before its dependencies/browser. The tool exposes fixed check/lint/snapshot/
 render actions, with no arbitrary argv, installing, cloud rendering or posting.
 Its upstream skills remain authoritative for the current composition contract.

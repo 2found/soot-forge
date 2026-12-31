@@ -59,7 +59,7 @@ test('optional HyperFrames host dependency is pinned and locked to the version 2
   const folder = new URL('plugins/video-editor/operator/hyperframes/', root);
   const manifest = JSON.parse(await readFile(new URL('package.json', folder), 'utf8'));
   const lock = JSON.parse(await readFile(new URL('package-lock.json', folder), 'utf8'));
-  assert.equal(manifest.dependencies.hyperframes, '0.8.153');
-  assert.equal(lock.packages['node_modules/hyperframes'].version, '0.8.153');
+  assert.equal(manifest.dependencies.hyperframes, '0.10.84');
+  assert.equal(lock.packages['node_modules/hyperframes'].version, '0.10.84');
   assert.ok(lock.packages['node_modules/hyperframes'].integrity.startsWith('sha512-'));
 });

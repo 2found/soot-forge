@@ -31,7 +31,7 @@ test('the clicks tile says the clicks came through the links Marketing tagged, n
 });
 
 test('a channel nobody connected is named, and a poster that stopped asking is not green', () => {
-  assert.equal(M.tileText({ id: 'channels', value: 0, sub_code: 'not_connected', sub_args: { channels: ['x', 'facebook'] }, tone: 'wait' }, ctx).sub, 'Chưa nối X, Facebook');
+  assert.equal(M.tileText({ id: 'channels', value: 2, sub_code: 'not_connected', sub_args: { channels: ['x', 'facebook'] }, tone: 'wait' }, ctx).sub, 'Chưa nối X, Facebook');
   const ago = ms => new Date(new Date(ctx.now) - ms).toISOString();
   const line = seen_at => M.posterLine({ seen_at, paused: false }, ctx);
   assert.equal(line(ago(20 * 60e3)).tone, 'ok');

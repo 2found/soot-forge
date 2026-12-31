@@ -61,8 +61,7 @@ for the supplied caption pipeline. Fonts/assets are user-provided local files.
 Read [SPEC.md](SPEC.md) before authoring timelines. Do not install MoviePy,
 PyTorch or Chromium for the basic editor.
 
-For optional HTML motion, explicitly install reviewed HyperFrames 0.8.153 (the version 2build
-`marketing-video` renders with, so the Mac runs one HyperFrames) and
+For optional HTML motion, explicitly install reviewed HyperFrames 0.10.84 (Node.js 22.19 or later) and
 its lockfile outside the plugin's distributed tree:
 
 ```sh

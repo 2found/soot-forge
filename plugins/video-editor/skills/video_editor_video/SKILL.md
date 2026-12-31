@@ -6,9 +6,9 @@ description: "The one video flow: plan, route to FFmpeg or HyperFrames, render, 
 
 **A marketing video for your own product** (a hook, a pretest, per-platform files) is
 the 2build `marketing-video` skill (`mvf`), and for a Soot the marketing plugin's
-`marketing-video` skill drives it. It renders with HyperFrames 0.8.153, the same
-pin as this plugin's `video-editor_hyperframes` tool. Do not build a second
-script/hook/pretest flow here. This skill covers every other short video.
+`marketing-video` skill drives it. It brings its own
+HyperFrames, apart from this plugin's `video-editor_hyperframes` tool. Do not build a
+second script/hook/pretest flow here. This skill covers every other short video.
 
 ## 1. Plan a film someone can produce
 Resolve audience, platform, length, aspect, source material, voice and scope

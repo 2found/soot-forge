@@ -93,6 +93,29 @@ What the Soot app shows before a person installs anything. Both are words and dr
 `node scripts/plugin-table.mjs` writes the table of plugins in README.md from the cards and manifests.
 `node scripts/validate.mjs` checks all three. A release turns them into `cards.json` and one `<id>_<version>.sootteam` each.
 
+## A plugin with a mini app
+
+Bring sample data in `tests/preview.mjs`, so anybody can look at the screen and check it without Soot. It is never
+part of a release archive. Each case is one state of the screen; `empty` and `full` are required.
+
+```js
+export const cases = {
+  empty: () => ({ tool, input }) => ({ orders: [] }),
+  full: async () => {
+    const world = await makeWorld();          // each time the page opens, a new one
+    return ({ mode, name, tool, input, context }) => world.call(tool, input, context);
+  },
+};
+```
+
+A thrown error with a `code` is a refusal the page is told; one without is a fault. `undefined` for a query that is
+Soot's own (approvals, attention) reads as empty. Use the plugin's own tools over the fake store its tests have.
+
+```sh
+soot miniapps preview plugins/<id>                     # look at it; it loads again on every edit
+soot miniapps check plugins/<id> --shots /tmp/shots    # every case, wide and phone, light and dark; exit 1 on a problem
+```
+
 ## Review and checks
 
 Run `node --test scripts/*.test.mjs` and `node scripts/validate.mjs` locally.

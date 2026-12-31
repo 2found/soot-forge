@@ -3,6 +3,13 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## 0.39.0 — 2026-12-31
+
+- **Every mini app can be looked at without Soot.** The five plugins with a mini app bring sample data, `tests/preview.mjs`: an empty day and a full one. `soot miniapps preview plugins/<id>` opens it in a browser, and `soot miniapps check plugins/<id>` opens every case on a wide light window and a dark phone and says what is wrong. Both need a Soot later than 0.37.0. A new plugin with a mini app brings its own (CONTRIBUTING.md).
+- **video-editor: motion videos render again on today's Chromium.** The operator's HyperFrames is 0.10.84; 0.8.153 stopped in the middle of a render. It needs Node.js 22.19 or later. Install it again with the lines in the plugin's README.
+- **marketing: Kênh cần sửa counts an account nobody connected.** It said 0 above "Chưa nối Facebook".
+- **data-pool-console: the library reads better.** The documents are as wide as the page, buttons and fields have the app's corners, and on a phone the search has a line of its own.
+
 ## 0.38.0 — 2026-12-31
 
 - **New: product, a tab Sản phẩm for the team that makes something.** Features, bugs, videos and texts in versions; the repositories, their branches and how each is deployed. One press gives an item to the factory, and the page follows it until it is out. The factory can read the record of a team that opens it, so it need not ask where the code is. No key is kept there. product-loop stays for the changes approved on the Business page.

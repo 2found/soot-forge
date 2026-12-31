@@ -511,7 +511,7 @@ test('the summary carries the setup; the library lists every channel folder; a d
   assert.deepEqual([cells.facebook.state, cells.facebook.account], ['not_connected', 'Trang Acme']);
   // A page the team named and nobody connected is not "every channel runs".
   const tile = (await w.view({ view: 'summary', approvals: [] })).tiles.find(x => x.id === 'channels');
-  assert.deepEqual([tile.value, tile.sub_code, tile.sub_args, tile.tone], [0, 'not_connected', { channels: ['facebook'] }, 'wait']);
+  assert.deepEqual([tile.value, tile.sub_code, tile.sub_args, tile.tone], [1, 'not_connected', { channels: ['facebook'] }, 'wait']);
   assert.equal(cells.reddit.state, 'off');
   assert.equal(cells.tiktok.state, 'manual');
   const radar = await w.view({ view: 'library', node: 'radar:acme-video/2026-11-23' });
