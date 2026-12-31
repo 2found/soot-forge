@@ -7,6 +7,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 - **marketing: Chiến dịch is a tab of the desk**, beside Hôm nay and Nội dung, so Marketing has one row of tabs. A campaign opens in a sheet with its goal and one link per channel, and can be stopped and resumed there. The separate page and its second name "Nội dung" are gone.
 - **What you ask from Marketing and Kinh doanh reads as your own words** in the team's talk, with no codes or tool names; the instructions ride along for the team. The pages say the answer is in the team's Trò chuyện.
+- **marketing: Kênh cần sửa names an account nobody connected** ("Chưa nối X, Facebook") instead of saying every channel runs, and a posting machine that stopped asking is no longer green.
 - **voc and crm run on a Linux server without bubblewrap**, like every other plugin that keeps tables. Before, each call was refused there.
 - **librarian: one document per subject.** Questions on the same subject join one task, and while a document waits for your approval no second one on it is filed. Before, seven near-identical documents could wait at once.
 

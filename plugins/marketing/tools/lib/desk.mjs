@@ -466,6 +466,8 @@ function tilesOf(W, metricsRows, clicksUtm = null) {
   const week = liveWeek(W, items);
   const cells = ['blog', 'x', 'facebook', 'tiktok'].map(ch => cellFor(W, ch));
   const fix = cells.filter(c => ['signed_out', 'paused'].includes(c.state));
+  // An account the team named and nobody signed in to: no post goes there, so "every channel runs" would be untrue.
+  const idle = cells.filter(c => c.state === 'not_connected' && c.account);
   const pending = W.approvals === null ? null : items.filter(i => i.state === 'approval');
   // Same count as the content tab's Sắp lên stage: items, hand-off videos included.
   const scheduled = items.filter(i => i.stage === 'scheduled');
@@ -476,7 +478,7 @@ function tilesOf(W, metricsRows, clicksUtm = null) {
         : { id: 'published', value: week.live.length, sub_code: 'published_posts', sub_args: { posts: week.posts, channels: week.channels }, tone: 'ok' },
     pending === null ? { id: 'approval', value: null, why: 'approvals_unread', tone: 'idle' } : { id: 'approval', value: pending.length, sub_code: pending.length ? 'oldest_wait' : 'none', sub_args: { hours: pending.length ? Math.floor((W.now - Math.min(...pending.map(i => t(i.approval.created_at)))) / HOUR) : 0 }, tone: pending.length ? 'wait' : 'ok' },
     { id: 'scheduled', value: scheduled.length, sub_code: 'next', sub_args: { at: scheduled.map(i => i.at).filter(a => a && t(a) >= W.now).sort()[0] ?? null, handoff: scheduled.filter(i => i.state === 'handoff').length }, tone: 'ok' },
-    channelsWhy ? { id: 'channels', value: null, why: channelsWhy, tone: 'idle' } : { id: 'channels', value: fix.length, sub_code: fix.length ? 'first_fix' : 'none', sub_args: fix[0] ? { channel: fix[0].channel, state: fix[0].state } : {}, tone: fix.some(c => c.state === 'signed_out') ? 'err' : fix.length ? 'wait' : 'ok' },
+    channelsWhy ? { id: 'channels', value: null, why: channelsWhy, tone: 'idle' } : { id: 'channels', value: fix.length, sub_code: fix.length ? 'first_fix' : idle.length ? 'not_connected' : 'none', sub_args: fix[0] ? { channel: fix[0].channel, state: fix[0].state } : idle.length ? { channels: idle.map(c => c.channel) } : {}, tone: fix.some(c => c.state === 'signed_out') ? 'err' : fix.length || idle.length ? 'wait' : 'ok' },
     clicks !== null ? { id: 'reads', value: clicks, sub_code: 'search_clicks', sub_args: {}, tone: 'ok' }
       : clicksUtm !== null ? { id: 'reads', value: clicksUtm, sub_code: 'link_clicks', sub_args: {}, tone: 'ok' }
         : { id: 'reads', value: null, why: 'search_console_not_connected', also: 'hub_counts_published_only', tone: 'idle' },

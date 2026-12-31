@@ -285,6 +285,7 @@ export function tileText(tile, ctx) {
     case 'oldest_wait': sub = `Lâu nhất ${a.hours} giờ`; break;
     case 'next': sub = ctx.hubless && a.handoff ? 'Bạn tự đăng' : a.at ? `Kế tiếp lúc ${when(a.at, ctx.now).replace(/ hôm nay$/, '')}` : a.handoff ? 'Bạn tự đăng' : tile.value ? 'Chờ máy đăng hoặc chờ bạn' : 'Chưa có lịch'; break;
     case 'first_fix': sub = `${CH[a.channel] ?? a.channel} ${a.state === 'signed_out' ? 'đăng xuất' : 'tạm dừng'}`; break;
+    case 'not_connected': sub = `Chưa nối ${(a.channels ?? []).map(c => CH[c] ?? c).join(', ')}`; break;
     case 'search_clicks': sub = 'Lượt bấm từ Google'; break;
     // P2: before Search Console, the desk's own UTM links still count clicks; say which number it is.
     case 'link_clicks': sub = 'Lượt bấm vào link Marketing gắn mã; chưa có số Google'; break;
@@ -568,8 +569,10 @@ export function hubLine(hub, source, ctx) {
 /** The máy đăng row of Kênh đăng; its budget and skips are not read yet (null + why). */
 export function posterLine(poster, ctx) {
   if (!poster) return { tone: 'idle', text: 'Chưa nối tài khoản nào. Bài X, Facebook do bạn đăng rồi dán link.' };
-  const seen = poster.seen_at ? `Hỏi bài lần cuối ${when(poster.seen_at, ctx.now)}` : 'Chưa thấy máy đăng hỏi bài';
-  return { tone: poster.paused ? 'wait' : poster.seen_at ? 'ok' : 'wait', text: `${seen} · ngân sách và lượt bỏ qua: chưa đọc được` };
+  // The poster asks every 15 minutes while an account is signed in: an old moment means it stopped, never that it runs.
+  const old = poster.seen_at && !(new Date(ctx.now) - new Date(poster.seen_at) < 2 * 3600e3);
+  const seen = !poster.seen_at ? 'Chưa thấy máy đăng hỏi bài' : old ? `Không hỏi bài từ ${when(poster.seen_at, ctx.now)}. Mở X hoặc Facebook ở trên để xem đã đăng nhập chưa` : `Hỏi bài lần cuối ${when(poster.seen_at, ctx.now)} · ngân sách và lượt bỏ qua: chưa đọc được`;
+  return { tone: poster.paused || !poster.seen_at || old ? 'wait' : 'ok', text: seen };
 }
 
 // ---------- numbers ----------

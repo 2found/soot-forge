@@ -30,6 +30,16 @@ test('the clicks tile says the clicks came through the links Marketing tagged, n
   assert.doesNotMatch(M.topLine({ basis: 'utm', clicks: 3 }), /của đội/);
 });
 
+test('a channel nobody connected is named, and a poster that stopped asking is not green', () => {
+  assert.equal(M.tileText({ id: 'channels', value: 0, sub_code: 'not_connected', sub_args: { channels: ['x', 'facebook'] }, tone: 'wait' }, ctx).sub, 'Chưa nối X, Facebook');
+  const ago = ms => new Date(new Date(ctx.now) - ms).toISOString();
+  const line = seen_at => M.posterLine({ seen_at, paused: false }, ctx);
+  assert.equal(line(ago(20 * 60e3)).tone, 'ok');
+  assert.equal(line(ago(18 * DAY)).tone, 'wait');
+  assert.match(line(ago(18 * DAY)).text, /^Không hỏi bài từ /);
+  assert.equal(line(null).tone, 'wait');
+});
+
 test('a hand-off says how long its oldest has waited; an item tag too, and a week-old one is a wait', () => {
   const at = new Date(T0 - 22 * DAY).toISOString();
   const b = { kind: 'handoff', count: 22, title_code: 'handoff', title_args: { n: 22 }, meta_code: 'oldest', meta_args: { at, title: 'Tập `1`' } };
