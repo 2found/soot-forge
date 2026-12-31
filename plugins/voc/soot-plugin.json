@@ -21,6 +21,7 @@
       "sổ ghi nhận"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "description": "File ONE row of customer feedback in the voice-of-customer table: its kind and a one-line summary of the THEME in your own words. Other teams may be given this table, so the row must carry no customer identity: no name, email, phone, handle, user or conversation id, and no quoted message. Call it once per note.",

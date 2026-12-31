@@ -25,6 +25,7 @@
       "follow-up"
     ]
   },
+  "sandbox": "host",
   "tools": [
     {
       "name": "contact_find",
