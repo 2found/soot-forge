@@ -22,7 +22,7 @@ const words = (() => {
   };
   Object.assign(REFUSED, {
     taken: 'kho hoặc tên này đang thuộc đội khác, hoặc trên máy xưởng đã có thư mục trùng tên', no_source: 'máy xưởng không thấy thư mục này, hoặc địa chỉ kho chưa đúng', not_ours: 'xưởng không có kho này của đội',
-    in_use: 'còn Soot trên máy xưởng đang được giao kho này, gỡ ở Cài đặt của đội xưởng trước',
+    in_use: 'còn Soot trên máy xưởng đang được giao kho này, cho nó thôi làm trong kho này trước',
   });
   /** Where the copy at the factory stands, and why it could not be fetched. */
   const COPY = { ready: ['Xưởng đã nối', 'success'], cloning: ['Đang tải về máy xưởng', ''], failed: ['Chưa tải được', 'warning'] };

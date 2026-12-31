@@ -3,6 +3,10 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## Unreleased
+
+- **product: Chat sửa mã opens from a repository.** What its code chats start with, what they may do without asking and the copies that can go open over the page, straight on that repository. The app's own settings no longer have repositories.
+
 ## 0.40.0 — 2026-12-31
 
 - **small-business: see how your product runs.** A new page, **Kinh doanh › Cách vận hành**, says each flow as one sentence: when it happens, what the team does, what you decide, what comes of it. Press a flow for its steps and what is still missing, or ask your team to change it. The team can add lines of its own to a flow, or a page of its own that opens from it. With the next Soot it also shows when each flow last ran, what failed, what waits for you, and what it read, changed and sent out in 14 days.

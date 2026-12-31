@@ -56,8 +56,8 @@ function connection(r) {
   return [refused, el('div', { class: 'row' }, el('span', { class: `badge ${tone}` }, label), el('span', { class: 'grow small muted' }, [p.repo, p.fetched && `tải lần cuối ${W.day(p.fetched)}`].filter(Boolean).join(' · ')), ...(why ? can(button('Tải lại', '', () => act({ op: 'repo_ask', place: p.place, what: 'pull' }, 'Đã nhờ xưởng tải lại.'))) : [])),
     why ? el('p', { class: 'warn' }, why) : null];
 }
-const more = r => fold(`more-${r.place}`, 'Thêm về kho này ở xưởng', el('p', { class: 'small muted' }, 'Tệp chép sẵn cho mỗi việc, quyền cài thư viện và dọn bản sao nằm trong app, trên máy xưởng.'),
-  el('div', { class: 'buttons' }, button('Mở trong app', '', () => soot.open(`soot://team/${encodeURIComponent(S.data.team)}/code`)), sure('Gỡ khỏi xưởng', 'Bấm lần nữa để đề nghị gỡ', () => act({ op: 'repo_ask', place: r.factory.place, what: 'remove' }, SENT))));
+const more = r => fold(`more-${r.place}`, 'Thêm về kho này ở xưởng', el('p', { class: 'small muted' }, 'Tệp chép sẵn và lệnh chuẩn bị cho mỗi chat sửa mã, quyền đã cho và các bản sao dọn được.'),
+  el('div', { class: 'buttons' }, button('Chat sửa mã', '', () => soot.open(`soot://team/${encodeURIComponent(S.data.team)}/code?clean=${encodeURIComponent(r.factory.place)}`)), sure('Gỡ khỏi xưởng', 'Bấm lần nữa để đề nghị gỡ', () => act({ op: 'repo_ask', place: r.factory.place, what: 'remove' }, SENT))));
 const card = r => el('section', { class: 'repo card', 'aria-label': r.place, 'data-row': `r-${r.place}` },
   el('div', { class: 'row' }, el('h2', { class: 'grow' }, r.place), ...(isOpen('repo', r.place) ? [] : can(button('Sửa thông tin', 'quiet', () => openRepo(r))))),
   connection(r), isOpen('repo', r.place) ? repoForm(r) : facts(written(r)), settings.draw(r), r.factory && S.data.can_act && S.data.team ? more(r) : null);
