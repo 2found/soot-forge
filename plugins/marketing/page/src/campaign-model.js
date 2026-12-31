@@ -14,17 +14,14 @@ export const PHASES = [
   { id: 'stopped', label: 'Đã dừng', icon: 'stop' },
 ];
 export const DONE_SHOWN = 5;
-/** The product api reads at most this many days of one campaign. */
+/** A campaign is one season; the tool refuses a longer one. */
 export const MAX_DAYS = 62;
-export const KEY_LINK = 'soot://settings/setup?key=PRODUCT_MARKETING_KEY';
-/** The api failures a key or an address in Kho khóa fixes. */
-export const keyNeeded = (/** @type {string | undefined} */ code) => ['needs_credential', 'no_api', 'no_key', 'forbidden'].includes(code ?? '');
 
 const DAY = 86_400_000;
 
-/** The goals to pick from: without the product's api only what the desk counts by itself. @param {boolean} counts */
+/** The goals to pick from: where nobody counts clicks and sign-ups, only what the desk counts by itself. @param {boolean} counts */
 export function goalsFor(counts) { return Object.entries(GOAL_FORM).filter(([k]) => counts || k === 'published'); }
-/** blog-acme → blog, x-acme → x. @param {string} key */
+/** x-acme → x. @param {string} key */
 export function platformOf(key) { return String(key).startsWith('blog') ? 'blog' : String(key).split('-')[0]; }
 /** The campaign code the server makes from a name. @param {string} name */
 export function slugOf(name) {
@@ -68,7 +65,7 @@ export function campaignProblem(f) {
 export function campaignBody(f) {
   return { name: f.name.trim(), goal: { metric: f.metric, target: digits(f.target) ?? 0 }, channels: [...f.channels], starts: f.starts, ends: f.ends, token_budget: digits(f.budget) ?? 0, ...(f.landing.trim() ? { landing: pageOf(f.landing) } : {}) };
 }
-/** A saved campaign sent back whole, so a change (stop, resume) or a new try at its links loses nothing. @param {any} c */
+/** A saved campaign sent back whole, so a change (stop, resume) loses nothing. @param {any} c */
 export function campaignAgain(c, changes = {}) {
   return { id: c.id, name: c.name, goal: { metric: c.goal.metric, target: c.goal.target }, channels: [...c.channel_ids], starts: localDate(c.starts), ends: localDate(c.ends), token_budget: c.token_budget, ...(c.landing ? { landing: c.landing } : {}), state: c.state, ...changes };
 }
@@ -88,14 +85,14 @@ export function goalFine(/** @type {any} */ c, /** @type {any} */ totals, now = 
   return [c.goal.metric === 'published' ? null : `${num(totals.published)} bài đã đăng`, `${num(totals.reach)} lượt xem`,
     left === null ? null : left > 0 ? `còn ${left} ngày` : 'ngày cuối'].filter(Boolean).join(' · ');
 }
-/** A channel's numbers on its link row; the api's ones only where the product has an api. @param {any} r @param {boolean} counts */
+/** A channel's numbers on its link row; the counted ones only where somebody counts them. @param {any} r @param {boolean} counts */
 export function channelSub(r, counts) {
   return [`${num(r.published)} bài`, `${num(r.reach)} lượt xem`,
     ...(counts ? [`${num(r.clicks)} lượt bấm`, `${num(r.signups)} đăng ký`, `${num(r.first_topups)} trả tiền lần đầu`] : [])].join(' · ');
 }
 /** Why the sign-ups and clicks were not read, and when. @param {any} read */
 export function readWhy(read) {
-  return `${String(read.error?.message ?? 'Không đọc được').replace(/\.$/, '')} lúc ${hm(read.at) || '—'}. Số bài và lượt xem vẫn đúng.`;
+  return `${String(read.message ?? 'Không đọc được').replace(/\.$/, '')} lúc ${hm(read.at) || '—'}. Số bài và lượt xem vẫn đúng.`;
 }
 /** The AI the campaign has used, against its limit. @param {any} c */
 export function tokenLine(c) {

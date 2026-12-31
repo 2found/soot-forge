@@ -16,7 +16,7 @@ const short = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim();
 export async function report(input, deps) {
   const { store, now } = deps;
   const cfg = (await store.one('settings', [eq('key', 'plan')]))?.value ?? {};
-  const chKey = cfg.channel ?? 'blog-lohi';
+  const chKey = cfg.channel ?? 'blog';
   const lines = [];
 
   // 1. What went out in the last 24 hours, and what waits.
@@ -42,7 +42,7 @@ export async function report(input, deps) {
   try { brief = await plan({}, deps); } catch { /* the line below copes */ }
   if (next) lines.push(`Tiếp theo: bài blog đã xếp lịch lúc ${when(Date.parse(next.scheduled_at))}${brief?.topic ? `; sau đó viết về "${short(brief.topic, 60)}"` : ''}.`);
   else if (brief?.topic) lines.push(`Tiếp theo: viết về "${short(brief.topic, 60)}"${brief.insight?.why ? ` (${short(brief.insight.why, 90)})` : ''}.`);
-  else lines.push('Tiếp theo: chưa đọc được danh mục truyện nên chưa chọn được chủ đề.');
+  else lines.push('Tiếp theo: chưa chọn được chủ đề.');
 
   // 4. Things to know, each told once: a draft open more than a day (it never blocks the plan), a signed-out channel.
   const told = new Set((await store.one('settings', [eq('key', 'stale_told')]))?.value ?? []);

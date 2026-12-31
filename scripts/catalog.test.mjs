@@ -358,9 +358,6 @@ test('catalog credential titles are words; a replaced key says so and stays opti
       if (/\(cũ, không cần nữa\)$/.test(need.title)) assert.equal(need.optional, true, `${e.id} ${name}: a replaced key is optional`);
     }
   }
-  const keys = JSON.parse(await readFile(join(import.meta.dirname, '..', 'plugins', 'marketing', 'soot-plugin.json'), 'utf8')).needs.credentials;
-  assert.equal(keys.PRODUCT_ADMIN_KEY.title, 'Khoá dùng chung (cũ, không cần nữa)');
-  for (const name of ['PRODUCT_ADMIN_KEY', 'PRODUCT_MARKETING_KEY']) assert.doesNotMatch(keys[name].description, ENV_NAME, name);
 });
 
 test('the public catalog lists no plugin of one company', async () => {

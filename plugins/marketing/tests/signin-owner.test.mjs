@@ -21,8 +21,8 @@ const MIN = 60_000;
 const iso = ms => new Date(ms).toISOString();
 
 /** A fake runtime for the two scopes: `sites` per profile, `granted` profiles, every request recorded. */
-function runtime({ granted = ['x-lohi', 'social'], scopes = ['read', 'report'] } = {}) {
-  const rt = { calls: [], sites: {}, profiles: ['x-lohi', 'social', 'tiktok-lohi'] };
+function runtime({ granted = ['x-minh', 'social'], scopes = ['read', 'report'] } = {}) {
+  const rt = { calls: [], sites: {}, profiles: ['x-minh', 'social', 'tiktok-minh'] };
   rt.fetch = async (url, init = {}) => {
     const u = new URL(url);
     const auth = init.headers?.authorization;
@@ -48,7 +48,7 @@ function runtime({ granted = ['x-lohi', 'social'], scopes = ['read', 'report'] }
     return answer(200, { profile: id, host, state: 'signed_out', site, changed });
   };
   /** The person's "Tôi đã đăng nhập" in the app at `at`. */
-  rt.signIn = (id, host, at, handle = '@lohi2com') => {
+  rt.signIn = (id, host, at, handle = '@minh2com') => {
     const sites = rt.sites[id] ??= [];
     const rest = sites.filter(s => s.host !== host);
     rt.sites[id] = [...rest, { host, handle, signed_in_at: iso(at), state: 'signed_in' }];
@@ -66,9 +66,9 @@ function world({ rt = runtime(), token = true } = {}) {
   return w;
 }
 
-const CHANNELS = [{ id: 'x-lohi', account: 'lohi2com', profile: 'x-lohi' }, { id: 'facebook-lohi', account: 'https://www.facebook.com/lohi2com' }];
+const CHANNELS = [{ id: 'x-minh', account: 'minh2com', profile: 'x-minh' }, { id: 'facebook-minh', account: 'https://www.facebook.com/minh2com' }];
 
-async function postOn(w, channel = 'x-lohi', body = 'Chín bộ tiên hiệp đáng đọc năm nay, mỗi bộ một lý do riêng.') {
+async function postOn(w, channel = 'x-minh', body = 'Chín bộ tiên hiệp đáng đọc năm nay, mỗi bộ một lý do riêng.') {
   const d = await w.call('draft_save', { request_id: `q-${Math.random()}`, kind: 'social', channel, body });
   const c = await w.call('check', { id: d.id, revision: d.revision, verdict: 'pass', reasons: [] });
   assert.equal(c.verdict, 'pass', JSON.stringify(c.auto));
@@ -76,10 +76,10 @@ async function postOn(w, channel = 'x-lohi', body = 'Chín bộ tiên hiệp đ�
   return d.id;
 }
 
-/** x-lohi running on profile x-lohi, one post claimed: the Poster met the login wall. */
+/** x-minh running on profile x-minh, one post claimed: the Poster met the login wall. */
 async function signedOutX(w) {
   await w.call('channels_setup', { channels: CHANNELS, quiet_hours: { from: '23:00', to: '07:00', tz: 'Asia/Ho_Chi_Minh' } });
-  await w.page('resume', { channel: 'x-lohi' });
+  await w.page('resume', { channel: 'x-minh' });
   const id = await postOn(w);
   const { claim } = await w.call('claim', { id, action: 'publish' });
   const out = await w.call('fail', { intent_id: claim.intent_id, status: 'needs_person', reason: 'signed_out', platform: 'x' });
@@ -89,38 +89,38 @@ async function signedOutX(w) {
 test('AC2.2 fail signed_out: keeps when the pause began and tells the app the site is signed out on the row\'s profile, never with the token in the answer', async () => {
   const w = world();
   const { out } = await signedOutX(w);
-  assert.deepEqual(out, { state: 'failed', profile_report: { profile: 'x-lohi', host: 'x.com', ok: true, state: 'signed_out', changed: true } });
+  assert.deepEqual(out, { state: 'failed', profile_report: { profile: 'x-minh', host: 'x.com', ok: true, state: 'signed_out', changed: true } });
   assert.equal(JSON.stringify(out).includes(TOKEN), false);
   const report = w.rt.calls.find(c => c.method === 'POST');
-  assert.deepEqual([report.path, report.body, report.auth], ['/v1/runtime/browser-profiles/x-lohi/signed-out', { host: 'x.com' }, `Bearer ${TOKEN}`]);
-  assert.deepEqual([w.ch('x-lohi').paused, w.ch('x-lohi').paused_reason, w.ch('x-lohi').rules.signed_out_at, w.ch('x-lohi').rules.profile], [true, 'signed_out', iso(T0), 'x-lohi']);
+  assert.deepEqual([report.path, report.body, report.auth], ['/v1/runtime/browser-profiles/x-minh/signed-out', { host: 'x.com' }, `Bearer ${TOKEN}`]);
+  assert.deepEqual([w.ch('x-minh').paused, w.ch('x-minh').paused_reason, w.ch('x-minh').rules.signed_out_at, w.ch('x-minh').rules.profile], [true, 'signed_out', iso(T0), 'x-minh']);
   // A second wall in the same episode keeps the first pause time.
   w.now += 30 * MIN;
-  await w.page('resume', { channel: 'x-lohi' });
-  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-lohi' }], { paused: true, paused_reason: 'signed_out' });
-  const id2 = await postOn(w, 'x-lohi', 'Đọc gì cuối tuần? Ba truyện ngôn tình cổ đại nhẹ nhàng cho buổi tối.');
-  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-lohi' }], { paused: false, paused_reason: null });
+  await w.page('resume', { channel: 'x-minh' });
+  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-minh' }], { paused: true, paused_reason: 'signed_out' });
+  const id2 = await postOn(w, 'x-minh', 'Đọc gì cuối tuần? Ba truyện ngôn tình cổ đại nhẹ nhàng cho buổi tối.');
+  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-minh' }], { paused: false, paused_reason: null });
   const { claim } = await w.call('claim', { id: id2, action: 'publish' });
-  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-lohi' }], { paused: true, paused_reason: 'signed_out' });
+  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-minh' }], { paused: true, paused_reason: 'signed_out' });
   await w.call('fail', { intent_id: claim.intent_id, status: 'needs_person', reason: 'signed_out' });
-  assert.equal(w.ch('x-lohi').rules.signed_out_at, iso(T0), 'the episode began at the first wall');
+  assert.equal(w.ch('x-minh').rules.signed_out_at, iso(T0), 'the episode began at the first wall');
 });
 
 test('AC2.2 non-happy fail: no grant, a profile the Soot may not open, or a channel without a profile still pause; the report says why', async () => {
   const none = world({ token: false });
   const a = await signedOutX(none);
-  assert.deepEqual(a.out.profile_report, { profile: 'x-lohi', host: 'x.com', ok: false, why: 'no_grant' });
-  assert.deepEqual([none.ch('x-lohi').paused_reason, none.ch('x-lohi').rules.signed_out_at], ['signed_out', iso(T0)]);
+  assert.deepEqual(a.out.profile_report, { profile: 'x-minh', host: 'x.com', ok: false, why: 'no_grant' });
+  assert.deepEqual([none.ch('x-minh').paused_reason, none.ch('x-minh').rules.signed_out_at], ['signed_out', iso(T0)]);
   assert.equal(none.rt.calls.length, 0, 'no token: nothing is sent');
   const refused = world({ rt: runtime({ granted: [] }) });
-  assert.deepEqual((await signedOutX(refused)).out.profile_report, { profile: 'x-lohi', host: 'x.com', ok: false, why: 'browser_profile_not_granted' });
+  assert.deepEqual((await signedOutX(refused)).out.profile_report, { profile: 'x-minh', host: 'x.com', ok: false, why: 'browser_profile_not_granted' });
   const readOnly = world({ rt: runtime({ scopes: ['read'] }) });
   assert.equal((await signedOutX(readOnly)).out.profile_report.why, 'no_grant', 'a token without the report scope is a missing grant');
-  // facebook-lohi names no profile: it pauses and nothing is reported.
+  // facebook-minh names no profile: it pauses and nothing is reported.
   const w = world();
   await w.call('channels_setup', { channels: CHANNELS });
-  await w.page('resume', { channel: 'facebook-lohi' });
-  const id = await postOn(w, 'facebook-lohi', 'Một bài chia sẻ blog về mười một cảnh ngôn tình cổ đại đáng nhớ.');
+  await w.page('resume', { channel: 'facebook-minh' });
+  const id = await postOn(w, 'facebook-minh', 'Một bài chia sẻ blog về mười một cảnh ngôn tình cổ đại đáng nhớ.');
   const { claim } = await w.call('claim', { id, action: 'publish' });
   assert.deepEqual(await w.call('fail', { intent_id: claim.intent_id, status: 'needs_person', reason: 'signed_out' }), { state: 'failed' });
   assert.equal(w.rt.calls.length, 0);
@@ -130,54 +130,54 @@ test('AC2.2/AC2.4 due: one Đăng nhập card per profile linking its sign-in; a
   const w = world();
   await signedOutX(w);
   let due = await w.call('due', { schedule: true });
-  const card = due.raise.find(c => c.group === 'signin:x-lohi');
-  assert.deepEqual([card.title, card.link, card.link_label], ['Đăng nhập X', 'soot://settings/browser?profile=x-lohi&sign_in=x.com', 'Đăng nhập']);
-  assert.deepEqual(card.options.map(o => [o.id, o.label, o.recommended, o.tool.name, o.tool.input]), [['signed_in', 'Đã đăng nhập X', undefined, 'pause', { channel: 'x-lohi', paused: true, signed_in: true }]]);
-  assert.match(card.why, /Bấm Đăng nhập → đăng nhập trên trang vừa mở → bấm Tôi đã đăng nhập \(hồ sơ trình duyệt x-lohi\)\. Trang đăng nhập: https:\/\/x\.com\/i\/flow\/login/);
-  assert.ok(due.settle.includes('need:channel:x-lohi:signed_out'), 'a per-channel card from an older version closes');
+  const card = due.raise.find(c => c.group === 'signin:x-minh');
+  assert.deepEqual([card.title, card.link, card.link_label], ['Đăng nhập X', 'soot://settings/browser?profile=x-minh&sign_in=x.com', 'Đăng nhập']);
+  assert.deepEqual(card.options.map(o => [o.id, o.label, o.recommended, o.tool.name, o.tool.input]), [['signed_in', 'Đã đăng nhập X', undefined, 'pause', { channel: 'x-minh', paused: true, signed_in: true }]]);
+  assert.match(card.why, /Bấm Đăng nhập → đăng nhập trên trang vừa mở → bấm Tôi đã đăng nhập \(hồ sơ trình duyệt x-minh\)\. Trang đăng nhập: https:\/\/x\.com\/i\/flow\/login/);
+  assert.ok(due.settle.includes('need:channel:x-minh:signed_out'), 'a per-channel card from an older version closes');
   assert.equal(due.resumed, undefined);
   // A sign-in from before the pause is not this episode's: the channel stays paused.
-  w.rt.signIn('x-lohi', 'x.com', T0 - 60 * MIN);
+  w.rt.signIn('x-minh', 'x.com', T0 - 60 * MIN);
   w.now += 10 * MIN;
   due = await w.call('due', { schedule: true });
-  assert.equal(w.ch('x-lohi').paused, true);
-  assert.ok(due.raise.some(c => c.group === 'signin:x-lohi'));
-  // The person records the sign-in in the app: the next due resumes x-lohi, posts its held post and settles the card.
-  w.rt.signIn('x-lohi', 'x.com', w.now);
+  assert.equal(w.ch('x-minh').paused, true);
+  assert.ok(due.raise.some(c => c.group === 'signin:x-minh'));
+  // The person records the sign-in in the app: the next due resumes x-minh, posts its held post and settles the card.
+  w.rt.signIn('x-minh', 'x.com', w.now);
   w.now += 10 * MIN;
-  const id = await postOn(w, 'x-lohi', 'Bạn thích nhân vật phản diện nào nhất trong truyện huyền huyễn gần đây?');
+  const id = await postOn(w, 'x-minh', 'Bạn thích nhân vật phản diện nào nhất trong truyện huyền huyễn gần đây?');
   due = await w.call('due', { schedule: true });
-  assert.deepEqual(due.resumed, ['x-lohi']);
-  assert.deepEqual([w.ch('x-lohi').paused, w.ch('x-lohi').paused_reason], [false, null]);
+  assert.deepEqual(due.resumed, ['x-minh']);
+  assert.deepEqual([w.ch('x-minh').paused, w.ch('x-minh').paused_reason], [false, null]);
   assert.ok(due.publish.includes(id), 'the resumed channel posts on this very call');
-  assert.equal((due.raise ?? []).some(c => c.group === 'signin:x-lohi'), false);
-  assert.ok(due.settle.includes('signin:x-lohi'), 'the profile\'s card settles');
-  assert.equal(w.store.data.attention.some(r => r.key.startsWith('inc:channel:x-lohi')), false);
+  assert.equal((due.raise ?? []).some(c => c.group === 'signin:x-minh'), false);
+  assert.ok(due.settle.includes('signin:x-minh'), 'the profile\'s card settles');
+  assert.equal(w.store.data.attention.some(r => r.key.startsWith('inc:channel:x-minh')), false);
   // Once settled, a repeat neither resumes nor settles again.
   due = await w.call('due', { schedule: true });
   assert.equal(due.resumed, undefined);
-  assert.equal((due.settle ?? []).includes('signin:x-lohi'), false);
+  assert.equal((due.settle ?? []).includes('signin:x-minh'), false);
 });
 
 test('AC2.2 non-happy due: a sign-in as another account than the row\'s never resumes it (its posts would go out from that account)', async () => {
   const w = world();
   await signedOutX(w);
   await w.call('due', { schedule: true });
-  w.rt.signIn('x-lohi', 'x.com', w.now + MIN, '@someone_else');
+  w.rt.signIn('x-minh', 'x.com', w.now + MIN, '@someone_else');
   w.now += 10 * MIN;
   let due = await w.call('due', { schedule: true });
-  assert.deepEqual([due.resumed, w.ch('x-lohi').paused, w.ch('x-lohi').paused_reason], [undefined, true, 'signed_out']);
-  assert.ok(due.raise.some(c => c.group === 'signin:x-lohi'), 'the card stays');
+  assert.deepEqual([due.resumed, w.ch('x-minh').paused, w.ch('x-minh').paused_reason], [undefined, true, 'signed_out']);
+  assert.ok(due.raise.some(c => c.group === 'signin:x-minh'), 'the card stays');
   // The same account, written another way, is the row's.
-  w.rt.signIn('x-lohi', 'x.com', w.now + MIN, 'LOHI2COM');
+  w.rt.signIn('x-minh', 'x.com', w.now + MIN, 'MINH2COM');
   w.now += 10 * MIN;
   due = await w.call('due', { schedule: true });
-  assert.deepEqual(due.resumed, ['x-lohi']);
+  assert.deepEqual(due.resumed, ['x-minh']);
 });
 
 test('AC2.4 two channels on one profile are one card; one resuming leaves the card for the other', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'lohi2com', profile: 'social' }, { id: 'facebook-lohi', account: 'https://www.facebook.com/lohi2com', profile: 'social' }] });
+  await w.call('channels_setup', { channels: [{ id: 'x-minh', account: 'minh2com', profile: 'social' }, { id: 'facebook-minh', account: 'https://www.facebook.com/minh2com', profile: 'social' }] });
   let due = await w.call('due', { schedule: true });
   const cards = due.raise.filter(c => c.group === 'signin:social');
   assert.equal(cards.length, 1);
@@ -186,7 +186,7 @@ test('AC2.4 two channels on one profile are one card; one resuming leaves the ca
   w.rt.signIn('social', 'x.com', w.now + MIN);
   w.now += 10 * MIN;
   due = await w.call('due', { schedule: true });
-  assert.deepEqual(due.resumed, ['x-lohi']);
+  assert.deepEqual(due.resumed, ['x-minh']);
   const left = due.raise.filter(c => c.group === 'signin:social');
   assert.deepEqual([left.length, left[0].title, left[0].link], [1, 'Đăng nhập Facebook', 'soot://settings/browser?profile=social&sign_in=facebook.com']);
   assert.notEqual(left[0].id, cards[0].id, 'a new id, so the card for both is replaced in its group');
@@ -197,15 +197,15 @@ test('AC2.4 two channels on one profile are one card; one resuming leaves the ca
 test('AC2.2 non-happy due: without the read grant nothing resumes and the answer says why; a row paused before its time was kept is stamped, not resumed by an older sign-in', async () => {
   const w = world({ rt: runtime({ scopes: ['report'] }) });
   await w.call('channels_setup', { channels: CHANNELS });
-  w.rt.signIn('x-lohi', 'x.com', w.now - MIN);
+  w.rt.signIn('x-minh', 'x.com', w.now - MIN);
   let due = await w.call('due', {});
   assert.deepEqual([due.resumed, due.sign_in_unread], [undefined, 'no_grant']);
-  assert.equal(w.ch('x-lohi').rules.signed_out_at, iso(T0), 'the pause time is kept from now');
+  assert.equal(w.ch('x-minh').rules.signed_out_at, iso(T0), 'the pause time is kept from now');
   const ok = world();
   await ok.call('channels_setup', { channels: CHANNELS });
-  ok.rt.signIn('x-lohi', 'x.com', ok.now - MIN);
+  ok.rt.signIn('x-minh', 'x.com', ok.now - MIN);
   due = await ok.call('due', {});
-  assert.deepEqual([due.resumed, ok.ch('x-lohi').paused], [undefined, true], 'a sign-in older than the pause does not resume it');
+  assert.deepEqual([due.resumed, ok.ch('x-minh').paused], [undefined, true], 'a sign-in older than the pause does not resume it');
   // An unknown profile is never a sign-in.
   ok.rt.profiles = ['social'];
   ok.now += 10 * MIN;
@@ -217,27 +217,27 @@ test('AC2.1 desk: an account line shows its profile\'s sign-in from the app; wit
   try {
     const lib = join(dir, 'marketing');
     mkdirSync(lib, { recursive: true });
-    writeFileSync(join(lib, 'setup.json'), JSON.stringify({ name: 'Lohi', site: 'lohi2.com', accounts: { tiktok: [{ handle: 'lohi', profile: 'tiktok-lohi' }] } }));
+    writeFileSync(join(lib, 'setup.json'), JSON.stringify({ name: 'Minh', site: 'minh.vn', accounts: { tiktok: [{ handle: 'minh', profile: 'tiktok-minh' }] } }));
     const desk = async (w) => {
       w.env = { ...w.env, MARKETING_ROOT: lib };
       await w.call('channels_setup', { from_setup: true, channels: [] });
-      return w.call('page_view', { view: 'channel', key: 'tiktok' }, { soot: 'lohi-editor' });
+      return w.call('page_view', { view: 'channel', key: 'tiktok' }, { soot: 'minh-editor' });
     };
     const w = world();
-    w.rt.signIn('tiktok-lohi', 'tiktok.com', T0 - 60 * MIN);
+    w.rt.signIn('tiktok-minh', 'tiktok.com', T0 - 60 * MIN);
     const v = await desk(w);
-    const line = v.cell.accounts.find(a => a.channel === 'tiktok-lohi');
-    assert.deepEqual([line.state, line.sign_in.state, line.sign_in.at, line.sign_in.href], ['signed_out', 'signed_in', iso(T0 - 60 * MIN), 'soot://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com'],
+    const line = v.cell.accounts.find(a => a.channel === 'tiktok-minh');
+    assert.deepEqual([line.state, line.sign_in.state, line.sign_in.at, line.sign_in.href], ['signed_out', 'signed_in', iso(T0 - 60 * MIN), 'soot://settings/browser?profile=tiktok-minh&sign_in=tiktok.com'],
       'the row waits for its resume; the app says the profile is signed in');
-    assert.equal(v.steps.find(s => s.id === 'sign_in').href, 'soot://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com');
+    assert.equal(v.steps.find(s => s.id === 'sign_in').href, 'soot://settings/browser?profile=tiktok-minh&sign_in=tiktok.com');
     assert.equal(M.stepText(v.steps[0], { channel: 'tiktok' }).button, 'Đăng nhập');
     assert.deepEqual(M.signInText(line.sign_in, T0), { text: `Đã đăng nhập · ${M.when(iso(T0 - 60 * MIN), T0)}`, tone: 'ok' });
     // Without the grant: no request, "—", why, and the link that grants it.
     const none = world({ token: false });
-    const u = (await desk(none)).cell.accounts.find(a => a.channel === 'tiktok-lohi');
-    assert.deepEqual(u.sign_in, { state: null, why: 'no_grant', host: 'tiktok.com', href: 'soot://settings/browser?profile=tiktok-lohi&sign_in=tiktok.com', grant: 'soot://soot/lohi-editor' });
+    const u = (await desk(none)).cell.accounts.find(a => a.channel === 'tiktok-minh');
+    assert.deepEqual(u.sign_in, { state: null, why: 'no_grant', host: 'tiktok.com', href: 'soot://settings/browser?profile=tiktok-minh&sign_in=tiktok.com', grant: 'soot://soot/minh-editor' });
     assert.equal(none.rt.calls.length, 0);
-    assert.deepEqual(M.signInText(u.sign_in, T0), { text: '—', tone: 'idle', why: 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.', grant: 'soot://soot/lohi-editor' });
+    assert.deepEqual(M.signInText(u.sign_in, T0), { text: '—', tone: 'idle', why: 'Marketing chưa được cấp quyền đọc hồ sơ trình duyệt.', grant: 'soot://soot/minh-editor' });
     // A profile the app does not have, an unreachable the app, and the other states.
     const gone = world();
     gone.rt.profiles = [];
@@ -246,7 +246,7 @@ test('AC2.1 desk: an account line shows its profile\'s sign-in from the app; wit
     assert.deepEqual(M.signInText({ state: 'signed_out', at: iso(T0) }, T0), { text: `Đã đăng xuất · ${M.when(iso(T0), T0)}`, tone: 'err' });
     assert.deepEqual(M.signInText({ state: 'never', at: null }, T0), { text: 'Chưa đăng nhập', tone: 'wait' });
     assert.equal(M.signInText(null, T0), null);
-    assert.deepEqual(siteState({ ok: true, profiles: [] }, 'tiktok-lohi', 'tiktok.com'), { state: null, why: 'browser_profile_unknown' });
+    assert.deepEqual(siteState({ ok: true, profiles: [] }, 'tiktok-minh', 'tiktok.com'), { state: null, why: 'browser_profile_unknown' });
     assert.equal(signInLink(null, 'x.com'), 'soot://settings/browser');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

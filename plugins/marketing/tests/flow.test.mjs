@@ -15,26 +15,26 @@ function world() {
   w.env = { MARKETING_CLAIM_KEY: KEY };
   w.fetch = async () => { throw new Error('no network'); };
   w.call = (name, input, extra = {}) => run(name, { input, ...extra }, { store: w.store, now: w.now, env: w.env, fetchImpl: w.fetch });
-  w.act = (op, input = {}) => w.call('page_action', { op, request_id: `r-${Math.random()}`, ...input }, { page: { soot: 'lohi-editor', page: 'queue' } });
-  w.list = (input = {}) => w.call('page_view', input, { page: { soot: 'lohi-editor', page: 'posts' } });
-  w.queue = () => w.call('page_view', {}, { page: { soot: 'lohi-editor', page: 'queue' } });
+  w.act = (op, input = {}) => w.call('page_action', { op, request_id: `r-${Math.random()}`, ...input }, { page: { soot: 'acme-editor', page: 'queue' } });
+  w.list = (input = {}) => w.call('page_view', input, { page: { soot: 'acme-editor', page: 'posts' } });
+  w.queue = () => w.call('page_view', {}, { page: { soot: 'acme-editor', page: 'queue' } });
   return w;
 }
-const BODY = 'Nếu bạn mê tiên hiệp, đây là chín bộ đáng đọc nhất năm nay, mỗi bộ một lý do riêng. Xem thêm [kho truyện](https://lohi2.com/novel/tien-hiep).';
-const social = (w, text = 'Mới đọc xong một bộ ngôn tình 200 chương mà không thấy dài.') => w.call('draft_save', { request_id: 'q-' + Math.random(), kind: 'social', channel: 'x-lohi', body: text });
+const BODY = 'Nếu bạn mê tiên hiệp, đây là chín bộ đáng đọc nhất năm nay, mỗi bộ một lý do riêng. Xem thêm [kho truyện](https://acme.vn/novel/tien-hiep).';
+const social = (w, text = 'Mới đọc xong một bộ ngôn tình 200 chương mà không thấy dài.') => w.call('draft_save', { request_id: 'q-' + Math.random(), kind: 'social', channel: 'x-acme', body: text });
 
 test('a draft says Writer is on it, with no button; the founder has nothing to do', async () => {
   const w = world();
-  await w.call('draft_save', { request_id: 'a', kind: 'article', channel: 'blog-lohi', body: BODY, brief: { title: 'Bài nháp thử', keyword: 'tiên hiệp', slug: 'bai-nhap', meta: 'x' } });
+  await w.call('draft_save', { request_id: 'a', kind: 'article', channel: 'blog', body: BODY, brief: { title: 'Bài nháp thử', keyword: 'tiên hiệp', slug: 'bai-nhap', meta: 'x' } });
   const list = await w.list();
   assert.equal(list.items[0].next.code, 'draft');
   assert.equal(list.counts.need, 0);
-  assert.equal(list.editor, 'lohi-editor');
+  assert.equal(list.editor, 'acme-editor');
 });
 
 test('a social post shows its words, not a blank row, and its next step', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'acct' }] });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: 'acct' }] });
   const d = await social(w);
   const list = await w.list();
   const row = list.items.find(i => i.id === d.id);
@@ -43,7 +43,7 @@ test('a social post shows its words, not a blank row, and its next step', async 
 });
 
 async function queued(w, text) {
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'acct' }] });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: 'acct' }] });
   const d = await social(w, text);
   await w.call('check', { id: d.id, revision: d.revision, verdict: 'pass', reasons: [] });
   const s = await w.call('schedule', { id: d.id });
@@ -54,25 +54,25 @@ test('a channel that is signed out says so on its waiting posts; signing in is t
   const w = world();
   const { d } = await queued(w);
   const q = await w.queue();
-  const x = q.channels.find(c => c.id === 'x-lohi');
+  const x = q.channels.find(c => c.id === 'x-acme');
   assert.equal(x.paused_reason, 'signed_out');
   assert.equal(x.waiting, 1);
   const it = q.items.find(i => i.id === d.id);
   assert.deepEqual([it.next.code, it.next.do, it.next.channel], ['signed_out', 'sign_in', 'X']);
-  assert.equal(q.editor, 'lohi-editor', 'the page can open the sign-in browser of the Soot that posts');
+  assert.equal(q.editor, 'acme-editor', 'the page can open the sign-in browser of the Soot that posts');
 });
 
 test('person pauses and resumes a signed-in channel: the next step follows the switch', async () => {
   const w = world();
   const { d } = await queued(w);
-  await w.act('resume', { channel: 'x-lohi' });
+  await w.act('resume', { channel: 'x-acme' });
   let it = (await w.queue()).items.find(i => i.id === d.id);
   assert.equal(it.next.code, 'scheduled');
-  await w.act('pause', { channel: 'x-lohi' });
+  await w.act('pause', { channel: 'x-acme' });
   it = (await w.queue()).items.find(i => i.id === d.id);
   assert.equal(it.next.code, 'person_paused');
   assert.equal(it.next.do, 'resume_channel');
-  await w.act('resume', { channel: 'x-lohi' });
+  await w.act('resume', { channel: 'x-acme' });
   await w.act('pause');
   it = (await w.queue()).items.find(i => i.id === d.id);
   assert.equal(it.next.code, 'paused_all');
@@ -80,18 +80,18 @@ test('person pauses and resumes a signed-in channel: the next step follows the s
 
 test('set_limits changes a channel and reads back; out-of-range is refused with the reason', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'acct' }] });
-  const out = await w.act('set_limits', { channel: 'x-lohi', cap_per_day: 3, spacing_min: 90 });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: 'acct' }] });
+  const out = await w.act('set_limits', { channel: 'x-acme', cap_per_day: 3, spacing_min: 90 });
   assert.ok(!out.error, JSON.stringify(out));
-  const ch = (await w.queue()).channels.find(c => c.id === 'x-lohi');
+  const ch = (await w.queue()).channels.find(c => c.id === 'x-acme');
   assert.equal(ch.cap_per_day, 3);
   assert.equal(ch.spacing_min, 90);
-  await assert.rejects(w.act('set_limits', { channel: 'x-lohi', cap_per_day: 99 }));
+  await assert.rejects(w.act('set_limits', { channel: 'x-acme', cap_per_day: 99 }));
 });
 
 test('a draft nobody finished for half an hour stops saying Writer is on it and offers Nhờ Writer hoàn thiện', async () => {
   const w = world();
-  await w.call('draft_save', { request_id: 'a', kind: 'article', channel: 'blog-lohi', body: BODY, brief: { title: 'Bài nháp dở', keyword: 'tiên hiệp', slug: 'bai-nhap-do', meta: 'x' } });
+  await w.call('draft_save', { request_id: 'a', kind: 'article', channel: 'blog', body: BODY, brief: { title: 'Bài nháp dở', keyword: 'tiên hiệp', slug: 'bai-nhap-do', meta: 'x' } });
   w.now += 20 * 60_000;
   assert.equal((await w.list()).items[0].next.code, 'draft', 'still Writer\'s time at 20 minutes');
   w.now += 11 * 60_000;
@@ -102,7 +102,7 @@ test('a draft nobody finished for half an hour stops saying Writer is on it and 
 test('a scheduled post hours past its time is late: Cần bạn lists it with Đăng ngay; Đăng ngay schedules it for now', async () => {
   const w = world();
   const { d } = await queued(w);
-  await w.act('resume', { channel: 'x-lohi' });
+  await w.act('resume', { channel: 'x-acme' });
   w.now = T0 + 8 * H;
   const need = await w.list({ filter: 'need' });
   const hit = need.items.find(i => i.id === d.id);
@@ -131,8 +131,8 @@ test('items returns the queue time of a scheduled item (not null)', async () => 
   const { fakeStore } = await import('./fake-store.mjs');
   const now = Date.parse('2026-11-10T01:00:00Z');
   const store = fakeStore({ clock: () => now });
-  await store.insert('posts', { ref: 'P-1', kind: 'article', channel: 'blog-lohi', state: 'scheduled', title: 'Bài một', body: 'x', revision: 1 });
-  await store.insert('queue', { post: 'P-1', channel: 'blog-lohi', action: 'publish', scheduled_at: '2026-11-11T02:00:00.000Z' });
+  await store.insert('posts', { ref: 'P-1', kind: 'article', channel: 'blog', state: 'scheduled', title: 'Bài một', body: 'x', revision: 1 });
+  await store.insert('queue', { post: 'P-1', channel: 'blog', action: 'publish', scheduled_at: '2026-11-11T02:00:00.000Z' });
   const out = await run('items', { input: {} }, { store, now, env: {}, fetchImpl: async () => { throw new Error('no net'); } });
   assert.equal(out.items[0].scheduled_at, '2026-11-11T02:00:00.000Z');
 });
@@ -140,7 +140,7 @@ test('items returns the queue time of a scheduled item (not null)', async () => 
 test('Đăng ngay in quiet hours promises the first moment Soot may post, not the minute that has already passed', async () => {
   const w = world();
   const { d } = await queued(w);
-  await w.act('resume', { channel: 'x-lohi' });
+  await w.act('resume', { channel: 'x-acme' });
   w.now = Date.parse('2026-11-10T17:34:00Z'); // 00:34 next day, Asia/Ho_Chi_Minh, inside 23:00-07:00
   const out = await w.act('post_now', { id: d.id });
   assert.ok(!out.error, JSON.stringify(out));

@@ -45,7 +45,7 @@ export async function setSetting(store, key, value) {
   try { await store.insert('settings', { key, value }); } catch (e) { if (e.code !== 'conflict') throw e; await store.update('settings', [eq('key', key)], { value }); }
 }
 
-/** The browser profile id the Publisher drives for a channel (a person-named id such as "tiktok-lohi"), or null. */
+/** The browser profile id the Publisher drives for a channel (a person-named id such as "tiktok-acme"), or null. */
 export const PROFILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 export const profileOf = ch => (typeof ch?.rules?.profile === 'string' && PROFILE_RE.test(ch.rules.profile) ? ch.rules.profile : null);
 
@@ -249,7 +249,7 @@ export async function answerable(store, parent, ch, body, self = null) {
   if (r.state === 'answered' || others.length) fail('not_answerable', `Phản hồi ${parent} đã có câu trả lời${others.length ? ` (${others[0].ref})` : ''}; Soot không trả lời hai lần.`);
   const pointer = ch.rules?.support_reply;
   if (r.class === 'account') {
-    if (!pointer || String(body).trim() !== pointer.trim()) fail('not_answerable', 'Câu hỏi tài khoản chỉ được trả lời bằng câu chỉ đường Hỗ trợ Lohi cố định.');
+    if (!pointer || String(body).trim() !== pointer.trim()) fail('not_answerable', 'Câu hỏi tài khoản chỉ được trả lời bằng câu chỉ đường tới nơi hỗ trợ đã đặt cho kênh.');
   } else if (r.class !== 'safe') {
     fail('not_answerable', `Soot không tự trả lời phản hồi loại ${CLASS_LABEL[r.class] ?? r.class}; việc này nằm ở Cần bạn.`);
   }
@@ -438,7 +438,7 @@ export const PAUSE_REASONS = ['signed_out', 'layout_changed', 'captcha'];
 /** The platform's login page; the person signs in on the channel's browser profile (the app: Kho khóa › Đăng nhập trình duyệt). */
 export const LOGIN_URL = { x: 'https://x.com/i/flow/login', facebook: 'https://www.facebook.com/login', reddit: 'https://www.reddit.com/login', tiktok: 'https://www.tiktok.com/login' };
 const PLATFORM_LABEL = { x: 'X', facebook: 'Facebook', reddit: 'Reddit', tiktok: 'TikTok' };
-/** A platform's name; TikTok has one channel per account, so its name carries the account ("TikTok @lohi"). */
+/** A platform's name; TikTok has one channel per account, so its name carries the account ("TikTok @acme"). */
 const channelLabel = (c, platform = c?.platform ?? platformOf(c?.key)) => (platform === 'tiktok' ? `TikTok ${c.account ?? String(c.key).replace(/^tiktok-?/, '') ?? ''}`.trim() : PLATFORM_LABEL[platform] ?? platform);
 export const SIGN_IN_STEPS = 'Bấm Đăng nhập → đăng nhập trên trang vừa mở → bấm Tôi đã đăng nhập';
 /** A need's key names its card, and a card id takes a code only: a reason somebody wrote as a sentence is `other`. */
@@ -634,7 +634,7 @@ export const ANSWERS = { uncertain: ['Đã lên — dán liên kết', 'Chưa l�
 /** One need as a ready Cần bạn item {keys, summary, missing, options}; marketing_answer applies the pick. */
 async function askFor(n, { store, settings, soot, byKey, replies }) {
   const ch = byKey[n.channel] ?? {};
-  const L = n.channel === 'blog-lohi' ? 'Blog' : (ch.key ? channelLabel(ch) : PLATFORM_LABEL[platformOf(n.channel)]) || n.channel;
+  const L = n.channel === 'blog' ? 'Blog' : (ch.key ? channelLabel(ch) : PLATFORM_LABEL[platformOf(n.channel)]) || n.channel;
   // The Soot's own browser, on the channel's profile when it names one (the page it met stays open there).
   const browser = soot ? `soot://browser/${soot}${profileOf(ch) ? `?profile=${encodeURIComponent(profileOf(ch))}` : ''}` : null;
   const item = (summary, missing, options, rec) => ({ keys: [n.key], summary, missing: missing.filter(Boolean).join('\n'), options: options.map(label => (label === rec ? { label, recommended: true } : { label })) });
@@ -955,7 +955,7 @@ export function canonUrl(u) {
   try { const x = new URL(String(u)); return `${x.hostname.toLowerCase()}${x.pathname.replace(/\/+$/, '')}`; } catch { return String(u ?? ''); }
 }
 
-/** The Search Console domain property of the team's site (`lohi2.com`, `https://www.x.vn/` → `sc-domain:x.vn`); null when it has none. */
+/** The Search Console domain property of the team's site (`acme.vn`, `https://www.x.vn/` → `sc-domain:x.vn`); null when it has none. */
 export function gscProperty(site) {
   if (typeof site !== 'string' || !site.trim()) return null;
   try {

@@ -7,7 +7,7 @@ import { briefLint, platformOf, defaultsFor, internalLinks, HOLD_LABEL } from '.
 import { videoView } from './video.mjs';
 import { STATE_LABEL, ANSWERS, profileOf, channel, getSettings, schedule, pause, totals, record, clearAttention } from './ops.mjs';
 import { localDayStart, DEFAULT_QUIET, inQuiet, nextSlot } from './time.mjs';
-import { campaignView, campaign_save, readReport, noKey, counts } from './campaign.mjs';
+import { campaignView, campaign_save } from './campaign.mjs';
 import { deskView } from './desk.mjs';
 import { deskAction, isDeskOp } from './actions.mjs';
 import { bindProfile } from './accounts.mjs';
@@ -25,7 +25,7 @@ export const TABS = {
   refused: ['refused'],
   removed: ['pulled', 'removed'],
 };
-const CHANNEL_LABEL = { 'blog-lohi': 'Blog', x: 'X', facebook: 'Facebook', reddit: 'Reddit', tiktok: 'TikTok', hub: 'Hub' };
+const CHANNEL_LABEL = { blog: 'Blog', x: 'X', facebook: 'Facebook', reddit: 'Reddit', tiktok: 'TikTok', hub: 'Hub' };
 export const PAUSED_LABEL = { signed_out: 'chưa đăng nhập', layout_changed: 'giao diện đổi', captcha: 'cần captcha', person: 'bạn dừng', signed_in: 'đã đăng nhập, chờ Bật', retired: 'đã ngừng, đăng theo từng tài khoản' };
 const channelLabel = key => CHANNEL_LABEL[key] ?? CHANNEL_LABEL[platformOf(key)] ?? key;
 const URL_RE = /https?:\/\/\S+/g;
@@ -35,7 +35,7 @@ const title = p => p.brief?.title || p.title || String(p.body ?? '').replace(URL
 const socialText = p => (p.kind === 'social' ? { text: String(p.body ?? '').replace(URL_RE, '').replace(/\s+/g, ' ').trim().slice(0, 100), has_link: /https?:\/\/\S/.test(String(p.body ?? '')) } : {});
 /** Blog first, then X, Facebook, Reddit: the order the founder reads the channels in. */
 const ORDER = ['blog', 'x', 'facebook', 'reddit'];
-const rank = key => { const i = ORDER.indexOf(platformOf(key) === 'blog-lohi' ? 'blog' : platformOf(key)); return i < 0 ? ORDER.length : i; };
+const rank = key => { const i = ORDER.indexOf(platformOf(key)); return i < 0 ? ORDER.length : i; };
 // Posters share one budget per view (each data URI is up to 200 KB), so page_view stays under its 1 MiB cap.
 const POSTER_BUDGET = 600 * 1024;
 async function videoBlocks(store, posts) {
@@ -153,7 +153,7 @@ async function postList(filter = 'all', { store, now, soot }) {
   };
 }
 
-/** "4 (lohi2.com/novel/…, 1 bài blog)": how many internal links, one of the site's own and the blog count. */
+/** "4 (acme.vn/san-pham/…, 1 bài blog)": how many internal links, one of the site's own and the blog count. */
 function linkSummary(links) {
   if (!links.length) return '0';
   const blog = links.filter(u => new URL(u).hostname.startsWith('blog.')).length;
@@ -203,7 +203,7 @@ async function queueView({ store, now, soot }) {
     store.query('queue', [], { order: 'scheduled_at', desc: false, limit: 200 }),
     store.query('publish_log', [gte('at', new Date(now - 7 * DAY).toISOString())], { order: 'at', limit: 20 }),
   ]);
-  const channels = stored.some(c => c.key === 'blog-lohi') ? stored : [{ key: 'blog-lohi', ...defaultsFor('blog-lohi'), paused: false, paused_reason: null }, ...stored];
+  const channels = stored.some(c => c.key === 'blog') ? stored : [{ key: 'blog', ...defaultsFor('blog'), paused: false, paused_reason: null }, ...stored];
   // Today's use of each cap (posts and replies), the "X 2/4 · trả lời X 3/10" line.
   const start = new Date(localDayStart(now, settings.quiet_hours?.tz || DEFAULT_QUIET.tz)).toISOString();
   const today = await store.query('publish_log', [gte('at', start)], { limit: 500 });
@@ -337,27 +337,13 @@ export async function page_action(input, deps) {
     }
     case 'pause': case 'resume':
       return pause({ channel: input.channel, paused: op === 'pause' }, deps);
-    // Chiến dịch: save (and make missing links), then one read so the detail has numbers.
-    // A page read never turns signups into lead outcomes: those stay the Soot's (campaign_report).
     case 'campaign_save': {
       if (!input.campaign || typeof input.campaign !== 'object' || Array.isArray(input.campaign)) fail('invalid_request', 'campaign is the campaign object.');
       const { name, goal, channels, starts, ends, token_budget, landing, state, id } = input.campaign;
-      const saved = await campaign_save({ name, goal, channels, starts, ends, token_budget, landing, state, id }, deps);
-      if (!counts(deps)) return saved;
-      const c = await store.one('campaigns', [eq('key', saved.id)]);
-      const report = await readReport(c, deps);
-      return { ...saved, read: { ok: report.ok, error: report.error ?? null } };
-    }
-    case 'campaign_refresh': {
-      const missing = noKey(deps);
-      if (missing) return missing;
-      const c = await store.one('campaigns', [eq('key', input.campaign_id ?? '')]);
-      if (!c) fail('not_found', `Không có chiến dịch ${input.campaign_id ?? ''}.`);
-      const report = await readReport(c, deps);
-      return { id: c.key, read: { ok: report.ok, error: report.error ?? null } };
+      return campaign_save({ name, goal, channels, starts, ends, token_budget, landing, state, id }, deps);
     }
   }
-  fail('invalid_request', 'op is pull, restore, unpublish, set_limits, reschedule, post_now, drop, confirm_posted, confirm_not_posted, pause, resume, campaign_save, campaign_refresh, edit or review_window.');
+  fail('invalid_request', 'op is pull, restore, unpublish, set_limits, reschedule, post_now, drop, confirm_posted, confirm_not_posted, pause, resume, campaign_save, edit or review_window.');
 }
 
 /** The person's pick on a Cần bạn item from `due.ask` (its key and one of its options), applied as

@@ -78,7 +78,7 @@ export const TIKTOK_HANDLE = /^[A-Za-z0-9._]{2,24}$/;
 const BROWSER_PROFILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 /**
  * The team's TikTok accounts, `[{handle, video_channel?, profile?}]`, from `accounts.tiktok` as an array of
- * `{handle, video_channel, profile}` (a single object too) or the older text, "lohi (lohi-truyen), hoalongchannhan
+ * `{handle, video_channel, profile}` (a single object too) or the older text, "acme (acme-video), hoalongchannhan
  * (hoa-long-chan-nhan)" (a name, an optional video channel folder in brackets, commas between). Anything else is left out.
  */
 export function tiktokAccounts(v) {

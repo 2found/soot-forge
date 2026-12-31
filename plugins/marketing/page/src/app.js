@@ -751,17 +751,17 @@ function libRadar(d) {
     } }, label);
     return b;
   };
-  return [hd('radar', `Radar ${d.channel}, ${M.nodeLabel({ kind: 'radar', label: d.date }).replace(/^Radar /, '')}`, `${d.rows.length} bộ · ${picked ? `bạn chọn ${picked} bộ` : 'chưa chọn bộ nào'}`),
+  return [hd('radar', `Radar ${d.channel}, ${M.nodeLabel({ kind: 'radar', label: d.date }).replace(/^Radar /, '')}`, `${d.rows.length} mục · ${picked ? `bạn chọn ${picked} mục` : 'chưa chọn mục nào'}`),
     h('div', { class: 'bd' },
-      h('p', { class: 'lead' }, 'Chọn bộ nào nên đưa lên. Lựa chọn ghi thẳng vào cột Onboard? của file radar; đội nhập truyện đọc từ đó.'),
+      h('p', { class: 'lead' }, 'Chọn mục nào nên làm. Lựa chọn ghi thẳng vào cột Onboard? của file radar, ai làm tiếp thì đọc từ đó.'),
       h('div', { class: 'mk-scroll' }, h('table', { class: 'mk-table' },
-        h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Truyện'), h('th', { class: 'hide-n' }, 'Tín hiệu'), h('th', null, 'Độ dài'), h('th', null, 'Đưa lên?'))),
+        h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Tên'), h('th', { class: 'hide-n' }, 'Tín hiệu'), h('th', null, 'Độ dài'), h('th', null, 'Làm?'))),
         h('tbody', null, ...d.rows.map(r => h('tr', null,
           h('td', { class: 'n' }, String(r.n)),
           h('td', null, h('div', { class: 'nm' }, r.title || '—'), h('div', { class: 'cn' }, [r.genre, r.kind].filter(Boolean).join(' · '))),
           h('td', { class: 'hide-n small' }, r.signal || '—'),
           h('td', { class: 'small' }, r.length || '—'),
-          h('td', null, h('div', { class: 'mk-pick', role: 'group', 'aria-label': `Đưa ${r.title} lên` }, pick(r, 'yes', 'Có'), pick(r, 'no', 'Không')))))))),
+          h('td', null, h('div', { class: 'mk-pick', role: 'group', 'aria-label': `Làm ${r.title}` }, pick(r, 'yes', 'Có'), pick(r, 'no', 'Không')))))))),
       h('div', { class: 'mk-more flat' }, h('span', { class: 'muted' }, `File ${d.file}`)))];
 }
 function libMetrics(d) {

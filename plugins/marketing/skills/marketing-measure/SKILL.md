@@ -107,11 +107,10 @@ numbers fresh.
 ## Campaigns
 
 A campaign (saved by the Editor or on the desk's Chiến dịch tab, with its goal,
-channels, dates and token budget) has one UTM short link per channel, made
-through the product api with the operator's `PRODUCT_MARKETING_KEY`. Saving it
-again fills a link that failed. Without that api the link is the team's own page
-with the UTM tags in it and only published posts are counted: never report clicks
-or signups for it.
+channels, dates and token budget) has one link per channel: the landing page with
+the UTM tags in it, or a short link another plugin of the team put in its place.
+Clicks and signups are there only when such a plugin counts them. Without one
+only published posts are counted: never report clicks or signups then.
 
 When `marketing_campaign_report` wakes you (a daily schedule):
 

@@ -224,7 +224,7 @@ test('gsc_sync with no site: a property that cannot be read is no_access; no sit
 test('gsc_sync: an unreadable library is its own skip; a denied property keeps its query rows, a re-read one replaces them', async () => {
   const w = await world({ hub: false });
   const url = 'https://acme.example/b';
-  await w.store.insert('posts', { ref: 'P-00000000A2', channel: 'blog-lohi', kind: 'article', state: 'published', revision: 1, body: 'b', url, brief: { keyword: 'k' } });
+  await w.store.insert('posts', { ref: 'P-00000000A2', channel: 'blog', kind: 'article', state: 'published', revision: 1, body: 'b', url, brief: { keyword: 'k' } });
   await w.store.insert('metrics', { url, source: 'gsc', day: '2026-01-01', query: 'old', impressions: 1, clicks: 0, position: 1, views: null });
   const left = async () => (await w.store.query('metrics', [])).filter(r => r.query).map(r => r.query);
   w.hub.fetch = google(() => 403).fetch;

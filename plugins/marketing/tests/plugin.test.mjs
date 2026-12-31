@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv from 'ajv';
@@ -20,7 +20,7 @@ const READS = ['cms_list', 'cms_read', 'social_channels', 'social_list', 'radar_
 
 // Hubless mode adds the plugin's own tools (tests/hubless.test.mjs); the hub
 // tools stay exactly as they were.
-const OWN = ['bundle_due', 'draft_save', 'check', 'schedule', 'due', 'claim', 'record', 'fail', 'pause', 'items', 'facts_sync', 'gsc_sync', 'seo_brief', 'page_view', 'page_action', 'channels_setup', 'raised', 'answer', 'replies_sync', 'reply_save', 'video_import', 'video_brief', 'video_job', 'campaign_save', 'campaign_report', 'campaign_verify', 'plan', 'channels_probe', 'report', 'radar_read', 'signals_list', 'signals_mark', 'video_stats', 'inputs_health', 'text_due', 'library_scan', 'item_save', 'file_read', 'publish_bundle', 'release_due', 'cms_autopublish', 'social_queue', 'measure', 'geo_record'];
+const OWN = ['bundle_due', 'draft_save', 'check', 'schedule', 'due', 'claim', 'record', 'fail', 'pause', 'items', 'facts_sync', 'gsc_sync', 'seo_brief', 'page_view', 'page_action', 'channels_setup', 'raised', 'answer', 'replies_sync', 'reply_save', 'video_import', 'video_brief', 'video_job', 'campaign_save', 'campaign_report', 'plan', 'channels_probe', 'report', 'radar_read', 'signals_list', 'signals_mark', 'video_stats', 'inputs_health', 'text_due', 'library_scan', 'item_save', 'file_read', 'publish_bundle', 'release_due', 'cms_autopublish', 'social_queue', 'measure', 'geo_record'];
 
 test('the plugin is one flat set: five role skills, three social skills, the video glue, the team setup, every hub tool once and the hubless tools', () => {
   assert.deepEqual(skills.map(s => s.name).sort(), ['marketing-browser-post', 'marketing-dispatch', 'marketing-edit', 'marketing-measure', 'marketing-publish', 'marketing-radar', 'marketing-replies', 'marketing-research', 'marketing-setup', 'marketing-video', 'marketing-write']);
@@ -52,27 +52,27 @@ test('every hub tool forwards to the hub through the MARKETING_HUB binding and n
 });
 
 test('a site is any hub site id, so one plugin serves every team', () => {
-  for (const site of ['lohi', '2novel', 'my-shop']) assert.ok(accepts('cms_list', { site }), site);
-  for (const site of ['Lohi', '../x', 'a--b', '', 'x'.repeat(65)]) assert.ok(!accepts('cms_list', { site }), site);
-  assert.ok(accepts('social_queue', { request_id: '7d0c7d55-1f7a-4d36-a2c2-6f0cba5ad2a1', channel: 'x', language: 'vi', text: 'Xin chào', source: { site: 'lohi', slug: 'chuong-moi' } }));
+  for (const site of ['acme', '2novel', 'my-shop']) assert.ok(accepts('cms_list', { site }), site);
+  for (const site of ['Acme', '../x', 'a--b', '', 'x'.repeat(65)]) assert.ok(!accepts('cms_list', { site }), site);
+  assert.ok(accepts('social_queue', { request_id: '7d0c7d55-1f7a-4d36-a2c2-6f0cba5ad2a1', channel: 'x', language: 'vi', text: 'Xin chào', source: { site: 'acme', slug: 'chuong-moi' } }));
 });
 
 test('content_stats takes an optional site and a bounded window', () => {
   assert.ok(accepts('content_stats', {}));
-  assert.ok(accepts('content_stats', { site: 'lohi', days: 30 }));
+  assert.ok(accepts('content_stats', { site: 'acme', days: 30 }));
   for (const days of [0, 91, 1.5]) assert.ok(!accepts('content_stats', { days }), String(days));
   assert.ok(!accepts('content_stats', { visits: true }));
 });
 
 test('publishing still binds the reviewed revision', () => {
-  assert.ok(!accepts('cms_publish', { site: 'lohi', slug: 'a', title: 'A' }), 'revision is required');
+  assert.ok(!accepts('cms_publish', { site: 'acme', slug: 'a', title: 'A' }), 'revision is required');
   assert.ok(!accepts('social_publish', { id: 'SP-0000000A', channel: 'x', text: 't' }), 'expected_revision is required');
   // The hub checks a publish without posting (tool.preflight): dry runs and an approval card see why it would fail.
   for (const name of ['cms_publish', 'social_publish']) assert.equal(tools[name].run.preflight, true, name);
 });
 
 test('the plugin is product-neutral: brands live in each team\'s own skill', () => {
-  const files = [join(root, 'soot-plugin.json'), ...skills.map(s => join(root, s.file))];
+  const files = [join(root, 'soot-plugin.json'), ...skills.map(s => join(root, s.file)), ...readdirSync(join(root, 'tools/lib')).map(f => join(root, 'tools/lib', f)), join(root, 'page/app.js')];
   for (const file of files) {
     assert.ok(existsSync(file), file);
     assert.doesNotMatch(readFileSync(file, 'utf8'), /2found|2novel|lohi|trysoot|FOUND_HUB|found_hub/i, file);
@@ -97,7 +97,7 @@ test('the role skills work on tasks, team tables and team memory', () => {
 test('restart safety: re-runnable bookkeeping tools are listed, real effects stay writes, pure reads are reads', () => {
   const RERUNNABLE = ['due', 'plan', 'channels_probe', 'report', 'radar_read', 'signals_mark', 'check', 'schedule', 'facts_sync', 'gsc_sync'];
   const EFFECTS = ['claim', 'record', 'fail', 'pause', 'draft_save', 'reply_save', 'cms_publish', 'cms_autopublish', 'social_publish', 'social_record', 'campaign_save'];
-  const PURE = ['items', 'seo_brief', 'signals_list', 'inputs_health', 'page_view', 'campaign_verify'];
+  const PURE = ['items', 'seo_brief', 'signals_list', 'inputs_health', 'page_view'];
   for (const n of [...RERUNNABLE, ...EFFECTS]) assert.equal(tools[n].run.mode, 'write', n);
   for (const n of PURE) assert.equal(tools[n].run.mode, 'read', n);
   // claim is the one that needs the operator and its key; nothing in the re-runnable list may take a claim key.

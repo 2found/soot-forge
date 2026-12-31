@@ -24,10 +24,10 @@ const err = (code, message) => ({ error: { code, message } });
 async function setup({ window } = {}) {
   const w = await world({ hub: false });
   const page = (op, input = {}) => w.call('page_action', { op, request_id: `r-${Math.random()}`, ...input }, { page: { page: 'desk' } });
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'lohi2com' }], quiet_hours: { from: '23:00', to: '07:00', tz: 'Asia/Ho_Chi_Minh' } });
-  await page('resume', { channel: 'x-lohi' });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: 'acmecom' }], quiet_hours: { from: '23:00', to: '07:00', tz: 'Asia/Ho_Chi_Minh' } });
+  await page('resume', { channel: 'x-acme' });
   if (window) await page('review_window', window);
-  const d = await w.call('draft_save', { request_id: 'q-1', kind: 'social', channel: 'x-lohi', body: BODY });
+  const d = await w.call('draft_save', { request_id: 'q-1', kind: 'social', channel: 'x-acme', body: BODY });
   await w.call('check', { id: d.id, revision: d.revision, verdict: 'pass', reasons: [] });
   const slot = T0 + 3 * H;
   await w.call('schedule', { id: d.id, scheduled_at: iso(slot) });
@@ -277,7 +277,7 @@ test('video: the cover and the TikTok music go with the save; cover_refused is s
   const { w, page, id } = await setup();
   const COVERS = [{ root: 'MARKETING_ROOT', path: 'c/cover.jpg', at_s: 0, kind: 'first' }, { root: 'MARKETING_ROOT', path: 'c/spot-1.jpg', at_s: 3, kind: 'frame' }];
   const asVideo = (input, out) => (out.view === 'item' && out.ref === id
-    ? { ...out, format: 'video', plan: [{ ...out.plan[0], channel: 'tiktok' }], video: { covers: COVERS, cover: null, images: [{ root: 'MARKETING_ROOT', path: 'c/mine.png' }], music: { mode: 'auto', track: '' }, link: 'https://lohi2.com/x', max: 2200, result: null, tiktok: { caption: BODY } } }
+    ? { ...out, format: 'video', plan: [{ ...out.plan[0], channel: 'tiktok' }], video: { covers: COVERS, cover: null, images: [{ root: 'MARKETING_ROOT', path: 'c/mine.png' }], music: { mode: 'auto', track: '' }, link: 'https://acme.vn/x', max: 2200, result: null, tiktok: { caption: BODY } } }
     : out);
   const refuse = { code: 'cover_refused', message: 'Tệp này không phải ảnh jpg, png hoặc webp.' };
   const d = await desk(w, page, { patch: asVideo, answer: (c) => (c.mode === 'action' && c.input.op === 'edit' ? { output: err(refuse.code, refuse.message) } : undefined) });
@@ -433,7 +433,7 @@ test('posted: the sheet says which sound the Poster used and where the link went
 
   const { w, page, id } = await setup();
   const asPosted = (result) => (input, out) => (out.view === 'item' && out.ref === id
-    ? { ...out, format: 'video', state: 'posted', stage: 'live', url: 'https://www.tiktok.com/@acme/video/7707307745841581332', plan: [{ ...out.plan[0], channel: 'tiktok', state: 'posted', at: iso(T0 - H), url: 'https://www.tiktok.com/@acme/video/7707307745841581332' }], review: { ...out.review, state: 'posted', edited: { by: 'owner', at: iso(T0 - 2 * H) } }, video: { covers: [], cover: null, images: [], music: { mode: 'auto', track: '' }, link: 'https://lohi2.com/x', max: 2200, result, tiktok: { caption: BODY } } }
+    ? { ...out, format: 'video', state: 'posted', stage: 'live', url: 'https://www.tiktok.com/@acme/video/7707307745841581332', plan: [{ ...out.plan[0], channel: 'tiktok', state: 'posted', at: iso(T0 - H), url: 'https://www.tiktok.com/@acme/video/7707307745841581332' }], review: { ...out.review, state: 'posted', edited: { by: 'owner', at: iso(T0 - 2 * H) } }, video: { covers: [], cover: null, images: [], music: { mode: 'auto', track: '' }, link: 'https://acme.vn/x', max: 2200, result, tiktok: { caption: BODY } } }
     : out);
   for (const [result, music, pin] of [
     [{ mode: 'auto', track: 'Lối Nhỏ', artist: 'Đen', link_comment: 'pinned' }, /Nhạc.*“Lối Nhỏ” – Đen · máy đăng chọn/, /đã ghim ở bình luận/],

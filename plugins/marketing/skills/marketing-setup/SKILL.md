@@ -27,8 +27,7 @@ is also the one sign-in card `due` files; do not add a second.
 
 ## Keys are the plugin's, not a Soot's
 
-The posting server (`MARKETING_HUB`), the claim key (`MARKETING_CLAIM_KEY`)
-and the product API key (`PRODUCT_MARKETING_KEY`, one per team) are plugin
+The posting server (`MARKETING_HUB`), the claim key (`MARKETING_CLAIM_KEY`) are plugin
 settings kept in the vault: one value serves every Soot of the machine that uses
 the plugin. They are entered once in the plugin's settings (Kho khóa), never
 per Soot and never in chat. A host that held them per Soot moves them with

@@ -1,6 +1,6 @@
 // The content engine's daily plan (friction W1). One tool, two calls:
 //   {wake: true, ...config}  tool-only schedule: is a blog slot free? Wakes the Writer only then.
-//   {}                       the woken Writer: the ready brief (topic, keyword, real novels, links).
+//   {}                       the woken Writer: the ready brief (topic, keyword, real items of the catalog, links).
 // Product facts come from the catalog the recipe names; nothing is guessed.
 // Friction r2 adds, all inside this one tool and none of them a model turn:
 //   - a `ready` draft nobody scheduled is scheduled here after an hour (it used to hold the plan forever);
@@ -21,11 +21,10 @@ const levelOf = v => (AWARENESS.includes(v) ? v : null);
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const iso = ms => new Date(ms).toISOString();
 const OPEN = ['draft', 'checking', 'ready'];
-const GENRE_TOPICS = [
-  g => ({ title: `Truyện ${g} hay`, keyword: `truyện ${g.toLowerCase()} hay`, angle: 'Gợi ý vài bộ đang được đọc nhiều, mỗi bộ một lý do nên đọc.', sort: 'trending' }),
-  g => ({ title: `Truyện ${g} mới cập nhật`, keyword: `truyện ${g.toLowerCase()} mới`, angle: 'Những bộ vừa có chương mới; nói rõ bộ nào đang ra, bộ nào đã đủ.', sort: 'new' }),
-  g => ({ title: `Truyện ${g} full đã hoàn thành`, keyword: `truyện ${g.toLowerCase()} full`, angle: 'Bộ đã hoàn thành, đọc một mạch không phải chờ chương.', sort: 'trending', completed: true }),
-];
+/** What to write about one group of the catalog when the team's settings name no `catalog.topics`; `{genre}` is the group. */
+const TOPICS = [{ title: '{genre}: chọn gì', keyword: '{genre}', angle: 'Gợi ý vài mục nổi bật, mỗi mục một lý do.' }];
+const topicsOf = cat => (Array.isArray(cat?.topics) && cat.topics.length ? cat.topics : TOPICS);
+const fill = (t, g) => ({ ...t, title: t.title.replaceAll('{genre}', g), keyword: t.keyword.replaceAll('{genre}', g.toLowerCase()) });
 
 /** The plan settings the schedule gave (kept for the woken Writer, who calls without them). */
 async function planConfig(store, input) {
@@ -81,8 +80,8 @@ async function getJSON(fetch, url, timeout = 15_000) {
   return res.json();
 }
 
-/** The catalog's novel rows, normalized; works on Lohi's feed shape and a plain {slug,title}. */
-export function novelOf(n, cat) {
+/** One row of the catalog as the Writer reads it: whatever plain facts the feed gives, and its page. */
+export function itemOf(n, cat) {
   const slug = n.slug;
   return {
     title: n.titleVi ?? n.title,
@@ -98,7 +97,11 @@ export function novelOf(n, cat) {
   };
 }
 
-const slugsIn = text => new Set([...String(text ?? '').matchAll(/\/truyen\/([a-z0-9-]+)/g)].map(m => m[1]));
+/** The catalog items a text links to, by the catalog's own page address (`https://…/san-pham/{slug}`). */
+function slugsIn(text, page) {
+  const at = String(page ?? '').split('{slug}')[0];
+  return at ? String(text ?? '').split(at).slice(1).map(x => /^[a-z0-9-]+/.exec(x)?.[0]).filter(Boolean) : [];
+}
 
 async function recentPosts(store, chKey) {
   return (await store.query('posts', [eq('channel', chKey)], { order: 'updated_at', limit: 60 })).filter(p => p.kind === 'article');
@@ -128,7 +131,7 @@ async function liveSocial(store, settings) {
 export async function socialPending(store, cfg, settings, now) {
   const live = await liveSocial(store, settings);
   if (!live.length) return [];
-  const blog = (await store.query('posts', [eq('channel', cfg.channel ?? 'blog-lohi'), eq('state', 'published')], { order: 'updated_at', limit: 20 }))
+  const blog = (await store.query('posts', [eq('channel', cfg.channel ?? 'blog'), eq('state', 'published')], { order: 'updated_at', limit: 20 }))
     .filter(p => p.kind === 'article' && p.url && now - Date.parse(p.updated_at) < 7 * DAY);
   const have = new Set();
   for (const c of live) for (const p of await store.query('posts', [eq('channel', c.key)], { order: 'updated_at', limit: 100 })) if (p.brief?.from) have.add(`${p.brief.from}:${c.key}`);
@@ -175,18 +178,18 @@ const BASIS = { gsc: 'Search Console', utm: 'số chiến dịch' };
 function insightNote(perf, r, pick, angle) {
   const top = topPosts(perf, 3).map(p => ({ title: p.title, clicks: p.clicks, impressions: p.impressions }));
   const v = r.value(pick.g, angle);
-  const why = r.losers.length && r.losers.includes(pick.g) ? 'Mọi thể loại khác đã viết rồi; lặp lại thể loại này.'
-    : v > 0 ? `${pick.g} (${angle === 'new' ? 'mới cập nhật' : angle === 'full' ? 'full' : 'hay'}) đang được đọc nhiều nhất trong các bài đã đăng.` : `Chưa thử ${pick.g} theo hướng này.`;
+  const why = r.losers.length && r.losers.includes(pick.g) ? 'Mọi nhóm khác đã viết rồi; lặp lại nhóm này.'
+    : v > 0 ? `"${pick.t.title}" thuộc loại đang được đọc nhiều nhất trong các bài đã đăng.` : `Chưa thử ${pick.g} theo hướng này.`;
   return { basis: BASIS[perf.basis], top, avoid: r.losers, why };
 }
 
 async function pickTopic(store, cfg, posts, now, fetch, input = {}) {
-  const cat = cfg.catalog;
-  const perf = await performance(store, cfg.channel ?? 'blog-lohi', now);
+  const cat = cfg.catalog, topics = topicsOf(cat);
+  const perf = await performance(store, cfg.channel ?? 'blog', now);
   const used = new Set(posts.map(p => fold(p.brief?.keyword ?? '')).filter(Boolean));
-  const featured = new Set(posts.slice(0, 5).flatMap(p => [...slugsIn(p.body)]));
+  const featured = new Set(posts.slice(0, 5).flatMap(p => [...slugsIn(p.body, cat?.page)]));
   const brief = {};
-  let novels = [];
+  let items = [];
   // 1. A Search Console query close to page one, not yet written about.
   const seo = await seo_brief({}, { store, now });
   const q = seo.queries.find(x => !used.has(fold(x.query)));
@@ -195,38 +198,37 @@ async function pickTopic(store, cfg, posts, now, fetch, input = {}) {
   const idx = posts.length;
   let topic;
   if (input.query) {
-    // A requested subject ("viết về Tru Tiên"): the novels the catalog search finds for it.
-    topic = { title: input.query, keyword: String(input.query).toLowerCase(), angle: `Bài về "${input.query}": nói đúng những gì danh mục cho biết về các bộ dưới đây.`, source: 'request', genre: null, sort: 'trending' };
+    // A requested subject ("viết về bánh Tết"): the items the catalog search finds for it.
+    topic = { title: input.query, keyword: String(input.query).toLowerCase(), angle: `Bài về "${input.query}": nói đúng những gì danh mục cho biết về các mục dưới đây.`, source: 'request', genre: null, sort: 'trending' };
     if (cat?.search) {
       try {
         const u = new URL(cat.search);
         u.searchParams.set('q', input.query); u.searchParams.set('limit', '6');
         const found = (await getJSON(fetch, u.toString())).matches ?? [];
-        novels = found.filter(n => n.slug && n.hasChapters !== false).slice(0, 4).map(n => novelOf(n, cat));
+        items = found.filter(n => n.slug && n.hasChapters !== false).slice(0, 4).map(n => itemOf(n, cat));
       } catch (e) { brief.catalog_error = short(e.message, 120); }
     }
-    return { topic, novels, brief };
+    return { topic, items, brief };
   }
   if (q) {
     const hit = genres.find(g => fold(q.query).includes(fold(g)));
     topic = { title: q.query, keyword: q.query, angle: `Tìm kiếm "${q.query}" đang hiện ${q.impressions} lần, vị trí ${q.position ?? '?'}: bài trả lời đúng ý tìm.`, source: 'search_console', genre: hit ?? null, sort: 'trending' };
   } else if (genres.length) {
-    // 2. Rotation: genre by genre, three angles each, skipping a keyword already written ...
+    // 2. Rotation: group by group, each of the team's topics, skipping a keyword already written ...
     const cands = [];
-    for (let i = 0; i < genres.length * GENRE_TOPICS.length; i++) {
+    for (let i = 0; i < genres.length * topics.length; i++) {
       const n = idx + i, g = genres[n % genres.length];
-      const t = GENRE_TOPICS[Math.floor(n / genres.length) % GENRE_TOPICS.length](g);
-      if (!used.has(fold(t.keyword))) cands.push({ t, g, i });
+      const angle = Math.floor(n / genres.length) % topics.length, t = fill(topics[angle], g);
+      if (!used.has(fold(t.keyword))) cands.push({ t, g, angle, i });
     }
-    // ... ordered by how the published posts did: a genre and angle that earned clicks first, one never
+    // ... ordered by how the published posts did: a group and topic that earned clicks first, one never
     // tried next, one written twice to no effect last. Without numbers the rotation order stands.
-    const r = rank(perf, genres);
-    const angleOf = t => (/\bmới\b/.test(t.keyword) ? 'new' : /\bfull\b/.test(t.keyword) ? 'full' : 'hay');
-    cands.sort((a, b) => (r.value(b.g, angleOf(b.t)) - r.value(a.g, angleOf(a.t))) || a.i - b.i);
+    const r = rank(perf, genres, (kw, g) => topics.findIndex(t => fold(fill(t, g).keyword) === kw));
+    cands.sort((a, b) => (r.value(b.g, b.angle) - r.value(a.g, a.angle)) || a.i - b.i);
     const pick = cands[0];
     if (pick) {
       topic = { ...pick.t, source: perf.basis === 'none' ? 'catalog' : 'insight', genre: pick.g };
-      if (perf.basis !== 'none') brief.insight = insightNote(perf, r, pick, angleOf(pick.t));
+      if (perf.basis !== 'none') brief.insight = insightNote(perf, r, pick, pick.angle);
     }
   }
   if (cat?.feed && topic) {
@@ -239,11 +241,11 @@ async function pickTopic(store, cfg, posts, now, fetch, input = {}) {
       rows = rows.filter(n => n.slug && (n.access ?? 'open') === 'open' && (n.totalChapters ?? 1) > 0);
       if (topic.completed) rows = rows.filter(n => n.completionStatus === 'completed');
       const fresh = rows.filter(n => !featured.has(n.slug));
-      novels = (fresh.length >= 3 ? fresh : rows).slice(0, 4).map(n => novelOf(n, cat));
+      items = (fresh.length >= 3 ? fresh : rows).slice(0, 4).map(n => itemOf(n, cat));
     } catch (e) { brief.catalog_error = short(e.message, 120); }
   }
-  if (!topic) topic = { title: 'Truyện hay nên đọc', keyword: 'truyện hay nên đọc', angle: 'Gợi ý chung; không nêu bộ cụ thể vì chưa đọc được danh mục.', source: 'default', genre: null };
-  return { topic, novels, brief };
+  if (!topic) topic = { title: 'Một câu khách hay hỏi', keyword: null, angle: 'Chưa có danh mục hay số liệu tìm kiếm: chọn một câu khách hay hỏi và trả lời thật rõ.', source: 'default', genre: null };
+  return { topic, items, brief };
 }
 
 /** Pending social items worth a wake now: not yet woken for, or woken more than 6 hours ago (at most twice). */
@@ -270,7 +272,7 @@ async function stampSocial(store, items, now) {
 export async function plan(input, deps) {
   const { store, now, fetch } = deps;
   const cfg = await planConfig(store, input);
-  const ch = await channel(store, cfg.channel ?? 'blog-lohi');
+  const ch = await channel(store, cfg.channel ?? 'blog');
   const settings = await getSettings(store);
   const tz = (settings.quiet_hours ?? DEFAULT_QUIET).tz;
   const today = localDay(now, tz);
@@ -308,19 +310,19 @@ export async function plan(input, deps) {
   }
   const handed = input.query ? null : await keepTopic(store, input, now, posts);
   const level = await topicLevel(store, input, handed);
-  const { topic, novels, brief } = await pickTopic(store, cfg, posts, now, fetch, handed ? { ...input, query: handed } : input);
-  const links = [...novels.map(n => n.url), ...(cfg.catalog?.links ?? [])].filter(Boolean);
+  const { topic, items, brief } = await pickTopic(store, cfg, posts, now, fetch, handed ? { ...input, query: handed } : input);
+  const links = [...items.map(n => n.url), ...(cfg.catalog?.links ?? [])].filter(Boolean);
   return {
-    channel: ch.key, series: ch.rules?.series ?? 'truyen-hay', date: today,
+    channel: ch.key, series: ch.rules?.series ?? null, date: today,
     topic: topic.title, keyword: topic.keyword, angle: topic.angle, source: topic.source, genre: topic.genre,
     // nấc 1/2/3 the post speaks to, when small-business said; the Writer passes it to draft_save.
     ...(level ? { awareness: level } : {}),
-    novels, internal_links: [...new Set(links)].slice(0, 8),
+    items, internal_links: [...new Set(links)].slice(0, 8),
     avoid: posts.slice(0, 8).map(p => short(p.brief?.title ?? p.title, 70)).filter(Boolean),
     ...f, ...brief,
     ...(social.length ? { social } : {}),
     // Market signals the Radar kept (an angle readers ask about); the Writer may lean on one, never quotes it.
     ...await (async () => { const sig = await keptSignals(store); return sig.length ? { signals: sig } : {}; })(),
-    note: novels.length ? undefined : 'Không có truyện cụ thể: viết bài tổng quan, không nêu tên truyện nào ngoài danh sách, và chỉ dùng internal_links.',
+    note: items.length ? undefined : 'Không có mục cụ thể: viết bài tổng quan, không nêu tên sản phẩm nào ngoài danh sách, và chỉ dùng internal_links.',
   };
 }

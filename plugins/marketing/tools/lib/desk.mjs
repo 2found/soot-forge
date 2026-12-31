@@ -532,12 +532,12 @@ async function gscOf(store, now) {
   if (['needs_person', 'no_access'].includes(v.state)) return { state: 'needs_person', at, reason: v.state };
   return { state: 'off', at };
 }
-/** Clicks the product api counted on the campaigns' UTM links, or null when no campaign has a report. */
+/** Clicks counted on the campaigns' UTM links, or null when no campaign has a report. */
 async function utmClicks(store) {
   const rows = await store.query('campaigns', [], { limit: 100 }).catch(() => []);
-  const reports = rows.map(r => r.report).filter(r => r?.ok && Array.isArray(r.clicks));
+  const reports = rows.map(r => r.report).filter(r => r?.ok && Array.isArray(r.numbers));
   if (!reports.length) return null;
-  return { total: reports.reduce((n, r) => n + r.clicks.reduce((m, c) => m + (Number(c.clicks) || 0), 0), 0), rows };
+  return { total: reports.reduce((n, r) => n + r.numbers.reduce((m, c) => m + (Number(c.clicks) || 0), 0), 0), rows };
 }
 
 async function summaryView(W, store) {
@@ -603,7 +603,7 @@ async function learnOf(W, store) {
     pages.set(k, cur);
   }
   let top = [...pages.values()].sort((a, b) => b.clicks - a.clicks || b.impressions - a.impressions).slice(0, 3);
-  if (!top.length && basis === 'utm') top = utm.rows.filter(c => c.report?.ok).map(c => ({ title: c.name ?? c.key, clicks: c.report.clicks.reduce((n, x) => n + (Number(x.clicks) || 0), 0) })).sort((a, b) => b.clicks - a.clicks).slice(0, 3);
+  if (!top.length && basis === 'utm') top = utm.rows.filter(c => c.report?.ok && Array.isArray(c.report.numbers)).map(c => ({ title: c.name ?? c.key, clicks: c.report.numbers.reduce((n, x) => n + (Number(x.clicks) || 0), 0) })).sort((a, b) => b.clicks - a.clicks).slice(0, 3);
   const qs = new Map();
   for (const r of metrics.filter(x => x.query)) {
     const cur = qs.get(r.query) ?? { query: r.query, impressions: 0, pos: 0 };

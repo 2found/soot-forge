@@ -1,6 +1,6 @@
 // @ts-check
 // The desk's Chiến dịch tab: the list, a campaign's sheet and "Tạo chiến dịch", drawn with the desk's parts (u). Reads
-// are page_view {page: 'campaigns'}; writes are the campaign_save and campaign_refresh ops.
+// are page_view {page: 'campaigns'}; the one write is the campaign_save op.
 import * as M from './model.js';
 import * as C from './campaign-model.js';
 
@@ -35,64 +35,24 @@ export function loading(/** @type {any} */ u) {
     h('div', { class: 'mk-group' }, h('span', { class: 'mk-sk w20 h10' })), skRow(), skRow(), skRow());
 }
 
-/** The fix for a failure only Kho khóa can mend. */
-const keyButton = (/** @type {any} */ u) => u.btn('Mở Kho khóa', () => u.soot.open(C.KEY_LINK), { icon: 'key', k: 'campaign:key' });
-
-const keyNotice = (/** @type {any} */ u) => u.notice('warn', 'key', 'Khóa API của sản phẩm chưa dùng được', 'Nhập hoặc thay khóa trong Kho khóa rồi bấm lại.', keyButton(u));
-/** Takes a failure of that kind: the sheet draws the way to mend it. */
-const onKey = (/** @type {any} */ f, /** @type {any} */ u) => (/** @type {any} */ e) => {
-  if (!C.keyNeeded(e?.code)) return false;
-  f.keyFix = true;
-  u.redraw();
-  return true;
-};
-
 /** A campaign_save from the sheet of a saved campaign: true once the tool answered. */
 async function save(/** @type {any} */ s, /** @type {any} */ campaign, /** @type {any} */ button, /** @type {any} */ u) {
-  const out = await u.act('campaign_save', { campaign }, button, {
-    onError: onKey(s.form, u),
-  });
-  if (!out) return null;
-  s.form.keyFix = C.keyNeeded(out.links_error?.code);
-  return out;
+  return u.act('campaign_save', { campaign }, button);
 }
 
 export function sheet(/** @type {any} */ s, /** @type {any} */ u) {
   const { h, ic, btn, row, cm, tag, notice } = u;
   const d = s.data, c = d.campaign, f = s.form;
   const failed = d.read && !d.read.ok;
-  const reread = async (/** @type {any} */ button) => {
-    const out = await u.act('campaign_refresh', { campaign_id: c.id }, button, {
-      onError: onKey(f, u),
-    });
-    if (!out) return;
-    if (out.read?.ok) u.toast('Đã đọc lại số.');
-    u.load({ quiet: true });
-  };
-  const link = btn('Đọc lại số', () => reread(link), { cls: 'link', k: 'campaign:refresh' });
   const pct = C.goalPct(c.goal);
   const unit = C.GOAL_UNIT[c.goal.metric];
-  const body = [h('div', { class: 'mk-sec' }, h('h3', null, 'Mục tiêu', h('span', { class: 'sp' }), d.counts && !failed ? link : null),
+  const body = [h('div', { class: 'mk-sec' }, h('h3', null, 'Mục tiêu'),
     h('div', { class: 'mk-goal' }, h('div', { class: 'v num' }, `${C.goalValue(c.goal)} `, h('small', null, unit)),
       // A <progress>, not a sized box: the frame's CSP allows no style from the page.
       pct === null ? null : h('progress', { max: '100', value: String(pct), 'aria-label': `${C.goalValue(c.goal)} ${unit}` }),
       h('p', { class: 'mk-fine' }, C.goalFine(c, d.totals))))];
-  if (failed) {
-    const again = btn('Thử lại', () => reread(again), { icon: 'refresh', k: 'campaign:retry' });
-    body.push(notice('partial', 'x_circle', 'Chưa đọc được số đăng ký và lượt bấm', C.readWhy(d.read), h('div', { class: 'row' }, C.keyNeeded(d.read.error?.code) || f.keyFix ? keyButton(u) : null, again)));
-  } else if (f.keyFix) {
-    body.push(keyNotice(u));
-  }
-  if (d.links_missing.length) {
-    const who = d.links_missing.join(', ');
-    const make = btn('Tạo link', async () => {
-      const out = await save(s, C.campaignAgain(c), make, u);
-      if (!out) return;
-      if (out.links_error) u.toast(`Chưa tạo được link: ${out.links_error.message}`, 'err');
-      u.load({ quiet: true });
-    }, { icon: 'link', k: 'campaign:links' });
-    body.push(notice('warn', 'info', `${who} chưa có link`, `Lượt bấm từ ${who} chưa đếm được.`, make));
-  }
+  if (failed) body.push(notice('partial', 'x_circle', 'Chưa đọc được số đăng ký và lượt bấm', C.readWhy(d.read)));
+  else if (d.counts && !d.read && c.phase !== 'planned') body.push(notice('plain', 'info', 'Chưa có số đăng ký và lượt bấm', 'Số tự về sau lần đếm tới.'));
   // One row per channel: its link, and its own numbers once there is more than one channel to compare.
   const rows = d.rows.map(r => {
     const url = d.links.find(l => l.channel === r.channel)?.url;
@@ -155,7 +115,7 @@ function foot(/** @type {any} */ s, /** @type {any} */ u) {
 export function createSheet(/** @type {any} */ s, /** @type {any} */ u) {
   const { h, btn, S } = u;
   const d = s.data, f = s.form;
-  if (!f.metric) Object.assign(f, C.newCampaign(d.choices, { counts: d.counts, landing: d.landing || u.soot.team?.site || '' }));
+  if (!f.metric) Object.assign(f, C.newCampaign(d.choices, { counts: d.counts, landing: u.soot.team?.site || '' }));
   const field = (/** @type {string} */ id, /** @type {string} */ label, /** @type {any} */ control, /** @type {string | null} */ hint = null) =>
     h('div', { class: 'mk-field' }, h('label', { for: id }, label), control, hint ? h('span', { class: 'hint' }, hint) : null);
   const input = (/** @type {string} */ id, /** @type {string} */ key, /** @type {any} */ o = {}) => {
@@ -189,13 +149,11 @@ export function createSheet(/** @type {any} */ s, /** @type {any} */ u) {
     body.push(h('details', { class: 'mk-support', open: f.more ? '' : null, ontoggle: (/** @type {any} */ e) => { f.more = e.target.open; } }, h('summary', null, 'Thêm'),
       field('c-budget', 'Giới hạn AI (token)', input('c-budget', 'budget', { mode: 'numeric', ph: 'Không giới hạn' }), 'Đội báo bạn khi dùng tới 80%.')));
   }
-  if (f.keyFix) body.push(keyNotice(u));
   const send = btn('Tạo chiến dịch', async () => {
     const bad = C.campaignProblem(f);
     if (bad) { u.toast(bad.text, 'err'); u.find(`#${bad.field}`)?.focus(); return; }
     const out = await u.act('campaign_save', { campaign: C.campaignBody(f) }, send, {
       onError: (/** @type {any} */ e) => {
-        if (onKey(f, u)(e)) return true;
         if (e?.code !== 'conflict') return false;
         u.toast('Đã có chiến dịch tên gần giống. Đặt tên khác.', 'err');
         u.find('#c-name')?.focus();
@@ -203,8 +161,8 @@ export function createSheet(/** @type {any} */ s, /** @type {any} */ u) {
       },
     });
     if (!out) return;
-    u.toast(out.links_error ? `Đã tạo chiến dịch. Chưa tạo được link: ${out.links_error.message}` : 'Đã tạo chiến dịch.', out.links_error ? 'err' : undefined);
-    if (S.sheet === s) u.openSheet('campaign', out.id, { keyFix: C.keyNeeded(out.links_error?.code) });
+    u.toast('Đã tạo chiến dịch.');
+    if (S.sheet === s) u.openSheet('campaign', out.id);
     u.load({ quiet: true });
   }, { cls: 'primary', k: 'campaign:save' });
   return { title: 'Tạo chiến dịch', sub: null, body, foot: [h('span', { class: 'note' }), send], w: 'w520' };

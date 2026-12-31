@@ -41,9 +41,9 @@ async function facts(w) {
 const BODY = 'Chín bộ tiên hiệp đáng đọc năm nay, mỗi bộ một lý do riêng.';
 let n = 0;
 /** A checked social post on a signed-in X channel, scheduled by the tool (auto slot unless `at`). */
-async function queued(w, { body = `${BODY} ${n++}`, at, channel = 'x-lohi' } = {}) {
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'lohi2com' }], quiet_hours: { from: '23:00', to: '07:00', tz: 'Asia/Ho_Chi_Minh' } });
-  await w.page('resume', { channel: 'x-lohi' });
+async function queued(w, { body = `${BODY} ${n++}`, at, channel = 'x-acme' } = {}) {
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: 'acmecom' }], quiet_hours: { from: '23:00', to: '07:00', tz: 'Asia/Ho_Chi_Minh' } });
+  await w.page('resume', { channel: 'x-acme' });
   const d = await w.call('draft_save', { request_id: `q-${Math.random()}`, kind: 'social', channel, body });
   assert.equal((await w.call('check', { id: d.id, revision: d.revision, verdict: 'pass', reasons: [] })).verdict, 'pass');
   const s = await w.call('schedule', { id: d.id, ...(at ? { scheduled_at: iso(at) } : {}) });
@@ -70,7 +70,7 @@ test('make-ahead: an auto slot is at least lead_h away; an agent inside the lead
   const a = await queued(w);
   assert.ok(Date.parse(a.at) >= T0 + 12 * H, `slot ${a.at} is at least 12 h from now`);
   // The agent names a time inside the lead: refused, with the earliest allowed time.
-  const d = await w.call('draft_save', { request_id: 'q-2', kind: 'social', channel: 'x-lohi', body: 'Mẹo nghe truyện audio khi chạy bộ: chọn giọng đọc chậm.' });
+  const d = await w.call('draft_save', { request_id: 'q-2', kind: 'social', channel: 'x-acme', body: 'Mẹo nghe truyện audio khi chạy bộ: chọn giọng đọc chậm.' });
   await w.call('check', { id: d.id, revision: d.revision, verdict: 'pass', reasons: [] });
   const soon = await w.err(w.call('schedule', { id: d.id, scheduled_at: iso(T0 + 2 * H) }));
   assert.equal(soon.code, 'too_soon');
@@ -165,7 +165,7 @@ test('edit: a guard refusal says why and writes nothing; a stale revision is a c
   assert.equal(agent.code, 'owner_only');
   assert.match(agent.message, /draft_save/);
   assert.equal(w.post(id).revision, p0.revision);
-  const d = await w.call('draft_save', { id, expected_revision: p0.revision, kind: 'social', channel: 'x-lohi', body: 'Tác tử sửa chữ đúng đường: lưu nháp rồi để Editor kiểm tra lại.' });
+  const d = await w.call('draft_save', { id, expected_revision: p0.revision, kind: 'social', channel: 'x-acme', body: 'Tác tử sửa chữ đúng đường: lưu nháp rồi để Editor kiểm tra lại.' });
   assert.equal(d.state, 'draft', 'the agent route is a new draft that goes through check again');
 });
 
@@ -228,7 +228,7 @@ test('the desk shows the window: the item and its row carry review, the words an
   w.now = Date.parse(at) + MIN;
   const { claim } = await w.call('claim', { id, action: 'publish' });
   assert.equal((await w.item(id)).review.state, 'locked', 'publishing reads as locked');
-  await w.call('record', { intent_id: claim.intent_id, url: 'https://x.com/lohi2com/status/1854000000000000001' });
+  await w.call('record', { intent_id: claim.intent_id, url: 'https://x.com/acmecom/status/1854000000000000001' });
   assert.equal((await w.item(id)).state, 'posted');
 });
 
@@ -255,15 +255,15 @@ test('stop: an item stopped on the desk pulls the video post made from its folde
 });
 
 test('link_in_caption: a TikTok caption holds no link at check and edit; the claim leaves it so a post queued before still goes out', () => {
-  const ch = { key: 'tiktok-lohi', ...CHANNEL_DEFAULTS.tiktok };
-  const post = { kind: 'video', channel: 'tiktok-lohi', body: 'Chương 214 khiến cả hội im lặng.\n\nĐọc tại https://lohi2.com/novel/x #tienhiep', link: null };
+  const ch = { key: 'tiktok-acme', ...CHANNEL_DEFAULTS.tiktok };
+  const post = { kind: 'video', channel: 'tiktok-acme', body: 'Chương 214 khiến cả hội im lặng.\n\nĐọc tại https://acme.vn/novel/x #tienhiep', link: null };
   const bad = checkPlatform(post, ch);
   assert.deepEqual([bad.ok, bad.code], [false, 'link_in_caption']);
   assert.match(bad.detail, /bình luận/);
   assert.equal(checkPlatform(post, ch, { claim: true }).ok, true);
-  assert.equal(checkPlatform({ ...post, body: 'Chương 214 khiến cả hội im lặng. #tienhiep', link: 'https://lohi2.com/novel/x' }, ch).ok, true, 'the link rides in `link`');
-  const x = { key: 'x-lohi', ...CHANNEL_DEFAULTS.x };
-  assert.equal(checkPlatform({ kind: 'social', channel: 'x-lohi', body: 'Đọc tại https://lohi2.com/novel/x' }, x).ok, true, 'X keeps the link in the text');
+  assert.equal(checkPlatform({ ...post, body: 'Chương 214 khiến cả hội im lặng. #tienhiep', link: 'https://acme.vn/novel/x' }, ch).ok, true, 'the link rides in `link`');
+  const x = { key: 'x-acme', ...CHANNEL_DEFAULTS.x };
+  assert.equal(checkPlatform({ kind: 'social', channel: 'x-acme', body: 'Đọc tại https://acme.vn/novel/x' }, x).ok, true, 'X keeps the link in the text');
   const checks = autoChecks(post, { channel: ch, facts: [], log: [], now: T0, assets: [] });
   assert.equal(checks.find(a => a.rule === 'platform').code, 'link_in_caption');
 });
@@ -295,7 +295,7 @@ async function videoWorld({ channel = 'tiktok-acme' } = {}) {
   await w.store.insert('library', { path: `${DIR}/campaign.json`, kind: 'campaign', ref: 'MK-ABC123', channel: 'acme-video', campaign: 'ep-1', title: 'Tập 1', meta: { platforms: [channel.split('-')[0]], delivery: ['final.mp4'], tiktok: { file: `${DIR}/08-delivery/final.mp4`, caption: 'cũ' } } });
   await w.call('channels_setup', { channels: [{ id: channel, account: 'acme' }] });
   await w.page('resume', { channel });
-  const post = { ref: 'P-ABCDEF0123', kind: 'video', channel, brief: { campaign_dir: DIR, title: 'Tập 1' }, body: 'Người cuối cùng còn giữ kiếm.\n\n#tienhiep #kiemhiep', link: 'https://lohi2.com/novel/x', state: 'scheduled', revision: 1 };
+  const post = { ref: 'P-ABCDEF0123', kind: 'video', channel, brief: { campaign_dir: DIR, title: 'Tập 1' }, body: 'Người cuối cùng còn giữ kiếm.\n\n#tienhiep #kiemhiep', link: 'https://acme.vn/novel/x', state: 'scheduled', revision: 1 };
   const { hashOf } = await import('../tools/lib/ops.mjs');
   await w.store.insert('posts', { ...post, content_hash: hashOf(post) });
   await w.store.insert('assets', { ref: 'A-1', post: post.ref, kind: 'video', path: `${DIR}/08-delivery/final.mp4`, meta: { sha256: 'a'.repeat(64), duration_s: 58 }, pretest: { passed: true, method: 'micro-fish', bar: 35, hooks: [] } });
@@ -323,7 +323,7 @@ test('video post: the owner picks a cover and the TikTok music; a bad cover is c
   assert.deepEqual([item.stage, item.state, item.at, item.review.post, item.review.state], ['scheduled', 'scheduled', iso(T0 + 13 * H), post, 'open']);
   assert.deepEqual(item.video.cover, { root: 'MARKETING_ROOT', path: cover.path, by: 'owner' });
   assert.deepEqual(item.video.music, { mode: 'track', track: 'Lối Nhỏ' });
-  assert.deepEqual([item.video.link, item.video.max, item.video.result, item.video.tiktok.caption], ['https://lohi2.com/novel/x', 2200, null, w.post(post).body]);
+  assert.deepEqual([item.video.link, item.video.max, item.video.result, item.video.tiktok.caption], ['https://acme.vn/novel/x', 2200, null, w.post(post).body]);
   assert.deepEqual(item.video.images.map(i => i.path).sort(), ['cover.jpg', 'fake.jpg', 'mine.webp'].map(f => `${DIR}/08-delivery/${f}`), 'the images beside the video by extension; a link out of the root is left out');
   assert.equal(item.posts[0].text, w.post(post).body);
   assert.deepEqual(item.plan.map(p => [p.channel, p.state]), [['tiktok', 'scheduled']]);
@@ -332,10 +332,10 @@ test('video post: the owner picks a cover and the TikTok music; a bad cover is c
 test('video post: the caption of a TikTok video holds no link, on save too; a Facebook video has no music', async () => {
   const { w, post } = await videoWorld();
   const rev = w.post(post).revision;
-  const bad = await w.err(w.page('edit', { ref: post, revision: rev, text: 'Đọc tại https://lohi2.com/novel/x ngay nhé #tienhiep' }));
+  const bad = await w.err(w.page('edit', { ref: post, revision: rev, text: 'Đọc tại https://acme.vn/novel/x ngay nhé #tienhiep' }));
   assert.equal(bad.code, 'guard_refused');
   assert.match(bad.message, /Chú thích TikTok/);
-  assert.equal((await w.page('edit', { ref: post, revision: rev, text: 'Đọc ngay trên Lohi, link ở bình luận #tienhiep' })).revision, rev + 1);
+  assert.equal((await w.page('edit', { ref: post, revision: rev, text: 'Đọc ngay trên Acme, link ở bình luận #tienhiep' })).revision, rev + 1);
   const fb = await videoWorld({ channel: 'facebook-acme' });
   assert.equal((await fb.w.err(fb.w.page('edit', { ref: fb.post, revision: 1, music: { mode: 'original' } }))).code, 'invalid_request');
   const item = await fb.w.item('MK-ABC123');
@@ -359,7 +359,7 @@ test('edit: a save whose new time schedule() would refuse writes nothing (a chan
   const w = world();
   const q = await queued(w);
   const rev = w.post(q.id).revision, checks = w.store.data.checks.length;
-  await w.page('set_limits', { channel: 'x-lohi', publisher: 'hand' });
+  await w.page('set_limits', { channel: 'x-acme', publisher: 'hand' });
   const out = await w.err(w.page('edit', { ref: q.id, revision: rev, text: 'Một câu mới hoàn toàn cho bài này.', at: iso(T0 + 13 * H) }));
   assert.equal(out.code, 'handoff_channel');
   assert.deepEqual([w.post(q.id).revision, w.store.data.checks.length], [rev, checks], 'no new revision, no owner check row');
@@ -367,10 +367,10 @@ test('edit: a save whose new time schedule() would refuse writes nothing (a chan
 
 test('reply: a reply is not held to the review lead', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'lohi2com' }] });
-  await w.page('resume', { channel: 'x-lohi' });
-  const saved = await w.call('reply_save', { channel: 'x-lohi', items: [{ reply_url: 'https://x.com/reader_vn/status/11', thread_url: 'https://x.com/lohi2com/status/2', author_handle: '@reader_vn', text: 'Cảm ơn! Chương 3 hay nhất đó', class: 'safe' }] });
-  const d = await w.call('draft_save', { request_id: 'rp-1', kind: 'reply', channel: 'x-lohi', parent: saved.saved[0].id, body: 'Cảm ơn bạn đã đọc tới chương 3 nhé!' });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: 'acmecom' }] });
+  await w.page('resume', { channel: 'x-acme' });
+  const saved = await w.call('reply_save', { channel: 'x-acme', items: [{ reply_url: 'https://x.com/reader_vn/status/11', thread_url: 'https://x.com/acmecom/status/2', author_handle: '@reader_vn', text: 'Cảm ơn! Chương 3 hay nhất đó', class: 'safe' }] });
+  const d = await w.call('draft_save', { request_id: 'rp-1', kind: 'reply', channel: 'x-acme', parent: saved.saved[0].id, body: 'Cảm ơn bạn đã đọc tới chương 3 nhé!' });
   await w.call('check', { id: d.id, revision: d.revision, verdict: 'pass', reasons: [] });
   const s = await w.call('schedule', { id: d.id });
   assert.ok(Date.parse(s.scheduled_at) < T0 + 12 * H, `reply slot ${s.scheduled_at} is not pushed past the lead`);
@@ -380,7 +380,7 @@ test('link_in_caption: a TikTok post queued with a link in its caption still sav
   const { w, post } = await videoWorld();
   const { hashOf } = await import('../tools/lib/ops.mjs');
   const p = { ...w.post(post) };
-  const body = `${p.body}\nhttps://lohi2.com/novel/x`;
+  const body = `${p.body}\nhttps://acme.vn/novel/x`;
   await w.store.update('posts', [eq('ref', post)], { body, content_hash: hashOf({ ...p, body }) });
   assert.equal((await w.page('edit', { ref: post, revision: p.revision, music: { mode: 'original' } })).revision, p.revision + 1);
   assert.equal((await w.err(w.page('edit', { ref: post, revision: p.revision + 1, text: `${body} ` }))).code, 'guard_refused', 'new words are judged on the rule');

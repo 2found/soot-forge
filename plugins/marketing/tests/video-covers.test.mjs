@@ -140,13 +140,13 @@ test('import: a change in the covers alone keeps the revision, the state and the
 });
 
 test('import: a URL in a TikTok caption moves to link; other platforms keep their text', async () => {
-  const root = campaign({ caption: 'Người cuối cùng còn giữ kiếm. Đọc tại https://lohi2.com/truyen/x.\n\n#tienhiep' });
+  const root = campaign({ caption: 'Người cuối cùng còn giữ kiếm. Đọc tại https://acme.vn/truyen/x.\n\n#tienhiep' });
   try {
     const w = await world(root);
     const out = await w.import();
     const t = w.post(ids(out).tiktok), f = w.post(ids(out).facebook);
-    assert.deepEqual([t.body, t.link], ['Người cuối cùng còn giữ kiếm. Đọc tại\n\n#tienhiep', 'https://lohi2.com/truyen/x']);
-    assert.equal(f.body.includes('https://lohi2.com/truyen/x'), true);
+    assert.deepEqual([t.body, t.link], ['Người cuối cùng còn giữ kiếm. Đọc tại\n\n#tienhiep', 'https://acme.vn/truyen/x']);
+    assert.equal(f.body.includes('https://acme.vn/truyen/x'), true);
     assert.equal(f.link, null);
     const c = await w.call('check', { id: t.ref, revision: t.revision, verdict: 'pass', reasons: [] });
     assert.equal(c.verdict, 'pass', 'link_in_caption passes once the link is out of the caption');

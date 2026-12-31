@@ -129,7 +129,7 @@ test('the bundle never fetches, sets text only, has no inline script, style attr
   const srcAll = (await Promise.all((await readdir(new URL('src/', page))).map(n => readFile(new URL(`src/${n}`, page), 'utf8')))).join('\n');
   const links = new Set([...srcAll.matchAll(/['`](soot:\/\/[^'`$]*)/g)].map(m => m[1]));
   // Phase 2 adds the Lead composer (a draft, never sent), the team's Quyền sheet and a pre-test's report.
-  assert.deepEqual([...links].sort(), ['soot://conversation/', 'soot://needs', 'soot://needs/approve/', 'soot://new?text=', 'soot://settings/browser', 'soot://settings/setup?key=MARKETING_HUB', 'soot://settings/setup?key=MARKETING_ROOT', 'soot://settings/setup?key=PRODUCT_MARKETING_KEY', 'soot://task/', 'soot://team/'].sort());
+  assert.deepEqual([...links].sort(), ['soot://conversation/', 'soot://needs', 'soot://needs/approve/', 'soot://new?text=', 'soot://settings/browser', 'soot://settings/setup?key=MARKETING_HUB', 'soot://settings/setup?key=MARKETING_ROOT', 'soot://task/', 'soot://team/'].sort());
 });
 
 test('the shipped app.js is the current build of src/ and parses as a classic script', async () => {
@@ -489,9 +489,9 @@ test('account lines read plainly: running, signed out, paused by a person, signe
   assert.deepEqual(M.accountText({ state: 'ok' }), { label: 'Đang chạy', tone: 'ok', action: { id: 'pause', label: 'Tạm dừng' } });
   assert.deepEqual(M.accountText({ state: 'signed_out' }).action.id, 'sign_in');
   assert.deepEqual([M.accountText({ state: 'paused', paused_reason: 'person' }).label, M.accountText({ state: 'paused', paused_reason: 'signed_in' }).label], ['Bạn tạm dừng', 'Đã đăng nhập, chờ bật lại']);
-  assert.equal(M.stepText({ id: 'resume', args: { channel: 'tiktok-lohi', account: '@lohi' } }, { channel: 'tiktok' }).button, 'Bật lại');
+  assert.equal(M.stepText({ id: 'resume', args: { channel: 'tiktok-acme', account: '@acme' } }, { channel: 'tiktok' }).button, 'Bật lại');
   assert.equal(M.stepText({ id: 'resume' }, { channel: 'x' }).button, null, 'a desk-paused channel resumes from the sheet foot');
-  assert.doesNotMatch(M.cellWhat({ state: 'manual', channel: 'tiktok' }, 'Lohi'), /luôn do bạn đăng/);
+  assert.doesNotMatch(M.cellWhat({ state: 'manual', channel: 'tiktok' }, 'Acme'), /luôn do bạn đăng/);
 });
 
 test('Nội dung shows the Claude Code jobs: running says its log is read when it ends, a failure says why with its last words, a busy one waits', async () => {

@@ -1562,7 +1562,6 @@
               "pause",
               "resume",
               "campaign_save",
-              "campaign_refresh",
               "stop",
               "rules",
               "confirm",
@@ -1834,8 +1833,6 @@
         "timeout": "60s",
         "max_output_bytes": 262144,
         "secret_env": {
-          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
-          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}",
           "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         },
@@ -1934,7 +1931,7 @@
       "name": "plan",
       "effects": ["outside"],
       "title": "Kế hoạch bài hôm nay",
-      "description": "The daily content plan. wake: true is the schedule, tool-only: it queues a checked draft nobody scheduled, and wakes the Writer only for a free blog slot or a published post still to share on a signed-in social channel. Without wake it is the Writer's ready brief (query: a subject asked for): topic, keyword, angle, real novels with links, internal_links, titles to avoid, social (posts to share per channel). Saves the catalog it was given.",
+      "description": "The daily content plan. wake: true is the schedule, tool-only: it queues a checked draft nobody scheduled, and wakes the Writer only for a free blog slot or a published post still to share on a signed-in social channel. Without wake it is the Writer's ready brief (query: a subject asked for): topic, keyword, angle, real items of the catalog with links, internal_links, titles to avoid, social (posts to share per channel). Saves the catalog it was given; catalog.topics are what to write about one group of it, with {genre} for the group.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1993,6 +1990,23 @@
                 "items": {
                   "type": "string",
                   "maxLength": 500
+                }
+              },
+              "topics": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {"type": "string", "maxLength": 120},
+                    "keyword": {"type": "string", "maxLength": 120},
+                    "angle": {"type": "string", "maxLength": 300},
+                    "sort": {"type": "string", "maxLength": 32},
+                    "completed": {"type": "boolean"}
+                  },
+                  "required": ["title", "keyword", "angle"],
+                  "additionalProperties": false
                 }
               }
             },
@@ -2406,7 +2420,7 @@
       "effects": ["inside"],
       "stands_alone": true,
       "title": "Đo kết quả (Search Console, chiến dịch, video)",
-      "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, no campaign key, no yt-dlp) is reported as missing data, never as a failure. A finished video the owner posted on TikTok by hand is recognised by its caption and gets its link (`linked`). Once a week it notifies with what changed, and in the first week of a month it says when the GEO check is due (record it with geo_record).",
+      "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, nobody who counts campaigns, no yt-dlp) is reported as missing data, never as a failure. A finished video the owner posted on TikTok by hand is recognised by its caption and gets its link (`linked`). Once a week it notifies with what changed, and in the first week of a month it says when the GEO check is due (record it with geo_record).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -2435,9 +2449,7 @@
         "max_output_bytes": 65536,
         "secret_env": {
           "GSC_GOOGLE": "{{cred:GSC_GOOGLE}}",
-          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}",
-          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
-          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         }
       }
     },
@@ -3079,7 +3091,7 @@
       "name": "campaign_save",
       "effects": ["outside"],
       "title": "Lưu chiến dịch",
-      "description": "Create or update a campaign {name, goal{metric,target}, channels, starts, ends, token_budget}; makes one link per channel: a UTM short link through the product api (PRODUCT_API_URL with PRODUCT_MARKETING_KEY), or without that api the landing page with the UTM tags in it (goal metric published only). Saving again fills links that failed.",
+      "description": "Create or update a campaign {name, goal{metric,target}, channels, starts, ends, token_budget}; makes one link per channel: the landing page (left out: the team's own site) with the UTM tags in it. The goal is published posts; clicks, signups and first_topups are taken only where another plugin of the team counts them (campaign_counts).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3173,8 +3185,7 @@
         "timeout": "60s",
         "max_output_bytes": 65536,
         "secret_env": {
-          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
-          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         }
       }
     },
@@ -3182,7 +3193,7 @@
       "name": "campaign_report",
       "effects": ["inside"],
       "title": "Đọc số chiến dịch",
-      "description": "Read clicks and attributed signups per channel from the product api for running campaigns (or one id) and store them for Chiến dịch. Returns new signups as lead outcomes to record; with {id, tokens_used} also says when 80% of the token budget is used.",
+      "description": "Take in the clicks and attributed signups per channel that another plugin of the team counted, for running campaigns (or one id), and keep them for Chiến dịch. Returns new signups as lead outcomes to record; with {id, tokens_used} also says when 80% of the token budget is used.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3208,36 +3219,7 @@
         "stdin": "context",
         "mode": "write",
         "timeout": "60s",
-        "max_output_bytes": 65536,
-        "secret_env": {
-          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
-          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
-        }
-      }
-    },
-    {
-      "name": "campaign_verify",
-      "title": "Kiểm tra khoá chiến dịch",
-      "description": "Check the saved admin key with one read-only request: state ok, wrong_key or no_role.",
-      "parameters": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": false
-      },
-      "run": {
-        "program": "node",
-        "args": [
-          "tools/marketing.mjs",
-          "campaign_verify"
-        ],
-        "stdin": "context",
-        "mode": "read",
-        "timeout": "30s",
-        "max_output_bytes": 4096,
-        "secret_env": {
-          "PRODUCT_MARKETING_KEY": "{{cred:PRODUCT_MARKETING_KEY}}",
-          "PRODUCT_ADMIN_KEY": "{{cred:PRODUCT_ADMIN_KEY}}"
-        }
+        "max_output_bytes": 65536
       }
     },
     {
@@ -3814,7 +3796,6 @@
       "tasks.read"
     ],
     "env": [
-      "PRODUCT_API_URL",
       "YT_DLP_BIN",
       "PATH",
       "HOME",
@@ -3828,10 +3809,6 @@
         "title": "Trang blog được đăng không cần duyệt (cũ)",
         "description": "Cách cũ, còn một bản phát hành: mã trang (site id) được lên ngay, cách nhau bằng dấu phẩy. Cách mới là quy tắc duyệt sẵn cho công cụ marketing_cms_autopublish với điều kiện {team, site}; khi đã có quy tắc thì để trống biến này."
       },
-      "PRODUCT_API_URL": {
-        "title": "Địa chỉ API của sản phẩm",
-        "description": "Địa chỉ máy chủ của sản phẩm mà đội đọc số liệu và nội dung. Ví dụ: https://api.example.com."
-      },
       "YT_DLP_BIN": {
         "title": "Chương trình tải video",
         "description": "Đường dẫn tới chương trình yt-dlp trên máy chủ, dùng để tải video tham khảo. Để trống thì dùng bản có sẵn trên máy."
@@ -3842,18 +3819,6 @@
       }
     },
     "credentials": {
-      "PRODUCT_MARKETING_KEY": {
-        "title": "Khoá riêng của Soot này cho API sản phẩm",
-        "description": "Khoá API mà trang quản trị sản phẩm của bạn tạo riêng cho Soot này, chỉ để tạo liên kết chiến dịch và đọc số lượt bấm, đăng ký theo chiến dịch. Chỉ gửi tới địa chỉ API của sản phẩm. Không dán khoá vào chat.",
-        "from": "operator",
-        "optional": true
-      },
-      "PRODUCT_ADMIN_KEY": {
-        "title": "Khoá dùng chung (cũ, không cần nữa)",
-        "description": "Khoá dùng chung đời cũ. Không cần nhập: khoá riêng của Soot này cho API sản phẩm đã thay nó; Soot chỉ dùng khoá cũ khi chưa có khoá riêng.",
-        "from": "operator",
-        "optional": true
-      },
       "MARKETING_HUB": {
         "title": "Máy chủ đăng bài",
         "description": "Kết nối tới Máy chủ đăng bài của bạn: các trang, kênh và quyền đăng của đội này. Lấy ở trang quản trị của Máy chủ đăng bài; nhập trong app Soot, không nhập trong chat. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay.",
@@ -3906,13 +3871,6 @@
       "scope": "machine",
       "title": "Khoá đăng bài của Máy chủ đăng bài",
       "description": "Khoá do Máy chủ đăng bài cấp cho đội, để mỗi lượt đăng được ký và chỉ bài bạn đã duyệt được đăng. Một giá trị cho cả máy, giữ trong Kho khóa."
-    },
-    "PRODUCT_MARKETING_KEY": {
-      "type": "string",
-      "sensitive": true,
-      "scope": "team",
-      "title": "Khoá API sản phẩm cho marketing",
-      "description": "Khoá API mà trang quản trị của sản phẩm tạo cho đội, chỉ để tạo liên kết chiến dịch và đọc lượt bấm, đăng ký theo chiến dịch. Mỗi đội một khoá, giữ trong Kho khóa."
     }
   },
   "roles": {
@@ -3936,8 +3894,7 @@
         "geo_record"
       ],
       "settings": [
-        "MARKETING_HUB",
-        "PRODUCT_MARKETING_KEY"
+        "MARKETING_HUB"
       ]
     },
     "desk": {
@@ -3986,8 +3943,7 @@
       ],
       "settings": [
         "MARKETING_HUB",
-        "MARKETING_CLAIM_KEY",
-        "PRODUCT_MARKETING_KEY"
+        "MARKETING_CLAIM_KEY"
       ]
     }
   },
@@ -4038,7 +3994,7 @@
     ]
   },
   "storage": {
-    "version": 12,
+    "version": 13,
     "tables": [
       {
         "name": "settings",
@@ -4614,6 +4570,7 @@
       {
         "name": "campaigns",
         "description": "Các chiến dịch: mục tiêu, ngân sách token, kết quả.",
+        "in_team": {"read": ["key", "name", "channels", "starts", "ends", "state", "landing"]},
         "columns": [
           {
             "name": "key",
@@ -4672,8 +4629,22 @@
         ]
       },
       {
+        "name": "campaign_counts",
+        "description": "Lượt bấm và đăng ký do plugin khác của đội đếm, chờ Marketing nhận vào chiến dịch. Dòng không có chiến dịch chỉ báo là có nơi đang đếm.",
+        "in_team": {"insert": ["campaign", "by", "ok", "message", "numbers", "links"]},
+        "columns": [
+          {"name": "campaign", "type": "text", "description": "Mã chiến dịch."},
+          {"name": "by", "type": "text", "required": true, "description": "Nơi đếm, như người ta gọi nó."},
+          {"name": "ok", "type": "boolean", "required": true, "description": "Lần này có đọc được số không."},
+          {"name": "message", "type": "text", "description": "Vì sao không đọc được."},
+          {"name": "numbers", "type": "json", "description": "Tổng từ đầu chiến dịch: [{source, clicks, signups, first_topups}], source là utm_source của liên kết."},
+          {"name": "links", "type": "json", "description": "Liên kết rút gọn thay cho liên kết của Marketing: [{channel, url}]."}
+        ]
+      },
+      {
         "name": "links",
         "description": "Liên kết theo dõi của chiến dịch, kênh, bài.",
+        "in_team": {"read": ["campaign", "channel", "target", "url"]},
         "columns": [
           {
             "name": "code",

@@ -379,15 +379,14 @@ question, so never stop to ask, never list "next steps"; take the safe choice
 and finish. In this order, one call at a time; never repeat a call, never
 save the same draft twice:
 
-1. `marketing_plan {}` returns the brief: `topic`, `keyword`, `angle`, `novels`
-   (real, with `url`, chapters, status, summary), `internal_links`, `avoid`
+1. `marketing_plan {}` returns the brief: `topic`, `keyword`, `angle`, `items`
+   (real ones of the team's catalog, with `url`, status, summary), `internal_links`, `avoid`
    (recent titles), `series`. `marketing_plan {query}` is the same for a
    subject you were asked for. Do not call `marketing_facts_sync` or
    `marketing_items`.
-2. Write one article. Feature only the novels listed, with the facts given
-   (title, author, chapters, status, summary), each linked once to its `url`;
+2. Write one article. Feature only the items listed, with the facts given, each linked once to its `url`;
    add `internal_links` until at least two links point into the product.
-   Invent no plot, no rating, no price. The keyword is in the title or meta.
+   Invent no fact, no rating, no price. The keyword is in the title or meta.
    If the brief has `awareness`, write for that reader and pass it to
    `marketing_draft_save {awareness}`: `unaware` (nấc 1) tells the problem and
    what it costs them; `problem` (nấc 2) compares the ways to solve it;

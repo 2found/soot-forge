@@ -8,6 +8,9 @@ import { wrap, MarketingError } from '../tools/lib/store.mjs';
 const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url), 'utf8'));
 const fold = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
 
+/** A team's own blog, as channels_setup leaves it once its rules were named. */
+export const BLOG = { key: 'blog', kind: 'blog', publisher: 'blog', cap_per_day: 1, spacing_min: 1200, reply_cap_per_day: 0, paused: false, platform: 'blog', rules: { internal_hosts: ['blog.acme.vn', 'acme.vn'], series: 'goi-y' } };
+
 // `window`: the review window every fixture starts with. Lead 0 means no make-ahead, so a suite that is not about the
 // window keeps scheduling at the first free slot; the window tests pass `window: null` for the default (12 h / 15 min).
 export function fakeStore({ clock = () => Date.now(), window = { lead_h: 0, lock_min: 15 } } = {}) {

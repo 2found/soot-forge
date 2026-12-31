@@ -56,14 +56,14 @@ function world(root) {
   w.env = { MARKETING_CLAIM_KEY: KEY, MARKETING_ROOT: root };
   w.call = (name, input, extra = {}) => run(name, { input, ...extra }, { store: w.store, now: w.now, env: w.env, fetchImpl: async () => { throw new Error('no network'); } });
   w.page = (op, input = {}) => w.call('page_action', { op, request_id: `r-${Math.random()}`, ...input }, { page: { page: 'queue' } });
-  w.import = (over = {}) => w.call('video_import', { request_id: 'v-1', campaign: CAMP, channels: ['x-lohi', 'facebook-lohi'], ...over });
+  w.import = (over = {}) => w.call('video_import', { request_id: 'v-1', campaign: CAMP, channels: ['x-acme', 'facebook-acme'], ...over });
   return w;
 }
 
 async function seeded(root) {
   const w = world(root);
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'acct' }, { id: 'facebook-lohi', account: 'https://www.facebook.com/acct' }] });
-  for (const id of ['x-lohi', 'facebook-lohi']) await w.page('resume', { channel: id });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: 'acct' }, { id: 'facebook-acme', account: 'https://www.facebook.com/acct' }] });
+  for (const id of ['x-acme', 'facebook-acme']) await w.page('resume', { channel: id });
   return w;
 }
 
@@ -76,12 +76,12 @@ test('an mvf campaign becomes one video draft per channel with its video, captio
     assert.equal(out.hook, 'H2', 'the Micro Fish winner');
     assert.deepEqual(out.pretest.hooks, [{ id: 'H2', score: 46 }, { id: 'H1', score: 28 }]);
     assert.equal(out.pretest.passed, true);
-    assert.deepEqual(out.posts.map(p => [p.channel, p.state, p.hold]), [['x-lohi', 'draft', null], ['facebook-lohi', 'draft', null]]);
-    const x = w.store.data.posts.find(p => p.channel === 'x-lohi');
+    assert.deepEqual(out.posts.map(p => [p.channel, p.state, p.hold]), [['x-acme', 'draft', null], ['facebook-acme', 'draft', null]]);
+    const x = w.store.data.posts.find(p => p.channel === 'x-acme');
     assert.equal(x.kind, 'video');
     assert.equal(x.body, 'Chín bộ tiên hiệp đáng đọc năm nay, xem thử 16 giây.');
     assert.equal(x.brief.video_key, `${CAMP}#s1/H2/9x16`);
-    const fb = w.store.data.posts.find(p => p.channel === 'facebook-lohi');
+    const fb = w.store.data.posts.find(p => p.channel === 'facebook-acme');
     assert.equal(fb.body, 'Tối nay đọc gì? Chín bộ tiên hiệp, mỗi bộ một lý do riêng.');
     assert.equal(w.store.data.assets.find(a => a.post === fb.ref && a.kind === 'video').meta.ai_label, true, 'mvf says Facebook needs its AI label');
     const assets = w.store.data.assets.filter(a => a.post === x.ref);
@@ -136,7 +136,7 @@ test('Kéo khỏi hàng đợi pulls a queued video', async () => {
   const root = campaign();
   try {
     const w = await seeded(root);
-    const [p] = (await w.import({ channels: ['x-lohi'] })).posts;
+    const [p] = (await w.import({ channels: ['x-acme'] })).posts;
     await w.call('check', { id: p.id, revision: p.revision, verdict: 'pass', reasons: [] });
     await w.call('schedule', { id: p.id });
     assert.equal((await w.page('pull', { id: p.id })).state, 'pulled');
@@ -148,7 +148,7 @@ test('#p4-video-failed: a render failure stays a draft with "Lỗi dựng" and i
   for (const [name, opts, over, re] of [
     ['error passed', {}, { error: 'HyperFrames render exited 1' }, /HyperFrames render exited 1/],
     ['no delivery', { delivered: false }, {}, /mvf export chưa xong/],
-    ['QA FAIL', { fails: 1 }, { channels: ['x-lohi'] }, /chữ tràn khỏi vùng an toàn/],
+    ['QA FAIL', { fails: 1 }, { channels: ['x-acme'] }, /chữ tràn khỏi vùng an toàn/],
     ['draft render', { draft: true }, {}, /--draft/],
   ]) {
     const root = campaign(opts);
@@ -198,9 +198,9 @@ test('a held video that also breaks a hard rule is refused, a claim-time video f
   try {
     const w = await seeded(root);
     await assert.rejects(w.import({ request_id: 'r'.repeat(32) }), /request_id/, 'the per-channel key must fit');
-    const [p] = (await w.import({ channels: ['x-lohi'] })).posts;
+    const [p] = (await w.import({ channels: ['x-acme'] })).posts;
     assert.equal(p.hold, 'weak_hook');
-    const d = await w.call('draft_save', { id: p.id, expected_revision: p.revision, kind: 'video', channel: 'x-lohi', body: 'Gọi 0912 345 678 để nhận truyện.' });
+    const d = await w.call('draft_save', { id: p.id, expected_revision: p.revision, kind: 'video', channel: 'x-acme', body: 'Gọi 0912 345 678 để nhận truyện.' });
     const c = await w.call('check', { id: p.id, revision: d.revision, verdict: 'pass', reasons: [] });
     assert.equal(c.state, undefined, 'not just held');
     assert.equal(w.store.data.posts.find(x => x.ref === p.id).state, 'refused', 'personal data refuses it, the hold does not hide that');
@@ -208,7 +208,7 @@ test('a held video that also breaks a hard rule is refused, a claim-time video f
   const ok = campaign();
   try {
     const w = await seeded(ok);
-    const [p] = (await w.import({ channels: ['x-lohi'] })).posts;
+    const [p] = (await w.import({ channels: ['x-acme'] })).posts;
     await w.call('check', { id: p.id, revision: p.revision, verdict: 'pass', reasons: [] });
     await w.call('schedule', { id: p.id, scheduled_at: new Date(w.now - MIN).toISOString() });
     const v = w.store.data.assets.find(a => a.post === p.id && a.kind === 'video');
@@ -241,8 +241,8 @@ test('only X, Facebook and TikTok channels take a video, and the import reads on
   const root = campaign();
   try {
     const w = await seeded(root);
-    await w.call('channels_setup', { channels: [{ id: 'reddit-lohi', account: 'acct' }] });
-    await assert.rejects(w.import({ channels: ['reddit-lohi'] }), /là kênh khác/);
+    await w.call('channels_setup', { channels: [{ id: 'reddit-acme', account: 'acct' }] });
+    await assert.rejects(w.import({ channels: ['reddit-acme'] }), /là kênh khác/);
     for (const campaign of ['../x', '/etc', 'a/.hidden', 'a//b']) await assert.rejects(w.import({ campaign }), { code: 'invalid_request' }, campaign);
     const link = mkdtempSync(join(tmpdir(), 'mvf-link-'));
     symlinkSync(join(root, 'marketing'), join(link, 'marketing'));

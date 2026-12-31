@@ -6,10 +6,11 @@ import { inQuiet, localDayStart, DEFAULT_QUIET } from './time.mjs';
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 
 // Channel defaults (§3.3, human pace). A social channel is keyed by its
-// platform, alone (`x`) or with the account (`x-lohi`); both get that
+// platform, alone (`x`) or with the account (`x-acme`); both get that
 // platform's defaults and rules.
 export const CHANNEL_DEFAULTS = {
-  'blog-lohi': { kind: 'blog', publisher: 'lohi-blog', cap_per_day: 1, spacing_min: 20 * 60, reply_cap_per_day: 0, rules: { internal_hosts: ['blog.lohi2.com', 'lohi2.com'], series: 'truyen-hay' } },
+  // What a team's own blog asks for (rules `internal_hosts`, `series`) is set per team with channels_setup.
+  blog: { kind: 'blog', publisher: 'blog', cap_per_day: 1, spacing_min: 20 * 60, reply_cap_per_day: 0, rules: {} },
   x: { kind: 'social', publisher: 'browser', cap_per_day: 4, spacing_min: 180, reply_cap_per_day: 10, rules: { max_chars: 280, link_chars: 23, reply_links: false, reply_spacing_min: 10 } },
   facebook: { kind: 'social', publisher: 'browser', cap_per_day: 2, spacing_min: 360, reply_cap_per_day: 10, rules: { page_only: true, reply_spacing_min: 10 } },
   reddit: { kind: 'social', publisher: 'browser', cap_per_day: 1, spacing_min: 24 * 60, reply_cap_per_day: 5, rules: { per_sub_per_week: 1, promo_ratio: 0.1, reply_spacing_min: 30 } },
@@ -23,7 +24,7 @@ export const SOCIAL_PLATFORMS = ['x', 'facebook', 'reddit'];
 /** Every platform a channel key may name: the social ones and TikTok (a video-only channel). */
 export const PLATFORMS = [...SOCIAL_PLATFORMS, 'tiktok'];
 
-/** The platform a channel key names: `x-lohi` → `x`; a non-social key is itself. */
+/** The platform a channel key names: `x-acme` → `x`; a non-social key is itself. */
 export function platformOf(key) {
   const k = String(key ?? '');
   if (CHANNEL_DEFAULTS[k]) return k;

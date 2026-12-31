@@ -80,10 +80,10 @@ function stub(dir) {
   writeFileSync(file, `#!${process.execPath}
 const url = process.argv.at(-1), args = process.argv.slice(2);
 if (!args.includes('--skip-download') || !args.includes('--dump-json')) process.exit(3);
-const known = { 'https://www.tiktok.com/@lohi2com/video/111': { view_count: 1200, like_count: 90, comment_count: 7, repost_count: 3 },
+const known = { 'https://www.tiktok.com/@acmecom/video/111': { view_count: 1200, like_count: 90, comment_count: 7, repost_count: 3 },
   'https://www.youtube.com/watch?v=abc': { view_count: 55, like_count: 4, comment_count: 0 } };
-if (url === 'https://www.tiktok.com/@lohi2com') {
-  for (const id of ['201', '202']) console.log(JSON.stringify({ webpage_url: 'https://www.tiktok.com/@lohi2com/video/' + id, view_count: Number(id) * 10, like_count: 1 }));
+if (url === 'https://www.tiktok.com/@acmecom') {
+  for (const id of ['201', '202']) console.log(JSON.stringify({ webpage_url: 'https://www.tiktok.com/@acmecom/video/' + id, view_count: Number(id) * 10, like_count: 1 }));
 } else if (known[url]) console.log(JSON.stringify({ webpage_url: url, ...known[url] }));
 else { console.error('ERROR: Unable to extract'); process.exit(1); }
 `);
@@ -91,16 +91,16 @@ else { console.error('ERROR: Unable to extract'); process.exit(1); }
   return file;
 }
 async function published(w, url, kind = 'video') {
-  await w.store.insert('posts', { ref: 'P-' + Math.random().toString(16).slice(2, 10).toUpperCase(), kind, channel: 'tiktok-lohi', state: 'published', revision: 1, url });
+  await w.store.insert('posts', { ref: 'P-' + Math.random().toString(16).slice(2, 10).toUpperCase(), kind, channel: 'tiktok-acme', state: 'published', revision: 1, url });
 }
 
 test('video_stats reads published video posts and a channel handle through yt-dlp into metrics, one row per video and day', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ytdlp-'));
   const w = world({ YT_DLP_BIN: stub(dir) });
-  await published(w, 'https://www.tiktok.com/@lohi2com/video/111');
+  await published(w, 'https://www.tiktok.com/@acmecom/video/111');
   await published(w, 'https://www.youtube.com/watch?v=abc');
-  await published(w, 'https://blog.lohi2.com/a/', 'article');
-  const out = await w.call('video_stats', { handles: [{ url: 'https://www.tiktok.com/@lohi2com', limit: 2 }] });
+  await published(w, 'https://blog.acme.vn/a/', 'article');
+  const out = await w.call('video_stats', { handles: [{ url: 'https://www.tiktok.com/@acmecom', limit: 2 }] });
   assert.deepEqual([out.ok, out.rows, out.videos, out.errors], [true, 4, 4, []]);
   const tk = w.store.data.metrics.find(m => m.url.endsWith('/111'));
   assert.deepEqual([tk.source, tk.views, tk.likes, tk.comments, tk.reposts, tk.day], ['tiktok', 1200, 90, 7, 3, '2026-11-10']);
@@ -115,7 +115,7 @@ test('video_stats reads published video posts and a channel handle through yt-dl
 test("video_stats with no handles reads the team's own TikTok accounts, hand-posted videos too, and top names the most viewed", async () => {
   const w = world({ YT_DLP_BIN: stub(mkdtempSync(join(tmpdir(), 'ytdlp-'))) });
   const account = (key, account, extra = {}) => w.store.insert('channels', { key, platform: 'tiktok', kind: 'video', account, paused: false, paused_reason: null, ...extra });
-  await account('tiktok-a', '@lohi2com');
+  await account('tiktok-a', '@acmecom');
   await account('tiktok', '@old', { paused: true, paused_reason: 'retired' });
   await account('tiktok-b', 'x; rm -rf /');
   const out = await w.call('video_stats', {});
@@ -126,7 +126,7 @@ test("video_stats with no handles reads the team's own TikTok accounts, hand-pos
 
 test('video_stats non-happy: no yt-dlp is one plain need, a failing video is listed, nothing to read says so, a bad handle is refused', async () => {
   const w = world({ YT_DLP_BIN: '/nonexistent/yt-dlp' });
-  await published(w, 'https://www.tiktok.com/@lohi2com/video/111');
+  await published(w, 'https://www.tiktok.com/@acmecom/video/111');
   const missing = await w.call('video_stats', {});
   assert.deepEqual([missing.skipped, missing.status, missing.notify, missing.wake], [true, 'yt_dlp_missing', false, false]);
   assert.match(missing.message, /brew install yt-dlp/);
@@ -135,7 +135,7 @@ test('video_stats non-happy: no yt-dlp is one plain need, a failing video is lis
   assert.match(h.inputs.find(i => i.key === 'tiktok').detail, /Chưa có số TikTok — Chưa cài yt-dlp/);
   const dir = mkdtempSync(join(tmpdir(), 'ytdlp-'));
   const w2 = world({ YT_DLP_BIN: stub(dir) });
-  await published(w2, 'https://www.tiktok.com/@lohi2com/video/999');
+  await published(w2, 'https://www.tiktok.com/@acmecom/video/999');
   const failed = await w2.call('video_stats', {});
   assert.deepEqual([failed.rows, failed.why, failed.errors.length], [0, 'read_failed', 1]);
   const idle = await world().call('video_stats', {});
@@ -152,7 +152,7 @@ test('inputs_health says exactly what is missing, in the words a person acts on'
   assert.match(by.gsc.detail, /^GSC 0 dòng — Search Console chưa đọc lần nào/);
   assert.match(by.signals.detail, /Chưa có tín hiệu thị trường: chưa cấu hình nguồn radar/);
   assert.match(by.tiktok.detail, /^Chưa có số TikTok/);
-  await w.call('gsc_sync', { site: 'sc-domain:lohi2.com' });
+  await w.call('gsc_sync', { site: 'sc-domain:acme.vn' });
   assert.match((await w.call('inputs_health', {})).inputs.find(i => i.key === 'gsc').detail, /Đăng nhập Google/, 'the sync recorded why it read nothing');
 });
 

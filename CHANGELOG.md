@@ -3,6 +3,12 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## 0.43.0 — 2026-12-31
+
+- **marketing belongs to no product any more.** It holds no product's address or key. A campaign's links are your own page with the campaign's tags, and its goal is posts published. Clicks, sign-ups and first payments come back as goals once another plugin of the team counts them: it adds rows to `campaign_counts` (the README says which), and may put a short link in place of a tagged one.
+- **marketing: a team's blog is the channel `blog`.** Its own web addresses and its series are set for the team with `channels_setup`; there is no blog of ours built in. A team that used `blog-lohi` renames it.
+- **marketing: what the weekly plan writes about is the team's own list.** `catalog.topics` holds the titles, keywords and angles, with `{genre}` for a group of the catalog. The brief calls the things it features `items`.
+
 ## 0.42.0 — 2026-12-31
 
 - **product: a version goes out as a whole.** Once everything in it is made, one press on the version asks for the next release of every repository that has some of it. You still say yes to each in Cần bạn. When a repository's schedule may take out a part of it earlier, the version says so.

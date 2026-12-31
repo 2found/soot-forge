@@ -14,9 +14,9 @@ const KEY = 'k'.repeat(32);
 const T0 = Date.parse('2026-11-10T03:00:00Z'); // 10:00 in Asia/Ho_Chi_Minh
 const MIN = 60_000, H = 60 * MIN, DAY = 24 * H;
 const CHANNELS = [
-  { id: 'x-lohi', account: 'lohi2com', rules: { support_reply: 'Bạn nhắn Hỗ trợ trong app nhé', support_label: 'Chuyển Hỗ trợ Lohi' } },
-  { id: 'facebook-lohi', account: 'https://www.facebook.com/lohi2com' },
-  { id: 'reddit-lohi', account: 'lohi2com' },
+  { id: 'x-acme', account: 'acmecom', rules: { support_reply: 'Bạn nhắn Hỗ trợ trong app nhé', support_label: 'Chuyển Hỗ trợ Acme' } },
+  { id: 'facebook-acme', account: 'https://www.facebook.com/acmecom' },
+  { id: 'reddit-acme', account: 'acmecom' },
 ];
 
 function world() {
@@ -30,7 +30,7 @@ function world() {
   return w;
 }
 
-async function seeded(w, { signIn = ['x-lohi'] } = {}) {
+async function seeded(w, { signIn = ['x-acme'] } = {}) {
   await w.call('channels_setup', { channels: CHANNELS, quiet_hours: { from: '23:00', to: '07:00', tz: 'Asia/Ho_Chi_Minh' }, stale_after_h: 6 });
   for (const id of signIn) await w.page('resume', { channel: id });
 }
@@ -38,7 +38,7 @@ async function seeded(w, { signIn = ['x-lohi'] } = {}) {
 const BODIES = ['Chín bộ tiên hiệp đáng đọc năm nay, mỗi bộ một lý do riêng.', 'Đọc gì cuối tuần? Ba truyện ngôn tình cổ đại nhẹ nhàng cho buổi tối.',
   'Bạn thích nhân vật phản diện nào nhất trong truyện huyền huyễn gần đây?', 'Mẹo nghe truyện audio khi chạy bộ: chọn giọng đọc chậm và chương ngắn.', 'Đêm nay có chương mới của bộ kiếm hiệp đang được đội tán nhiều.'];
 let n = 0;
-async function post(w, { channel = 'x-lohi', body = BODIES[n++ % BODIES.length], at = w.now - MIN, ...over } = {}) {
+async function post(w, { channel = 'x-acme', body = BODIES[n++ % BODIES.length], at = w.now - MIN, ...over } = {}) {
   const d = await w.call('draft_save', { request_id: `q-${Math.random()}`, kind: 'social', channel, body, ...over });
   const c = await w.call('check', { id: d.id, revision: d.revision, verdict: 'pass', reasons: [] });
   assert.equal(c.verdict, 'pass', JSON.stringify(c.auto));
@@ -46,46 +46,46 @@ async function post(w, { channel = 'x-lohi', body = BODIES[n++ % BODIES.length],
   return d.id;
 }
 
-test('channels: x-lohi, facebook-lohi and reddit-lohi are created paused until their first sign-in, each one Cần bạn item, raised once', async () => {
+test('channels: x-acme, facebook-acme and reddit-acme are created paused until their first sign-in, each one Cần bạn item, raised once', async () => {
   const w = world();
-  assert.deepEqual([platformOf('x-lohi'), platformOf('facebook-lohi'), platformOf('reddit-lohi'), platformOf('blog-lohi'), platformOf('myspace-lohi')], ['x', 'facebook', 'reddit', 'blog-lohi', null]);
-  assert.equal(defaultsFor('x-lohi').cap_per_day, 4);
+  assert.deepEqual([platformOf('x-acme'), platformOf('facebook-acme'), platformOf('reddit-acme'), platformOf('blog'), platformOf('myspace-acme')], ['x', 'facebook', 'reddit', 'blog', null]);
+  assert.equal(defaultsFor('x-acme').cap_per_day, 4);
   const out = await w.call('channels_setup', { channels: CHANNELS });
   assert.deepEqual(out.channels.map(c => [c.id, c.platform, c.paused, c.paused_reason, c.created]), [
-    ['x-lohi', 'x', true, 'signed_out', true], ['facebook-lohi', 'facebook', true, 'signed_out', true], ['reddit-lohi', 'reddit', true, 'signed_out', true]]);
-  assert.deepEqual([w.ch('x-lohi').cap_per_day, w.ch('x-lohi').spacing_min, w.ch('x-lohi').reply_cap_per_day, w.ch('reddit-lohi').cap_per_day], [4, 180, 10, 1]);
-  assert.equal(w.ch('x-lohi').account, 'lohi2com');
+    ['x-acme', 'x', true, 'signed_out', true], ['facebook-acme', 'facebook', true, 'signed_out', true], ['reddit-acme', 'reddit', true, 'signed_out', true]]);
+  assert.deepEqual([w.ch('x-acme').cap_per_day, w.ch('x-acme').spacing_min, w.ch('x-acme').reply_cap_per_day, w.ch('reddit-acme').cap_per_day], [4, 180, 10, 1]);
+  assert.equal(w.ch('x-acme').account, 'acmecom');
   let due = await w.call('due', {});
   assert.deepEqual(due.needs.map(x => [x.key, x.label, x.raised]).sort(), [
-    ['channel:facebook-lohi:signed_out', 'Đăng nhập lại', false], ['channel:reddit-lohi:signed_out', 'Đăng nhập lại', false], ['channel:x-lohi:signed_out', 'Đăng nhập lại', false]]);
+    ['channel:facebook-acme:signed_out', 'Đăng nhập lại', false], ['channel:reddit-acme:signed_out', 'Đăng nhập lại', false], ['channel:x-acme:signed_out', 'Đăng nhập lại', false]]);
   assert.equal(due.notify, true, 'the Publisher wakes to ask for each sign-in');
   await w.call('raised', { keys: due.needs.map(x => x.key) });
   due = await w.call('due', {});
   assert.equal(due.notify, false, 'raised once: the 10-minute schedule does not wake again');
   // The founder signs in and resumes X; a re-run of the recipe never re-pauses it or overwrites an edit.
-  await w.page('resume', { channel: 'x-lohi' });
-  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-lohi' }], { cap_per_day: 2 });
+  await w.page('resume', { channel: 'x-acme' });
+  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-acme' }], { cap_per_day: 2 });
   await w.call('channels_setup', { channels: CHANNELS.map(c => ({ ...c, cap_per_day: 9 })) });
-  assert.deepEqual([w.ch('x-lohi').paused, w.ch('x-lohi').cap_per_day], [false, 2]);
+  assert.deepEqual([w.ch('x-acme').paused, w.ch('x-acme').cap_per_day], [false, 2]);
   assert.equal((await w.call('due', {})).needs.length, 2);
-  await assert.rejects(w.call('channels_setup', { channels: [{ id: 'myspace-lohi' }] }), { code: 'unknown_channel' });
+  await assert.rejects(w.call('channels_setup', { channels: [{ id: 'myspace-acme' }] }), { code: 'unknown_channel' });
 });
 
 test('AC5: an X post goes claim → browser → record with its URL and the post_published outcome', async () => {
   const w = world();
   await seeded(w);
-  const id = await post(w, { link: 'https://lohi2.com/novel/tien-hiep' });
+  const id = await post(w, { link: 'https://acme.vn/novel/tien-hiep' });
   const due = await w.call('due', {});
   assert.deepEqual(due.publish, [id]);
   const { claim, verify_first } = await w.call('claim', { id, action: 'publish' });
   assert.equal(verify_first, undefined);
-  assert.deepEqual([claim.publisher, claim.platform, claim.account, claim.channel], ['browser', 'x', 'lohi2com', 'x-lohi']);
+  assert.deepEqual([claim.publisher, claim.platform, claim.account, claim.channel], ['browser', 'x', 'acmecom', 'x-acme']);
   assert.equal(verifyClaim(claim, KEY, w.now), null);
   assert.deepEqual(w.store.data.publish_log.map(r => r.status), ['intent'], 'the intent is written before the browser acts');
-  const url = 'https://x.com/lohi2com/status/1854000000000000001';
+  const url = 'https://x.com/acmecom/status/1854000000000000001';
   assert.deepEqual(await w.call('record', { intent_id: claim.intent_id, url, platform_id: '1854000000000000001' }), { state: 'published', outcome: { id: 'post_published', ref: url } });
   const q = await w.call('page_view', {}, { page: { page: 'queue' } });
-  const x = q.channels.find(c => c.id === 'x-lohi');
+  const x = q.channels.find(c => c.id === 'x-acme');
   assert.deepEqual([x.label, x.posts_today, x.cap_per_day, x.replies_today, x.reply_cap_per_day], ['X', 1, 4, 0, 10]);
   assert.deepEqual([q.recent[0].url, q.recent[0].live], [url, true], 'a live post offers Gỡ bài');
 });
@@ -93,22 +93,22 @@ test('AC5: an X post goes claim → browser → record with its URL and the post
 for (const reason of ['signed_out', 'layout_changed', 'captcha']) {
   test(`AC5 non-happy: ${reason} pauses only that channel, posts nothing and is one Cần bạn item`, async () => {
     const w = world();
-    await seeded(w, { signIn: ['x-lohi', 'facebook-lohi'] });
+    await seeded(w, { signIn: ['x-acme', 'facebook-acme'] });
     const id = await post(w);
-    const fb = await post(w, { channel: 'facebook-lohi', body: 'Một bài chia sẻ blog về mười một cảnh ngôn tình cổ đại đáng nhớ.' });
+    const fb = await post(w, { channel: 'facebook-acme', body: 'Một bài chia sẻ blog về mười một cảnh ngôn tình cổ đại đáng nhớ.' });
     const { claim } = await w.call('claim', { id, action: 'publish' });
     assert.deepEqual(await w.call('fail', { intent_id: claim.intent_id, status: 'needs_person', reason, platform: 'x' }), { state: 'failed' });
-    assert.deepEqual([w.ch('x-lohi').paused, w.ch('x-lohi').paused_reason], [true, reason]);
-    assert.equal(w.ch('facebook-lohi').paused, false, 'the other channels go on');
+    assert.deepEqual([w.ch('x-acme').paused, w.ch('x-acme').paused_reason], [true, reason]);
+    assert.equal(w.ch('facebook-acme').paused, false, 'the other channels go on');
     assert.equal(w.store.data.publish_log[0].status, 'needs_person');
     const view = await w.call('page_view', {}, { page: { page: 'queue' } });
     assert.deepEqual([view.recent[0].status, view.recent[0].reason], ['needs_person', { signed_out: 'chưa đăng nhập', layout_changed: 'giao diện đổi', captcha: 'cần captcha' }[reason]], 'the queue names the reason, not its code');
     const due = await w.call('due', {});
     assert.deepEqual(due.publish, [fb], 'X waits; Facebook still posts');
-    assert.deepEqual(due.needs.filter(x => x.channel === 'x-lohi').map(x => [x.kind, x.reason, x.platform, x.raised]), [['channel', reason, 'x', false]]);
+    assert.deepEqual(due.needs.filter(x => x.channel === 'x-acme').map(x => [x.kind, x.reason, x.platform, x.raised]), [['channel', reason, 'x', false]]);
     assert.equal((await w.call('claim', { id, action: 'publish' })).refused.code, 'paused');
     // Resume after the person fixed it: the post goes out on the next claim, under a new intent.
-    await w.page('resume', { channel: 'x-lohi' });
+    await w.page('resume', { channel: 'x-acme' });
     const again = await w.call('claim', { id, action: 'publish' });
     assert.notEqual(again.claim.intent_id, claim.intent_id);
   });
@@ -127,7 +127,7 @@ test('AC5 never twice: a crash between posting and recording → verify_first �
   const again = await w.call('claim', { id, action: 'publish' });
   assert.equal(again.verify_first, true);
   assert.equal(again.claim.intent_id, first.intent_id, 'the same intent: the publisher only looks');
-  await w.call('record', { intent_id: first.intent_id, url: 'https://x.com/lohi2com/status/1' });
+  await w.call('record', { intent_id: first.intent_id, url: 'https://x.com/acmecom/status/1' });
   assert.equal(w.store.data.publish_log.length, 1);
   assert.equal(w.store.data.posts[0].state, 'published');
 });
@@ -142,8 +142,8 @@ test('AC5 never twice: find fails → uncertain, never claimed or dispatched aga
   assert.equal(again.verify_first, true);
   // Signed out while looking: the channel pauses, but the post stays uncertain, never failed.
   assert.deepEqual(await w.call('fail', { intent_id: first.intent_id, status: 'needs_person', reason: 'signed_out' }), { state: 'uncertain' });
-  assert.equal(w.ch('x-lohi').paused, true);
-  await w.page('resume', { channel: 'x-lohi' });
+  assert.equal(w.ch('x-acme').paused, true);
+  await w.page('resume', { channel: 'x-acme' });
   w.now += 31 * MIN;
   let due = await w.call('due', {});
   assert.deepEqual(due.publish, [], 'an uncertain post is never dispatched');
@@ -174,7 +174,7 @@ test('AC5: "Đã lên — dán liên kết" records the uncertain post; "Bỏ b�
     w.store.data.publish_log.find(r => r.intent_id === claim.intent_id).at = new Date(w.now - 4 * H).toISOString();
   }
   await assert.rejects(w.page('confirm_posted', { id: a, url: 'javascript:alert(1)' }), { code: 'invalid_request' });
-  const ok = await w.page('confirm_posted', { id: a, url: 'https://x.com/lohi2com/status/9' });
+  const ok = await w.page('confirm_posted', { id: a, url: 'https://x.com/acmecom/status/9' });
   assert.deepEqual([ok.state, ok.outcome.id], ['published', 'post_published']);
   assert.equal((await w.page('drop', { id: b })).state, 'pulled');
   assert.equal(w.store.data.queue.length, 0);
@@ -194,7 +194,7 @@ test('AC5: an item 6 h or more past its time is "Bài lỡ giờ", never posted 
   assert.equal(w.store.data.publish_log.length, 0, 'no intent, nothing went out');
   const view = await w.call('page_view', {}, { page: { page: 'queue' } });
   assert.deepEqual([view.items[0].late, view.items[0].label], [true, 'Bài lỡ giờ']);
-  assert.equal(view.channels.find(c => c.id === 'facebook-lohi').paused_label, 'chưa đăng nhập');
+  assert.equal(view.channels.find(c => c.id === 'facebook-acme').paused_label, 'chưa đăng nhập');
   // "Đăng ngay" is the person's decision.
   await w.page('post_now', { id });
   assert.ok((await w.call('claim', { id, action: 'publish' })).claim);
@@ -203,22 +203,22 @@ test('AC5: an item 6 h or more past its time is "Bài lỡ giờ", never posted 
 
 test('AC11: per-channel caps and spacing; replies have their own cap; quiet hours hold', async () => {
   const w = world();
-  await seeded(w, { signIn: ['x-lohi', 'reddit-lohi'] });
+  await seeded(w, { signIn: ['x-acme', 'reddit-acme'] });
   const a = await post(w), b = await post(w, { at: w.now - 2 * MIN });
-  await w.call('record', { intent_id: (await w.call('claim', { id: a, action: 'publish' })).claim.intent_id, url: 'https://x.com/lohi2com/status/2' });
+  await w.call('record', { intent_id: (await w.call('claim', { id: a, action: 'publish' })).claim.intent_id, url: 'https://x.com/acmecom/status/2' });
   assert.equal((await w.call('claim', { id: b, action: 'publish' })).refused.code, 'spacing', 'X: 3 h apart');
-  const r1 = await post(w, { channel: 'reddit-lohi', body: 'What xianxia hooked you this year? Ours is a slow-burn cultivation story.', brief: { title: 'What xianxia hooked you in 2026?', subreddit: 'noveltranslations' } });
+  const r1 = await post(w, { channel: 'reddit-acme', body: 'What xianxia hooked you this year? Ours is a slow-burn cultivation story.', brief: { title: 'What xianxia hooked you in 2026?', subreddit: 'noveltranslations' } });
   const rc = (await w.call('claim', { id: r1, action: 'publish' })).claim;
   assert.equal(rc.subreddit, 'noveltranslations');
   await w.call('record', { intent_id: rc.intent_id, url: 'https://www.reddit.com/r/noveltranslations/comments/abc/x/' });
   w.now = Date.parse('2026-11-11T17:00:00Z'); // 00:00 local the next night: quiet
-  const r2 = await post(w, { channel: 'reddit-lohi', body: 'Second thread about a completely different subject: audio dramas of classic romance.' });
+  const r2 = await post(w, { channel: 'reddit-acme', body: 'Second thread about a completely different subject: audio dramas of classic romance.' });
   assert.equal((await w.call('claim', { id: r2, action: 'publish' })).refused.code, 'quiet_hours');
 });
 
 async function savedReplies(w) {
-  const out = await w.call('reply_save', { channel: 'x-lohi', items: [
-    { reply_url: 'https://x.com/reader_vn/status/11', thread_url: 'https://x.com/lohi2com/status/2', author_handle: '@reader_vn', text: 'Cảm ơn! Chương 3 hay nhất đó', class: 'safe' },
+  const out = await w.call('reply_save', { channel: 'x-acme', items: [
+    { reply_url: 'https://x.com/reader_vn/status/11', thread_url: 'https://x.com/acmecom/status/2', author_handle: '@reader_vn', text: 'Cảm ơn! Chương 3 hay nhất đó', class: 'safe' },
     { reply_url: 'https://x.com/a/status/12', text: 'Mình nạp xu mà không thấy, hoàn tiền giúp?', class: 'money' },
     { reply_url: 'https://x.com/b/status/13', text: 'Không đăng nhập được app từ hôm qua', class: 'account' },
     { reply_url: 'https://x.com/c/status/14', text: 'Dịch chương 300 tệ quá', class: 'complaint' },
@@ -233,28 +233,28 @@ test('AC6: only safe replies are answered, through check and claim under the rep
   await seeded(w);
   const out = await savedReplies(w);
   assert.deepEqual(out.saved.map(s => [s.class, s.state, s.label ?? null]), [
-    ['safe', 'open', null], ['money', 'needs_person', 'Tiền'], ['account', 'needs_person', 'Chuyển Hỗ trợ Lohi'],
+    ['safe', 'open', null], ['money', 'needs_person', 'Tiền'], ['account', 'needs_person', 'Chuyển Hỗ trợ Acme'],
     ['complaint', 'needs_person', 'Phàn nàn'], ['flagged', 'needs_person', 'Cần xem'], ['spam', 'ignored', null]]);
   assert.equal((await savedReplies(w)).saved.every(s => s.replayed), true, 'a replay changes nothing');
   const [safe, money, account, complaint, flagged] = out.saved.map(s => s.id);
   // Never answered: complaint, money, flagged; account only with the fixed pointer.
   for (const parent of [money, complaint, flagged]) {
-    await assert.rejects(w.call('draft_save', { request_id: `n-${parent}`, kind: 'reply', channel: 'x-lohi', parent, body: 'Chúng mình xin lỗi bạn nhé' }), { code: 'not_answerable' });
+    await assert.rejects(w.call('draft_save', { request_id: `n-${parent}`, kind: 'reply', channel: 'x-acme', parent, body: 'Chúng mình xin lỗi bạn nhé' }), { code: 'not_answerable' });
   }
-  await assert.rejects(w.call('draft_save', { request_id: 'acc', kind: 'reply', channel: 'x-lohi', parent: account, body: 'Gửi email cho mình nhé' }), { code: 'not_answerable' });
+  await assert.rejects(w.call('draft_save', { request_id: 'acc', kind: 'reply', channel: 'x-acme', parent: account, body: 'Gửi email cho mình nhé' }), { code: 'not_answerable' });
   assert.equal(out.drafts.length, 1, 'the account pointer is drafted');
   assert.equal(w.store.data.posts.find(p => p.ref === out.drafts[0].post).body, 'Bạn nhắn Hỗ trợ trong app nhé');
 
   const due = await w.call('due', {});
   assert.deepEqual(due.needs.filter(x => x.kind === 'reply').map(x => [x.kind, x.reason, x.label]).sort(), [
-    ['reply', 'account', 'Chuyển Hỗ trợ Lohi'], ['reply', 'complaint', 'Phàn nàn'], ['reply', 'flagged', 'Cần xem'], ['reply', 'money', 'Tiền']]);
+    ['reply', 'account', 'Chuyển Hỗ trợ Acme'], ['reply', 'complaint', 'Phàn nàn'], ['reply', 'flagged', 'Cần xem'], ['reply', 'money', 'Tiền']]);
 
   // The safe answer may address its reader, but no one else and no link on X.
-  const bad = await w.call('draft_save', { request_id: 'b1', kind: 'reply', channel: 'x-lohi', parent: safe, body: 'Cảm ơn @reader_vn, hỏi thêm @someone nhé' });
+  const bad = await w.call('draft_save', { request_id: 'b1', kind: 'reply', channel: 'x-acme', parent: safe, body: 'Cảm ơn @reader_vn, hỏi thêm @someone nhé' });
   assert.equal((await w.call('check', { id: bad.id, revision: 1, verdict: 'pass', reasons: [] })).verdict, 'fail');
-  const link = await w.call('draft_save', { request_id: 'b2', kind: 'reply', channel: 'x-lohi', parent: safe, body: 'Đọc tiếp ở https://lohi2.com nhé' });
+  const link = await w.call('draft_save', { request_id: 'b2', kind: 'reply', channel: 'x-acme', parent: safe, body: 'Đọc tiếp ở https://acme.vn nhé' });
   assert.match((await w.call('check', { id: link.id, revision: 1, verdict: 'pass', reasons: [] })).reason, /không được kèm liên kết/);
-  const d = await w.call('draft_save', { request_id: 'g1', kind: 'reply', channel: 'x-lohi', parent: safe, body: 'Cảm ơn @reader_vn! Chương 3 cũng là chương chúng mình thích nhất.' });
+  const d = await w.call('draft_save', { request_id: 'g1', kind: 'reply', channel: 'x-acme', parent: safe, body: 'Cảm ơn @reader_vn! Chương 3 cũng là chương chúng mình thích nhất.' });
   assert.equal((await w.call('check', { id: d.id, revision: 1, verdict: 'pass', reasons: [] })).verdict, 'pass');
   const s = await w.call('schedule', { id: d.id });
   w.now = Date.parse(s.scheduled_at) + MIN;
@@ -262,59 +262,59 @@ test('AC6: only safe replies are answered, through check and claim under the rep
   assert.equal((await w.call('claim', { id: d.id, action: 'publish' })).refused.code, 'not_queued', 'a reply is claimed only as a reply');
   const { claim } = await w.call('claim', { id: d.id, action: 'reply' });
   assert.deepEqual([claim.action, claim.reply_url, claim.platform], ['reply', 'https://x.com/reader_vn/status/11', 'x']);
-  assert.deepEqual(await w.call('record', { intent_id: claim.intent_id, url: 'https://x.com/lohi2com/status/21' }), { state: 'published' }, 'a reply is not a post_published outcome');
+  assert.deepEqual(await w.call('record', { intent_id: claim.intent_id, url: 'https://x.com/acmecom/status/21' }), { state: 'published' }, 'a reply is not a post_published outcome');
   assert.equal(w.store.data.replies.find(r => r.ref === safe).state, 'answered');
 });
 
 test('AC6: the reply cap and spacing are the channel\'s own, apart from posts', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', reply_cap_per_day: 1 }] });
-  assert.equal(w.ch('x-lohi').reply_cap_per_day, 1, 'a channel created now takes the seeded cap, not the platform default');
-  await w.page('resume', { channel: 'x-lohi' });
-  const out = await w.call('reply_save', { channel: 'x-lohi', items: [1, 2].map(i => ({ reply_url: `https://x.com/r${i}/status/${i}`, author_handle: `r${i}`, text: 'Hay quá', class: 'safe' })) });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', reply_cap_per_day: 1 }] });
+  assert.equal(w.ch('x-acme').reply_cap_per_day, 1, 'a channel created now takes the seeded cap, not the platform default');
+  await w.page('resume', { channel: 'x-acme' });
+  const out = await w.call('reply_save', { channel: 'x-acme', items: [1, 2].map(i => ({ reply_url: `https://x.com/r${i}/status/${i}`, author_handle: `r${i}`, text: 'Hay quá', class: 'safe' })) });
   const ids = [];
   for (const [i, s] of out.saved.entries()) {
-    const d = await w.call('draft_save', { request_id: `c${i}`, kind: 'reply', channel: 'x-lohi', parent: s.id, body: `Cảm ơn bạn ${i}!` });
+    const d = await w.call('draft_save', { request_id: `c${i}`, kind: 'reply', channel: 'x-acme', parent: s.id, body: `Cảm ơn bạn ${i}!` });
     await w.call('check', { id: d.id, revision: 1, verdict: 'pass', reasons: [] });
     await w.call('schedule', { id: d.id, scheduled_at: new Date(w.now - MIN).toISOString() });
     ids.push(d.id);
   }
   await post(w); // a post does not use the reply cap
   const c = (await w.call('claim', { id: ids[0], action: 'reply' })).claim;
-  await w.call('record', { intent_id: c.intent_id, url: 'https://x.com/lohi2com/status/31' });
+  await w.call('record', { intent_id: c.intent_id, url: 'https://x.com/acmecom/status/31' });
   assert.equal((await w.call('claim', { id: ids[1], action: 'reply' })).refused.code, 'over_cap');
 });
 
 const RSS = `<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom">
-<entry><author><name>/u/lohi2com</name></author><content type="html">&lt;p&gt;the post&lt;/p&gt;</content><id>t3_abc</id><link href="https://www.reddit.com/r/noveltranslations/comments/abc/x/"/></entry>
+<entry><author><name>/u/acmecom</name></author><content type="html">&lt;p&gt;the post&lt;/p&gt;</content><id>t3_abc</id><link href="https://www.reddit.com/r/noveltranslations/comments/abc/x/"/></entry>
 <entry><author><name>/u/reader_one</name></author><content type="html">&lt;!-- SC_OFF --&gt;&lt;div class="md"&gt;&lt;p&gt;Translation of ch. 300 is rough &amp;amp; slow&lt;/p&gt;&lt;/div&gt;</content><id>t1_c1</id><link href="https://www.reddit.com/r/noveltranslations/comments/abc/x/c1/"/></entry>
-<entry><author><name>/u/lohi2com</name></author><content type="html">&lt;p&gt;our own comment&lt;/p&gt;</content><id>t1_c2</id><link href="https://www.reddit.com/r/noveltranslations/comments/abc/x/c2/"/></entry>
+<entry><author><name>/u/acmecom</name></author><content type="html">&lt;p&gt;our own comment&lt;/p&gt;</content><id>t1_c2</id><link href="https://www.reddit.com/r/noveltranslations/comments/abc/x/c2/"/></entry>
 </feed>`;
 
 test('AC6: replies_sync reads watched Reddit threads by RSS, skips the account\'s own, wakes to classify, drops handles after 30 days', async () => {
-  assert.deepEqual(parseRss(RSS).map(c => [c.author_handle, c.text, c.platform_id]), [['reader_one', 'Translation of ch. 300 is rough & slow', 't1_c1'], ['lohi2com', 'our own comment', 't1_c2']]);
+  assert.deepEqual(parseRss(RSS).map(c => [c.author_handle, c.text, c.platform_id]), [['reader_one', 'Translation of ch. 300 is rough & slow', 't1_c1'], ['acmecom', 'our own comment', 't1_c2']]);
   const w = world();
-  await seeded(w, { signIn: ['x-lohi', 'reddit-lohi'] });
-  const r = await post(w, { channel: 'reddit-lohi', body: 'What xianxia hooked you this year? Ours is a slow-burn cultivation story.' });
+  await seeded(w, { signIn: ['x-acme', 'reddit-acme'] });
+  const r = await post(w, { channel: 'reddit-acme', body: 'What xianxia hooked you this year? Ours is a slow-burn cultivation story.' });
   const rc = (await w.call('claim', { id: r, action: 'publish' })).claim;
   await w.call('record', { intent_id: rc.intent_id, url: 'https://www.reddit.com/r/noveltranslations/comments/abc/x/' });
   const x = await post(w);
-  await w.call('record', { intent_id: (await w.call('claim', { id: x, action: 'publish' })).claim.intent_id, url: 'https://x.com/lohi2com/status/5' });
+  await w.call('record', { intent_id: (await w.call('claim', { id: x, action: 'publish' })).claim.intent_id, url: 'https://x.com/acmecom/status/5' });
   const seen = [];
   w.fetch = async (url, opts) => { seen.push([url, opts.headers['User-Agent']]); return { ok: true, status: 200, text: async () => RSS }; };
   let out = await w.call('replies_sync', {});
   assert.deepEqual(seen, [['https://www.reddit.com/r/noveltranslations/comments/abc/x/.rss', 'soot-marketing/1.0']]);
-  assert.deepEqual([out.saved, out.wake, out.notify, out.read, out.classify.length], [1, true, true, ['x-lohi'], 1]);
+  assert.deepEqual([out.saved, out.wake, out.notify, out.read, out.classify.length], [1, true, true, ['x-acme'], 1]);
   assert.equal(w.store.data.replies[0].parent_post, r);
   out = await w.call('replies_sync', {});
   assert.equal(out.saved, 0, 'already saved');
   // The Publisher classifies the synced one and reads X in the browser (nothing new there).
-  await w.call('reply_save', { channel: 'reddit-lohi', items: [{ id: out.classify[0].id, class: 'complaint' }] });
-  await w.call('reply_save', { channel: 'x-lohi', items: [] });
+  await w.call('reply_save', { channel: 'reddit-acme', items: [{ id: out.classify[0].id, class: 'complaint' }] });
+  await w.call('reply_save', { channel: 'x-acme', items: [] });
   out = await w.call('replies_sync', {});
   assert.deepEqual([out.wake, out.read, out.classify], [false, [], []], 'nothing to do: no model call');
   w.now += 2 * H + MIN;
-  assert.deepEqual((await w.call('replies_sync', {})).read, ['x-lohi'], 'X is read again after 2 h');
+  assert.deepEqual((await w.call('replies_sync', {})).read, ['x-acme'], 'X is read again after 2 h');
   w.now += 30 * DAY;
   w.fetch = async () => ({ ok: false, status: 503, text: async () => '' });
   const late = await w.call('replies_sync', {});
@@ -327,7 +327,7 @@ test('AC11: unpublish deletes through the browser claim and records removed', as
   await seeded(w);
   const id = await post(w);
   const c = (await w.call('claim', { id, action: 'publish' })).claim;
-  const url = 'https://x.com/lohi2com/status/7';
+  const url = 'https://x.com/acmecom/status/7';
   await w.call('record', { intent_id: c.intent_id, url });
   assert.equal((await w.page('unpublish', { id })).unpublish, 'queued');
   assert.deepEqual((await w.call('due', {})).unpublish, [id]);
@@ -339,16 +339,16 @@ test('AC11: unpublish deletes through the browser claim and records removed', as
 });
 
 test('AC11: Facebook Page rules apply to facebook-<account> channels', () => {
-  assert.equal(checkPlatform({ kind: 'social', body: 'Like nếu bạn cũng mê truyện' }, { key: 'facebook-lohi', ...defaultsFor('facebook-lohi') }).code, 'engagement_bait');
-  assert.equal(checkPlatform({ kind: 'social', body: 'x'.repeat(300) }, { key: 'x-lohi', ...defaultsFor('x-lohi') }).code, 'too_long');
+  assert.equal(checkPlatform({ kind: 'social', body: 'Like nếu bạn cũng mê truyện' }, { key: 'facebook-acme', ...defaultsFor('facebook-acme') }).code, 'engagement_bait');
+  assert.equal(checkPlatform({ kind: 'social', body: 'x'.repeat(300) }, { key: 'x-acme', ...defaultsFor('x-acme') }).code, 'too_long');
 });
 
 // ---- p3 QA review repairs ----
 
 async function answeredReply(w) {
   await seeded(w);
-  const [r] = (await w.call('reply_save', { channel: 'x-lohi', items: [{ reply_url: 'https://x.com/reader_vn/status/11', author_handle: 'Reader_VN', text: 'Chương 3 hay quá', class: 'safe' }] })).saved;
-  const d = await w.call('draft_save', { request_id: 'a1', kind: 'reply', channel: 'x-lohi', parent: r.id, body: 'Cảm ơn @reader_vn! Chương 4 còn hay hơn.' });
+  const [r] = (await w.call('reply_save', { channel: 'x-acme', items: [{ reply_url: 'https://x.com/reader_vn/status/11', author_handle: 'Reader_VN', text: 'Chương 3 hay quá', class: 'safe' }] })).saved;
+  const d = await w.call('draft_save', { request_id: 'a1', kind: 'reply', channel: 'x-acme', parent: r.id, body: 'Cảm ơn @reader_vn! Chương 4 còn hay hơn.' });
   assert.equal((await w.call('check', { id: d.id, revision: 1, verdict: 'pass', reasons: [] })).verdict, 'pass', 'the reader\'s own handle in any case is not personal data');
   await w.call('schedule', { id: d.id, scheduled_at: new Date(w.now - MIN).toISOString() });
   return { r: r.id, d: d.id };
@@ -357,21 +357,21 @@ async function answeredReply(w) {
 test('AC6: a reader reply is answered once — a second draft, before or after the first goes out, is refused', async () => {
   const w = world();
   const { r, d } = await answeredReply(w);
-  await assert.rejects(w.call('draft_save', { request_id: 'a2', kind: 'reply', channel: 'x-lohi', parent: r, body: 'Cảm ơn bạn nhiều nhé!' }), { code: 'not_answerable' });
-  assert.equal((await w.call('draft_save', { request_id: 'a1', kind: 'reply', channel: 'x-lohi', parent: r, body: 'x' })).replayed, true, 'a replay is still a replay');
+  await assert.rejects(w.call('draft_save', { request_id: 'a2', kind: 'reply', channel: 'x-acme', parent: r, body: 'Cảm ơn bạn nhiều nhé!' }), { code: 'not_answerable' });
+  assert.equal((await w.call('draft_save', { request_id: 'a1', kind: 'reply', channel: 'x-acme', parent: r, body: 'x' })).replayed, true, 'a replay is still a replay');
   const c = (await w.call('claim', { id: d, action: 'reply' })).claim;
-  await w.call('record', { intent_id: c.intent_id, url: 'https://x.com/lohi2com/status/41' });
-  await assert.rejects(w.call('draft_save', { request_id: 'a3', kind: 'reply', channel: 'x-lohi', parent: r, body: 'Cảm ơn lần nữa!' }), { code: 'not_answerable' });
+  await w.call('record', { intent_id: c.intent_id, url: 'https://x.com/acmecom/status/41' });
+  await assert.rejects(w.call('draft_save', { request_id: 'a3', kind: 'reply', channel: 'x-acme', parent: r, body: 'Cảm ơn lần nữa!' }), { code: 'not_answerable' });
 });
 
 test('AC11: a published reply can be unpublished from the app like a post', async () => {
   const w = world();
   const { d } = await answeredReply(w);
   const c = (await w.call('claim', { id: d, action: 'reply' })).claim;
-  await w.call('record', { intent_id: c.intent_id, url: 'https://x.com/lohi2com/status/42' });
+  await w.call('record', { intent_id: c.intent_id, url: 'https://x.com/acmecom/status/42' });
   assert.equal((await w.page('unpublish', { id: d })).unpublish, 'queued');
   const u = (await w.call('claim', { id: d, action: 'unpublish' })).claim;
-  assert.deepEqual([u.action, u.url], ['unpublish', 'https://x.com/lohi2com/status/42']);
+  assert.deepEqual([u.action, u.url], ['unpublish', 'https://x.com/acmecom/status/42']);
   assert.deepEqual(await w.call('record', { intent_id: u.intent_id }), { state: 'removed' });
   assert.deepEqual((await w.call('due', {})).unpublish, [], 'the removal is not asked for again');
 });
@@ -402,30 +402,30 @@ test('AC5: needs_person names a platform code; anything else is refused before t
   const id = await post(w);
   const c = (await w.call('claim', { id, action: 'publish' })).claim;
   await assert.rejects(w.call('fail', { intent_id: c.intent_id, status: 'needs_person', reason: 'The layout changed' }), { code: 'invalid_request' });
-  assert.equal(w.ch('x-lohi').paused, false);
+  assert.equal(w.ch('x-acme').paused, false);
   await w.call('fail', { intent_id: c.intent_id, status: 'needs_person', reason: 'captcha: X asked to verify' });
-  assert.deepEqual([w.ch('x-lohi').paused, w.ch('x-lohi').paused_reason], [true, 'captcha']);
+  assert.deepEqual([w.ch('x-acme').paused, w.ch('x-acme').paused_reason], [true, 'captcha']);
 });
 
 test('AC5: a channel paused for a sign-in is one Cần bạn item, not one "Bài lỡ giờ" per held post', async () => {
   const w = world();
   await seeded(w);
   await post(w); await post(w);
-  await w.page('pause', { channel: 'x-lohi' });
-  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-lohi' }], { paused_reason: 'signed_out' });
+  await w.page('pause', { channel: 'x-acme' });
+  await w.store.update('channels', [{ column: 'key', op: 'eq', value: 'x-acme' }], { paused_reason: 'signed_out' });
   w.now += 7 * H;
   let due = await w.call('due', {});
-  assert.deepEqual([due.late, due.needs.filter(x => x.channel === 'x-lohi').map(x => x.kind)], [[], ['channel']]);
-  await w.page('resume', { channel: 'x-lohi' });
+  assert.deepEqual([due.late, due.needs.filter(x => x.channel === 'x-acme').map(x => x.kind)], [[], ['channel']]);
+  await w.page('resume', { channel: 'x-acme' });
   due = await w.call('due', {});
   assert.deepEqual([due.publish, due.late.length], [[], 2], 'once it can post, stale items are still never posted on their own');
 });
 
 test('AC6: replies_sync reads no Reddit thread for a channel whose account is unknown', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'reddit-lohi' }] });
-  await w.page('resume', { channel: 'reddit-lohi' });
-  const r = await post(w, { channel: 'reddit-lohi', body: 'What xianxia hooked you this year? Ours is a slow-burn cultivation story.' });
+  await w.call('channels_setup', { channels: [{ id: 'reddit-acme' }] });
+  await w.page('resume', { channel: 'reddit-acme' });
+  const r = await post(w, { channel: 'reddit-acme', body: 'What xianxia hooked you this year? Ours is a slow-burn cultivation story.' });
   await w.call('record', { intent_id: (await w.call('claim', { id: r, action: 'publish' })).claim.intent_id, url: 'https://www.reddit.com/r/noveltranslations/comments/abc/x/' });
   let fetched = 0;
   w.fetch = async () => { fetched++; return { ok: true, status: 200, text: async () => RSS }; };
@@ -439,14 +439,14 @@ test('AC11: the Hàng đợi view on a fresh workspace never writes (its storage
   const store = w.store, ro = { ...store };
   for (const m of ['insert', 'update', 'remove']) ro[m] = async () => { const e = new Error('this storage token is read-only'); e.code = 'scope_forbidden'; throw e; };
   const v = await run('page_view', { input: {}, page: { page: 'queue' } }, { store: ro, now: w.now, env: w.env });
-  assert.deepEqual(v.channels.map(c => [c.id, c.paused]).sort(), [['blog-lohi', false], ['facebook-lohi', true], ['reddit-lohi', true], ['x-lohi', true]]);
-  assert.equal(store.data.channels.some(c => c.key === 'blog-lohi'), false);
+  assert.deepEqual(v.channels.map(c => [c.id, c.paused]).sort(), [['blog', false], ['facebook-acme', true], ['reddit-acme', true], ['x-acme', true]]);
+  assert.equal(store.data.channels.some(c => c.key === 'blog'), false);
 });
 
 test('AC5 sign-in: a signed-out need names the login page and the app sign-in link (Kho khóa without a profile); "Đã đăng nhập" keeps that channel paused until Bật', async () => {
   const w = world();
   await w.call('channels_setup', { channels: CHANNELS });
-  const due = await w.call('due', {}, { soot: 'lohi-editor' });
+  const due = await w.call('due', {}, { soot: 'acme-editor' });
   const steps = 'Bấm Đăng nhập → đăng nhập trên trang vừa mở → bấm Tôi đã đăng nhập';
   assert.deepEqual(due.sign_in, {
     summary: 'Đăng nhập X, Facebook, Reddit',
@@ -454,35 +454,35 @@ test('AC5 sign-in: a signed-out need names the login page and the app sign-in li
     options: [{ label: 'Đã đăng nhập X' }, { label: 'Đã đăng nhập Facebook' }, { label: 'Đã đăng nhập Reddit' }],
   }, 'one ready Cần bạn item, in channel order');
   assert.deepEqual({ ...due.ask, keys: due.ask.keys.sort() }, { keys: due.needs.map(n => n.key).sort(), ...due.sign_in }, 'the sign-in is the item to file first');
-  const x = due.needs.find(n => n.channel === 'x-lohi');
-  assert.deepEqual([x.platform_label, x.title, x.login_url, x.host, x.link, x.browser, x.account], ['X', 'Đăng nhập X', 'https://x.com/i/flow/login', 'x.com', 'soot://settings/browser', undefined, 'lohi2com']);
+  const x = due.needs.find(n => n.channel === 'x-acme');
+  assert.deepEqual([x.platform_label, x.title, x.login_url, x.host, x.link, x.browser, x.account], ['X', 'Đăng nhập X', 'https://x.com/i/flow/login', 'x.com', 'soot://settings/browser', undefined, 'acmecom']);
   assert.equal(x.steps, steps);
   assert.deepEqual(due.needs.map(n => n.login_url).sort(), ['https://www.facebook.com/login', 'https://www.reddit.com/login', 'https://x.com/i/flow/login']);
   await w.call('raised', { keys: due.needs.map(n => n.key) });
   // The Soot saw the X account: only X leaves the sign-in item; it stays paused, nothing is due.
-  await assert.rejects(w.call('pause', { channel: 'x-lohi', paused: false, signed_in: true }), { code: 'invalid_request' });
-  const out = await w.call('pause', { channel: 'x-lohi', paused: true, signed_in: true });
-  assert.deepEqual(out.channels.find(c => c.id === 'x-lohi'), { id: 'x-lohi', paused: true });
-  assert.deepEqual([w.ch('x-lohi').paused_reason, w.ch('facebook-lohi').paused_reason], ['signed_in', 'signed_out']);
+  await assert.rejects(w.call('pause', { channel: 'x-acme', paused: false, signed_in: true }), { code: 'invalid_request' });
+  const out = await w.call('pause', { channel: 'x-acme', paused: true, signed_in: true });
+  assert.deepEqual(out.channels.find(c => c.id === 'x-acme'), { id: 'x-acme', paused: true });
+  assert.deepEqual([w.ch('x-acme').paused_reason, w.ch('facebook-acme').paused_reason], ['signed_in', 'signed_out']);
   const after = await w.call('due', {});
-  assert.deepEqual(after.needs.map(n => n.channel).sort(), ['facebook-lohi', 'reddit-lohi']);
+  assert.deepEqual(after.needs.map(n => n.channel).sort(), ['facebook-acme', 'reddit-acme']);
   assert.equal(after.sign_in.summary, 'Đăng nhập Facebook, Reddit', 'filed again for the platforms left, raised or not');
   assert.equal(after.notify, false, 'the platforms left stay raised');
   assert.equal(after.ask, undefined, 'a raised sign-in is not filed again on its own');
   assert.equal((await w.call('due', { refile: true })).ask.summary, 'Đăng nhập Facebook, Reddit', 'after a pick it is filed again');
   const view = await w.call('page_view', {}, { page: { page: 'queue' } });
-  assert.equal(view.channels.find(c => c.id === 'x-lohi').paused_label, 'đã đăng nhập, chờ Bật');
+  assert.equal(view.channels.find(c => c.id === 'x-acme').paused_label, 'đã đăng nhập, chờ Bật');
   // Never resumes a channel the person paused, or one already checked.
-  await assert.rejects(w.call('pause', { channel: 'x-lohi', paused: true, signed_in: true }), { code: 'conflict' });
-  await w.page('resume', { channel: 'x-lohi' });
-  assert.deepEqual([w.ch('x-lohi').paused, w.ch('x-lohi').paused_reason], [false, null]);
-  await w.page('pause', { channel: 'reddit-lohi' });
-  await assert.rejects(w.call('pause', { channel: 'reddit-lohi', paused: true, signed_in: true }), { code: 'conflict' });
+  await assert.rejects(w.call('pause', { channel: 'x-acme', paused: true, signed_in: true }), { code: 'conflict' });
+  await w.page('resume', { channel: 'x-acme' });
+  assert.deepEqual([w.ch('x-acme').paused, w.ch('x-acme').paused_reason], [false, null]);
+  await w.page('pause', { channel: 'reddit-acme' });
+  await assert.rejects(w.call('pause', { channel: 'reddit-acme', paused: true, signed_in: true }), { code: 'conflict' });
 });
 
 test('Cần bạn one item at a time: due.ask is each comment on its own with its link, then a changed page, an uncertain and a late post; marketing_answer applies the pick', async () => {
   const w = world();
-  await seeded(w, { signIn: ['x-lohi', 'facebook-lohi', 'reddit-lohi'] });
+  await seeded(w, { signIn: ['x-acme', 'facebook-acme', 'reddit-acme'] });
   await savedReplies(w);
   const asks = [];
   for (let i = 0; i < 4; i++) {
@@ -490,7 +490,7 @@ test('Cần bạn one item at a time: due.ask is each comment on its own with it
     asks.push([ask.summary, ask.missing, ask.options.map(o => o.label)]);
     await w.call('raised', { keys: ask.keys });
   }
-  assert.deepEqual(asks.map(a => a[0]), ['Tiền: "Mình nạp xu mà không thấy, hoàn tiền giúp?"', 'Chuyển Hỗ trợ Lohi: "Không đăng nhập được app từ hôm qua"',
+  assert.deepEqual(asks.map(a => a[0]), ['Tiền: "Mình nạp xu mà không thấy, hoàn tiền giúp?"', 'Chuyển Hỗ trợ Acme: "Không đăng nhập được app từ hôm qua"',
     'Phàn nàn: "Dịch chương 300 tệ quá"', 'Cần xem: "Báo chí muốn hỏi"'], 'money first, then support, then complaints');
   const money = asks.find(a => a[0].startsWith('Tiền'));
   assert.deepEqual(money.slice(1), ['X · Soot không trả lời câu hỏi về tiền\nMở bình luận: https://x.com/a/status/12', ['Xong']]);
@@ -505,17 +505,17 @@ test('Cần bạn one item at a time: due.ask is each comment on its own with it
   const id = await post(w);
   const { claim } = await w.call('claim', { id, action: 'publish' });
   await w.call('fail', { intent_id: claim.intent_id, status: 'needs_person', reason: 'layout_changed', platform: 'x' });
-  const { ask } = await w.call('due', { }, { soot: 'lohi-editor' });
+  const { ask } = await w.call('due', { }, { soot: 'acme-editor' });
   assert.deepEqual([ask.summary, ask.missing, ask.options.map(o => o.label)], ['X đổi giao diện: Editor không tìm thấy chỗ đăng bài',
-    'Chưa đăng gì. Đăng X đã dừng; bài vẫn ở hàng đợi.\nXem trang Editor gặp: soot://browser/lohi-editor\nBấm Chạy lại X khi trang đã bình thường.', ['Chạy lại X', 'Để X dừng']]);
+    'Chưa đăng gì. Đăng X đã dừng; bài vẫn ở hàng đợi.\nXem trang Editor gặp: soot://browser/acme-editor\nBấm Chạy lại X khi trang đã bình thường.', ['Chạy lại X', 'Để X dừng']]);
   assert.deepEqual(ask.options[0], { label: 'Chạy lại X', recommended: true }, 'the prototype\'s primary action');
   await w.call('raised', { keys: ask.keys });
   assert.equal((await w.call('answer', { key: ask.keys[0], option: 'Chạy lại X' })).state, 'resumed');
-  assert.deepEqual([w.ch('x-lohi').paused, w.store.data.attention.some(a => a.key === ask.keys[0])], [false, false]);
+  assert.deepEqual([w.ch('x-acme').paused, w.store.data.attention.some(a => a.key === ask.keys[0])], [false, false]);
   await assert.rejects(w.call('answer', { key: ask.keys[0], option: 'Chạy lại X' }), { code: 'conflict' }, 'a second pick changes nothing');
 
   // Late: "Xếp lại" puts it back in the next slot, never posted on its own.
-  const late = await post(w, { channel: 'reddit-lohi', body: 'What xianxia hooked you in 2026? Kể bộ bạn đọc một mạch nhé.' });
+  const late = await post(w, { channel: 'reddit-acme', body: 'What xianxia hooked you in 2026? Kể bộ bạn đọc một mạch nhé.' });
   w.now += 7 * H;
   const due = await w.call('due', {});
   assert.deepEqual([due.ask.summary.startsWith('Bài lỡ giờ: Reddit · '), due.ask.options.map(o => o.label)], [true, ['Đăng ngay', 'Xếp lại', 'Bỏ']]);
@@ -527,10 +527,10 @@ test('Cần bạn one item at a time: due.ask is each comment on its own with it
 
 test('Hàng đợi rows read like the prototype: Blog, X, Facebook, Reddit; a social post is its words plus "có liên kết"; a failed try shows once, on its retry row', async () => {
   const w = world();
-  await seeded(w, { signIn: ['x-lohi', 'facebook-lohi', 'reddit-lohi'] });
-  const id = await post(w, { body: '9 bộ tiên hiệp đáng đọc năm nay 👇 https://lohi2.com/novel/tien-hiep', at: w.now + 2 * H });
+  await seeded(w, { signIn: ['x-acme', 'facebook-acme', 'reddit-acme'] });
+  const id = await post(w, { body: '9 bộ tiên hiệp đáng đọc năm nay 👇 https://acme.vn/novel/tien-hiep', at: w.now + 2 * H });
   let view = await w.call('page_view', {}, { page: { page: 'queue' } });
-  assert.deepEqual(view.channels.map(c => c.id), ['blog-lohi', 'x-lohi', 'facebook-lohi', 'reddit-lohi']);
+  assert.deepEqual(view.channels.map(c => c.id), ['blog', 'x-acme', 'facebook-acme', 'reddit-acme']);
   assert.deepEqual([view.items[0].text, view.items[0].has_link], ['9 bộ tiên hiệp đáng đọc năm nay 👇', true]);
   w.now += 2 * H + MIN;
   const { claim } = await w.call('claim', { id, action: 'publish' });

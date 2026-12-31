@@ -13,9 +13,9 @@ const KEY = 'k'.repeat(32);
 const T0 = Date.parse('2026-11-10T01:00:00Z'); // 08:00 ICT
 const H = 3_600_000, DAY = 24 * H;
 const FEED = 'https://api.example/novel/discovery/feed', GENRES = 'https://api.example/novel/discovery/genres';
-const CATALOG = { feed: FEED, genres: GENRES, page: 'https://lohi2.com/truyen/{slug}', links: ['https://lohi2.com/ung-dung'] };
+const CATALOG = { feed: FEED, genres: GENRES, page: 'https://acme.vn/truyen/{slug}', links: ['https://acme.vn/ung-dung'] };
 const novel = slug => ({ slug, titleVi: `Truyện ${slug}`, authorNameVi: 'Tác Giả', genres: ['x'], totalChapters: 120, completionStatus: 'completed', access: 'open', synopsis: 'Một hành trình dài.', totalWords: 1, readCount: 1 });
-const WAKE = { wake: true, channel: 'blog-lohi', facts_url: 'https://api.example/app-config', catalog: CATALOG };
+const WAKE = { wake: true, channel: 'blog', facts_url: 'https://api.example/app-config', catalog: CATALOG };
 const root = new URL('../../../', import.meta.url);
 
 function world({ genres = ['Tiên Hiệp', 'Ngôn Tình'] } = {}) {
@@ -26,7 +26,7 @@ function world({ genres = ['Tiên Hiệp', 'Ngôn Tình'] } = {}) {
     if (u.startsWith(GENRES)) return { ok: true, status: 200, json: async () => genres };
     if (u.startsWith(FEED)) return { ok: true, status: 200, json: async () => ['a', 'b', 'c', 'd'].map(novel) };
     if (u.startsWith('https://api.example/app-config')) return { ok: true, status: 200, json: async () => ({ pricing: { audio_monthly: 49000 } }) };
-    if (u.startsWith('https://lohi2.com/') || u.startsWith('https://blog.lohi2.com/')) return { ok: true, status: 200 };
+    if (u.startsWith('https://acme.vn/') || u.startsWith('https://blog.acme.vn/')) return { ok: true, status: 200 };
     throw new Error('no network');
   };
   w.call = (name, input, extra = {}) => run(name, { input, ...extra }, { store: w.store, now: w.now, env: w.env, fetchImpl: w.fetch });
@@ -34,8 +34,8 @@ function world({ genres = ['Tiên Hiệp', 'Ngôn Tình'] } = {}) {
 }
 let n = 0;
 const article = (kw, slug) => ({
-  kind: 'article', channel: 'blog-lohi', request_id: `r${++n}`, body: `Gợi ý ${kw}. [một](https://lohi2.com/truyen/a) và [hai](https://lohi2.com/ung-dung)`,
-  brief: { keyword: kw, title: `${kw[0].toUpperCase()}${kw.slice(1)} nhất 2026: chín bộ đáng đọc`, meta: `Chín bộ ${kw} nhất 2026 cho người mới và người đọc lâu năm: cốt truyện, độ dài, điểm nổi bật và nơi đọc nghe thử trên Lohi.`.slice(0, 150), slug },
+  kind: 'article', channel: 'blog', request_id: `r${++n}`, body: `Gợi ý ${kw}. [một](https://acme.vn/truyen/a) và [hai](https://acme.vn/ung-dung)`,
+  brief: { keyword: kw, title: `${kw[0].toUpperCase()}${kw.slice(1)} nhất 2026: chín bộ đáng đọc`, meta: `Chín bộ ${kw} nhất 2026 cho người mới và người đọc lâu năm: cốt truyện, độ dài, điểm nổi bật và nơi đọc nghe thử trên Acme.`.slice(0, 150), slug },
 });
 async function passed(w, kw, slug) {
   await w.call('facts_sync', { url: 'https://api.example/app-config' });
@@ -49,9 +49,9 @@ async function published(w, kw, slug) {
   const id = await passed(w, kw, slug);
   const s = await w.call('schedule', { id });
   w.now = Date.parse(s.scheduled_at) + 60_000;
-  const due = await w.call('due', { schedule: true, channel: 'blog-lohi' });
+  const due = await w.call('due', { schedule: true, channel: 'blog' });
   const c = await w.call('claim', due);
-  const url = `https://blog.lohi2.com/truyen-hay/${slug}/vi/`;
+  const url = `https://blog.acme.vn/goi-y/${slug}/vi/`;
   await w.call('record', { ok: true, status: 'published', url, platform_id: 'abc', intent_id: c.claim.intent_id });
   return { id, url };
 }
@@ -91,17 +91,17 @@ test('blog chain: due → claim → publish → record publishes with no model, 
   // Not yet due: the chain stops quietly. (The slot's 0..9 minute jitter comes from the random ref, so
   // "now" is placed before the slot rather than assumed to be: a zero jitter made the post due at once.)
   w.now = Date.parse(s.scheduled_at) - 60_000;
-  assert.deepEqual(await w.call('due', { schedule: true, channel: 'blog-lohi' }), { done: true });
+  assert.deepEqual(await w.call('due', { schedule: true, channel: 'blog' }), { done: true });
   w.now = Date.parse(s.scheduled_at) + 60_000;
-  const step1 = await w.call('due', { schedule: true, channel: 'blog-lohi' });
+  const step1 = await w.call('due', { schedule: true, channel: 'blog' });
   assert.deepEqual(step1, { id, action: 'publish' }, 'exactly the claim input');
   const step2 = await w.call('claim', step1);
   assert.ok(step2.claim.sig && step2.claim.intent_id);
-  const step3 = { ok: true, status: 'published', url: 'https://blog.lohi2.com/truyen-hay/tien-hiep-hay-nhat-2026/vi/', platform_id: 'sha', intent_id: step2.claim.intent_id };
+  const step3 = { ok: true, status: 'published', url: 'https://blog.acme.vn/goi-y/tien-hiep-hay-nhat-2026/vi/', platform_id: 'sha', intent_id: step2.claim.intent_id };
   const rec = await w.call('record', step3);
   assert.equal(rec.state, 'published');
   assert.equal(rec.outcome.id, 'post_published');
-  assert.deepEqual(await w.call('due', { schedule: true, channel: 'blog-lohi' }), { done: true });
+  assert.deepEqual(await w.call('due', { schedule: true, channel: 'blog' }), { done: true });
 });
 
 test('blog chain, non-happy: paused, quiet hours, a refused claim and a claim in flight all stop quietly; the Editor dispatch skips the blog', async () => {
@@ -110,25 +110,25 @@ test('blog chain, non-happy: paused, quiet hours, a refused claim and a claim in
   const s = await w.call('schedule', { id });
   w.now = Date.parse(s.scheduled_at) + 60_000;
   // The Editor's own dispatch does not claim a chain channel.
-  const social = await w.call('due', { schedule: true, skip: ['blog-lohi'] });
+  const social = await w.call('due', { schedule: true, skip: ['blog'] });
   assert.deepEqual([social.publish, social.notify], [[], false]);
   assert.equal((await w.call('due', {})).publish[0], id, 'without skip it is still listed');
   // Quiet hours.
   const keep = w.now; w.now = Date.parse('2026-11-10T17:00:00Z'); // 00:00 ICT
-  assert.equal((await w.call('due', { schedule: true, channel: 'blog-lohi' })).done, true);
+  assert.equal((await w.call('due', { schedule: true, channel: 'blog' })).done, true);
   w.now = keep;
   // Paused team.
   await w.call('pause', { paused: true });
-  assert.equal((await w.call('due', { schedule: true, channel: 'blog-lohi' })).reason, 'paused');
+  assert.equal((await w.call('due', { schedule: true, channel: 'blog' })).reason, 'paused');
   const refused = await w.call('claim', { id, action: 'publish' });
   assert.deepEqual([refused.refused.code, refused.done], ['paused', true], 'a refused claim ends the chain quietly');
   await w.call('pause', { paused: false });
   // In flight: the open intent is not claimed again until it is stale.
   const c = await w.call('claim', { id, action: 'publish' });
   assert.ok(c.claim);
-  assert.deepEqual(await w.call('due', { schedule: true, channel: 'blog-lohi' }), { done: true });
+  assert.deepEqual(await w.call('due', { schedule: true, channel: 'blog' }), { done: true });
   w.now += 31 * 60_000;
-  assert.deepEqual(await w.call('due', { schedule: true, channel: 'blog-lohi' }), { id, action: 'publish' }, 'a stuck intent is re-claimed (verify first)');
+  assert.deepEqual(await w.call('due', { schedule: true, channel: 'blog' }), { id, action: 'publish' }, 'a stuck intent is re-claimed (verify first)');
   assert.equal((await w.call('claim', { id, action: 'publish' })).verify_first, true);
 });
 
@@ -137,7 +137,7 @@ test('blog chain, step failure: the publisher answers ok:false with the intent i
   const id = await passed(w, 'truyện tiên hiệp hay', 'tien-hiep-hay-nhat-2026');
   const s = await w.call('schedule', { id });
   w.now = Date.parse(s.scheduled_at) + 60_000;
-  const c = await w.call('claim', await w.call('due', { schedule: true, channel: 'blog-lohi' }));
+  const c = await w.call('claim', await w.call('due', { schedule: true, channel: 'blog' }));
   const bad = { ok: false, status: 'failed', reason: 'push_rejected', retry: true, intent_id: c.claim.intent_id }; // what a publisher step answers
   const f = await w.call('fail', { intent_id: bad.intent_id, status: 'failed', reason: bad.reason });
   assert.equal(f.state, 'failed');
@@ -146,10 +146,10 @@ test('blog chain, step failure: the publisher answers ok:false with the intent i
 
 test('due says resolves_need only when no need is left', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi' }] });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme' }] });
   const open = await w.call('due', { schedule: true });
-  assert.equal(open.resolves_need, false, 'x-lohi is signed out: a need');
-  await w.call('pause', { channel: 'x-lohi', paused: false });
+  assert.equal(open.resolves_need, false, 'x-acme is signed out: a need');
+  await w.call('pause', { channel: 'x-acme', paused: false });
   assert.equal((await w.call('due', { schedule: true })).resolves_need, true);
 });
 
@@ -158,33 +158,33 @@ test('due says resolves_need only when no need is left', async () => {
 test('social: a signed-out or paused channel gets nothing and costs no model turn; a live one asks for one draft per published post', async () => {
   const w = world();
   await w.call('plan', WAKE);
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi', account: 'lohi2com' }, { id: 'facebook-lohi' }] });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme', account: 'acmecom' }, { id: 'facebook-acme' }] });
   const post = await published(w, 'truyện tiên hiệp hay', 'tien-hiep-hay-nhat-2026');
   w.now += H;
-  assert.deepEqual(await socialPending(w.store, { channel: 'blog-lohi' }, { paused_all: false }, w.now), [], 'all signed out: nothing');
+  assert.deepEqual(await socialPending(w.store, { channel: 'blog' }, { paused_all: false }, w.now), [], 'all signed out: nothing');
   const quiet = await w.call('plan', WAKE);
   assert.equal(quiet.social, undefined);
   assert.equal(quiet.wake, false, 'the blog slot is queued/spent and no channel is live: no wake');
   // The founder confirmed X and pressed Bật.
-  await w.call('pause', { channel: 'x-lohi', paused: false });
+  await w.call('pause', { channel: 'x-acme', paused: false });
   const wake = await w.call('plan', WAKE);;
   assert.deepEqual([wake.wake, wake.kind, wake.social], [true, 'social', 1]);
   const brief = await w.call('plan', {});
   assert.ok(brief.social, 'the brief carries the social work');
   const item = brief.social[0];
   assert.equal(item.post, post.id);
-  assert.deepEqual(item.channels.map(c => c.channel), ['x-lohi'], 'Facebook is still signed out');
+  assert.deepEqual(item.channels.map(c => c.channel), ['x-acme'], 'Facebook is still signed out');
   const link = new URL(item.channels[0].link);
-  assert.deepEqual([link.origin, link.searchParams.get('utm_source'), link.searchParams.get('utm_medium'), link.searchParams.get('utm_campaign')], ['https://blog.lohi2.com', 'x', 'social', 'blog-tien-hiep-hay-nhat-2026']);
+  assert.deepEqual([link.origin, link.searchParams.get('utm_source'), link.searchParams.get('utm_medium'), link.searchParams.get('utm_campaign')], ['https://blog.acme.vn', 'x', 'social', 'blog-tien-hiep-hay-nhat-2026']);
   assert.equal(item.channels[0].max_chars, 280);
   // Not woken again for the same item before 6 hours; the draft ends the need.
   assert.equal((await w.call('plan', WAKE)).wake, false);
-  const d = await w.call('draft_save', { kind: 'social', channel: 'x-lohi', request_id: 'sx', link: item.channels[0].link, body: 'Chín bộ tiên hiệp đáng đọc tuần này.', brief: { from: post.id } });
+  const d = await w.call('draft_save', { kind: 'social', channel: 'x-acme', request_id: 'sx', link: item.channels[0].link, body: 'Chín bộ tiên hiệp đáng đọc tuần này.', brief: { from: post.id } });
   assert.ok(d.id);
-  assert.deepEqual(await socialPending(w.store, { channel: 'blog-lohi' }, { paused_all: false }, w.now), []);
+  assert.deepEqual(await socialPending(w.store, { channel: 'blog' }, { paused_all: false }, w.now), []);
   // A paused team: nothing, even for a live channel.
   await w.call('pause', { paused: true });
-  assert.deepEqual(await socialPending(w.store, { channel: 'blog-lohi' }, { paused_all: true }, w.now), []);
+  assert.deepEqual(await socialPending(w.store, { channel: 'blog' }, { paused_all: true }, w.now), []);
 });
 
 // ---------- insight ----------
@@ -193,8 +193,8 @@ test('insight: with Search Console numbers the plan picks the genre that earned 
   const w = world({ genres: ['Tiên Hiệp', 'Ngôn Tình', 'Kiếm Hiệp'] });
   await w.call('plan', WAKE);
   const mk = async (kw, slug, clicks, impressions, ageDays) => {
-    const row = await w.store.insert('posts', { ref: `P-${String(++n).padStart(10, '0')}`, kind: 'article', channel: 'blog-lohi', body: 'b', state: 'published', url: `https://blog.lohi2.com/truyen-hay/${slug}/vi/`, revision: 1, brief: { keyword: kw, title: kw, slug } });
-    await w.store.insert('metrics', { url: `https://blog.lohi2.com/truyen-hay/${slug}/vi/`, source: 'gsc', day: new Date(w.now + DAY).toISOString().slice(0, 10), query: '', clicks, impressions, position: 8, views: null });
+    const row = await w.store.insert('posts', { ref: `P-${String(++n).padStart(10, '0')}`, kind: 'article', channel: 'blog', body: 'b', state: 'published', url: `https://blog.acme.vn/goi-y/${slug}/vi/`, revision: 1, brief: { keyword: kw, title: kw, slug } });
+    await w.store.insert('metrics', { url: `https://blog.acme.vn/goi-y/${slug}/vi/`, source: 'gsc', day: new Date(w.now + DAY).toISOString().slice(0, 10), query: '', clicks, impressions, position: 8, views: null });
     return row;
   };
   await mk('truyện ngôn tình hay', 'nt1', 40, 900, 20);
@@ -233,7 +233,7 @@ const SNAP = {
   rd_in: '- button "Open inbox"\n- button "Create post"\n- button "Expand user menu"',
   unknown: '- heading "Something went wrong"\n- button "Try again"',
 };
-const control = text => ({ session: 'soot-lohi-editor', result: { origin: 'https://x.com', snapshot: text }, resource: { state: 'active' } });
+const control = text => ({ session: 'soot-acme-editor', result: { origin: 'https://x.com', snapshot: text }, resource: { state: 'active' } });
 
 test('probe classifier: signed in, signed out and unsure from page fixtures', () => {
   assert.equal(classify('x', { text: SNAP.x_in }), 'signed_in');
@@ -248,27 +248,27 @@ test('probe classifier: signed in, signed out and unsure from page fixtures', ()
 test('probe chain: nothing to probe is quiet; a confirmed, really signed-in channel is unpaused and the need resolves', async () => {
   const w = world();
   assert.deepEqual(await w.call('channels_probe', {}), { done: true, reason: 'nothing_to_probe' });
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi' }, { id: 'facebook-lohi' }] });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme' }, { id: 'facebook-acme' }] });
   // The founder confirmed X ("Đã đăng nhập"): paused with reason signed_in.
-  await w.call('pause', { channel: 'x-lohi', paused: true, signed_in: true });
+  await w.call('pause', { channel: 'x-acme', paused: true, signed_in: true });
   const start = await w.call('channels_probe', {});
   assert.deepEqual(start, { action: 'navigate', url: 'https://x.com/home' }, 'the browser-use_control input, confirmed channel first');
   const out = await w.call('channels_probe', control(SNAP.x_in));
   assert.deepEqual([out.state, out.unpaused, out.resolves_need], ['signed_in', true, true]);
-  const ch = (await w.call('page_view', {}, { page: { page: 'queue' } })).channels.find(c => c.id === 'x-lohi');
+  const ch = (await w.call('page_view', {}, { page: { page: 'queue' } })).channels.find(c => c.id === 'x-acme');
   assert.equal(ch.paused, false);
 });
 
 test('probe, non-happy: a confirmed channel that is really signed out goes back to its sign-in card; an unsure page changes nothing; an unconfirmed signed-in page only waits for the person', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi' }, { id: 'reddit-lohi' }] });
-  await w.call('pause', { channel: 'x-lohi', paused: true, signed_in: true });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme' }, { id: 'reddit-acme' }] });
+  await w.call('pause', { channel: 'x-acme', paused: true, signed_in: true });
   await w.call('channels_probe', {});
   const back = await w.call('channels_probe', control(SNAP.x_out));
   assert.deepEqual([back.state, back.reraised, back.unpaused], ['signed_out', true, undefined].map((v, i) => (i === 2 ? false : v)));
   const due = await w.call('due', {});
-  assert.equal(due.needs.find(x => x.id === 'x-lohi').reason, 'signed_out', 'a sign-in need again');
-  assert.equal(due.needs.find(x => x.id === 'x-lohi').raised, false, 'and it is raised afresh');
+  assert.equal(due.needs.find(x => x.id === 'x-acme').reason, 'signed_out', 'a sign-in need again');
+  assert.equal(due.needs.find(x => x.id === 'x-acme').raised, false, 'and it is raised afresh');
   // Unsure: no change, and the retry backs off.
   w.now += 3 * H;
   const next = await w.call('channels_probe', {});
@@ -285,7 +285,7 @@ test('probe, non-happy: a confirmed channel that is really signed out goes back 
 
 test('probe: a result nobody asked for, or a stale one, does nothing; two browser failures back the probe off for half a day', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'x-lohi' }] });
+  await w.call('channels_setup', { channels: [{ id: 'x-acme' }] });
   assert.equal((await w.call('channels_probe', control(SNAP.x_in))).done, true, 'no probe pending');
   await w.call('channels_probe', {});
   w.now += 20 * 60_000;
@@ -300,11 +300,11 @@ test('probe: a result nobody asked for, or a stale one, does nothing; two browse
 
 test('probe, per-account profiles: a profiled row is probed only when the calling Soot holds its profile, the navigate answer names it, and a row with a publish in flight is left alone', async () => {
   const w = world();
-  await w.call('channels_setup', { channels: [{ id: 'tiktok-lohi', profile: 'tiktok-lohi', account: '@lohi' }, { id: 'tiktok-hoa', profile: 'tiktok-hoa', account: '@hoa' }] });
+  await w.call('channels_setup', { channels: [{ id: 'tiktok-acme', profile: 'tiktok-acme', account: '@acme' }, { id: 'tiktok-hoa', profile: 'tiktok-hoa', account: '@hoa' }] });
   // No grant (an Editor, or a host that sets nothing): neither account is probed, so no other session is read.
   assert.deepEqual(await w.call('channels_probe', {}), { done: true, reason: 'nothing_to_probe' });
-  w.env = { ...w.env, SOOT_BROWSER_PROFILES: 'x-lohi,tiktok-hoa' };
-  // tiktok-hoa has a publish in flight: the Publisher holds that browser. Granted tiktok-lohi is not: still nothing.
+  w.env = { ...w.env, SOOT_BROWSER_PROFILES: 'x-acme,tiktok-hoa' };
+  // tiktok-hoa has a publish in flight: the Publisher holds that browser. Granted tiktok-acme is not: still nothing.
   await w.store.insert('queue', { post: 'P-00000000E1', channel: 'tiktok-hoa', action: 'publish', scheduled_at: new Date(w.now).toISOString(), intent_id: 'I-bbbbbbbbbbbbbbbb', intent_at: new Date(w.now).toISOString(), attempts: 1 });
   assert.deepEqual(await w.call('channels_probe', {}), { done: true, reason: 'nothing_to_probe' });
   await w.store.remove('queue', [{ column: 'post', op: 'eq', value: 'P-00000000E1' }]);
@@ -318,9 +318,9 @@ test('probe, per-account profiles: a profiled row is probed only when the callin
   const out = await w.call('channels_probe', { session: 's', result: { snapshot: 'TikTok Studio  Select video to upload' } });
   assert.deepEqual([out.channel, out.state, out.unpaused], ['tiktok-hoa', 'signed_in', true]);
   // Granted both: the confirmed one first, an ungranted id in the list changes nothing.
-  w.env = { ...w.env, SOOT_BROWSER_PROFILES: 'tiktok-lohi, tiktok-hoa' };
+  w.env = { ...w.env, SOOT_BROWSER_PROFILES: 'tiktok-acme, tiktok-hoa' };
   w.now += 3 * H;
-  assert.equal((await w.call('channels_probe', {})).profile, 'tiktok-lohi');
+  assert.equal((await w.call('channels_probe', {})).profile, 'tiktok-acme');
 });
 
 // ---------- page actions without the admin key ----------
@@ -334,10 +334,10 @@ test('page actions: reschedule, pull, restore, pause and set_limits need no PROD
   assert.equal((await act('reschedule', { id, scheduled_at: at })).scheduled_at, at);
   assert.equal((await act('pull', { id })).state, 'pulled');
   assert.equal((await act('restore', { id })).state, 'scheduled');
-  assert.equal((await act('pause', { channel: 'blog-lohi' })).channels.find(c => c.id === 'blog-lohi').paused, true);
-  assert.deepEqual(await act('set_limits', { channel: 'blog-lohi', cap_per_day: 2, spacing_min: 600 }), { id: 'blog-lohi', cap_per_day: 2, spacing_min: 600 });
-  await assert.rejects(act('set_limits', { channel: 'blog-lohi', cap_per_day: 99 }), /cap_per_day/);
-  await assert.rejects(act('set_limits', { channel: 'blog-lohi' }), /ít nhất một giới hạn/);
+  assert.equal((await act('pause', { channel: 'blog' })).channels.find(c => c.id === 'blog').paused, true);
+  assert.deepEqual(await act('set_limits', { channel: 'blog', cap_per_day: 2, spacing_min: 600 }), { id: 'blog', cap_per_day: 2, spacing_min: 600 });
+  await assert.rejects(act('set_limits', { channel: 'blog', cap_per_day: 99 }), /cap_per_day/);
+  await assert.rejects(act('set_limits', { channel: 'blog' }), /ít nhất một giới hạn/);
   assert.equal(w.env.PRODUCT_ADMIN_KEY, undefined);
 });
 

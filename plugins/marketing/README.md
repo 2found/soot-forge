@@ -13,7 +13,7 @@ Needs Soot 0.13.14 or later (storage version 4 declares table `description`s; So
 | skill | for | tools |
 | --- | --- | --- |
 | `marketing-radar` | the Soot that watches sources (hub teams) | `radar_feeds`, `radar_scan`, `radar_items`, `radar_mark` |
-| (plan) | a hubless team's topic and brief: a tool, not a Soot | `plan` (`{wake:true,…}` from a schedule wakes the Writer only when a blog slot is free; `{}` returns the brief of real novels and links) |
+| (plan) | a hubless team's topic and brief: a tool, not a Soot | `plan` (`{wake:true,…}` from a schedule wakes the Writer only when a blog slot is free; `{}` returns the brief of real catalog items and links) |
 | `marketing-write` | writers | `item_save` on the desk; `cms_list`, `cms_read`, `cms_save`, `social_channels`, `social_queue`, `social_list`, `social_update` otherwise |
 | `marketing-edit` | the editor (review, voice rules, the desk's asks, Micro Fish pre-test, newsletter send) | `item_save {pretest}`; with other plugins `micro-fish_tally`, `email_send` |
 | `marketing-publish` | the editor, or a publisher | `publish_bundle`, `release_due`, `library_scan` on the desk; `cms_publish`, `cms_autopublish`, `social_publish`, `social_record` otherwise |
@@ -32,9 +32,8 @@ Every hub tool forwards its call, unchanged, with `soot tool-forward --binding-e
 MARKETING_HUB` to a marketing hub service (`cms_autopublish` checks its site list first, then sends the same `cms_publish` call itself): a CMS for each blog, a
 social queue with platform adapters, a radar of sources and the publish log.
 The contract is public: each tool's name, parameters and read/write mode are in
-[`soot-plugin.json`](soot-plugin.json), and the hub receives exactly those calls. 2found runs
-its own hub privately; any service that answers the same `soot/v1` tool calls
-works.
+[`soot-plugin.json`](soot-plugin.json), and the hub receives exactly those calls. Any
+service that answers the same `soot/v1` tool calls works.
 
 `MARKETING_HUB` is an operator credential declared in `soot-plugin.json` `needs`: enter it per Soot in the app (Cài đặt → Kết nối) as
 `{"service_url": "https://…/api/hub", "service_token": "…"}`. The token is the
@@ -213,7 +212,7 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
   the signed claim) and paused until the person signs that account in.
   `channels_setup {from_setup: true}` creates one per account in
   `setup.json` (`accounts.tiktok`: `[{handle, video_channel, profile}]`, or
-  the older text `lohi (lohi-truyen), other (other-folder)`). A channel set to
+  the older text `acme (acme-video), other (other-folder)`). A channel set to
   `publisher: "hand"` stays the founder's upload. `due {schedule: true,
   platform: "tiktok"}` is the next due publish across every live `tiktok-*`
   account (one posting chain for all of them; `channel: "tiktok-<handle>"`
@@ -424,33 +423,42 @@ bound; the new tools never forward.
 ## Campaigns
 
 The desk's **Chiến dịch** tab (read: `page_view {page: "campaigns",
-campaign?}`; writes: the `campaign_save` and `campaign_refresh` ops) lists the
-campaigns by phase, opens one with its goal and its channels' links, asks the
-team to write for it, and stops or resumes it. It links to Kho khóa when
-`PRODUCT_MARKETING_KEY` (an `agent_marketing` key; the deprecated shared
-`PRODUCT_ADMIN_KEY` still works as a fallback) is refused or missing. Stopping
-a campaign stops the counting only: posts already published or scheduled stay.
+campaign?}`; write: the `campaign_save` op) lists the campaigns by phase, opens
+one with its goal and its channels' links, asks the team to write for it, and
+stops or resumes it. Stopping a campaign stops the counting only: posts already
+published or scheduled stay.
 
-`campaign_save` makes a campaign: a goal (`signups`, `first_topups`, `clicks`
-or `published` with a target), channels, dates, a token budget and one short
-link per channel made by the product api (`POST /admin/links`, `{code, url}`),
-tagged `utm_source=<channel>`, `utm_medium=blog|social`, `utm_campaign=<id>`.
-A product with no such api has campaigns too: each link is the team's own page
-(`landing`, optional) with the same tags in it, the goal is `published`, and no
-key is asked for; once the api is connected the next save makes the short links.
-The api's address is the `PRODUCT_API_URL` env the host grants; its key is the
-optional operator credential `PRODUCT_MARKETING_KEY` (an `agent_marketing` key; the deprecated shared `PRODUCT_ADMIN_KEY` still works as a fallback), sent only to that address.
+`campaign_save` makes a campaign: a goal with a target, channels, dates, a token
+budget and one link per channel: the landing page (left out: the team's own
+site) tagged `utm_source=<channel>`, `utm_medium=blog|social`,
+`utm_campaign=<id>`. The goal is `published`, which the desk counts itself.
+
+**Clicks and sign-ups come from another plugin of the team.** Marketing calls no
+product's api and holds no key for one. It opens three tables to the team's other
+plugins (`in_team`): `campaigns` and `links` to read, `campaign_counts` to add
+to. A plugin that can count adds one row a read:
+
+| Column | |
+|---|---|
+| `campaign` | The campaign's id. Left out: "I count here, and there is no campaign to count" |
+| `by` | Who counts, in words a person knows (`api.acme.vn`) |
+| `ok`, `message` | Whether the numbers were read; why not |
+| `numbers` | Totals since the campaign began: `[{source, clicks, signups, first_topups}]`, `source` the link's `utm_source` |
+| `links` | Short links to use in place of the tagged ones: `[{channel, url}]` |
+
+`campaign_report` takes the rows in, so put it in the step after the one that
+counts. From the first row on, the goals `signups`, `first_topups` and `clicks`
+can be picked too.
+
 `draft_save {campaign}` keeps a post on the campaign's channels and gives a
 social or video post the channel's link.
 
-`campaign_report` (a daily tool-only schedule) reads
-`GET /admin/analysis/campaigns/:id?from&to`, stores the snapshot and returns new
-attributed signups as `lead` outcomes (`ref: utm:<id>:<day>`), once each. The
-Soot passes `tokens_used` (summed from its outcomes' cost shares); at 80 % of
-the budget the tool returns one `tell` for the person and never stops the
-campaign. When the api cannot be read the page keeps the Soot-side numbers
-(published, reach) and says "Chưa đọc được số đăng ký" with
-**Thử lại**; clicks and signups show "—", never 0.
+`campaign_report` (a daily tool-only schedule) returns new attributed signups as
+`lead` outcomes (`ref: utm:<id>:<day>`), once each. The Soot passes `tokens_used`
+(summed from its outcomes' cost shares); at 80 % of the budget the tool returns
+one `tell` for the person and never stops the campaign. When the last read
+failed the page keeps the desk's own numbers (published, reach) and says why;
+clicks and signups show "—", never 0.
 
 ## Added in friction round 2
 

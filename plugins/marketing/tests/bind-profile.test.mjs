@@ -194,7 +194,7 @@ test('the TikTok cell lists every profile with who may open it, its TikTok sign-
 });
 
 test('useLabel is plain words: platform, account', () => {
-  assert.equal(useLabel({ key: 'tiktok-lohi', account: '@lohi' }), 'TikTok @lohi');
-  assert.equal(useLabel({ key: 'tiktok-lohi' }), 'TikTok lohi');
-  assert.equal(useLabel({ key: 'x-lohi', account: 'l'.repeat(90) }).length, 80);
+  assert.equal(useLabel({ key: 'tiktok-acme', account: '@acme' }), 'TikTok @acme');
+  assert.equal(useLabel({ key: 'tiktok-acme' }), 'TikTok acme');
+  assert.equal(useLabel({ key: 'x-acme', account: 'l'.repeat(90) }).length, 80);
 });

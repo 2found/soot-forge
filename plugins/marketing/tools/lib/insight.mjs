@@ -29,8 +29,8 @@ export async function performance(store, chKey, now) {
   const camp = new Map();
   for (const c of campaigns) {
     if (!c.report?.ok) continue;
-    const clicks = c.report.clicks.filter(x => x.channel === 'blog').reduce((s, x) => s + x.clicks, 0);
-    const signups = c.report.signups.filter(x => x.source === 'blog').reduce((s, x) => s + x.registrations, 0);
+    const blog = (c.report.numbers ?? []).filter(x => x.source === 'blog');
+    const clicks = blog.reduce((s, x) => s + x.clicks, 0), signups = blog.reduce((s, x) => s + x.signups, 0);
     camp.set(c.key, { clicks, signups, leads: c.leads ?? 0 });
   }
   const inCampaign = new Map();
@@ -57,13 +57,11 @@ export async function performance(store, chKey, now) {
   return { basis: hasGsc ? 'gsc' : hasUtm ? 'utm' : 'none', posts: out };
 }
 
-const ANGLE = kw => (/\bmới\b/.test(kw) ? 'new' : /\bfull\b/.test(kw) ? 'full' : 'hay');
-
-/** Which genre and angle each post was about (the plan's own keywords carry both). */
-export function classify(post, genres) {
+/** Which group and topic each post was about (the plan's own keywords carry both); `angleOf(keyword, genre)` is the plan's. */
+export function classify(post, genres, angleOf) {
   const kw = fold(post.keyword || post.title);
   const genre = genres.find(g => kw.includes(fold(g))) ?? null;
-  return { genre, angle: ANGLE(String(post.keyword).toLowerCase()) };
+  return { genre, angle: genre ? angleOf(kw, genre) : -1 };
 }
 
 /**
@@ -71,8 +69,8 @@ export function classify(post, genres) {
  * known losers. A loser is a genre written at least twice, each post read and mature, with no
  * clicks, impressions or sign-ups: the plan stops repeating it while anything else is left.
  */
-export function rank(perf, genres) {
-  const tagged = perf.posts.map(p => ({ ...p, ...classify(p, genres) }));
+export function rank(perf, genres, angleOf) {
+  const tagged = perf.posts.map(p => ({ ...p, ...classify(p, genres, angleOf) }));
   const mature = tagged.filter(p => p.read && p.age_d >= MATURE_DAYS);
   const mean = xs => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
   const winnersMean = mean(tagged.filter(p => p.score > 0).map(p => p.score)) ?? 0;

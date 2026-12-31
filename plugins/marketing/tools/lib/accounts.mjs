@@ -19,7 +19,7 @@ const PLATFORM_LABEL = { x: 'X', facebook: 'Facebook', reddit: 'Reddit', tiktok:
 const iso = ms => new Date(ms).toISOString();
 const bare = h => String(h ?? '').trim().replace(/^@/, '').toLowerCase();
 
-/** Kho khóa's words for one use: "TikTok @lohi" (plain text, at most 80 characters). */
+/** Kho khóa's words for one use: "TikTok @acme" (plain text, at most 80 characters). */
 export function useLabel(row) {
   const platform = platformOf(row.key);
   const who = row.account ?? String(row.key).replace(new RegExp(`^${platform}-?`), '');

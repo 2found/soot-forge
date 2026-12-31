@@ -27,12 +27,12 @@ test('an empty in-list matches nothing and asks the host nothing', async () => {
 });
 
 test('more than 100 values are asked in slices and come back ordered and cut to the limit', async () => {
-  const rows = Array.from({ length: 250 }, (_, i) => ({ key: `k${String(i).padStart(3, '0')}`, state: i % 2 ? 'lohi' : 'x', created_at: String(i).padStart(3, '0') }));
+  const rows = Array.from({ length: 250 }, (_, i) => ({ key: `k${String(i).padStart(3, '0')}`, state: i % 2 ? 'acme' : 'x', created_at: String(i).padStart(3, '0') }));
   const { store, asked } = strict(rows);
-  const got = await store.query('bundles', [eq('state', 'lohi'), inList('key', rows.map(r => r.key))], { limit: 50 });
+  const got = await store.query('bundles', [eq('state', 'acme'), inList('key', rows.map(r => r.key))], { limit: 50 });
   assert.equal(asked.length, 3);
   assert.equal(got.length, 50);
-  assert.ok(got.every(r => r.state === 'lohi'));
+  assert.ok(got.every(r => r.state === 'acme'));
   assert.equal(got[0].key, 'k249');
   assert.ok(got.every((r, i) => i === 0 || got[i - 1].created_at > r.created_at));
 });

@@ -1,7 +1,7 @@
 // The desk's Chiến dịch tab: the bodies pass the page tools' parameters, an unread number is "—" and never 0, the list,
 // a campaign's sheet and "Tạo chiến dịch" drawn from real page_view answers, stop and resume sending the campaign back
-// whole, asks in the person's words, and the states a founder meets (empty, loading, late, failed, no key).
-import { test, after } from 'node:test';
+// whole, asks in the person's words, and the states a founder meets (empty, loading, late, failed, nothing counted yet).
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -9,7 +9,6 @@ import * as M from '../src/model.js';
 import * as C from '../src/campaign-model.js';
 import { mount, text } from './fake-dom.mjs';
 import { world, T0 } from '../../tests/desk-world.mjs';
-import { startFixture } from '../../tests/lohi-api-fixture.mjs';
 
 const plugin = JSON.parse(await readFile(new URL('../../soot-plugin.json', import.meta.url), 'utf8'));
 const tool = (name) => plugin.tools.find(t => t.name === name);
@@ -19,18 +18,11 @@ const actionOK = ajv.compile(tool('page_action').parameters);
 const saveOK = ajv.compile(tool('campaign_save').parameters);
 const script = await readFile(new URL('../app.js', import.meta.url), 'utf8');
 
-const KEY = 'campaign-test-key';
-const api = await startFixture({ key: KEY });
-after(() => api.close());
-
-/** A desk world; with `counts`, its product has an api that makes short links and counts clicks and sign-ups. */
+/** A desk world; with `counts`, another plugin of the team counts clicks and sign-ups: `w.count(row)` is one read of it. */
 async function team({ counts = false } = {}) {
   const w = await world({ hub: false });
-  if (counts) {
-    api.reset();
-    Object.assign(w.env, { PRODUCT_API_URL: api.url, PRODUCT_MARKETING_KEY: KEY });
-    w.fetch = fetch;
-  }
+  w.count = async (row = {}) => { await w.store.insert('campaign_counts', { by: 'api.acme.vn', ok: true, ...row }); await w.call('campaign_report', {}); };
+  if (counts) await w.count();
   return w;
 }
 const save = async (w, over = {}) => {
@@ -75,7 +67,7 @@ const asks = (d) => d.calls.filter(c => c.mode === 'ask');
 const open = (d, id) => press(d, k(d, `campaign:${id}`));
 
 test('the create sheet sends a campaign_save body both tools accept, and says what is missing first, field by field', () => {
-  const f = C.newCampaign([{ id: 'blog-lohi', known: false }, { id: 'facebook', known: true }], { counts: false, landing: 'tiembanh.vn', now: Date.parse('2026-12-30T20:00:00Z') });
+  const f = C.newCampaign([{ id: 'blog', known: false }, { id: 'facebook', known: true }], { counts: false, landing: 'tiembanh.vn', now: Date.parse('2026-12-30T20:00:00Z') });
   assert.deepEqual([f.metric, f.channels, f.starts, f.ends], ['published', ['facebook'], '2026-12-31', '2027-01-29'], 'today and 30 days, on the channels in use');
   assert.deepEqual(C.goalsFor(false).map(([m]) => m), ['published']);
   const problem = (over) => C.campaignProblem({ ...f, name: 'Bánh Tết', target: '12', ...over })?.text ?? null;
@@ -103,7 +95,7 @@ test('numbers: unread is —, never 0; days in Việt Nam time; the failure line
   assert.equal(C.goalFine({ ...run, goal: { metric: 'signups' } }, { reach: 9200, published: 14 }, Date.parse('2026-12-31T03:00:00Z')), '14 bài đã đăng · 9.200 lượt xem · ngày cuối');
   assert.equal(C.goalFine({ ...run, phase: 'done' }, { reach: 0, published: 0 }), '0 lượt xem');
   assert.equal(C.dayRange('2026-11-30T17:00:00.000Z', '2026-12-31T16:59:59.000Z'), '1/12 – 31/12');
-  assert.equal(C.readWhy({ at: '2026-12-05T00:00:00Z', error: { message: 'api.acme.vn không trả lời.' } }), 'api.acme.vn không trả lời lúc 07:00. Số bài và lượt xem vẫn đúng.');
+  assert.equal(C.readWhy({ at: '2026-12-05T00:00:00Z', message: 'api.acme.vn không trả lời.' }), 'api.acme.vn không trả lời lúc 07:00. Số bài và lượt xem vẫn đúng.');
 });
 
 test('the list: groups by phase with their counts, the finished ones beyond five behind one press', async () => {
@@ -165,7 +157,7 @@ test('create: each check names its field; a double press and a retry after a los
   const slow = await desk(w, { hook: ({ mode }) => { if (mode === 'action' && lost) { lost = false; throw Object.assign(new Error('x'), { code: 'timeout' }); } } });
   await press(d, k(d, 'campaign:first'));
   assert.match(sheet(d), /Tạo chiến dịch Tên Mục tiêu bài đã đăng Lên kênh nào/);
-  assert.doesNotMatch(sheet(d), /Giới hạn AI/, 'no product api: nothing to limit or count');
+  assert.doesNotMatch(sheet(d), /Giới hạn AI/, 'nobody counts: nothing to limit or count');
   await press(d, k(d, 'campaign:save'));
   assert.match(toast(d), /Đặt tên cho chiến dịch/);
   assert.equal(d.doc.activeElement.id, 'c-name');
@@ -250,10 +242,9 @@ test('asking the team: the person\'s words for the talk, the codes and links as 
   assert.equal(k(d, 'campaign:write').textContent, 'Nhờ đội viết bài');
 });
 
-test('with a product api: goal unit, sign-up numbers, AI use and a re-read; a refused key links to Kho khóa', async () => {
+test('where somebody counts: goal unit, sign-up numbers and AI use; nothing counted yet and a failed read each say so', async () => {
   const w = await team({ counts: true });
-  api.analysis = { clicks: [{ channel: 'x', clicks: 410 }], signups: [{ source: 'x', registrations: 38, firstTopups: 2, revenue30dVnd: 0 }] };
-  await save(w, { name: 'Có sẵn', channels: ['x'] });
+  await save(w, { name: 'Có sẵn', channels: ['x', 'facebook'] });
   const d = await desk(w);
   await press(d, k(d, 'campaign:create'));
   assert.ok(d.find('#c-metric'));
@@ -261,40 +252,21 @@ test('with a product api: goal unit, sign-up numbers, AI use and a re-read; a re
   type(d, '#c-name', 'Ra mắt gói năm');
   type(d, '#c-target', '300');
   type(d, '#c-budget', '2.000.000');
+  type(d, '#c-starts', '2026-11-20');
+  type(d, '#c-ends', '2026-12-19');
   await press(d, k(d, 'campaign:save'));
   const id = 'ra-mat-goi-nam';
   assert.equal((await row(w, id)).token_budget, 2_000_000);
+  assert.match(sheet(d), /— \/ 300 người đăng ký/, 'unread is never 0');
+  assert.match(sheet(d), /Chưa có số đăng ký và lượt bấm Số tự về sau lần đếm tới\./);
+  const again = async () => { await press(d, d.find('[aria-label="Đóng"]')); await open(d, id); };
+  await w.count({ campaign: id, numbers: [{ source: 'x', clicks: 410, signups: 38, first_topups: 2 }] });
+  await again();
   assert.match(sheet(d), /38 \/ 300 người đăng ký 0 bài đã đăng · 0 lượt xem/);
   assert.match(sheet(d), /410 lượt bấm · 38 đăng ký · 2 trả tiền lần đầu/);
   assert.match(sheet(d), /Lượng AI đã dùng 0 \/ 2\.000\.000 token\. Đội báo bạn khi tới 80%\./);
-  assert.equal(k(d, 'campaign:key'), null);
-  api.mode = 'error';
-  await press(d, k(d, 'campaign:refresh'));
-  assert.match(sheet(d), /Chưa đọc được số đăng ký và lượt bấm .* lúc 09:00\. Số bài và lượt xem vẫn đúng\./);
-  assert.match(sheet(d), /— \/ 300/, 'unread is never 0');
-  api.mode = 'ok';
-  w.env.PRODUCT_MARKETING_KEY = 'wrong-key';
-  await press(d, k(d, 'campaign:retry'));
-  assert.match(sheet(d), /từ chối khóa API/);
-  await press(d, k(d, 'campaign:key'));
-  assert.deepEqual(d.opened, [C.KEY_LINK]);
-  delete w.env.PRODUCT_MARKETING_KEY;
-  await press(d, k(d, 'campaign:retry'));
-  assert.ok(k(d, 'campaign:key'), 'a key taken away since the sheet opened: the same way to mend it');
-});
-
-test('a channel with no link says so, and Tạo link sends the whole campaign again', async () => {
-  const w = await team({ counts: true });
-  api.mode = 'error';
-  const { id, links_missing } = await save(w, { goal: { metric: 'signups', target: 30 } });
-  assert.deepEqual(links_missing, ['facebook', 'x'], 'no link could be made');
-  api.mode = 'ok';
-  const d = await desk(w);
-  await open(d, id);
-  assert.match(sheet(d), /X, Facebook chưa có link Lượt bấm từ X, Facebook chưa đếm được\./);
-  await press(d, k(d, 'campaign:links'));
-  assert.equal(actions(d)[0].input.campaign.landing, 'https://tiembanh.vn');
-  assert.equal(actions(d)[0].input.campaign.state, 'active');
-  assert.doesNotMatch(sheet(d), /chưa có link/);
-  assert.equal((await w.store.call('links', 'query', {})).rows.length, 2);
+  await w.count({ campaign: id, ok: false, message: 'api.acme.vn không trả lời.' });
+  await again();
+  assert.match(sheet(d), /Chưa đọc được số đăng ký và lượt bấm api\.acme\.vn không trả lời lúc \d\d:\d\d\. Số bài và lượt xem vẫn đúng\./);
+  assert.match(sheet(d), /— \/ 300/);
 });
