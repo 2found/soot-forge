@@ -66,3 +66,9 @@ test('no hand-written widget file is over the budget', async () => {
     assert.ok((await readFile(new URL(name, root), 'utf8')).split('\n').length <= 800, name);
   }
 });
+
+// 2ui opens the scope menu in the top layer, where the browser centres it (inset:0; margin:auto) unless told not to.
+test('the scope menu stands where 2ui places it, not in the middle of the frame', async () => {
+  const css = await readFile(new URL('../plugins/live-chat/widget/widget.css', import.meta.url), 'utf8');
+  assert.match(css, /\.widget-scope-menu\[popover\] \{ position:fixed; inset:auto; margin:0; \}/);
+});
