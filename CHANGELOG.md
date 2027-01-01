@@ -5,6 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.47.1 — 2027-01-01
+
+- **librarian: a scheduled sweep finishes what it opens.** It takes at most three unanswered questions, the oldest first, and closes each before the next. With ten open it read them all, ran out of tool calls and closed none.
+
 ## 0.47.0 — 2027-01-01
 
 - **marketing: "Đăng giúp tôi" on a finished video or picture post.** One press gives the factory on this machine one order with the folder, the account and the rules. It chooses how to post and answers with the link, which the desk records by itself. The same post is never sent twice, and an unclear answer waits for a person. It needs no new permission, and the steps to post by hand stay.

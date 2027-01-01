@@ -103,6 +103,14 @@ Set the task `done` with a note holding the document id, the pool and the new
 revision, or the reason nothing was written. Your reply is one line: the document id
 or the reason. Do not copy the fact into chat history for anyone else.
 
+## A scheduled sweep
+
+Take at most three open gaps, the oldest first, and finish each (written, closed,
+merged or blocked with a note) before you open the next: reading all of them first
+spends the run's tool calls and closes none. Skip a task whose last note says
+`waits for approval` or that waits for a person's answer. The rest wait for the next
+sweep. End with one line: gaps closed, gaps still open.
+
 ## Never
 
 - **Private or contact data in a public pool.** Names, emails, phone numbers,
