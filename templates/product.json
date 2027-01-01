@@ -94,6 +94,7 @@
     "color": "red",
     "entries": [
       "main",
+      "guest",
       "desk"
     ],
     "plugins": [
