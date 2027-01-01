@@ -65,7 +65,7 @@ refuses.
 
 ## The patch
 
-agent-browser with the patch belongs to 2build, whose `browse` skill uses the same
+agent-browser with the patch belongs to 2build, whose `browser-use` skill uses the same
 build: the patch, how it is built and how to move it to a new release are in
 [2build/browser](https://github.com/2found/2build/tree/main/browser).
 `adapter/agent-browser.json` is a copy of 2build's pin (the files of one release
@@ -74,7 +74,7 @@ and packs them beside the adapter. An adapter installed with npm has the unpatch
 agent-browser and gets the launch flags alone.
 
 To move to a new release: publish it from 2build, copy the pin
-(`.claude/skills/browse/agent-browser.json`) here, and raise `agent-browser` in
+(`.claude/skills/browser-use/agent-browser.json`) here, and raise `agent-browser` in
 `package.json` and `npm-shrinkwrap.json` to the same upstream version.
 
 ## Why not something else
