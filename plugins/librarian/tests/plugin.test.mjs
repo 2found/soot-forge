@@ -16,9 +16,9 @@ test('the plugin is named in both languages and has no tools of its own', () => 
   for (const k of ['credentials', 'schedules', 'grants', 'capabilities', 'use', 'id']) assert.equal(plugin[k], undefined, k);
 });
 
-test('two skills, each named by its folder and described', () => {
+test('three skills, each named by its folder and described', () => {
   const names = readdirSync(new URL('skills/', dir), { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name).sort();
-  assert.deepEqual(names, ['librarian', 'librarian-refresh']);
+  assert.deepEqual(names, ['librarian', 'librarian-refresh', 'team-first-read']);
   for (const name of names) {
     const front = /^---\n([\s\S]*?)\n---\n/.exec(text(`skills/${name}/SKILL.md`))?.[1] ?? '';
     assert.match(front, new RegExp(`^name: ${name}$`, 'm'), name);
@@ -85,6 +85,6 @@ test('evals: the four decisions, all on the librarian Soot', () => {
 });
 
 test('the plugin names no product or company', () => {
-  const all = ['soot-plugin.json', 'README.md', 'deployment.fragment.json', 'skills/librarian/SKILL.md', 'skills/librarian-refresh/SKILL.md', 'soots/librarian/MISSION.md', 'soots/librarian/SOUL.md'].map(text).join('\n');
+  const all = ['soot-plugin.json', 'README.md', 'deployment.fragment.json', 'skills/librarian/SKILL.md', 'skills/librarian-refresh/SKILL.md', 'skills/team-first-read/SKILL.md', 'soots/librarian/MISSION.md', 'soots/librarian/SOUL.md'].map(text).join('\n');
   assert.doesNotMatch(all, /lohi|2found|2novel|soot\.lohi2/i);
 });

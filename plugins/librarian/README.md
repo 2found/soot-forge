@@ -16,6 +16,7 @@ visitor ─▶ Soot ──knowledge_search──▶ public pool ◀── data-p
 | --- | --- |
 | `librarian` | One gap, one fact: one task per gap key, check the pool, research (`/llms.txt` and docs, then the repository README, docs and CHANGELOG, then the website), ask a person only when sources are missing or disagree, write with a stable id, `source` and `expected_revision`, close the task with the document id. Never private or contact data in a public pool. |
 | `librarian-refresh` | On a recurring task, re-read the trusted sources kept in the librarian's memory and update only the documents that changed, with the revision it read. Reports what changed. |
+| `team-first-read` | When a person gives their site's address to a new team: reads up to six pages, saves them as the team's documents, and answers once with three customer questions, what the site does not say, a draft post and three things worth doing. |
 
 The plugin has no tools of its own: it uses `data-pool_*` (write), `task`, `ask` and the
 `research` plugin's `web_fetch` / `web_search`. With the [product](../product/README.md) plugin on the

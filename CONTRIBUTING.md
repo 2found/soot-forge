@@ -99,6 +99,9 @@ What the Soot app shows before a person installs anything. Both are words and dr
 - **Parts of a template** (`parts`, 2 to 8) are what a person may leave out when they make the team. A part has an `id`, a `name`, a `line`, and
   names what goes with it: `soots`, `plugins`, `sections` (`<assistant>/<heading>`, a `## ` heading of that assistant's mission), `jobs`, `setup`,
   `try`. What several parts name goes only when all of them are left out; what none names always stays.
+  `"off": true` leaves a part unticked until the person wants it: tick what a new owner needs on the first day.
+- **The first thing a team does** (`start`): the app asks for `blank`, a link, on the form, and once the team is made says `line` to it in
+  the person's name, with the link in place. The team answers in its chat. `part` names the part it needs; without that part nothing is said.
 
 `node scripts/plugin-table.mjs` writes the table of plugins in README.md from the cards and manifests.
 `node scripts/validate.mjs` checks all three. A release turns them into `cards.json` and one `<id>_<version>.sootteam` each.

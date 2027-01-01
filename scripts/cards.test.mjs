@@ -48,7 +48,7 @@ test('a template names only what Soot Forge carries and steps the app knows', as
   assert.throws(await bad(c => { c.team.plugins.push('nobody'); }), /not a plugin Soot Forge carries/);
   assert.throws(await bad(c => { c.setup.push({ do: 'pay', why: { vi: 'a', en: 'b' } }); }), /unknown or repeated step pay/);
   assert.throws(await bad(c => { c.team.blanks.push({ text: '(không có ở đâu)', kind: 'product' }); }), /is no blank of the team/);
-  assert.throws(await bad(c => { c.team.soots[1].id = 'feedback'; }), /keeps this id for itself/);
+  assert.throws(await bad(c => { c.team.soots.find(x => !c.team.entries.includes(x.id)).id = 'feedback'; }), /keeps this id for itself/);
   assert.throws(await bad(c => { c.team.icon = 'newspaper'; }), /draws no icon newspaper/);
   assert.throws(await bad(c => { c.team.soots[1].only.push('crm'); }), /the team has no crm/);
   assert.throws(await bad(c => { c.answers[0].blank = '(gì đó)'; }), /a blank and a plugin of the team/);
@@ -63,6 +63,11 @@ test('a part of a template names only what the team has, and never takes the ass
   assert.throws(await bad(c => { c.parts[0].jobs = [{ vi: 'khác', en: 'other' }]; }), /khác is not in/);
   assert.throws(await bad(c => { c.parts[0].soots.push('main'); }), /must stay/);
   assert.throws(await bad(c => { c.parts[1].id = c.parts[0].id; }), /a name of its own/);
+  assert.throws(await bad(c => { c.parts[0].off = false; }), /off is true or absent/);
+  assert.throws(await bad(c => { for (const p of c.parts) p.off = true; }), /one part is on/);
+  assert.throws(await bad(c => { c.start.line.vi = 'Chuẩn bị đội.'; }), /its line holds a link/);
+  assert.throws(await bad(c => { c.start.blank = '(tên sản phẩm)'; }), /its line holds a link/);
+  assert.throws(await bad(c => { c.start.part = 'nobody'; }), /has no nobody/);
 });
 
 test('a changed team changes its digest', async () => {

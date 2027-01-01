@@ -87,7 +87,7 @@ export function checkPluginCard(card, id, commands, groups) {
 
 export function checkTemplate(card, id, plugins) {
   const at = `templates/${id}.json`;
-  plain(card, at, ['id', 'order', 'name', 'line', 'gives', 'jobs', 'setup', 'answers', 'parts', 'team'], ['id', 'order', 'name', 'line', 'gives', 'setup', 'team']);
+  plain(card, at, ['id', 'order', 'name', 'line', 'gives', 'jobs', 'setup', 'answers', 'parts', 'start', 'team'], ['id', 'order', 'name', 'line', 'gives', 'setup', 'team']);
   if (!Number.isInteger(card.order) || card.order < 1) throw new Error(`${at}.order: its place in the list, from 1`);
   if (!identifier.test(id) || card.id !== id) throw new Error(`${at}: id must be the file's name`);
   both(card.name, 40, `${at}.name`); both(card.line, 90, `${at}.line`); lines(card.gives, 4, 110, `${at}.gives`);
@@ -105,6 +105,7 @@ export function checkTemplate(card, id, plugins) {
     if (!(card.team.blanks ?? []).some(b => b.text === a.blank) || !card.team.plugins.some(ref => ref.split(':')[0] === a.plugin)) throw new Error(`${at}.answers[${i}]: a blank and a plugin of the team`);
   });
   if (card.parts !== undefined) checkParts(card, at);
+  if (card.start !== undefined) checkStart(card, at);
 }
 
 /** What a person may leave out. A part names what goes with it, and what several parts name goes only when all of them are left out;
@@ -118,14 +119,24 @@ function checkParts({ parts, setup, jobs = [], team }, at) {
   };
   parts.forEach((p, i) => {
     const here = `${at}.parts[${i}]`;
-    plain(p, here, ['id', 'name', 'line', 'jobs', ...Object.keys(has)], ['id', 'name', 'line']);
+    plain(p, here, ['id', 'name', 'line', 'off', 'jobs', ...Object.keys(has)], ['id', 'name', 'line']);
+    if (p.off !== undefined && p.off !== true) throw new Error(`${here}.off is true or absent`);
     if (!identifier.test(p.id) || parts.findIndex(x => x.id === p.id) !== i) throw new Error(`${here}.id: a name of its own`);
     both(p.name, 30, `${here}.name`); both(p.line, 90, `${here}.line`);
     for (const [kind, known] of Object.entries(has)) for (const x of p[kind] ?? []) if (!known.includes(x)) throw new Error(`${here}.${kind}: the team has no ${x}`);
     for (const j of p.jobs ?? []) if (!jobs.some(x => x.vi === j.vi && x.en === j.en)) throw new Error(`${here}.jobs: ${j.vi} is not in ${at}.jobs`);
   });
+  if (parts.every(p => p.off)) throw new Error(`${at}.parts: one part is on to begin with`);
   const named = new Set(parts.flatMap(p => p.soots ?? []));
   if (!team.entries.some(e => !named.has(e))) throw new Error(`${at}.parts: an assistant that takes requests must stay`);
+}
+/** What the app says to the team in the person's name once it is made, when they filled in `blank`: the line holds that blank, and the
+ * part it needs, if any, is there. */
+function checkStart({ start, parts = [], team }, at) {
+  plain(start, `${at}.start`, ['blank', 'line', 'part'], ['blank', 'line']); both(start.line, 200, `${at}.start.line`);
+  const blank = (team.blanks ?? []).find(b => b.text === start.blank);
+  if (blank?.kind !== 'link' || !start.line.vi.includes(start.blank) || !start.line.en.includes(start.blank)) throw new Error(`${at}.start: its line holds a link the team leaves blank`);
+  if (start.part !== undefined && !parts.some(p => p.id === start.part)) throw new Error(`${at}.start.part: the template has no ${start.part}`);
 }
 const headings = text => [...text.matchAll(/^## (.+)$/gm)].map(m => m[1]);
 

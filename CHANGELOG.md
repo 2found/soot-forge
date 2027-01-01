@@ -5,6 +5,12 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **A new team shows what it can do before you set anything up.** With the next Soot, paste your site's address when you make a team from
+  *Đội vận hành sản phẩm*: it reads the site, keeps the pages as its documents, and answers in its chat with three questions customers will ask,
+  what the site does not say, a draft post, three things worth doing and a link to try it as a customer (librarian: `team-first-read`).
+- The template begins with the three parts a new owner needs: answering customers, documents, listening to customers. The other four are one tick away.
+- The assistant that answers customers also takes a chat from its owner, so you can play a customer yourself.
+
 ## 0.53.1 — 2027-01-01
 
 - **marketing: the tab opens on what it showed last** and reads again behind it, instead of waiting a few seconds on an empty page.
