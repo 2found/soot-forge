@@ -15,7 +15,7 @@ test('manifest, roles and code name the same tools, operations and environment',
   assert.deepEqual([...plugin.roles.owner.tools].sort(), Object.keys(TOOLS).sort());
   assert.deepEqual(plugin.tools.find(t => t.name === 'product_action').parameters.properties.op.enum.toSorted(), OP_NAMES.toSorted());
   const code = readdirSync(new URL('../tools/lib', import.meta.url)).map(f => readFileSync(new URL(`../tools/lib/${f}`, import.meta.url), 'utf8')).join('\n');
-  for (const [, name] of code.matchAll(/\benv\.([A-Z_]+)\b/g)) assert.ok(plugin.needs.env.includes(name) || name.startsWith('SOOT_'), name);
+  for (const [, name] of code.matchAll(/\benv\.([A-Z_]+)\b/g)) assert.ok(plugin.needs.env.includes(name) || name in plugin.needs.credentials || name.startsWith('SOOT_'), name);
 });
 
 test('the runner answers an error object for an unknown tool', async () => {

@@ -34,11 +34,12 @@ func init() {
 		text, _ := args[0].(string)
 		return int64(len(trigramsOf(text))), nil
 	})
-	sqlite.MustRegisterDeterministicScalarFunction("words_held", 3, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+	sqlite.MustRegisterDeterministicScalarFunction("words_held", 4, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
 		title, _ := args[0].(string)
 		content, _ := args[1].(string)
 		words, _ := args[2].(string)
-		return int64(wordsHeld(title, content, strings.Fields(words))), nil
+		typo, _ := args[3].(int64)
+		return int64(wordsHeld(title, content, strings.Fields(words), typo == 1)), nil
 	})
 }
 

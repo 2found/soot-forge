@@ -16,11 +16,13 @@ const idOf = v => (ID.test(String(v ?? '')) ? String(v) : fail('invalid_request'
 export function askPool({ ctx, env }, op, input) {
   const call = { ...ctx, operation: `data-pool_${op}`, input };
   delete call.miniapp; delete call.page; delete call.interaction;
+  if (!env.DATA_POOL) return Promise.reject(said('no_rights', 'Plugin Sản phẩm chưa được dùng kho tài liệu của máy. Cấp quyền đó cho plugin này rồi thử lại.'));
   return new Promise((done, no) => {
     const p = execFile('soot', ['tool-forward', '--binding-env', 'DATA_POOL', '--', op], { env, timeout: 25_000, maxBuffer: 2_000_000 }, (e, out, err) => {
       let answer = null;
       try { answer = JSON.parse(out); } catch { /* said below */ }
       if (!e && answer) return done(answer);
+      if (e?.code === 'ENOENT') return no(said('refused', 'Plugin Sản phẩm chưa được dùng PATH của máy nên chưa gọi được kho tài liệu. Cấp lại quyền cho plugin này rồi thử lại.'));
       no(refusal(String(answer?.message || err || e?.message || '').replace(/^Error: /, '').trim()));
     });
     p.stdin.on('error', () => {});

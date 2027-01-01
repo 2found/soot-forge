@@ -68,17 +68,20 @@ const (
 	typoSimilar = 0.45
 )
 
-// wordsHeld counts the words that title or content holds as whole words. SQLite
-// runs it as words_held; PostgreSQL has the same rule as a regular expression.
-func wordsHeld(title, content string, words []string) int {
+// wordsHeld counts the words that title or content holds as whole words, and
+// with typo those it holds with a letter wrong. SQLite runs it as words_held;
+// PostgreSQL has the same rule as a regular expression.
+func wordsHeld(title, content string, words []string, typo bool) int {
 	n := 0
 	for _, w := range words {
-		if holdsWord(title, w) || holdsWord(content, w) || holdsTypo(title, w) || holdsTypo(content, w) {
+		if holdsWord(title, w) || holdsWord(content, w) || typo && (holdsTypo(title, w) || holdsTypo(content, w)) {
 			n++
 		}
 	}
 	return n
 }
+
+func mayHaveTypo(word string) bool { return utf8.RuneCountInString(word) >= typoRunes }
 
 // holdsTypo says text has a word that is word with a letter wrong, missing or
 // too many.
@@ -170,12 +173,20 @@ func (s *service) search(ctx context.Context, in queryInput) (any, error) {
 		if found, err = intactDocuments(rows); err != nil || len(words) == 0 {
 			return err
 		}
-		if rows, err = s.db.searchDocumentWords(ctx, tx, in.Pool, words, wordsNeeded(len(words)), wordCandidates); err != nil {
-			return err
-		}
-		more, err := intactDocuments(rows)
-		if err != nil {
-			return err
+		// A letter wrong is looked for only when the words as written are on no
+		// page: reading every text for what is nearly a word is slow.
+		var more []storedDocument
+		typo := false
+		for _, typo = range []bool{false, true} {
+			if rows, err = s.db.searchDocumentWords(ctx, tx, in.Pool, words, wordsNeeded(len(words)), wordCandidates, typo); err != nil {
+				return err
+			}
+			if more, err = intactDocuments(rows); err != nil {
+				return err
+			}
+			if len(more) > 0 || !slices.ContainsFunc(words, mayHaveTypo) {
+				break
+			}
 		}
 		had := map[string]bool{}
 		for _, d := range found {
@@ -183,7 +194,7 @@ func (s *service) search(ctx context.Context, in queryInput) (any, error) {
 		}
 		for _, d := range more {
 			// PostgreSQL finds a typo across two words too; this is the rule of both.
-			if !had[d.ID] && wordsHeld(d.TitleNorm, d.ContentNorm, words) >= wordsNeeded(len(words)) {
+			if !had[d.ID] && wordsHeld(d.TitleNorm, d.ContentNorm, words, typo) >= wordsNeeded(len(words)) {
 				found = append(found, d)
 			}
 		}
@@ -225,20 +236,20 @@ func intactDocuments(rows dbRows) ([]storedDocument, error) {
 // The candidates come from the FTS5 trigram index: a quoted word matches it
 // anywhere in the text, and a word with a typo shares some trigram with it. A
 // pair of Han or kana is too short for that index, so the pool is read then.
-func (b *sqliteBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int) (dbRows, error) {
-	args, among := []any{pool, need, limit, strings.Join(words, " ")}, ""
+func (b *sqliteBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int, typo bool) (dbRows, error) {
+	args, among := []any{pool, need, limit, strings.Join(words, " "), typo}, ""
 	if !slices.ContainsFunc(words, func(w string) bool { return utf8.RuneCountInString(w) < 3 }) {
 		var match []string
 		for _, w := range words {
 			match = append(match, `"`+strings.ReplaceAll(w, `"`, `""`)+`"`)
-			if utf8.RuneCountInString(w) >= typoRunes {
+			if typo && mayHaveTypo(w) {
 				match = append(match, matchQuery(w))
 			}
 		}
-		args, among = append(args, strings.Join(match, " OR ")), ` AND d.seq IN (SELECT rowid FROM documents_fts WHERE documents_fts MATCH $5)`
+		args, among = append(args, strings.Join(match, " OR ")), ` AND d.seq IN (SELECT rowid FROM documents_fts WHERE documents_fts MATCH $6)`
 	}
 	return tx.Query(ctx, `WITH scored AS MATERIALIZED (
-			SELECT d.seq AS doc, words_held(d.title_norm, d.content_norm, $4) AS held FROM documents d
+			SELECT d.seq AS doc, words_held(d.title_norm, d.content_norm, $4, $5) AS held FROM documents d
 			WHERE d.pool_id = $1`+among+`)
 		SELECT `+qualified(documentColumns, "d")+` FROM scored JOIN documents d ON d.seq = scored.doc
 		WHERE scored.held >= $2 ORDER BY scored.held DESC, length(d.content_norm), d.id LIMIT $3`, args...)
@@ -247,12 +258,12 @@ func (b *sqliteBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool s
 // The LIKEs and <% (a word with a typo), both on the trigram index, leave out a
 // document that holds no word even in part before the slower whole-word test
 // reads it.
-func (b *pgBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int) (dbRows, error) {
+func (b *pgBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int, typo bool) (dbRows, error) {
 	args := []any{pool, need, limit}
 	either, held := make([]string, len(words)), make([]string, len(words))
 	for i, w := range words {
-		size, start, end, typo := utf8.RuneCountInString(w), `(^|[^[:alnum:]])`, `($|[^[:alnum:]])`, ""
-		if size >= prefixRunes {
+		start, end, nearly := `(^|[^[:alnum:]])`, `($|[^[:alnum:]])`, ""
+		if utf8.RuneCountInString(w) >= prefixRunes {
 			end = ""
 		}
 		if first, _ := utf8.DecodeRuneInString(w); unspaced(first) {
@@ -260,12 +271,12 @@ func (b *pgBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool strin
 		}
 		args = append(args, "%"+likeEscaped(w)+"%", start+w+end)
 		like, word := len(args)-1, len(args)
-		if size >= typoRunes {
+		if typo && mayHaveTypo(w) {
 			args = append(args, w)
-			typo = fmt.Sprintf(` OR $%d <%% title_norm OR $%[1]d <%% content_norm`, len(args))
+			nearly = fmt.Sprintf(` OR $%d <%% title_norm OR $%[1]d <%% content_norm`, len(args))
 		}
-		either[i] = fmt.Sprintf(`title_norm LIKE $%d ESCAPE '\' OR content_norm LIKE $%[1]d ESCAPE '\'%s`, like, typo)
-		held[i] = fmt.Sprintf(`CASE WHEN (title_norm LIKE $%d ESCAPE '\' AND title_norm ~ $%d) OR (content_norm LIKE $%[1]d ESCAPE '\' AND content_norm ~ $%[2]d)%s THEN 1 ELSE 0 END`, like, word, typo)
+		either[i] = fmt.Sprintf(`title_norm LIKE $%d ESCAPE '\' OR content_norm LIKE $%[1]d ESCAPE '\'%s`, like, nearly)
+		held[i] = fmt.Sprintf(`CASE WHEN (title_norm LIKE $%d ESCAPE '\' AND title_norm ~ $%d) OR (content_norm LIKE $%[1]d ESCAPE '\' AND content_norm ~ $%[2]d)%s THEN 1 ELSE 0 END`, like, word, nearly)
 	}
 	if _, err := tx.Exec(ctx, `SELECT set_config('pg_trgm.word_similarity_threshold', $1, true)`, fmt.Sprint(typoSimilar)); err != nil {
 		return nil, err

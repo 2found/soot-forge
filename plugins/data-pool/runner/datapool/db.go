@@ -45,9 +45,10 @@ type backend interface {
 	// The rows carry documentColumns.
 	searchDocuments(ctx context.Context, tx dbTx, pool, terms string, limit int) (dbRows, error)
 	// searchDocumentWords returns the documents of one pool whose normalized title
-	// or content holds at least need of words, most words first.
+	// or content holds at least need of words, with typo also one with a letter wrong,
+	// most words first.
 	// The rows carry documentColumns.
-	searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int) (dbRows, error)
+	searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int, typo bool) (dbRows, error)
 }
 
 type store struct{ backend }
