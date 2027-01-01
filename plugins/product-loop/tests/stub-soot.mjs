@@ -1,7 +1,7 @@
 // A stand-in `soot` CLI for the tools that read and write another team's tables, and the call token the host would grant.
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 
 export const TOKEN = 'srt_build-call-token-not-a-secret';
 export const RUNTIME = 'http://127.0.0.1:7788';
@@ -30,7 +30,7 @@ process.exit(1);
   chmodSync(bin, 0o755);
   const lines = f => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8').trim().split('\n').filter(Boolean) : []);
   return {
-    bin, rows: rows => writeFileSync(join(dir, 'query.json'), JSON.stringify({ rows })),
+    path: `${dir}${delimiter}${process.env.PATH}`, rows: rows => writeFileSync(join(dir, 'query.json'), JSON.stringify({ rows })),
     flag: (name, on) => (on ? writeFileSync(join(dir, name), '') : rmSync(join(dir, name), { force: true })),
     calls: () => lines('log').map(l => JSON.parse(l)), inserts: () => lines('inserts').map(l => JSON.parse(l)),
   };

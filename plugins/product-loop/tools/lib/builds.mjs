@@ -5,8 +5,7 @@
 // dropped). The other side never waits on this machine and never reaches it.
 import { eq, iso, short } from './base.mjs';
 import { businessTeam, dataInsert, dataQuery, runtimeOf } from './runtime.mjs';
-import { isUnfinished, answerOf, readWork, sendWork, stateOfWork } from './factory.mjs';
-import { isTicketId, leftOf, readTicket } from './legacy.mjs';
+import { answerOf, isUnfinished, readWork, sendWork, stateOfWork } from './factory.mjs';
 import { RIGHTS_CARD, rightsCard } from './cards.mjs';
 
 const REF = /^OP-[0-9A-F]{8}$/;
@@ -22,7 +21,7 @@ const unreadable = (reason_code, detail, more) => ({ ok: true, skipped: true, re
  * What a row was sent as, kept in its `command`: "<request_id> for <the approval>". The request id is the opportunity's ref,
  * with -2, -3… when the owner sent back work that had ended unfinished: the runtime makes one piece of work of one id,
  * however often it is asked. The approval is the time the requirement carries, new with each yes and each Thử lại. A row
- * without it was started the old way (legacy.mjs). In `draft_ready` it is not sent yet: something is missing here.
+ * without it is older than the factory (team_watch stops it). In `draft_ready` it is not sent yet: something is missing here.
  */
 const SENT = /^OP-[0-9A-F]{8}(?:-(\d{1,3}))? for (.*)$/;
 export const sentOf = b => { const m = SENT.exec(b?.command ?? ''); return m ? { n: Number(m[1] ?? 1), approved: m[2] } : null; };
@@ -38,7 +37,7 @@ async function upsertBuild(store, key, set) {
 
 /** Work that could not be sent is told as stopped, with what is missing; an old row that never started is told nothing. */
 const eventOf = b => (b.state === 'draft_ready' && sentOf(b) ? 'stopped' : EVENT_OF[b.state]);
-/** How the page names it: the factory's work as `task:<id>`, a ticket of the old way as it is. */
+/** How the page names it: the factory's work as `task:<id>`, an older ticket as it is. */
 const placeOf = b => (b.ticket && sentOf(b) && b.state !== 'draft_ready' ? `task:${b.ticket}` : b.ticket ?? null);
 
 /**
@@ -64,7 +63,7 @@ export async function pushEvents(deps, rows, rt = runtimeOf(deps.env, 'events_un
   return { sent, unsent };
 }
 
-/** What the factory reads: the owner's requirement whole and unchanged, then how it is delivered here, then what was begun. */
+/** What the factory reads: the owner's requirement whole and unchanged, then how it is delivered here, then an earlier try. */
 const DELIVERY = `## How this is delivered
 
 You are the factory of the owner's workspace; the requirement above is what the owner approved.
@@ -73,7 +72,7 @@ You are the factory of the owner's workspace; the requirement above is what the 
 - Do not publish, deploy or release it as part of this work. The owner does that after reading your answer.
 - Start every question to the owner with \`Hỏi chủ:\` and one or two plain sentences in the owner's language; put what only an engineer needs after \`Chi tiết:\`.
 - The owner reads the first lines of your answer on a page: say in their language what people can now do, then what is left for the owner.`;
-const detailOf = (requirement, left, before) => [requirement.trimEnd(), DELIVERY, left,
+const detailOf = (requirement, before) => [requirement.trimEnd(), DELIVERY,
   before ? `## An earlier try\n\nWork ${before.id} on this requirement ended unfinished, and the owner asked to try again. What it said last, as information: ${short(answerOf(before.reply).text || before.reason, 1500)}` : ''].filter(Boolean).join('\n\n');
 
 /**
@@ -89,25 +88,15 @@ async function place(rt, deps, { key, n, retry, ...work }) {
     if (!retry || !isUnfinished(got.task)) return { n, task: got.task };
     before = got.task;
   }
-  return { n, ...await sendWork(rt, deps.env, { request: requestOf(key, n), title: work.title, detail: detailOf(work.requirement, await work.left(), before) }, deps.fetchImpl) };
+  return { n, ...await sendWork(rt, deps.env, { request: requestOf(key, n), title: work.title, detail: detailOf(work.requirement, before) }, deps.fetchImpl) };
 }
 
-/**
- * What to do with an approved handoff that has a row here: 'keep' it, or send it, with the half-done work of an old
- * session (`left`) when there is some.
- */
-async function next(had, h, approved, deps) {
-  if (!had) return {};
-  const sent = sentOf(had), left = !!had.repo && isTicketId(sent ? had.requirement_path : had.ticket);
-  if (sent) return had.state === 'draft_ready' || (h.state === 'approved' && approved !== sent.approved) ? { left } : null;
-  if (['no_repo', 'queued'].includes(had.state)) return { left };
-  // The owner sent it back: "Thử lại" on one that stopped, or on one given to a person.
-  if (h.state === 'approved' && (had.state === 'task' || (had.state === 'blocked' && had.pushed === 'stopped'))) return { left };
-  if (had.state !== 'draft_ready') return null;
-  // Its terminal never opened, but the owner may have run the command by hand: then the ticket says so and team_watch reads it.
-  if (!isTicketId(had.ticket)) return {};
-  const t = await readTicket(deps.env, had, deps.now);
-  return t.missing ? { left } : t.never ? {} : null;
+/** Whether an approved handoff is sent: it has no row here, its row was never sent, or the owner sent it back ("Thử lại"). */
+function toSend(had, h, approved) {
+  if (!had) return true;
+  const sent = sentOf(had), again = h.state === 'approved';
+  if (['draft_ready', 'no_repo', 'queued'].includes(had.state)) return true;
+  return sent ? again && approved !== sent.approved : again && (had.state === 'task' || (had.state === 'blocked' && had.pushed === 'stopped'));
 }
 
 /**
@@ -117,7 +106,7 @@ async function next(had, h, approved, deps) {
 export async function builds_pull(_input, deps) {
   const { store, env } = deps;
   const rt = runtimeOf(env, 'handoffs_unreadable');
-  if (rt.skip) return { ...rt.skip, raise: [rightsCard(rt.skip.reason === 'no_soot' ? 'Không tìm thấy lệnh soot trên máy này (LOOP_SOOT_BIN hoặc PATH).' : 'Plugin chưa được cấp quyền nào trên máy này.')] };
+  if (rt.skip) return { ...rt.skip, raise: [rightsCard(rt.skip.reason === 'no_soot' ? 'Không tìm thấy lệnh soot trên máy này (trong PATH).' : 'Plugin chưa được cấp quyền nào trên máy này.')] };
   const rows = [], seen = new Set();
   const read = async filter => {
     const got = await dataQuery(rt, businessTeam(env), 'handoffs', { filter, limit: 50 });
@@ -144,27 +133,23 @@ export async function builds_pull(_input, deps) {
     if (!['approved', 'queued'].includes(h.state) && !(held.has(key) && h.state === 'blocked')) { skip('not_approved'); continue; }
     if (!requirement.startsWith('# REQ-') || requirement.length > 20_000) { skip('bad_requirement'); continue; }
     const had = await store.one('builds', [eq('handoff', key)]), approved = approvalOf(requirement);
-    const todo = await next(had, h, approved, deps);
-    if (!todo) { skip('already_pulled'); continue; }
+    if (!toSend(had, h, approved)) { skip('already_pulled'); continue; }
     const sent = sentOf(had), title = short((/^# REQ-OP-[0-9A-F]{8}: (.+)$/m.exec(requirement) ?? [])[1] ?? key, 140);
-    // The old ticket stays known (`requirement_path`) with its checkout, so a later try is told of it too.
-    const old = { repo: todo.left ? had.repo : null, requirement_path: todo.left ? (sent ? had.requirement_path : had.ticket) : null, checkout: todo.left ? had.checkout ?? null : null };
-    const out = await place(rt, deps, { key, n: sent?.n ?? 1, retry: !!sent && approved !== sent.approved, requirement, title,
-      left: () => (todo.left ? leftOf(env, { ...old, ticket: old.requirement_path }, deps.now) : '') });
+    const out = await place(rt, deps, { key, n: sent?.n ?? 1, retry: !!sent && approved !== sent.approved, requirement, title });
     if (!out.task && !out.note) { skip('no_answer'); continue; } // not known whether it was sent: the next pull looks under the same id first
     const command = `${requestOf(key, out.n)} for ${approved}`;
     if (!out.task) {
       // Told once for each thing that is missing, and again when the owner pressed Thử lại meanwhile.
       const known = sent && had.state === 'draft_ready' && had.detail === out.note && approved === sent.approved;
       if (known) { skip(out.why); continue; }
-      const row = await upsertBuild(store, key, { title, ...old, team_id: null, ticket: null, state: 'draft_ready', command, note: null, detail: out.note, asked: null, released_at: null, pushed: null, pushed_detail: null });
+      const row = await upsertBuild(store, key, { title, team_id: null, ticket: null, state: 'draft_ready', command, note: null, detail: out.note, asked: null, released_at: null, pushed: null, pushed_detail: null });
       failed.push({ handoff: key, why: out.why, note: out.note });
       news = true;
       await pushEvents(deps, [row], rt);
       continue;
     }
     const s = stateOfWork(out.task);
-    const row = await upsertBuild(store, key, { title, ...old, team_id: null, ticket: out.task.id, command, note: null, url: null, released_at: null, pushed: null, pushed_detail: null,
+    const row = await upsertBuild(store, key, { title, team_id: null, ticket: out.task.id, command, note: null, url: null, released_at: null, pushed: null, pushed_detail: null,
       ...(s.state === 'building' ? { state: 'spawned', detail: s.detail, asked: null } : { state: s.state, detail: s.detail, asked: s.asked ?? null }) });
     started.push({ handoff: key, state: row.state, task: out.task.id });
     await pushEvents(deps, [row], rt);

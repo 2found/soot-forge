@@ -1,21 +1,20 @@
 // team_watch: read where each open build stands, with no model, and report it. A build is a piece of work the factory has
-// (factory.mjs); one started before the factory took over is read from its bbs ticket until it ends (legacy.mjs). It is
+// (factory.mjs). One older than the factory, in a coding session of its own, is stopped here so the owner can send it again. It is
 // reported to the team that keeps the goals as `handoff_events`; that team raises the owner's cards and records the outcome.
-// What the owner decided on their page comes back from the `handoffs` row: "Đã phát hành", a build given to a person, and
-// the answer to an old build's question. A question of the factory is answered in Cần bạn, never through here: a plugin's
+// What the owner decided on their page comes back from the `handoffs` row: "Đã phát hành" and a build given to a person. A question of the factory is answered in Cần bạn, never through here: a plugin's
 // word is not the person's. Nothing changed answers {done: true}.
 import { inList, iso, short } from './base.mjs';
 import { OPEN, pushEvents, sentOf } from './builds.mjs';
 import { isUnfinished, readWork, stateOfWork } from './factory.mjs';
-import { STARTING, isTicketId, readTicket, writeAnswer } from './legacy.mjs';
 import { businessTeam, dataQuery, runtimeOf } from './runtime.mjs';
 import { RIGHTS_CARD, bothCard, bothId, rightsCard, unstartedId } from './cards.mjs';
 
 const WATCH_RIGHTS = `${RIGHTS_CARD}:watch`;
+const OLDER = 'Việc này bắt đầu từ trước khi có đội xưởng nên không còn theo dõi được. Bấm Thử lại để đội xưởng làm.';
 const MISPLACED = 'Hỏi chủ: Câu này trả lời ở Cần bạn trong app Soot; câu trả lời ở trang Kinh doanh không tới được đội xưởng.';
 
 /** The owner's decision on the page: {closed} when the build is not this plugin's to follow any more, {again} when a
- * question was answered in the wrong place, {unsent} when an answer could not be written to an old build's ticket. */
+ * question was answered in the wrong place. */
 async function applyDecision(b, deps, rt) {
   const { store, env, now } = deps;
   const got = await dataQuery(rt, businessTeam(env), 'handoffs', { filter: { opportunity: b.handoff }, limit: 1 });
@@ -35,7 +34,7 @@ async function applyDecision(b, deps, rt) {
   if (b.state === 'task') return { closed: null }; // back with Soot: builds_pull takes it from here
   // An answer is for one question: an older one never reaches a newer question.
   if (b.state !== 'asking' || h.state !== 'answered' || !h.answer || (h.answer_for ?? '') !== (b.asked ?? '')) return {};
-  return sentOf(b) ? { again: true } : writeAnswer(env, b, h);
+  return { again: true };
 }
 
 /** Where a build stands now: {s} (null when there is nothing to say), {why} when it cannot be read, {rights} when that is a missing grant. */
@@ -48,23 +47,20 @@ async function standing(b, deps, rt) {
     if (got.gone) return { s: { state: 'blocked', detail: 'Không còn thấy việc này ở đội xưởng. Bấm Thử lại để giao lại.' } };
     return { s: null, why: got.note ?? 'Soot không trả lời.', rights: got.why === 'no_rights' };
   }
-  if (b.team_id || b.state === 'queued' || !isTicketId(b.ticket)) return { s: null };
-  const got = await readTicket(deps.env, b, deps.now);
-  if (got.why) return { s: null, why: got.why, note: !got.missing };
-  return { s: got.s ?? (b.state === 'spawned' ? { state: 'starting', detail: STARTING } : null) };
+  // builds_pull sends the ones that never started or came back from a person; what was made waits for the owner's release.
+  return { s: ['draft_ready', 'queued', 'task', 'delivered'].includes(b.state) ? null : { state: 'blocked', detail: OLDER } };
 }
 
 export async function team_watch(_input, deps) {
   const { store, env, now } = deps;
   const builds = await store.query('builds', [inList('state', [...OPEN, 'task'])], { order: 'updated_at', desc: true, limit: 50 });
-  const changed = [], raise = [], settle = [], unsent = [], unread = [];
+  const changed = [], raise = [], settle = [], unread = [];
   const rt = builds.length ? runtimeOf(env, 'handoffs_unreadable') : { skip: true };
   if (builds.length && rt.skip) raise.push(rightsCard('Plugin không theo dõi được các bản dựng đang làm.', WATCH_RIGHTS));
   for (const b of builds) {
     let again = false;
     if (!rt.skip) {
       const d = await applyDecision(b, deps, rt);
-      if (d.unsent) unsent.push({ ref: b.handoff, why: d.unsent });
       if (d.closed) {
         changed.push({ ref: b.handoff, state: d.closed }); settle.push(unstartedId(b), bothId(b));
         // The page offers it only for work that stopped, but someone may have started that again in the app.
@@ -78,7 +74,6 @@ export async function team_watch(_input, deps) {
     if (got.why) {
       unread.push({ ref: b.handoff, why: short(got.why, 200) });
       if (got.rights && !raise.some(c => c.id === WATCH_RIGHTS)) raise.push(rightsCard('Plugin không đọc được việc đã giao cho đội xưởng.', WATCH_RIGHTS));
-      if (got.note && got.why !== b.detail) await store.update('builds', b.id, { detail: got.why });
     }
     let s = got.s;
     if (!s) continue;
@@ -96,7 +91,7 @@ export async function team_watch(_input, deps) {
   }
   // Tell the team that keeps the goals where each build stands (also the ones whose last report could not be sent).
   const sync = await pushEvents(deps, await store.query('builds', [], { order: 'updated_at', desc: true, limit: 100 }));
-  const late = { ...(unsent.length ? { answers_unsent: unsent } : {}), ...(unread.length ? { unread } : {}) };
+  const late = unread.length ? { unread } : {};
   if (!changed.length && !raise.length && !settle.length && !sync.sent) return { done: true, ...(sync.unsent ? { events_unsent: sync.unsent } : {}), ...late };
   return { changed, ...(raise.length ? { raise: raise.slice(0, 8) } : {}), ...(changed.length && !raise.some(c => c.id === WATCH_RIGHTS) ? { settle: [...settle, WATCH_RIGHTS] } : settle.length ? { settle } : {}), ...(sync.sent || sync.unsent ? { events: sync } : {}), ...late, notify: false, wake: false };
 }

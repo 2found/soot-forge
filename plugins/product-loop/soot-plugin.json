@@ -51,10 +51,6 @@
     "env": [
       "BUSINESS_TEAM",
       "FACTORY_TEAM",
-      "BBS_BIN",
-      "BABYSIT_HOME",
-      "LOOP_SOOT_BIN",
-      "LOOP_SOOT_CONFIG",
       "PATH",
       "HOME"
     ]
@@ -160,7 +156,7 @@
       "effects": ["session"],
       "stands_alone": true,
       "title": "Giao việc đã duyệt cho đội xưởng",
-      "description": "Tool-only, no model, no approval of its own (the owner's yes on the Kinh doanh page is the approval). Reads the approved handoffs of the team that keeps the goals (soot data query --team BUSINESS_TEAM --item handoffs) and gives each to the factory (team FACTORY_TEAM, default factory) as one piece of work with the whole requirement, through the runtime's work mail (needs.runtime tasks.send). Run again it sends nothing twice: the opportunity's ref names the work, and only the owner's Thử lại on work that ended unfinished sends another. When the factory cannot take it (no such team, nobody in it, a team it does not know, a missing grant or an older Soot) the page says what is missing and every pull tries again. A build of the old way that stopped goes to the factory with where its half-done work lies. Chain team_watch after it.",
+      "description": "Tool-only, no model, no approval of its own (the owner's yes on the Kinh doanh page is the approval). Reads the approved handoffs of the team that keeps the goals (soot data query --team BUSINESS_TEAM --item handoffs) and gives each to the factory (team FACTORY_TEAM, default factory) as one piece of work with the whole requirement, through the runtime's work mail (needs.runtime tasks.send). Run again it sends nothing twice: the opportunity's ref names the work, and only the owner's Thử lại on work that ended unfinished sends another. When the factory cannot take it (no such team, nobody in it, a team it does not know, a missing grant or an older Soot) the page says what is missing and every pull tries again. Chain team_watch after it.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -184,7 +180,7 @@
       "effects": ["outside"],
       "stands_alone": true,
       "title": "Theo dõi việc ở đội xưởng",
-      "description": "Tool-only, no model. Reads the work this plugin gave the factory (needs.runtime tasks.read) and reports each to the team that keeps the goals as handoff_events: going on, waiting for the owner (asking), done (handover), or ended unfinished (stopped); that team raises the owner's cards and records what shipped. The owner answers the factory's question in Cần bạn, never through this tool. Đã phát hành on the page closes the build; one given to a person is no longer read. A build started before the factory took over is read from its bbs ticket until it ends, its question is answered on the page, and one whose session is gone is reported stopped. Nothing changed answers {done: true}.",
+      "description": "Tool-only, no model. Reads the work this plugin gave the factory (needs.runtime tasks.read) and reports each to the team that keeps the goals as handoff_events: going on, waiting for the owner (asking), done (handover), or ended unfinished (stopped); that team raises the owner's cards and records what shipped. The owner answers the factory's question in Cần bạn, never through this tool. Đã phát hành on the page closes the build; one given to a person is no longer read. A build older than the factory is reported stopped, and Thử lại gives it to the factory. Nothing changed answers {done: true}.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -294,28 +290,6 @@
         "stdin": "context",
         "mode": "write",
         "timeout": "60s",
-        "max_output_bytes": 65536
-      }
-    },
-    {
-      "name": "ai_use",
-      "title": "Mức dùng AI theo đội",
-      "description": "Read only: tokens each team of this machine used in the last 7 days, for the weekly money review: {teams: [{t team, k thousand tokens, pct share of its budget}]}, most first. Needs LOOP_SOOT_CONFIG (the absolute path of this workspace's deployment.json); without it a quiet skipped. A team on another machine is not counted.",
-      "parameters": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
-      },
-      "run": {
-        "program": "node",
-        "args": [
-          "tools/loop.mjs",
-          "ai_use"
-        ],
-        "stdin": "context",
-        "mode": "read",
-        "timeout": "30s",
         "max_output_bytes": 65536
       }
     }

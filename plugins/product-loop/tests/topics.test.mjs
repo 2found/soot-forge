@@ -12,7 +12,7 @@ async function pair({ items = [ITEM.content, SECOND], env = {} } = {}) {
   const s = world(), cli = stubSoot();
   await s.call('digest_save', { opportunities: items });
   for (const t of s.rows('topics')) s.now += 1000, t.created_at = new Date(s.now).toISOString();
-  const m = machine({ env: { LOOP_SOOT_BIN: cli.bin, SOOT_RUNTIME_URL: RUNTIME, SOOT_RUNTIME_TOKEN: TOKEN, ...env } });
+  const m = machine({ env: { PATH: cli.path, SOOT_RUNTIME_URL: RUNTIME, SOOT_RUNTIME_TOKEN: TOKEN, ...env } });
   cli.flag('filter', true);
   let told = 0;
   const tick = async (tool, input) => {

@@ -47,11 +47,9 @@ team this Soot does not know, a grant not given: the page shows the build as sto
 requirement is kept, and every pull tries again. When the plugin cannot reach the team that keeps the goals at all, one
 card on this computer says which grants it needs.
 
-**Builds of the old way.** Until 30/12/2026 a yes opened a bbs ticket and a coding session in the owner's
-checkout. None is started that way now. One that is open is read from its ticket until it ends, and its
-question is still answered on the page. One whose ticket has not moved for 6 hours is shown as stopped; "Thử
-lại" gives it to the factory with the checkout, the ticket, the files that session changed and the owner's
-last answer. One that was approved and never started goes to the factory by itself.
+**Builds older than the factory.** Until 30/12/2026 a yes opened a coding session of its own. Those sessions are not
+read any more: an open one is shown as stopped, and "Thử lại" gives its requirement to the factory. One that was
+approved and never started goes to the factory by itself.
 
 **Topics.** `topics_pull` hands out the oldest topic and lists what else waits. It is the same topic until
 it is reported, and goes back to the queue after 48 hours without a report. `topic_report` says `written`
@@ -65,7 +63,6 @@ post) or `dropped` (nothing in it for a reader). The last two close the topic; i
 | `builds_pull` | `product-loop:builder` | gives the approved work to the factory |
 | `team_watch` | `product-loop:builder` | where each piece of work stands |
 | `topics_pull`, `topic_report` | `product-loop:writer` | the topics, for a Marketing Soot |
-| `ai_use` | none (`product-loop:tools=ai_use`) | tokens per team over 7 days, for the Soot that watches costs |
 
 | Template | When | Steps |
 | --- | --- | --- |
@@ -92,11 +89,8 @@ gives that work to a Soot in another team, whose own `teams.<team>.env` names it
 | --- | --- |
 | `BUSINESS_TEAM` | the team that keeps the goals (default: the team this plugin runs in); `<team>@<machine>` for one on another machine |
 | `FACTORY_TEAM` | the team that builds (default `factory`); `<team>@<machine>` for one on another machine |
-| `LOOP_SOOT_BIN`, `LOOP_SOOT_CONFIG` | the `soot` binary, and the absolute path of the workspace's `deployment.json` for `ai_use` |
-| `BBS_BIN`, `BABYSIT_HOME` | only while a build of the old way is open: the `bbs` binary and its ticket home |
-| `PATH`, `HOME` | where `soot` and `bbs` are found |
+| `PATH`, `HOME` | where `soot` is found |
 
-`PRODUCT_REPO`, `PRODUCT_REPOS` and `BBS_TEAM_AGENT` are not read any more: the factory knows where the code is.
 Update Small business in the same go: its older page still offers Đồng ý on a factory's question, and this
 plugin can only ask again and point to Cần bạn.
 
@@ -106,7 +100,7 @@ None of them is a secret.
 
 Version 2: `builds` (one row per handoff this machine took) and `state`. In a row sent to the factory
 `ticket` is the task's id and `command` is `<request_id> for <the approval>`; a row without that `command` is
-a build of the old way. Before going back to an older version of this plugin, let the work that is with the
+older than the factory. Before going back to an older version of this plugin, let the work that is with the
 factory end: the older one cannot follow it.
 
 ## Tests

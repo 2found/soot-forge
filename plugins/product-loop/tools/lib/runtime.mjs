@@ -1,17 +1,15 @@
-// The `soot` CLI. Two uses, both without a model: team-contract items (`data.read`, `data.insert`), read and written
-// against this tool's own runtime with the per-call token the host grants for `needs.runtime` (SOOT_RUNTIME_URL +
-// SOOT_RUNTIME_TOKEN, never the operator token, passes no --config); and the AI use per team, read from the workspace's
-// own runtime when LOOP_SOOT_CONFIG names it (ai_use).
+// The `soot` CLI, without a model: team-contract items (`data.read`, `data.insert`), read and written against this tool's
+// own runtime with the per-call token the host grants for `needs.runtime` (SOOT_RUNTIME_URL + SOOT_RUNTIME_TOKEN, never the
+// operator token, passes no --config).
 import { execFile } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
-import { delimiter, isAbsolute, join } from 'node:path';
-import { short, skippedFor } from './base.mjs';
+import { delimiter, join } from 'node:path';
+import { short } from './base.mjs';
 
 /** A runnable file. */
 export const exe = f => { try { accessSync(f, constants.X_OK); return statSync(f).isFile(); } catch { return false; } };
-/** LOOP_SOOT_BIN, else `soot` on PATH, else ~/.local/bin/soot. Null when none is runnable. */
+/** `soot` on PATH, else ~/.local/bin/soot. Null when none is runnable. */
 export function findSoot(env) {
-  if (env.LOOP_SOOT_BIN) return isAbsolute(env.LOOP_SOOT_BIN) && exe(env.LOOP_SOOT_BIN) ? env.LOOP_SOOT_BIN : null;
   for (const dir of String(env.PATH ?? '').split(delimiter).filter(Boolean)) if (exe(join(dir, 'soot'))) return join(dir, 'soot');
   return env.HOME && exe(join(env.HOME, '.local', 'bin', 'soot')) ? join(env.HOME, '.local', 'bin', 'soot') : null;
 }
@@ -56,26 +54,3 @@ export async function dataInsert({ bin, call }, team, queue, row) {
 
 /** The team that owns the handoffs, the topics and their event queues: `BUSINESS_TEAM`, else the team of the run. */
 export const businessTeam = env => [env.BUSINESS_TEAM, env.SOOT_TEAM].find(t => TEAM.test(String(t ?? ''))) ?? 'business';
-
-const num = v => (Number.isFinite(v) ? v : 0);
-/**
- * AI use per team over the last 7 days, for the weekly money review: [{t: team, k: tokens in thousands, pct: share of the
- * team's budget used}], most first. Null when LOOP_SOOT_CONFIG is unset or that runtime cannot be read.
- */
-export async function teamUse(env) {
-  const bin = findSoot(env), config = env.LOOP_SOOT_CONFIG;
-  if (!bin || !config || !isAbsolute(config)) return null;
-  const out = await new Promise(resolve => execFile(bin, ['teams', 'health', '--json', '--config', config], { timeout: 15_000, maxBuffer: 16 * 1024 * 1024, env: { PATH: process.env.PATH, HOME: process.env.HOME } },
-    (err, stdout) => { try { resolve(err ? null : JSON.parse(stdout)); } catch { resolve(null); } }));
-  // A remote team runs and spends on its own server: its tokens are not this runtime's to count.
-  const rows = (Array.isArray(out?.teams) ? out.teams : []).filter(h => h && !h.remote && h.team)
-    .map(h => ({ t: short(h.team, 32), k: Math.round((Array.isArray(h.tokens?.last_7_days) ? h.tokens.last_7_days : []).reduce((n, d) => n + num(d), 0) / 1000), ...(num(h.tokens?.percent) ? { pct: h.tokens.percent } : {}) }))
-    .filter(r => r.k > 0).sort((a, b) => b.k - a.k).slice(0, 8);
-  return rows.length ? rows : null;
-}
-
-/** ai_use: teamUse as a tool, for the weekly money review. */
-export async function ai_use(_input, { env }) {
-  const teams = await teamUse(env);
-  return teams ? { teams } : skippedFor('LOOP_SOOT_CONFIG');
-}

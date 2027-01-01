@@ -30,7 +30,6 @@ test('a yes becomes one piece of work with the whole requirement; run again it s
   assert.ok(!('guest' in body), 'the plugin does not vouch for what customers wrote');
   assert.deepEqual([p.build().state, p.build().ticket, p.build().pushed], ['spawned', 'task-1', 'started']);
   assert.deepEqual(p.events().map(r => [r.handoff, r.state, r.ticket]), [[p.ref, 'started', 'task:task-1']]);
-  assert.equal(p.m.b.calls().length, 0, 'no ticket and no session');
   assert.equal((await p.pull()).done, true);
   await p.fold();
   assert.equal(p.h().state, 'spawned');
@@ -121,7 +120,7 @@ test('a kept request the owner took over or dropped meanwhile is not sent', asyn
 test('no token, no soot and an unreadable team are one card about the grants, and send nothing', async () => {
   const s = await server();
   await s.go();
-  for (const [over, reason] of [[{ SOOT_RUNTIME_TOKEN: '' }, 'no_runtime_token'], [{ LOOP_SOOT_BIN: '/nonexistent/soot' }, 'no_soot']]) {
+  for (const [over, reason] of [[{ SOOT_RUNTIME_TOKEN: '' }, 'no_runtime_token'], [{ PATH: '/nonexistent' }, 'no_soot']]) {
     const m = mac(over);
     m.cli.rows(s.w.rows('handoffs'));
     const out = await m.w.call('builds_pull');

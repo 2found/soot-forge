@@ -1,14 +1,11 @@
 // The two halves: the team that keeps the goals (small-business, its real tools) and the machine that has the factory (this
 // plugin), each with its own store, and the wire between them. The `soot` CLI is a stub (data query, data insert against
-// a file), the runtime's work mail a fake in memory, `bbs` a fake that answers for the tickets of older builds.
-import { mkdtempSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+// a file), the runtime's work mail a fake in memory.
+import { readFileSync } from 'node:fs';
 import { fakeStore } from '../../small-business/tests/fake-store.mjs';
 import { world, ITEM, PAGE, T0 } from '../../small-business/tests/loop-world.mjs';
 import { LoopError } from '../tools/lib/base.mjs';
 import { run } from '../tools/loop.mjs';
-import { fakeBbs } from './fake-bbs.mjs';
 import { fakeFactory } from './fake-factory.mjs';
 import { RUNTIME, TOKEN, stubSoot } from './stub-soot.mjs';
 
@@ -19,7 +16,7 @@ export const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', imp
 export function machine({ env = {}, home, fetchImpl } = {}) {
   const w = { now: T0 };
   w.store = fakeStore({ clock: () => w.now, plugin, Refusal: LoopError });
-  w.env = { PATH: process.env.PATH, HOME: home ?? '/nonexistent-home', BABYSIT_HOME: mkdtempSync(join(tmpdir(), 'babysit-home-')), ...env };
+  w.env = { PATH: process.env.PATH, HOME: home ?? '/nonexistent-home', ...env };
   w.call = (name, input = {}, extra = {}) => run(name, { input, ...extra }, { store: w.store, now: w.now, env: w.env, ...(fetchImpl ? { fetchImpl } : {}) });
   w.rows = table => w.store.data[table];
   return w;
@@ -34,11 +31,11 @@ export async function server(env = {}, items = [ITEM.product]) {
   return { w, ref, refs, go: (id = ref) => w.call('overview_action', { op: 'go', id }, PAGE) };
 }
 
-/** The machine with the factory: its work mail, soot with a runtime token, and bbs for older builds. */
+/** The machine with the factory: its work mail, and soot with a runtime token. */
 export function mac(over = {}) {
-  const b = fakeBbs(), cli = stubSoot(), f = fakeFactory();
-  const w = machine({ env: { BBS_BIN: b.bin, LOOP_SOOT_BIN: cli.bin, SOOT_RUNTIME_URL: RUNTIME, SOOT_RUNTIME_TOKEN: TOKEN, ...over }, fetchImpl: f.fetch });
-  return { w, b, cli, f };
+  const cli = stubSoot(), f = fakeFactory();
+  const w = machine({ env: { PATH: cli.path, SOOT_RUNTIME_URL: RUNTIME, SOOT_RUNTIME_TOKEN: TOKEN, ...over }, fetchImpl: f.fetch });
+  return { w, cli, f };
 }
 
 /**

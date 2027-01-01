@@ -7,8 +7,6 @@ export class LoopError extends Error {
 }
 export const fail = (code, message) => { throw new LoopError(code, message); };
 
-/** An env this machine does not set: nothing to do, said quietly (the runtime reads it as `skipped`). */
-export const skippedFor = key => ({ ok: true, skipped: true, reason_code: 'optional_credential', key, notify: false, wake: false });
 
 export const { storage, wrap } = storageClient({ fail });
 export { eq, inList, getState, setState } from './plugin-storage.mjs';
