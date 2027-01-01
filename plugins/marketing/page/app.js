@@ -347,6 +347,19 @@ function viewBody(view, opts = {}, approvals = null) {
   if (Array.isArray(approvals)) body.approvals = approvals;
   return body;
 }
+/**
+ * Hôm nay and the header as the app kept them from the last read, or null. That read carried the approvals and the card
+ * count of its moment (`load`), so it is looked up with the ones kept beside it; an answer to another question is not this desk.
+ * @param {(name: string, input?: object) => any} cached `soot.cached`
+ */
+function keptDesk(cached) {
+  const asked = cached('approvals');
+  const approvals = asked ? compactApprovals(asked) : null, cards = cardCount(cached('team_waits'));
+  const kept = cached('view', { args: viewBody('today', { cards: cards ?? undefined, with_summary: true }, approvals) });
+  if (!kept?.summary || kept.error) return null;
+  const { summary, ...view } = kept;
+  return { view, summary, approvals, cards };
+}
 /** A page_action body: the op, its fields (undefined dropped) and the request id the receipt is kept under. */
 function actionBody(op, fields, rid) {
   /** @type {Record<string, any>} */
@@ -1008,7 +1021,7 @@ function setupFields(f) {
     channels,
   };
 }
-return { TZ, CHANNELS, CH, CHM, targetText, submitUrl, STAGES, TABS, FORMAT, WHO, whoText, piece, LANG, REQUEST_ID, ITEM_REF, local, dayDiff, when, day, hm, hoursSince, num, weekLabel, requestId, cardCount, compactApprovals, viewBody, actionBody, intentKey, output, unknownOutcome, errorText, validUrl, URL_HINT, communityKind, profileUrl, safeLink, statusText, tileText, blockerText, itemState, itemSub, planText, cellText, signInText, profileChoice, profileHint, tiktokHandle, bindToast, accountText, cellWhat, stepText, cadenceText, hubLine, posterLine, whyText, nodeLabel, NODE_ICON, stageLabel, shiftWeek, blocks, topLine, queryLine, inputText, nextWhy, NEED_LABEL, replyText, PRETEST_NEEDS, pretestText, KINDS, firstFormat, createProblem, createFields, siteUrl, setupProblem, setupFields };
+return { TZ, CHANNELS, CH, CHM, targetText, submitUrl, STAGES, TABS, FORMAT, WHO, whoText, piece, LANG, REQUEST_ID, ITEM_REF, local, dayDiff, when, day, hm, hoursSince, num, weekLabel, requestId, cardCount, compactApprovals, viewBody, keptDesk, actionBody, intentKey, output, unknownOutcome, errorText, validUrl, URL_HINT, communityKind, profileUrl, safeLink, statusText, tileText, blockerText, itemState, itemSub, planText, cellText, signInText, profileChoice, profileHint, tiktokHandle, bindToast, accountText, cellWhat, stepText, cadenceText, hubLine, posterLine, whyText, nodeLabel, NODE_ICON, stageLabel, shiftWeek, blocks, topLine, queryLine, inputText, nextWhy, NEED_LABEL, replyText, PRETEST_NEEDS, pretestText, KINDS, firstFormat, createProblem, createFields, siteUrl, setupProblem, setupFields };
 })();
 
 // ---- src/campaign-model.js ----
@@ -4508,7 +4521,17 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+/** Hôm nay as it was read last, drawn while the desk is read again. */
+function drawKept() {
+  const kept = soot.cached ? M.keptDesk(soot.cached) : null;
+  if (!kept || S.summary || S.tab !== 'today') return;
+  Object.assign(S, { approvals: kept.approvals, cards: kept.cards, summary: kept.summary });
+  S.views.today = kept.view;
+  renderMain();
+}
+
 renderMain();
+soot.ready(drawKept);
 // live: once ready, again whenever the app says data moved (an approval decided in Cần bạn), when shown again, and every minute.
 soot.live(() => load({ quiet: !!S.summary }), { every: 60000 });
 

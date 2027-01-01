@@ -86,7 +86,7 @@ export const text = (n) => (n.nodeType === 3 ? n.data : n.childNodes.map(text).j
  * handler(call) answers {mode: 'view'|'action'|'ask', input, opts} like the
  * kit's promises: view → output, action → {output}, ask → done state.
  */
-export function mount(script, handler, { fullscreen = true } = {}) {
+export function mount(script, handler, { fullscreen = true, kept = null } = {}) {
   const doc = { listeners: {}, activeElement: null, fullscreenEnabled: fullscreen };
   doc.documentElement = new Element(doc, 'html');
   doc.body = new Element(doc, 'body');
@@ -135,6 +135,9 @@ export function mount(script, handler, { fullscreen = true } = {}) {
     // The kit's level-3 file read: the handler answers {blob, type, size} or throws an Error with a code; it may call
     // opts.onprogress itself.
     media: (path, opts) => { calls.push({ mode: 'media', path, opts }); return track(Promise.resolve().then(() => handler({ mode: 'media', path, opts }))); },
+    // What the app kept from the last open of the page (`init.cached`): nothing, unless the test gives it.
+    ready: (fn) => { Promise.resolve().then(() => fn({})); },
+    cached: (name, value) => kept?.(name, value),
     live: (fn) => { live = fn; Promise.resolve().then(() => fn({ lists: [] })); return () => {}; },
   };
   const blobs = { made: [], revoked: [] };
