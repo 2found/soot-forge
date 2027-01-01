@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **product: the page is no longer minutes behind the factory.** While work is on its way, a page you open or leave open asks the factory by itself, at most every two minutes.
+
 ## 0.52.0 — 2027-01-01
 
 - **product: a page for the documents assistants answer customers from.** Under **Sản phẩm**, **Tài liệu** lists the shared collections, and you write, edit and remove documents there or take a web page by its address. The search takes a customer's own words and ranks as the assistants' search does. To set up: allow the plugin the key `DATA_POOL`, and give the Soot that serves the page write on the collections you edit.
