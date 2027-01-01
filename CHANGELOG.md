@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **small-business: the card of a draft goal names the goal.** With several teams there were as many cards of one name, "Duyệt 1 mục tiêu nháp".
+
 ## 0.55.0 — 2027-01-02
 
 - **voc: the ledger keeps the chat a note came from.** Each row names it as a link (`soot://conversation/<id>`), so the customer is answered in the

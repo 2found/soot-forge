@@ -21,11 +21,13 @@ export const changeGroup = goal => `sb:goal-changed:${safe(goal)}`;
 
 function draftsCard(drafts) {
   const ids = drafts.map(d => d.id).sort();
+  // One draft is named in the title: a person with several teams tells the cards apart without opening each.
+  const one = drafts.length === 1;
   const names = drafts.slice(0, 5).map(d => `- ${short(d.title, 90)} (${LABEL.level[d.level] ?? d.level})`);
   return {
     id: `${DRAFTS_GROUP}:${digest(ids)}`, group: DRAFTS_GROUP,
-    title: `Duyệt ${drafts.length} mục tiêu nháp`,
-    why: cut(`Các mục tiêu này chưa chạy cho tới khi bạn duyệt:\n${names.join('\n')}${drafts.length > 5 ? `\n… và ${drafts.length - 5} mục tiêu khác` : ''}\nMở trang Kinh doanh để duyệt hoặc bỏ từng cái.`, 1500),
+    title: one ? short(`Duyệt mục tiêu nháp: ${drafts[0].title}`, 200) : `Duyệt ${drafts.length} mục tiêu nháp`,
+    why: cut(`${one ? 'Mục tiêu' : 'Các mục tiêu'} này chưa chạy cho tới khi bạn duyệt:\n${names.join('\n')}${drafts.length > 5 ? `\n… và ${drafts.length - 5} mục tiêu khác` : ''}\nMở trang Kinh doanh để duyệt hoặc bỏ${one ? '' : ' từng cái'}.`, 1500),
     link: PAGE_LINK, link_label: 'Mở Kinh doanh',
     options: [{ id: 'seen', label: 'Đã xem', recommended: true }],
   };
