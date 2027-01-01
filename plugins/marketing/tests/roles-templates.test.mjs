@@ -37,10 +37,11 @@ test('the radar role cannot publish, post, claim, sign in or touch the CMS', () 
   for (const t of ['publish_bundle', 'cms_autopublish', 'claim', 'record', 'fail', 'due', 'item_save', 'video_brief', 'video_import']) assert.ok(plugin.roles.desk.tools.includes(t), t);
 });
 
-test('settings: the hub and the claim key are one value per workspace, the own key of a team is per team, all in the vault', () => {
+test('settings: the hub and the claim key are one value per workspace, in the vault; the own key of a team is a plain team key', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(plugin.settings).map(([k, s]) => [k, [s.sensitive, s.scope]])), {
-    MARKETING_HUB: [true, 'machine'], MARKETING_TEAM_HUB: [true, 'team'], MARKETING_CLAIM_KEY: [true, 'machine'],
+    MARKETING_HUB: [true, 'machine'], MARKETING_CLAIM_KEY: [true, 'machine'],
   });
+  assert.equal(plugin.needs.credentials.MARKETING_TEAM_HUB.optional, true);
   // Tools keep reading them as {{cred:KEY}}: the runtime resolves a declared setting from its vault item.
   for (const key of Object.keys(plugin.settings)) assert.ok(plugin.tools.some(t => JSON.stringify(t.run).includes(`{{cred:${key}}}`)), key);
 });

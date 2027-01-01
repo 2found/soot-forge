@@ -40,7 +40,7 @@ service that answers the same `soot/v1` tool calls works.
 hub: the hub decides which sites it writes for, which channels it queues and
 whether it may publish. Keep the machine's key a writer's, which cannot publish,
 and give a team that may publish its own key in `MARKETING_TEAM_HUB` (the same
-form, set per team): the release schedule, `cms_autopublish`, the desk and the
+form, a key of the team: in the app, or `soot credential set <team> MARKETING_TEAM_HUB`): the release schedule, `cms_autopublish`, the desk and the
 library use it, and no other team can. Tokens never go
 through chat and never ship in a template.
 

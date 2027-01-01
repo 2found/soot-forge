@@ -5,6 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.49.1 — 2027-01-01
+
+- marketing: the posting key of a team is a plain key of the team, not a plugin setting. The app could not save a secret setting of one team ("invalid runtime route"), and now the command line can set it too.
+
 ## 0.49.0 — 2027-01-01
 
 - **marketing: a team can have its own posting key.** The key of the blog hub was one for the whole machine, so either every team could publish or none could. A new setting per team, "Khoá đăng riêng của đội", is used by the release schedule, the automatic post, the desk and the library of that team. Left empty, nothing changes.

@@ -4122,7 +4122,7 @@
       },
       "MARKETING_TEAM_HUB": {
         "title": "Khoá đăng riêng của đội",
-        "description": "Khoá Máy chủ đăng bài chỉ của đội này; trống thì dùng khoá chung của máy.",
+        "description": "Cùng dạng với Máy chủ đăng bài, nhưng chỉ cho đội này: dùng khi đội được tự đăng lên trang của mình mà các đội khác thì không. Trống thì đội dùng khoá chung của máy.",
         "optional": true
       },
       "MARKETING_CLAIM_KEY": {
@@ -4165,13 +4165,6 @@
       "scope": "machine",
       "title": "Máy chủ đăng bài",
       "description": "Kết nối tới Máy chủ đăng bài của bạn (trang, kênh, quyền đăng). Một giá trị cho cả máy: mọi Soot dùng plugin này đọc cùng một khoá trong Kho khóa. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay."
-    },
-    "MARKETING_TEAM_HUB": {
-      "type": "string",
-      "sensitive": true,
-      "scope": "team",
-      "title": "Khoá đăng riêng của đội",
-      "description": "Cùng dạng với Máy chủ đăng bài, nhưng chỉ cho đội này: dùng khi đội được tự đăng lên trang của mình mà các đội khác thì không. Trống thì đội dùng khoá chung của máy."
     },
     "MARKETING_CLAIM_KEY": {
       "type": "string",
