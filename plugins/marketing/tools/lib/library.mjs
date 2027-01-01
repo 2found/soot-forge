@@ -295,13 +295,16 @@ export async function library_scan(input, { store, env, now, team, fetch: fetchI
   const { fresh, added, changed, removed } = await refreshIndex(store, lr.root, now, team);
   // U10: hub drafts of the team's site that no library item names show as "chưa có tệp".
   const hubOnly = [];
+  let drafts = { live: [], renewed: [] };
   if (hubBinding(env).ok && input?.hub !== false) {
     const { hub_site: site } = await loadSetup(lr.root, team);
     const named = new Set(fresh.filter(r => r.kind === 'item').flatMap(r => (r.meta.langs ?? []).map(l => `${l.site}/${l.slug}`)));
     const res = await hubCall(env, 'cms_list', { site, limit: 50 }, { fetchImpl, soot });
     for (const post of res.ok ? res.data.posts ?? [] : []) if (!named.has(`${site}/${post.slug}`)) hubOnly.push({ site, slug: post.slug, title: post.title, status: post.status });
+    // Loaded here: that file writes items with this one's putItem.
+    if (res.ok) drafts = await (await import('./hub-drafts.mjs')).followHubDrafts(store, lr.root, fresh.filter(r => r.kind === 'item'), res.data.posts ?? [], { site, env, now, fetchImpl, soot });
   }
-  return { ok: true, files: fresh.length, added, changed, removed, hub_only: hubOnly.slice(0, 50), hub_only_count: hubOnly.length, notify: false, wake: false };
+  return { ok: true, files: fresh.length, added, changed, removed, now_live: drafts.live, links_renewed: drafts.renewed, hub_only: hubOnly.slice(0, 50), hub_only_count: hubOnly.length, notify: false, wake: false };
 }
 
 /** Refresh the index rows from disk (no hub). */

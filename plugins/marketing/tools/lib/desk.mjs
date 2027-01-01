@@ -667,7 +667,7 @@ async function itemView(W, input, { env, fetchImpl, soot, store }) {
     if (W.root && it.files && l.file) { try { body = (await readText(W.root, `${it.dir}/${l.file}`)).replace(FRONT, '').trim(); from = 'file'; } catch { body = null; } }
     if (body === null && W.hub.bound && l.site) {
       const r = await hubCall(env, 'cms_read', { site: l.site, slug: l.slug }, { fetchImpl, soot });
-      if (r.ok) { body = r.data.body_markdown ?? null; from = 'hub'; l.preview_url = l.preview_url ?? r.data.preview_url ?? null; l.hub = { ...(l.hub ?? {}), revision: r.data.revision, status: r.data.status }; }
+      if (r.ok) { body = r.data.body_markdown ?? null; from = 'hub'; l.preview_url = r.data.preview_url ?? l.preview_url ?? null; l.hub = { ...(l.hub ?? {}), revision: r.data.revision, status: r.data.status }; }
     }
     out.langs.push({ lang: l.lang, title: l.title ?? null, summary: l.summary ?? null, body, from, words: body ? body.split(/\s+/).filter(Boolean).length : null, site: l.site, slug: l.slug, revision: l.hub?.revision ?? l.revision ?? null, status: l.hub?.status ?? l.status ?? null, url: l.hub?.url ?? null, preview: l.preview_url ?? null });
   }

@@ -5,6 +5,11 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.47.2 — 2027-01-01
+
+- **marketing: a post already live is not offered for approval again.** A blog post published from the hub's own page stayed a draft in the library, so each approval run was given it once more. The half-hourly library scan now marks it live, and a later edit of that post saves instead of failing on its revision.
+- **marketing: the preview link on an approval card opens.** The hub signs a link for a week; the links of waiting drafts are renewed each day.
+
 ## 0.47.1 — 2027-01-01
 
 - **librarian: a scheduled sweep finishes what it opens.** It takes at most three unanswered questions, the oldest first, and closes each before the next. With ten open it read them all, ran out of tool calls and closed none.
