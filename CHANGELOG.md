@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.46.0 — 2027-01-01
+
 - **marketing: a picture post is made in a minute, with no factory.** `slides_make` draws 2 to 12 slides (TikTok photo mode) from their words on any machine, keeps text clear of TikTok's buttons, sets it as large as it fits, and refuses a slide that holds too much by its number. With `ffmpeg` it also makes one short video of them. Nothing is posted.
 - **marketing: a Video tab.** Every video and picture post by its cover: waiting for you, being made, queued, posted with its views. Filter by channel; swipe the pictures in the sheet.
 - **marketing: a video can be deleted for good**, its files and unsent posts with it. Only on the desk, with two presses. One that went out keeps its post and its numbers.
