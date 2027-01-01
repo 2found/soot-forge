@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { open } from '../../small-business/tests/page-dom.mjs';
 import { PAGE, world } from './world.mjs';
 
-async function page(w = world()) {
-  const p = await open('../product/page', { view: () => w.view(), act: input => w.tool('product_action', JSON.parse(JSON.stringify(input)), PAGE) });
-  const type = (id, text) => { const n = p.body.all.find(x => x.id === `f-${id}`); n.value = text; for (const f of n.on.input) f({}); };
+async function page(w = world(), more = {}) {
+  const p = await open('../product/page', { view: () => w.view(), act: input => w.tool('product_action', JSON.parse(JSON.stringify(input)), PAGE), ...more });
+  const type = (id, text) => { const n = p.body.all.find(x => x.id === `f-${id}`); n.value = text; for (const f of n.on.input ?? n.on.change) f({}); };
   return { ...p, w, type };
 }
 
@@ -31,4 +31,27 @@ test('a repository is asked for from the page', async () => {
   const p = await page();
   await p.press('Kho mã'); await p.press('Nối kho mã'); p.type('source', 'https://git.example/shop/web'); await p.press('Nối với xưởng');
   assert.doesNotMatch(p.text('state'), /Chưa lưu/);
+});
+
+test("the team's only repository goes with the item, in one line, opened wide or written out by the assistant", async () => {
+  const p = await page(world(), { ask: async () => ({ state: 'done', reply: { data: { title: 'Ba', detail: 'Rõ', done_when: ['Thấy'], questions: [] } } }) }), { w } = p;
+  await p.press('Kho mã'); await p.press('Nối kho mã'); p.type('source', 'https://git.example/shop/web'); await p.press('Nối với xưởng');
+  await p.press('Phiên bản');
+  const place = (await w.view()).repos[0].place;
+  await p.press('Thêm việc'); p.type('title', 'Một'); await p.press('Lưu');
+  await p.press('Thêm việc'); p.type('title', 'Hai'); await p.press('Thêm chi tiết'); await p.press('Lưu');
+  await p.press('Thêm việc'); p.type('title', 'x'); await p.press('Nhờ trợ lý viết rõ'); await p.press('Lưu');
+  await p.press('Thêm việc'); p.type('title', 'Bốn'); await p.press('Thêm chi tiết'); p.type('repo', ''); await p.press('Lưu');
+  assert.deepEqual(w.store.data.items.map(i => [i.title, i.repo]), [['Một', place], ['Hai', place], ['Ba', place], ['Bốn', null]]);
+});
+
+test('a repository with no version tag says where the count begins, and a connection that lacks only its watch leads to Cần bạn', async () => {
+  const p = await page(), { w } = p, tell = body => w.event('release', { place: 'shop', repo: 'acme/shop', settings: { flow: 'trunk', base: 'main', production: 'main', merge: 'auto', approve: 'ask', by: 'local', when: 'manual', version: 'semver', tag: 'v' }, ...body });
+  await w.event('factory', { places: [], asks: [] }); await tell({ next: { version: '0.1.0', state: 'gathering', changes: [{ line: 'chore: x' }] } });
+  await p.reload(); await p.press('Kiểm tra lại');
+  assert.match(p.body.textContent, /Còn một bước.*Mở Cần bạn/s);
+  await w.tool('items_watch'); await p.reload(); await p.press('Phát hành');
+  assert.match(p.body.textContent, /Xưởng chưa phát hành lần nào.*đếm từ 0\.1\.0/s);
+  await tell({ live: { version: '1.0.0' }, next: { version: '1.0.1', state: 'gathering', changes: [{ line: 'chore: x' }] } }); await w.tool('items_watch'); await p.reload(); await p.press('Phát hành');
+  assert.doesNotMatch(p.body.textContent, /đếm từ|Còn một bước/);
 });

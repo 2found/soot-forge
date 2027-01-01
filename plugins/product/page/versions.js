@@ -53,6 +53,8 @@ function row(i) {
 const rows = list => el('ul', { class: 'rows' }, ...list.map(row));
 
 // ---------- forms ----------
+/** Every field shows: the team's only repository is then a choice the person sees and can take away. */
+const widen = d => { if (!S.wide && !S.form.ref && CODE.includes(d.kind)) d.repo ||= d.only; S.wide = true; };
 /** The team's assistant writes the request out: how it is now, what is wanted, and how to tell it is done. It fills the form; only the
  *  owner saves or gives it. What it still has to know stands under the fields. */
 async function help() {
@@ -66,7 +68,7 @@ async function help() {
     else {
       const asks = text(r?.questions);
       for (const [k, max] of [['title', 140], ['detail', 4000], ['done_when', 1000]]) if (text(r?.[k])) d[k] = text(r[k]).slice(0, max);
-      d.said = asks ? `Trợ lý cần bạn nói thêm. Viết vào “Nói rõ hơn” rồi bấm lại:\n${asks}` : r ? '' : text(out?.reply?.text); S.wide = true;
+      d.said = asks ? `Trợ lý cần bạn nói thêm. Viết vào “Nói rõ hơn” rồi bấm lại:\n${asks}` : r ? '' : text(out?.reply?.text); widen(d);
       say('Trợ lý đã viết xong. Xem lại, sửa nếu cần, rồi giao.');
     }
   } catch (e) { say(e?.code === 'unsupported' ? 'Soot trên máy này còn bản cũ nên chưa nhờ được trợ lý từ đây.' : 'Trợ lý chưa viết được. Thử lại sau, hoặc tự ghi thêm chi tiết.', true); }
@@ -87,7 +89,7 @@ function itemForm() {
     S.draft.said ? el('div', { class: 'ask', role: 'status' }, el('p', { class: 'small raw' }, S.draft.said)) : null,
     el('div', { class: 'buttons' }, isNew || EDITABLE.includes(S.draft.state) ? button('Lưu và giao xưởng', 'primary', () => save(true)) : null, button('Lưu', '', () => save(false)),
       ...can(button(S.helping ? 'Trợ lý đang viết…' : 'Nhờ trợ lý viết rõ', '', help, S.helping ? { disabled: true } : {})),
-      S.wide ? null : button('Thêm chi tiết', 'quiet', () => { S.wide = true; ui.draw(); }), cancel()));
+      S.wide ? null : button('Thêm chi tiết', 'quiet', () => { widen(S.draft); ui.draw(); }), cancel()));
 }
 const openVersion = v => openForm('version', v?.id, { name: '', goal: '', target: '', ...v }, { focus: 'name' });
 function versionForm() {

@@ -5,9 +5,14 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.45.0 — 2027-01-01
+
 - **product-loop asks for four settings less.** `BBS_BIN`, `BABYSIT_HOME`, `LOOP_SOOT_BIN` and `LOOP_SOOT_CONFIG` are gone: nothing needs them since the factory builds, and a machine no longer shows *cần xem lại* for them. `soot` is found on `PATH`. The tool `ai_use` is gone too; Cài đặt › AI và chi phí shows each team's use.
 - **product-loop: a build from before the factory is not followed any more.** One that is still open is shown as stopped, and *Thử lại* gives it to the factory.
 - **marketing: videos can be ordered from a factory on another machine.** `video_brief {send: true, to: "team:<id>@<machine>"}` sends the briefs there, for TikTok accounts. The file stays on that machine; the finished video is on the Marketing desk as one to post by hand, with its caption, the comment to pin, where the file is, and a button to the factory's work. You are told once. `video_job` now reads the marketing folder (`MARKETING_ROOT`).
+- **product: the team's only repository stays with the item.** Opening *Thêm chi tiết* or *Nhờ trợ lý viết rõ* used to drop it, and the item went to the factory without one.
+- **product: a repository with no version tag says where the count begins**, and where to type the number customers already use before the first release.
+- **product: when only the repeat that asks the factory is missing**, the page leads to its card in Cần bạn.
 
 ## 0.44.1 — 2027-01-01
 
