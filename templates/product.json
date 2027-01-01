@@ -30,23 +30,28 @@
   "jobs": [
     {
       "vi": "Mỗi tối: khách hôm nay nói gì",
-      "en": "Every evening: what customers said today"
+      "en": "Every evening: what customers said today",
+      "run": "voc/digest-daily"
     },
     {
       "vi": "Thứ hai, thứ năm: tìm câu trả lời còn thiếu",
-      "en": "Monday and Thursday: find the answers still missing"
+      "en": "Monday and Thursday: find the answers still missing",
+      "run": "librarian/gaps-sweep"
     },
     {
       "vi": "Thứ hai: tuần rồi ra sao và việc đáng làm",
-      "en": "Monday: how last week went and what is worth doing"
+      "en": "Monday: how last week went and what is worth doing",
+      "run": "small-business/monday-pulse"
     },
     {
       "vi": "Thứ hai: một bài blog nháp",
-      "en": "Monday: one draft blog post"
+      "en": "Monday: one draft blog post",
+      "run": "marketing/blog-week"
     },
     {
       "vi": "10 phút một lần: trang còn chạy không",
-      "en": "Every 10 minutes: is the site up"
+      "en": "Every 10 minutes: is the site up",
+      "run": "health/health-watch"
     }
   ],
   "setup": [

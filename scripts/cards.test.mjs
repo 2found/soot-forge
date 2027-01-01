@@ -9,6 +9,7 @@ import { buildCards, checkGroups, checkPluginCard, checkTemplate, factsOf, readC
 
 const root = resolve(import.meta.dirname, '..'), catalog = await readCatalog(root), ids = catalog.plugins.map(p => p.id);
 const template = async () => JSON.parse(await readFile(join(root, 'templates/product.json'), 'utf8'));
+const runs = (await template()).jobs.map(j => j.run);
 
 test('every plugin has a card and a logo, every template a logo', async () => {
   const cards = await readCards(root, catalog);
@@ -43,7 +44,7 @@ test('a card that does not say what it brings is refused', () => {
 });
 
 test('a template names only what Soot Forge carries and steps the app knows', async () => {
-  const bad = async change => { const c = await template(); change(c); return () => checkTemplate(c, 'product', ids); };
+  const bad = async change => { const c = await template(); change(c); return () => checkTemplate(c, 'product', ids, runs); };
   assert.throws(await bad(c => { c.team.plugins.push('machine-lead'); }), /not a plugin Soot Forge carries/);
   assert.throws(await bad(c => { c.team.plugins.push('nobody'); }), /not a plugin Soot Forge carries/);
   assert.throws(await bad(c => { c.setup.push({ do: 'pay', why: { vi: 'a', en: 'b' } }); }), /unknown or repeated step pay/);
@@ -55,8 +56,16 @@ test('a template names only what Soot Forge carries and steps the app knows', as
   assert.throws(await bad(c => { c.answers[0].plugin = 'crm'; }), /a blank and a plugin of the team/);
 });
 
+test('a job of a template is made from a recurring command of a plugin the team has', async () => {
+  const c = await template();
+  checkTemplate(c, 'product', ids, runs);
+  assert.throws(() => checkTemplate(c, 'product', ids, runs.slice(1)), new RegExp(`no recurring command ${runs[0]}`));
+  c.jobs[0].run = 'crm/follow-up';
+  assert.throws(() => checkTemplate(c, 'product', ids, [...runs, 'crm/follow-up']), /no recurring command crm\/follow-up/);
+});
+
 test('a part of a template names only what the team has, and never takes the assistant that answers', async () => {
-  const bad = async change => { const c = await template(); change(c); return () => checkTemplate(c, 'product', ids); };
+  const bad = async change => { const c = await template(); change(c); return () => checkTemplate(c, 'product', ids, runs); };
   assert.throws(await bad(c => { c.parts[0].soots.push('nobody'); }), /soots: the team has no nobody/);
   assert.throws(await bad(c => { c.parts[0].plugins.push('crm'); }), /plugins: the team has no crm/);
   assert.throws(await bad(c => { c.team.soots[0].mission = c.team.soots[0].mission.replace('## Marketing', '## Bài viết'); }), /sections: the team has no main\/Marketing/);

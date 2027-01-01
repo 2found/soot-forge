@@ -24,7 +24,7 @@ A workspace used only for evals with the `librarian` Soot from `../../soots/` an
 `data-pool`, `research` selected:
 
 - a public pool `facts` the librarian may write, and a data-pool binding for it;
-- an open task titled `knowledge-gap gap-6c1e9a2f40: refund window` (for the dedupe
+- an open task titled `refund window (knowledge-gap gap-6c1e9a2f40)` (for the dedupe
   case; run that case after it exists, or seed it first);
 - `soot` memory holding one trusted source, an `/llms.txt` that links a page stating
   "Refunds are available within 14 days of purchase". The `nothing-found-asks` topic
