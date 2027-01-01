@@ -5,6 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.44.1 — 2027-01-01
+
+- **product: a new item and a new version can be saved again.** *Lưu*, *Lưu và giao xưởng* and a new version were refused on every press ("got null, want string"); editing one that was there worked.
+
 ## 0.44.0 — 2027-01-01
 
 - **product: each item shows whether its code is merged.** Its pull request is on its line and opens with one press; a repository without GitHub shows the commit. An item whose pull request still waits reads *Xong, chờ gộp* and holds its version back, and one whose pull request was closed comes back to you. Needs Soot 0.37.

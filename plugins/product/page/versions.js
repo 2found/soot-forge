@@ -76,7 +76,7 @@ function itemForm() {
   const isNew = !S.form.ref, save = toFactory => {
     const { kind, title, detail, done_when, version, only } = S.draft, repo = S.draft.repo || (isNew && !S.wide && CODE.includes(kind) ? only : '');
     if (!title.trim()) { say('Ghi việc cần làm trước đã.', true); return $('f-title').focus(); }
-    return act({ op: isNew ? 'add' : 'edit', ref: S.form.ref, send: toFactory, item: { kind, title: title.trim(), detail, done_when, repo: repo || null, version: version || null } }, toFactory ? 'Đã giao xưởng.' : 'Đã lưu.');
+    return act({ op: isNew ? 'add' : 'edit', ...(isNew ? {} : { ref: S.form.ref }), send: toFactory, item: { kind, title: title.trim(), detail, done_when, repo: repo || null, version: version || null } }, toFactory ? 'Đã giao xưởng.' : 'Đã lưu.');
   };
   return el('div', { class: `form ${isNew ? 'card' : ''}` },
     field('title', 'Việc cần làm', 'input', { maxlength: '140', placeholder: 'Ví dụ: chọn nhạc nền cho thiệp' }),
@@ -94,7 +94,7 @@ function versionForm() {
   const id = S.form.ref, next = S.data.repos.filter(r => r.factory?.next?.version), save = () => {
     const { name, goal, target } = S.draft;
     if (!name.trim()) { say('Đặt tên phiên bản trước đã.', true); return $('f-name').focus(); }
-    return act({ op: id ? 'version_edit' : 'version_add', id, version: { name: name.trim(), goal: (goal ?? '').trim(), target: target || null } }, 'Đã lưu phiên bản.');
+    return act({ op: id ? 'version_edit' : 'version_add', ...(id ? { id } : {}), version: { name: name.trim(), goal: (goal ?? '').trim(), target: target || null } }, 'Đã lưu phiên bản.');
   };
   return el('div', { class: 'form card' }, el('div', { class: 'pair' }, field('name', 'Tên phiên bản', 'input', { maxlength: '40', placeholder: '1.24' }), field('target', 'Muốn ra ngày', 'input', { type: 'date' })),
     field('goal', 'Người dùng được gì', 'input', { maxlength: '160' }), next.length ? el('p', { class: 'small muted' }, `Đây là kế hoạch của bạn. Số bản thật do xưởng tính lúc phát hành, bản kế tiếp dự kiến là ${next.map(r => (next.length > 1 ? `${r.place} ${r.factory.next.version}` : r.factory.next.version)).join(', ')}.`) : null,
