@@ -85,13 +85,17 @@ export function checkPluginCard(card, id, commands, groups) {
   if (named.join() !== [...commands].sort().join()) throw new Error(`${at}.jobs must name every recurring command: ${commands.join(', ') || 'none'}`);
 }
 
-export function checkTemplate(card, id, plugins) {
+export function checkTemplate(card, id, plugins, commands = []) {
   const at = `templates/${id}.json`;
   plain(card, at, ['id', 'order', 'name', 'line', 'gives', 'jobs', 'setup', 'answers', 'parts', 'start', 'team'], ['id', 'order', 'name', 'line', 'gives', 'setup', 'team']);
   if (!Number.isInteger(card.order) || card.order < 1) throw new Error(`${at}.order: its place in the list, from 1`);
   if (!identifier.test(id) || card.id !== id) throw new Error(`${at}: id must be the file's name`);
   both(card.name, 40, `${at}.name`); both(card.line, 90, `${at}.line`); lines(card.gives, 4, 110, `${at}.gives`);
-  if (card.jobs !== undefined) lines(card.jobs, 6, 70, `${at}.jobs`);
+  if (card.jobs !== undefined) {
+    lines(card.jobs.map(({ run, ...words }) => words), 6, 70, `${at}.jobs`);
+    // The plugin command the app makes the task from, so it runs from the team's first minute.
+    card.jobs.forEach(({ run }, i) => { if (run !== undefined && !(typeof run === 'string' && card.team.plugins.some(ref => ref.split(':')[0] === run.split('/')[0]) && commands.includes(run))) throw new Error(`${at}.jobs[${i}].run: no recurring command ${run} of the team's plugins`); });
+  }
   if (!Array.isArray(card.setup) || !card.setup.length || card.setup.length > SETUP.length) throw new Error(`${at}.setup: 1 to ${SETUP.length} steps`);
   card.setup.forEach((s, i) => {
     plain(s, `${at}.setup[${i}]`, ['do', 'why', 'optional'], ['do', 'why']); both(s.why, 160, `${at}.setup[${i}].why`);
@@ -185,7 +189,7 @@ export async function readCards(root, catalog, directories = {}) {
   const templates = [];
   for (const file of (await readdir(join(root, 'templates'))).filter(f => f.endsWith('.json')).sort()) {
     const id = file.slice(0, -5), card = JSON.parse(await readFile(join(root, 'templates', file), 'utf8'));
-    checkTemplate(card, id, ids);
+    checkTemplate(card, id, ids, Object.entries(plugins).flatMap(([plugin, c]) => Object.keys(c.jobs ?? {}).map(name => `${plugin}/${name}`)));
     for (const a of card.answers ?? []) { const s = settings[a.plugin][a.setting]; if (s?.scope !== 'team' || s.sensitive) throw new Error(`templates/${file}.answers: ${a.plugin} has no team setting ${a.setting}`); }
     templates.push({ ...card, logo: await logo(root, `team-${id}`) }); used.add(`team-${id}.svg`);
   }

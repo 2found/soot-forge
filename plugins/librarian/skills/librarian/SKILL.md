@@ -26,7 +26,8 @@ or call a tool. Never try to identify the asker.
 - It exists and is `done`: search the pool for the document id in its last note
   (`data-pool_query` `search`). If the fact is there, stop. If not (the document was
   removed or changed), reopen it with `update` status `todo` and a note, and go on.
-- No task: `create` one in your own scope with title `knowledge-gap <key>: <topic>`
+- No task: `create` one in your own scope with title `<topic> (knowledge-gap <key>)`,
+  the topic in the person's language because they read it in their task list,
   and in `detail` the question as asked and the pools searched. Set status `doing`.
 
 Then `task` `list` with `query` "knowledge-gap" and read the other open ones. When one

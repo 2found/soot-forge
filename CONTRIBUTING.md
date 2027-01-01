@@ -90,8 +90,8 @@ What the Soot app shows before a person installs anything. Both are words and dr
   presses, and that press grants no more than they say.
 - **A logo** is 48 by 48: a rounded square in one colour and a white mark. Shapes only: no script, text, style,
   picture or link. The app shows it as an image from 20 px up, so keep the mark simple.
-- **A team template** is `templates/<id>.json` and `cards/logos/team-<id>.svg`. `order` is its place in the list; `gives` and `jobs` read as in a
-  card; `setup` is what the app asks once the team is there, in order: `documents`, `task`, `channel` or
+- **A team template** is `templates/<id>.json` and `cards/logos/team-<id>.svg`. `order` is its place in the list; `gives` reads as in a
+  card; `jobs` are the recurring tasks it brings, each with `run`, the command it is made from (`voc/digest-daily`): the app starts them with the team; `setup` is what the app asks once the team is there, in order: `documents`, `task`, `channel` or
   `connection` (its words and plugins are asked for without being named), each with its `why`, and `optional: true` when the team works without it. `team` is what a team
   file holds. A team is one product with every plugin it needs: a template never stands for one kind of job (support,
   sales, finance). Write a blank such as `(tên sản phẩm)` where the person's own words go.
