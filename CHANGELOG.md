@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.50.0 — 2027-01-01
+
 - **product: a repository says whether its RELEASE.md has the same git and release settings,** or has others that wait for your yes. It needs a Soot that reads them there.
 - **product: work an assistant proposed and you gave to the factory is yours.** The factory took it for a stranger's, so it had no
   network there and could never pass a check that installs libraries.
