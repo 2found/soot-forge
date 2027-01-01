@@ -3,16 +3,18 @@
 // identity-free. Routing and closing are code (lib/rules.mjs), not a model's call per row.
 import { pathToFileURL } from 'node:url';
 import {
-  LedgerError, fail, KINDS, SEVERITIES, ROUTES, NO_TEAM, normRef, normAnswered, normDecision, normSeverity, mergeTags,
+  LedgerError, fail, KINDS, SEVERITIES, ROUTES, NO_TEAM, normRef, normChat, chatLink, normAnswered, normDecision, normSeverity, mergeTags,
   routeOf, decisionOf, closeOf, scrub, iso, localDay, zoneOf, addDays, isDay,
 } from './lib/rules.mjs';
 import { storage, eq, gte, lte, readPluginFile, writePluginFile } from './lib/store.mjs';
 
 const T = 'ledger';
 const text = (v, max) => String(v ?? '').trim().slice(0, max);
-const BRIEF = ['ref', 'day', 'kind', 'severity', 'status', 'route', 'decision', 'answered', 'summary', 'repeats', 'duplicate_of', 'tags'];
+const BRIEF = ['ref', 'day', 'kind', 'severity', 'status', 'route', 'decision', 'answered', 'chat', 'summary', 'repeats', 'duplicate_of', 'tags'];
 const brief = (row, full = false) => Object.fromEntries((full ? [...BRIEF, 'contact', 'detail', 'close_reason', 'closed_at', 'raised_at'] : BRIEF)
-  .filter(k => row[k] !== undefined && row[k] !== null && row[k] !== '').map(k => [k, row[k]]));
+  .filter(k => row[k] !== undefined && row[k] !== null && row[k] !== '').map(k => [k, k === 'chat' ? chatLink(row[k]) : row[k]]));
+/** A repeat's line on its original: where that customer is answered (the chat), and the contact they left. */
+const repeatLine = row => `+ ${[`${row.ref} ${row.day}`, chatLink(row.chat), row.contact].filter(Boolean).join(' · ')}: ${row.summary}`;
 
 /** A closing reason turned into the columns it sets. */
 const closing = (reason, now) => (reason ? { status: 'done', close_reason: reason, closed_at: iso(now) } : {});
@@ -31,7 +33,7 @@ export async function ledger_file(input, { store, now, team, zone }) {
     summary,
     ...(SEVERITIES.includes(input.severity) ? { severity: input.severity } : {}),
   };
-  const detail = text(input.detail, 4000), contact = text(input.contact, 200);
+  const detail = text(input.detail, 4000), contact = text(input.contact, 200), chat = normChat(input.chat);
   const answered = normAnswered(input.answered), decision = normDecision(input.decision);
   const existing = await store.one(T, [eq('ref', ref)]);
 
@@ -39,7 +41,7 @@ export async function ledger_file(input, { store, now, team, zone }) {
     // A re-sent note: the same row, never a second one, and no second voc row.
     const merged = {
       ...existing, ...given,
-      ...(detail ? { detail } : {}), ...(contact ? { contact } : {}), ...(answered ? { answered } : {}),
+      ...(detail ? { detail } : {}), ...(contact ? { contact } : {}), ...(chat ? { chat } : {}), ...(answered ? { answered } : {}),
       ...(decision ? { decision } : {}),
       tags: mergeTags(existing.tags, input.tags),
     };
@@ -49,14 +51,14 @@ export async function ledger_file(input, { store, now, team, zone }) {
     const raise = merged.route === 'founder' && merged.status !== 'done' && !reason && !existing.raised_at;
     const set = {
       ...given, route: merged.route, decision: merged.decision, tags: merged.tags,
-      ...(detail ? { detail } : {}), ...(contact ? { contact } : {}), ...(answered ? { answered } : {}),
+      ...(detail ? { detail } : {}), ...(contact ? { contact } : {}), ...(chat ? { chat } : {}), ...(answered ? { answered } : {}),
       ...closing(reason, now), ...(raise ? { raised_at: iso(now) } : {}),
     };
     await store.update(T, existing.id, set);
     return answer({ ...existing, ...set }, { refiled: true, voc: 'already', founder_need: raise });
   }
 
-  const theme = scrub(input.theme);
+  const theme = scrub(chat ? String(input.theme ?? '').replaceAll(chat, '') : input.theme);
   if (theme.length < 3) fail('invalid_input', 'theme is the voc line for a new note: the theme in your own words, with no name, contact, id or quote.');
   let original = null;
   if (input.same_as) {
@@ -67,7 +69,7 @@ export async function ledger_file(input, { store, now, team, zone }) {
   }
   const row = {
     ref, day, severity: 'thuong', ...given,
-    answered, contact: contact || null, detail: detail || null,
+    answered, chat: chat || null, contact: contact || null, detail: detail || null,
     tags: mergeTags(input.tags, contact ? 'has-contact' : 'no-contact'),
     repeats: 0, status: 'open',
     duplicate_of: original?.ref ?? null,
@@ -84,8 +86,7 @@ export async function ledger_file(input, { store, now, team, zone }) {
   }
   await store.insert(T, row);
   if (original) {
-    const line = `+ ${ref} ${day}${contact ? ` · ${contact}` : ''}: ${summary}`;
-    await store.update(T, original.id, { detail: [original.detail, line].filter(Boolean).join('\n').slice(-8000), repeats: Number(original.repeats ?? 0) + 1 });
+    await store.update(T, original.id, { detail: [original.detail, repeatLine(row)].filter(Boolean).join('\n').slice(-8000), repeats: Number(original.repeats ?? 0) + 1 });
   }
   let voc = 'recorded';
   try { await store.insert('voc', { product: row.product, kind: row.kind, summary: theme, created: iso(now) }); }
@@ -94,22 +95,25 @@ export async function ledger_file(input, { store, now, team, zone }) {
 }
 
 function answer(row, extra) {
+  const chat = chatLink(row.chat);
   const next = extra.founder_need
-    ? 'Founder need: include this ref in the ONE report_blocker at the end of the run.'
+    ? `Founder need: include this ref in the ONE report_blocker at the end of the run${chat ? `, with its chat ${chat}: the customer is answered there, not by email` : ''}.`
     : row.route === 'founder' && row.status === 'open' ? 'Founder item already raised: do not raise it again.'
       : row.route === 'engineering' ? 'Engineering backlog: its voc bug row is the backlog entry; never a founder need.'
-      : row.status === 'done' ? 'Closed.' : 'Open: the customer still waits for an answer.';
+      : row.status === 'done' ? 'Closed.' : `Open: the customer still waits for an answer${chat ? ` in ${chat}` : ''}.`;
   return { ok: true, ref: row.ref, status: row.status, route: row.route, ...(row.decision ? { decision: row.decision } : {}),
-    ...(row.close_reason ? { close_reason: row.close_reason } : {}), ...(row.duplicate_of ? { duplicate_of: row.duplicate_of } : {}), ...extra, next };
+    ...(chat ? { chat } : {}), ...(row.close_reason ? { close_reason: row.close_reason } : {}), ...(row.duplicate_of ? { duplicate_of: row.duplicate_of } : {}), ...extra, next };
 }
 
-/** Change one row by ref: close or reopen it, add a line or tags, set the decision, severity or what the customer heard. */
+/** Change one row by ref: close or reopen it, add a line or tags, name its chat, set the decision, severity or what the customer heard. */
 export async function ledger_update(input, { store, now, zone }) {
   const ref = normRef(input.ref);
   const row = await store.one(T, [eq('ref', ref)]);
   if (!row) fail('not_found', `No ledger row ${ref}.`);
   const set = {};
   if (input.note) set.detail = [row.detail, `${localDay(now, zone)}: ${text(input.note, 600)}`].filter(Boolean).join('\n').slice(-8000);
+  const chat = normChat(input.chat);
+  if (chat) set.chat = chat;
   if (input.tags) set.tags = mergeTags(row.tags, input.tags);
   if (SEVERITIES.includes(input.severity)) set.severity = input.severity;
   if (input.answered !== undefined) set.answered = normAnswered(input.answered);
@@ -155,7 +159,7 @@ export async function ledger_merge(input, { store, now, zone }) {
     // Repeats of a merged row now point at the original, never at another repeat.
     for (const child of await store.query(T, [eq('duplicate_of', row.ref)], { limit: 500 })) await store.update(T, child.id, { duplicate_of: ref });
     repeats += Number(row.repeats ?? 0) + 1;
-    lines.push(`+ ${row.ref} ${row.day}${row.contact ? ` · ${row.contact}` : ''}: ${row.summary}`);
+    lines.push(repeatLine(row));
     await store.update(T, row.id, {
       status: 'done', close_reason: 'duplicate', closed_at: row.closed_at ?? iso(now), duplicate_of: ref, repeats: 0,
       detail: [`Repeat of ${ref}.`, row.detail].filter(Boolean).join('\n').slice(0, 8000),

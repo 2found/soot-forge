@@ -61,6 +61,31 @@ test('a note the customer already got the full answer to closes at once; its voc
   assert.equal(s.rows('ledger')[0].day, '2026-12-12');
 });
 
+test('a note keeps the chat it came from, and every answer gives it back as a link', async () => {
+  const s = fakeStore(), link = 'soot://conversation/c1f0.web-7';
+  const out = await call(s, 'ledger_file', note({ ref: 'FB-C1', kind: 'complaint', answered: 'no', decision: 'money', contact: 'a@b.com', chat: 'c1f0.web-7 · channel web · tenant t1', theme: 'Charged twice in c1f0.web-7' }));
+  assert.equal(s.rows('ledger')[0].chat, 'c1f0.web-7');
+  assert.equal(out.chat, link);
+  assert.ok(out.founder_need && out.next.includes(link), out.next);
+  assert.equal(s.rows('voc')[0].summary, 'Charged twice in', 'the chat never reaches the shared table');
+  const again = await call(s, 'ledger_file', note({ ref: 'FB-C1', kind: 'complaint', answered: 'no', decision: 'money' }));
+  assert.equal(again.chat, link, 'a re-sent note without the line keeps its chat');
+  assert.equal((await call(s, 'ledger_query', {})).rows[0].chat, link);
+
+  await call(s, 'ledger_file', note({ ref: 'FB-C2', kind: 'complaint', answered: 'no', chat: link.replace('c1f0', 'c2'), same_as: 'FB-C1' }));
+  assert.match(s.rows('ledger')[0].detail, /\+ FB-C2 2026-12-12 · soot:\/\/conversation\/c2\.web-7: /);
+});
+
+test('a row without a chat says none, and ledger_update names it later; a chat that is no id is refused', async () => {
+  const s = fakeStore();
+  const out = await call(s, 'ledger_file', note({ ref: 'FB-C3', answered: 'no' }));
+  assert.equal(out.chat, undefined);
+  assert.equal((await call(s, 'ledger_query', {})).rows[0].chat, undefined);
+  assert.equal((await call(s, 'ledger_update', { ref: 'FB-C3', chat: 'Conversation: c3' })).chat, 'soot://conversation/c3');
+  await assert.rejects(call(s, 'ledger_file', note({ ref: 'FB-C4', chat: 'a@b.com' })), { code: 'invalid_input' });
+  assert.equal(s.rows('ledger').length, 1);
+});
+
 test('partly or not answered stays open: the customer still waits', async () => {
   const s = fakeStore();
   assert.equal((await call(s, 'ledger_file', note({ ref: 'FB-A2', answered: 'partly', severity: 'cao' }))).status, 'open');
@@ -301,7 +326,7 @@ test('the shipped plugin names no host product, and the ledger table keeps the e
     .map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   assert.doesNotMatch(plugin + code, /lohi|2novel|2found|trysoot|Linh Thạch|Cần bạn|Tệp/i);
   const storage = JSON.parse(plugin).storage;
-  assert.equal(storage.version, 3);
+  assert.equal(storage.version, 4);
   const shape = storage.tables.find(t => t.name === 'ledger').columns.map(c => [c.name, c.type, c.enum?.join('|') ?? '', ['required', 'unique', 'index', 'search'].filter(k => c[k]).join(',')].join(' '));
   assert.deepEqual(shape, [
     'ref text  required,unique,index', 'day text  index',
@@ -309,6 +334,6 @@ test('the shipped plugin names no host product, and the ledger table keeps the e
     'severity text cao|thuong index', 'status text open|done required,index', 'route text founder|engineering|digest index',
     'decision text money|account|policy ', 'answered text answered|partly-answered|unanswered ', 'contact text  ',
     'summary text  required,search', 'detail text  search', 'tags text  ', 'repeats integer  ', 'duplicate_of text  index',
-    'close_reason text  ', 'closed_at timestamp  ', 'raised_at timestamp  ',
+    'close_reason text  ', 'closed_at timestamp  ', 'raised_at timestamp  ', 'chat text  ',
   ]);
 });

@@ -5,6 +5,9 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **voc: the ledger keeps the chat a note came from.** Each row names it as a link (`soot://conversation/<id>`), so the customer is answered in the
+  chat they wrote in, also when they left an email. Rows filed before have no chat; `ledger_update` can name it.
+
 ## 0.54.1 — 2027-01-02
 
 - **The product team's recurring tasks start with the team.** Each names the command it is made from. With the next Soot they run from the first

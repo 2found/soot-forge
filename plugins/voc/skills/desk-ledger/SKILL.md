@@ -5,8 +5,9 @@ description: "Feedback desk: file each FB-… note in the voc ledger with voc_le
 # The feedback ledger
 
 The ledger is the voc plugin's `ledger` table. Only the `voc_ledger_*` tools read and
-write it; do not keep the ledger with the `data` tool. It holds the contact a customer
-left and is never shared with another team. The `voc` table never holds an identity.
+write it; do not keep the ledger with the `data` tool. It holds the chat a note came
+from and the contact a customer left, and is never shared with another team. The `voc`
+table never holds an identity.
 
 The routing and closing rules are code, so you never set `status` row by row:
 
@@ -29,9 +30,9 @@ product decides there what gets built. You send a bug nowhere else.
 ## For each note
 
 Each note comes from `record_feedback` of the assistant that answers customers (source event
-`feedback`, with an `FB-…` code, kind, summary, details, maybe a contact, and a line
-saying what the customer was already answered). One run may carry several notes: handle them all,
-then call `report_blocker` at most once, last.
+`feedback`, with an `FB-…` code, kind, summary, details, the chat it came from
+(`Conversation: <id>`), maybe a contact, and a line saying what the
+customer was already answered). One run may carry several notes: handle them all, then call `report_blocker` at most once, last.
 
 1. **Classify** (your judgment):
    - `kind`: correct it when the sender got it wrong. Someone who wants to use or buy
@@ -56,7 +57,8 @@ then call `report_blocker` at most once, last.
    is that row's `ref`: the oldest one, never a row that has `duplicate_of`.
 3. **File**: `voc_ledger_file` ONCE per note: `ref`, `kind`, `summary` (the event's
    summary), `detail` (the event's details plus one line with the action you
-   propose), `contact` (only when the customer left one), `answered` (answered in full
+   propose), `chat` (the id after `Conversation:` in the event, every time), `contact`
+   (only when the customer left one), `answered` (answered in full
    → `yes`, partly → `partly`, not answered → `no`, no such line → `""`), `severity`,
    `decision`, `at` (the event's time), `same_as` when there is one, and `theme`: the
    TOPIC in one line in your own words, with no name, email, phone, account, order or
@@ -74,13 +76,18 @@ then call `report_blocker` at most once, last.
      FB-…" or "Lead left a contact: FB-…". This is the item's title: never an email,
      phone number or customer name.
    - `completed`: the notes you filed.
-   - `missing`: one line per ref: what, with whom, over the channel the customer gave,
-     what they need. A contact appears only here. State only what the note says; set
-     no deadline and promise no price.
+   - `missing`: one line per ref: what the customer needs, and the row's `chat` link
+     (`soot://conversation/<id>`), where the person opens the chat and answers. Add the
+     contact only for a lead or when the note has no chat; it appears nowhere else. State
+     only what the note says; set no deadline and promise no price.
    - **No email follow-up.** There is no email or call-back channel unless the team
      brief names one: never create work to "email the customer", "get back to them" or
      "let them know" about a fix or an answer. Answers go back only in the
-     conversation, and customers see fixes in the product.
+     conversation the note came from (the row's `chat`), even when the customer also left
+     an email, and customers see fixes in the product. A row without `chat` was filed
+     before the ledger kept it: when you have its event, name the chat with
+     `voc_ledger_update {"ref":"FB-…","chat":"<id>"}`; otherwise say the chat is not
+     known. Never draft an email instead.
    No `founder_need`: end with one line: notes filed, rows closed, bugs sent to the
    engineering backlog.
 6. **An open item is settled** (the founder decided, the lead was contacted, the
@@ -102,7 +109,7 @@ Do every step in order, even when one finds nothing:
    `leads_waiting` integer, `body` text `search`). `body`: notes by kind,
    repeated issues (`repeats`), answers the assistant missed (`missed-answer`), bugs
    in the engineering backlog, items waiting on the founder (`route` `founder`) and
-   customers still waiting for an answer (open, `route` `digest`). `leads_waiting` is the
+   customers still waiting for an answer (open, `route` `digest`), each with its `chat`. `leads_waiting` is the
    number of open leads with a contact.
 
 A `voc_ledger_*` tool fails → retry once; still failing → `report_blocker` naming the

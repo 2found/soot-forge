@@ -5,7 +5,8 @@ wrote it, and the team is the product:
 
 - `voc`: one identity-free row per note (`product`, which holds the team, `kind`, `summary`, `created`). A team may
   share it with another one (`teams.<team>.shares`, fixed fields).
-- `ledger`: the private ledger, one row per `FB-…` note with the contact the customer left. Never shared.
+- `ledger`: the private ledger, one row per `FB-…` note with the chat it came from (`chat`, answered as
+  `soot://conversation/<id>`: the customer is answered there) and the contact the customer left. Never shared.
   A person reads it in the app under Data › Tables (read-only there).
 
 The assistant that answers customers hands each note over with `record_feedback` (its plugins list
@@ -18,9 +19,9 @@ set up this way.
 | --- | --- | --- |
 | `voc_record` | write | One identity-free voc row (POSIX sh, `tools/voc-record`; needs `curl` and `jq`). `ledger_file` writes the voc row itself, so it is called only when `ledger_file` says the voc write failed. |
 | `ledger_file` | write | Files one note: inserts the row, or updates the row of a re-sent note. Writes its voc row once, from `theme`, scrubbed. Routes and closes the row by the rules below. Answers `founder_need` for the run's single `report_blocker`. |
-| `ledger_update` | write | Changes one row by `ref`: `status` done/open, a dated `note`, `tags`, `severity`, `answered`, `decision`. A changed decision or answer re-routes the row. |
+| `ledger_update` | write | Changes one row by `ref`: `status` done/open, a dated `note`, `tags`, `chat`, `severity`, `answered`, `decision`. A changed decision or answer re-routes the row. |
 | `ledger_merge` | write | Closes up to 50 rows already in the ledger onto `ref`, the oldest row of the same issue, which counts them and keeps one line for each. Checks every ref first; a row that waits for the founder merges only onto one that also does. Safe to rerun. |
-| `ledger_query` | read | Rows (brief; `full` adds contact and detail) and counts by kind, route and status. Filters: ref, status, route, kind, severity, day/`today`, day range, `since_days`. |
+| `ledger_query` | read | Rows (brief, each with its chat link; `full` adds contact and detail) and counts by kind, route and status. Filters: ref, status, route, kind, severity, day/`today`, day range, `since_days`. |
 | `ledger_sweep` | write | Tool-only, no model: routes and closes open rows by the rules. Idempotent. Answers `quiet` when nothing changed, and `notify: false`, so a schedule never wakes a model for it. |
 | `ledger_import` | write | One-time, tool-only: copies an old desk table's rows from inline `rows` (or from `voc/ledger-import.json` in the Files, emptied afterwards, when the call holds the `files.write` scope), skips refs already present, closes and routes them by the rules. Safe to rerun. |
 
@@ -62,7 +63,7 @@ hand: an hourly tool-only repeat with no `wake_when`, tool `voc` / `ledger_sweep
 Before this ledger, a feedback desk kept its log in a soot-level table `support` with the `data` tool.
 To carry those rows over:
 
-1. Update the plugin (storage version 3 adds `ledger`) and restart.
+1. Update the plugin (storage version 3 adds `ledger`, version 4 its `chat` column; rows filed before have none) and restart.
 2. On the runtime's machine, from this plugin's folder:
    `SOOT_API_TOKEN=<operator token> operator/ledger-export --url http://127.0.0.1:7788 --scope soot:<desk id> --dry-run`.
    The dry run prints the counts, including how many open rows the import will close. Then
