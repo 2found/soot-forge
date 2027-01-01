@@ -25,7 +25,7 @@ function form(r) {
   const save = () => {
     const { flow, merge, approve, when, on, at, version, tag, by } = d, check = !d.check || d.check === 'none' ? '' : d.check.split('\n').map(x => x.trim()).filter(Boolean).join('\n'), production = d.production.trim();
     return act({ op: 'settings_ask', place: p.place, settings: { flow, base: two(flow) ? d.base.trim() : production, production, merge, approve, when, ...(when === 'weekly' ? { on, at } : {}), version, tag: tag.trim(), by, check: check || (p.settings.check ? 'none' : '') } },
-      out => (out.asked ? 'Đã đề nghị. Bạn đồng ý ở Cần bạn thì cài đặt mới đổi.' : 'Không có gì khác với cài đặt đang dùng.'));
+      out => (out.asked ? 'Đã đề nghị. Bạn đồng ý trong việc chờ bạn thì cài đặt mới đổi.' : 'Không có gì khác với cài đặt đang dùng.'));
   };
   const more = el('details', {}, el('summary', {}, 'Lịch, đánh số, nơi dựng và lệnh kiểm tra'), el('div', { class: 'form' },
     el('div', { class: 'pair' }, choose('when', 'Khi nào ra', list(W.WHEN, isNew && 'Như mặc định: mỗi ngày một bản'), ui.draw), ...(d.when === 'weekly' ? [choose('on', 'Vào', Object.entries(W.DAYS)), field('at', 'Lúc', 'input', { type: 'time' })] : [])),
@@ -37,7 +37,7 @@ function form(r) {
     pick('merge', '2. Pull request tự gộp?', Object.entries(W.MERGE), { note: 'Kho không có trên GitHub thì không có pull request: việc xong thành một commit trên nhánh làm việc.' }),
     pick('approve', '3. Được tự phát hành cho khách?', Object.entries(W.APPROVE), { note: `Chung cho mọi kho của đội này.${d.approve ? '' : ' Không chọn thì giữ như đội đang đặt.'}` }),
     d.approve === 'auto' && d.when === 'manual' ? el('p', { class: 'warn' }, 'Lịch đang là chỉ khi có người bấm, nên bản sẽ không tự ra.') : null,
-    more, el('p', { class: 'small muted' }, 'Trong khoảng hai phút sẽ có một thẻ ở Cần bạn. Bạn đồng ý ở đó thì mới đổi.'),
+    more, el('p', { class: 'small muted' }, 'Trong khoảng hai phút sẽ có một việc chờ bạn. Bạn đồng ý ở đó thì mới đổi.'),
     el('div', { class: 'buttons' }, button('Đề nghị đổi', 'primary', save), cancel()));
 }
 

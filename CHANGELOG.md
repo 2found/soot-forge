@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **product: what waits for you is called by its task.** The page no longer sends you to “Cần bạn”: its buttons open the task with the question.
+
 ## 0.49.1 — 2027-01-01
 
 - marketing: the posting key of a team is a plain key of the team, not a plugin setting. The app could not save a secret setting of one team ("invalid runtime route"), and now the command line can set it too.

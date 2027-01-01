@@ -11,7 +11,7 @@ const button = (label, cls, run, more = {}) => el('button', { type: 'button', cl
 /** A press that loses something is pressed twice. */
 const sure = (label, again, run) => button(S.sure === label ? again : label, S.sure === label ? 'danger' : 'quiet', () => { if (S.sure === label) { S.sure = ''; return run(); } S.sure = label; page.draw(); }, { 'data-key': label });
 const can = (...kids) => (S.data.can_act ? kids : []);
-const needs = (cls = 'primary') => button('Mở Cần bạn', cls, () => soot.open('soot://needs'));
+const needs = (cls = 'primary') => button('Mở việc chờ bạn', cls, () => soot.open('soot://needs'));
 const facts = list => el('dl', {}, ...list.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
 function fold(key, title, ...body) {
   const d = el('details', {}, el('summary', {}, title), el('div', { class: 'stackless' }, ...body));

@@ -887,7 +887,7 @@
       ],
       "stands_alone": true,
       "title": "Theo dõi việc ở xưởng",
-      "description": "Tool-only, no model. Reads where each item given to the factory stands, takes in what the factory wrote (work begun in its own chat for this team, releases, what the person told it), and keeps one card in Cần bạn while an item waits for the owner.",
+      "description": "Tool-only, no model. Reads where each item given to the factory stands, takes in what the factory wrote (work begun in its own chat for this team, releases, what the person told it), and keeps one task for the owner while an item waits for the owner.",
       "parameters": {
         "type": "object",
         "properties": {},

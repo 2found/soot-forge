@@ -29,7 +29,7 @@ function repoForm(r) {
 }
 
 // ---------- having the factory work in it ----------
-const SENT = out => (out.asked === false ? 'Xưởng đã nối kho này rồi.' : !setup.ready() ? 'Đã ghi lại. Xưởng chưa nghe được trang này, nên nối với xưởng ở trên trước.' : 'Đã gửi. Trong khoảng hai phút sẽ có một thẻ ở Cần bạn để bạn đồng ý.');
+const SENT = out => (out.asked === false ? 'Xưởng đã nối kho này rồi.' : !setup.ready() ? 'Đã ghi lại. Xưởng chưa nghe được trang này, nên nối với xưởng ở trên trước.' : 'Đã gửi. Trong khoảng hai phút sẽ có một việc chờ bạn đồng ý.');
 /** One field: an address or a folder; or only a name, for a repository that is not there yet. */
 function newForm() {
   const { fresh } = S.draft, send = () => { if (!S.draft.source.trim()) { say(fresh ? 'Đặt tên kho trước đã.' : 'Ghi địa chỉ kho hoặc thư mục trước đã.', true); return $('f-source').focus(); } return act({ op: 'repo_connect', source: S.draft.source.trim(), ...(fresh ? { fresh } : {}) }, SENT); };

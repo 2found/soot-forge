@@ -27,7 +27,7 @@ function buttonsOf(i) {
   switch (i.state) {
     case 'idea': return [button('Giao xưởng', 'primary', () => send(i)), button('Để dành', '', () => act({ op: 'keep', ref: i.ref }, 'Đã giữ lại, chưa giao.')), edit, drop];
     case 'planned': return [button('Giao xưởng', 'primary', () => send(i)), edit, drop];
-    case 'asking': return [button('Trả lời ở Cần bạn', 'primary', () => soot.open('soot://needs'))];
+    case 'asking': return [button('Mở việc để trả lời', 'primary', () => soot.open('soot://needs'))];
     case 'stopped': return [button('Giao lại', 'primary', () => send(i)), edit, drop];
     case 'sent': return i.work ? [button('Mở việc ở xưởng', '', () => atFactory(i))] : [];
     case 'landed': return [i.release || unmerged(i) ? null : button('Đã phát hành', 'primary', () => act({ op: 'live', ref: i.ref }, 'Đã ghi là ra rồi.')), i.work ? button('Xem kết quả', '', () => atFactory(i)) : null];
@@ -115,12 +115,12 @@ function waiting() {
 function waitsFor(v) {
   const list = v.releases, early = list.filter(r => r.by_itself).map(r => r.place), others = list.reduce((n, r) => n + r.others, 0);
   if (!v.ready) return early.length ? el('p', { class: 'small muted' }, `${early.join(', ')} ra theo lịch, nên phần đã xong có thể tới khách trước khi đủ việc. Muốn ra cùng lúc thì đặt kho chỉ ra khi có người bấm.`) : null;
-  return list.length ? el('div', { class: 'ask' }, el('ul', { class: 'plain' }, ...list.map(r => el('li', {}, `${r.place} ${r.version ?? ''}`.trim(), `: ${W.RELEASE[r.state]}${r.state === 'blocked' ? `, ${W.BLOCKED[r.problem] ?? 'xem ở Cần bạn'}` : ''}${r.state === 'ask' && r.refused ? `. Lần trước chưa được: ${W.REFUSED[r.refused] ?? 'xem ở máy có xưởng'}` : ''}`))),
+  return list.length ? el('div', { class: 'ask' }, el('ul', { class: 'plain' }, ...list.map(r => el('li', {}, `${r.place} ${r.version ?? ''}`.trim(), `: ${W.RELEASE[r.state]}${r.state === 'blocked' ? `, ${W.BLOCKED[r.problem] ?? 'xem việc chờ bạn'}` : ''}${r.state === 'ask' && r.refused ? `. Lần trước chưa được: ${W.REFUSED[r.refused] ?? 'xem ở máy có xưởng'}` : ''}`))),
     others ? el('p', { class: 'small muted' }, `Cùng ra còn ${others} thay đổi ngoài phiên bản này.`) : null) : null;
 }
 function press(v, items) {
   const n = v.releases.filter(r => r.state === 'ask').length;
-  if (v.ready && n) return button(n > 1 ? `Đề nghị phát hành ${n} kho` : 'Đề nghị phát hành', 'primary', () => act({ op: 'version_ask', id: v.id }, 'Đã đề nghị. Bạn đồng ý ở Cần bạn thì bản mới ra.'));
+  if (v.ready && n) return button(n > 1 ? `Đề nghị phát hành ${n} kho` : 'Đề nghị phát hành', 'primary', () => act({ op: 'version_ask', id: v.id }, 'Đã đề nghị. Bạn đồng ý trong việc chờ bạn thì bản mới ra.'));
   if (v.ready && v.releases.some(r => r.state === 'waits')) return needs();
   return v.ready && items.every(i => ENDED.includes(i.state) || i.state === 'landed' && !i.release) ? button('Phiên bản này đã ra', 'primary', () => act({ op: 'version_out', id: v.id }, `Đã ghi là phiên bản ${v.name} đã ra.`)) : null;
 }

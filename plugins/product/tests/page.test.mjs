@@ -45,11 +45,11 @@ test("the team's only repository goes with the item, in one line, opened wide or
   assert.deepEqual(w.store.data.items.map(i => [i.title, i.repo]), [['Một', place], ['Hai', place], ['Ba', place], ['Bốn', null]]);
 });
 
-test('a repository with no version tag says where the count begins, and a connection that lacks only its watch leads to Cần bạn', async () => {
+test('a repository with no version tag says where the count begins, and a connection that lacks only its watch leads to what waits', async () => {
   const p = await page(), { w } = p, tell = body => w.event('release', { place: 'shop', repo: 'acme/shop', settings: { flow: 'trunk', base: 'main', production: 'main', merge: 'auto', approve: 'ask', by: 'local', when: 'manual', version: 'semver', tag: 'v' }, ...body });
   await w.event('factory', { places: [], asks: [] }); await tell({ next: { version: '0.1.0', state: 'gathering', changes: [{ line: 'chore: x' }] } });
   await p.reload(); await p.press('Kiểm tra lại');
-  assert.match(p.body.textContent, /Còn một bước.*Mở Cần bạn/s);
+  assert.match(p.body.textContent, /Còn một bước.*Mở việc chờ bạn/s);
   await w.tool('items_watch'); await p.reload(); await p.press('Phát hành');
   assert.match(p.body.textContent, /Xưởng chưa phát hành lần nào.*đếm từ 0\.1\.0/s);
   await tell({ live: { version: '1.0.0' }, next: { version: '1.0.1', state: 'gathering', changes: [{ line: 'chore: x' }] } }); await w.tool('items_watch'); await p.reload(); await p.press('Phát hành');

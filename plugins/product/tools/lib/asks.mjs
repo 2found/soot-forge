@@ -60,8 +60,8 @@ export async function askRelease(deps, p) {
   const { going, next } = p;
   if (going) fail('stale', `Bản ${going.version ?? 'trước'} đang trên đường ra. Đợi nó xong đã.`);
   if (!next?.count) fail('stale', NO_NEXT);
-  if (next.waits) fail('stale', `Bản ${next.version ?? 'kế tiếp'} đang chờ bạn ở Cần bạn rồi.`);
-  if (next.problem) fail('stale', 'Bản kế tiếp đang vướng nên chưa ra được. Xem ở Cần bạn trên máy có xưởng.');
+  if (next.waits) fail('stale', `Bản ${next.version ?? 'kế tiếp'} đang chờ bạn rồi.`);
+  if (next.problem) fail('stale', 'Bản kế tiếp đang vướng nên chưa ra được. Xem việc chờ bạn trên máy có xưởng.');
   if (!(await read(deps.store, p.place)).open.some(a => a.do === 'release')) await ask(deps, p.place, 'release');
 }
 

@@ -20,7 +20,7 @@ doing. Each works without the other. Product loop still carries the changes appr
 | Đề xuất | the assistant put it forward; nothing was sent |
 | Chưa giao | yours to send |
 | Xưởng đang làm | the factory has it |
-| Xưởng hỏi bạn | the factory waits for you; the answer is given in Cần bạn |
+| Xưởng hỏi bạn | the factory waits for you; the answer is given in the task that asks |
 | Bị dừng | it ended unfinished; **Giao lại** sends new work that is told of the last |
 | Xong, chờ gộp | finished code whose pull request is still open, or that waits to be merged |
 | Xong, chờ phát hành | finished code that people do not have yet |
@@ -39,11 +39,11 @@ both wait on the page.
 ## From a wish to a release
 
 1. **Nối với xưởng**, once: the page says what is missing between this team and the factory, and one press writes it to the Lead.
-2. **Nối kho mã**: an address, a folder of the factory's machine, or *Chưa có mã, tạo kho mới*. A card in Cần bạn, one yes. The page
+2. **Nối kho mã**: an address, a folder of the factory's machine, or *Chưa có mã, tạo kho mới*. A task that waits for you, one yes. The page
    says when it is downloading, connected, or could not be fetched and why, with **Tải lại**.
 3. Type what is wanted. **Nhờ trợ lý viết rõ** has the team's assistant fill in how it is now, how it should be and how to tell it is
    done; what only you can decide it asks under the form.
-4. **Lưu và giao xưởng**. A question or a plan that needs you is in Cần bạn, and the item says so.
+4. **Lưu và giao xưởng**. A question or a plan that needs you is in the task that asks, and the item says so.
 5. The work lands and gathers for a release, by the settings below. The release goes out with your yes or by itself, as you set it.
 6. The item reads *Đã ra ở bản …*, and the version closes by itself with its last item.
 
@@ -61,7 +61,7 @@ The factory's machine holds them; the page shows them and asks for others. **Đ�
 | Được tự phát hành cho khách? | no, you are asked first; the factory's reviewer looks instead of you; or it goes out by the schedule. One answer for all repositories of the team |
 
 The schedule, how versions are counted, where they are built and the commands that must pass before work goes in are under them. **Đề nghị đổi** changes nothing by itself: within two
-minutes the factory puts a card in Cần bạn that says what becomes what, and your yes there changes it. **Rút lại** takes the wish
+minutes the factory makes a task for you that says what becomes what, and your yes there changes it. **Rút lại** takes the wish
 back while nobody answered. The repository must be one the factory works in; any other has a button to connect it.
 
 ## A version, a release and its number
@@ -73,10 +73,10 @@ The two meet in the items. You put an item in a version; the factory says which 
 1. You give an item to the factory. The work carries the item's name and its version.
 2. The code lands and joins the release that gathers. The item reads *Đã gộp, chờ bản 1.22.1*.
 3. The release goes out by the schedule of the repository, or when you say so. **Đề nghị phát hành** has the factory put the
-   question in Cần bạn within two minutes; your yes there is the only thing that releases. Another number is typed there too, never here.
+   question in a task that waits for you within two minutes; your yes there is the only thing that releases. Another number is typed there too, never here.
 4. The items of that release read *Đã ra ở bản 1.22.1*. The version customers use, at the top of the page, follows by itself.
 5. When everything in a version is made, the version itself offers **Đề nghị phát hành**: one press asks for the next release of every
-   repository that has some of it, each with its own card in Cần bạn. It says how many other changes go out along with it. A repository
+   repository that has some of it, each with its own task that waits for you. It says how many other changes go out along with it. A repository
    that releases on a schedule may take a finished part out earlier; the version says so.
 6. When all items of a version are out it closes by itself, and keeps the numbers it went out in. **Mở lại** opens it for more. Work whose
    release the factory never told of is closed with **Phiên bản này đã ra**.

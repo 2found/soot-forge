@@ -17,17 +17,17 @@ you answer about the product, and before you ask the factory for anything.
 - **Which release has it, or when does it go out.** `releases` is the factory's word: `live` is what customers use, `next` what
   gathers, and an item's `release` the number it goes or went out in. The number of `next` is planned: say so. A
   `version` is the person's plan and has no number of its own. A release is asked for by the person with
-  **Đề nghị phát hành** on the page, for one repository or for a whole version once all of it is made, and approved in Cần bạn; you do neither.
+  **Đề nghị phát hành** on the page, for one repository or for a whole version once all of it is made, and approved in the task that asks; you do neither.
 - **Is it merged?** An item's `code` says it for each repository: `open` its pull request waits, `in` it is merged, `closed` it was closed
   and did not go in, `waits` neither yet. Give the `url`, or the `commit` where there is no pull request. No `code`: the factory told nothing; say so.
 - **Which branch, does a pull request merge by itself, does a release go out by itself.** `releases[].settings` is what the factory
-  uses. The person changes it in the Sản phẩm tab, **Kho mã**, **Đổi**, and says yes in Cần bạn. You do neither: say where it is.
+  uses. The person changes it in the Sản phẩm tab, **Kho mã**, **Đổi**, and says yes in the task that asks. You do neither: say where it is.
 - **Something in `missing`.** Ask the person in one message, only what is missing: where the code is
   (a git address, or a folder and its machine), which branch runs for customers, who deploys and how,
   which version is out. Then `product_propose` with exactly that. They press **Nhận** on the page.
   A product with no code needs none of it.
 - **The factory has to work in a repository.** The person connects it in the Sản phẩm tab, **Kho mã**, **Nối kho mã**: an address, a
-  folder of the factory's machine, or a new one. They say yes in Cần bạn. You do neither.
+  folder of the factory's machine, or a new one. They say yes in the task that asks. You do neither.
 - **Keys.** Never write one down, here or in chat. Say its name and where it is kept.
 
 ## Writing a request out
