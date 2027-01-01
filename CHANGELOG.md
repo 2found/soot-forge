@@ -5,6 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.48.0 — 2027-01-01
+
+- **voc: bugs customers report reach the people who fix them.** A new recurring task, Tuesday and Friday: it closes the bugs a release already fixed and puts the three most repeated of the rest on the product page, where one press gives a bug to the factory. Until now a reported bug stayed in the feedback book and nobody was asked about it. Turn it on from the recurring tasks; it needs the plugin Product for the last step.
+
 ## 0.47.2 — 2027-01-01
 
 - **marketing: a post already live is not offered for approval again.** A blog post published from the hub's own page stayed a draft in the library, so each approval run was given it once more. The half-hourly library scan now marks it live, and a later edit of that post saves instead of failing on its revision.

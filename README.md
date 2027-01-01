@@ -67,7 +67,7 @@ turns on the ones it wants. The table is made from the manifests and cards by
 | [small-business](plugins/small-business/README.md) | A Business page: goals, pace and weekly opportunities | **Business**: Overview, How it runs, Profile | close-month `0 9 3 * *`<br>cycle-review `0 17 * * 5`<br>friday-checkin `0 16 * * 5`<br>goals-watch `0 8 * * *`<br>handoff-events `*/15 * * * *`<br>monday-pulse `0 8 * * 1`<br>niche-recheck `0 9 1 */3 *`<br>opportunities-watch `*/10 7-23 * * *`<br>opportunities-weekly `30 8 * * 1`<br>receivables-weekly `0 9 * * 2`<br>restock-weekly `0 9 * * 4`<br>review-weekly `0 8 * * 1`<br>scoreboard-weekly `15 8 * * 1`<br>weekly-commitment `0 9 * * 1`<br>weekly-digest `30 8 * * 1` | – |
 | [tts](plugins/tts/README.md) | Turns a text into a voice recording | – | – | `TTS_BINDING` |
 | [vibe_cf](plugins/vibe_cf/README.md) | Shares files and puts small sites on your Cloudflare | – | – | `CF_BINDING`; optional: `ARTIFACT_STORE` |
-| [voc](plugins/voc/README.md) | A feedback book: what customers ask, report and want | – | digest-daily `0 18 * * *`<br>feedback-week `0 9 * * 1`<br>ledger-sweep `20 * * * *` | – |
+| [voc](plugins/voc/README.md) | A feedback book: what customers ask, report and want | – | bugs-to-fix `0 9 * * 2,5`<br>digest-daily `0 18 * * *`<br>feedback-week `0 9 * * 1`<br>ledger-sweep `20 * * * *` | – |
 | [writing](plugins/writing/README.md) | Writes and edits in your voice | – | – | optional: `ARTIFACT_STORE` |
 <!-- /plugin table -->
 

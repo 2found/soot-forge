@@ -52,7 +52,9 @@ runner contract's decided refusal, which the model reads and a schedule records 
 ## Schedule the sweep
 
 The templates in `commands/` are ready to pick in the app or for the Lead to propose: `ledger-sweep` (hourly, no
-model), `digest-daily` (18:00, only on a day with a note) and `feedback-week` (Monday). The sweep by
+model), `digest-daily` (18:00, only on a day with a note) `feedback-week` (Monday) and
+`bugs-to-fix` (Tuesday and Friday: closes the bugs a release fixed, puts the worst three on the page of the plugin
+[Product](../product/README.md)). The sweep by
 hand: an hourly tool-only repeat with no `wake_when`, tool `voc` / `ledger_sweep`, input `{}`, cron `20 * * * *`.
 
 ## Moving a desk from a `data` table onto the ledger (operator, once)

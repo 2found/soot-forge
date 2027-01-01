@@ -86,6 +86,10 @@
       }
     ],
     "jobs": {
+      "bugs-to-fix": {
+        "vi": "Đưa lỗi khách báo đi sửa",
+        "en": "Get reported bugs fixed"
+      },
       "digest-daily": {
         "vi": "Tóm tắt khách nói gì trong ngày",
         "en": "Sum up what customers said today"

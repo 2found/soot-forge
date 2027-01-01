@@ -22,9 +22,9 @@ The rules never reopen a row; only `voc_ledger_update` with `status: open` does.
 hourly tool-only `voc_ledger_sweep` closes what the rules close, so a row you could
 not finish does not stay open by mistake.
 
-The weekly review reads the engineering backlog and ranks repeated bugs into product
-work; the person who owns the product decides what gets built. You send a bug
-nowhere else.
+The recurring task `bugs-to-fix` reads the engineering backlog, closes what a release
+fixed and puts the most repeated bugs on the product page; the person who owns the
+product decides there what gets built. You send a bug nowhere else.
 
 ## For each note
 
