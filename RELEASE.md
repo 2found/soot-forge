@@ -1,6 +1,26 @@
+---
+# How work lands and when a release is proposed. Soot's factory and bbs read it.
+delivery:
+  flow: trunk
+  base: main
+  production: main
+  pr: true
+  land: auto
+  check:
+    - scripts/land-check.sh
+  release:
+    by: ci
+    when: manual
+    tag: v
+    version: semver
+---
+
 # Releasing Soot Forge
 
-Two kinds of change reach users from `main`. Pick the profile before you push.
+Work lands on `main` through a pull request (`bbs delivery land`), checked by
+`scripts/land-check.sh`, which refuses a raised version: that commit is a release,
+pushed to `main` by itself with the owner's yes. Two kinds of change reach users
+from `main`. Pick the profile first.
 
 | Change | Profile |
 | --- | --- |
@@ -46,7 +66,7 @@ package release.
    Then check every link in the changed Markdown files resolves: relative links
    and `#anchors` point at files and headings that exist, and external URLs
    answer 2xx/3xx.
-3. **Push `main`.** The `Release plugins` workflow runs the catalog and runner
+3. **Land it** through its pull request. On `main` the `Release plugins` workflow runs the catalog and runner
    checks (`check.yml`) and reports "already released / no version change" in its
    plan step: no tag, no archives, no GitHub release.
 4. **Confirm:** the workflow run is green and the changed files render on
@@ -57,8 +77,8 @@ snapshot in the Soot website. A catalog change shows there only after that
 site refreshes its snapshot and deploys; a README-only change needs nothing
 there.
 
-**Rollback:** `git revert <commit>` and push `main`. The revert is itself a
-docs-only push.
+**Rollback:** `git revert <commit>` and land it. The revert is itself a
+docs-only change.
 
 ## Package release
 
