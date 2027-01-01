@@ -86,18 +86,30 @@ export async function readText(root, rel, max = 512 * 1024) {
   return readFile(path, 'utf8');
 }
 
-/** Write a UTF-8 file atomically (temp file + rename) under the root, making missing folders inside it. */
-export async function writeText(root, rel, text) {
-  const parts = segments(rel);
-  if (parts.some(skipped)) refuse(`"${rel}" is inside a dot-folder or node_modules.`);
-  // Each folder is made one level at a time and re-checked, so a link planted on the way cannot redirect it.
+/** Each folder is made one level at a time and re-checked, so a link planted on the way cannot redirect it. */
+async function makeFolders(root, parts, rel) {
   let dir = root;
-  for (const p of parts.slice(0, -1)) {
+  for (const p of parts) {
     dir = join(dir, p);
     try { await mkdir(dir); } catch (e) { if (e?.code !== 'EEXIST') throw new MarketingError('library_unwritable', `Cannot make ${p}.`); }
     const real = await realpath(dir);
     if (!inside(root, real)) refuse(`"${rel}" resolves outside the library.`);
   }
+  return dir;
+}
+
+/** Make a folder of the library, and those above it, when it is not there. */
+export async function makeFolder(root, rel) {
+  const parts = segments(rel);
+  if (parts.some(skipped)) refuse(`"${rel}" is inside a dot-folder or node_modules.`);
+  await makeFolders(root, parts, rel);
+}
+
+/** Write a UTF-8 file atomically (temp file + rename) under the root, making missing folders inside it. */
+export async function writeText(root, rel, text) {
+  const parts = segments(rel);
+  if (parts.some(skipped)) refuse(`"${rel}" is inside a dot-folder or node_modules.`);
+  const dir = await makeFolders(root, parts.slice(0, -1), rel);
   const target = join(dir, parts.at(-1));
   try { if ((await lstat(target)).isSymbolicLink()) refuse(`"${rel}" is a link; the library writes only plain files.`); } catch (e) { if (e instanceof MarketingError) throw e; }
   const tmp = join(dir, `.${basename(target)}.${randomBytes(6).toString('hex')}.tmp`);

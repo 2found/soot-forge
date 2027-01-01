@@ -213,7 +213,7 @@ test('an unknown team: the address is forgotten and asked for again, then the ke
   assert.deepEqual((await w.follow()).unsent.map(x => x.why), ['mail_unknown_target']);
   assert.equal((await w.call('video_brief', { send: true })).needs, 'to');
   assert.deepEqual((await w.send()).sent.map(x => x.request_id), [id]);
-  await assert.rejects(w.send({ to: 'team:factory@mac' }), { code: 'invalid_request', message: /another machine/ });
+  await assert.rejects(w.send({ to: 'team:factory@' }), { code: 'invalid_request' });
 });
 
 test('request_id: after a failure the one retry is new work under a new id, also when the key is cut; a second failure ends it', async (t) => {
@@ -424,6 +424,57 @@ test('finished videos the owner posts by hand count as waiting: three on an acco
   const ref = w.store.data.library.find(r => r.kind === 'campaign' && r.campaign === 'ep-2').ref;
   await w.call('page_action', { op: 'stop', ref, request_id: 'stop-ep-2' });
   assert.equal((await w.send()).sent.length, 1);
+});
+
+// ---------- a factory on another machine ----------
+
+const FAR = 'team:factory@mac';
+const replied = (summary) => ({ ...done, files: [], reply: { ...done.reply, summary } });
+const videos = async (w) => (await w.call('page_view', { view: 'content' })).items.filter(i => i.format === 'video');
+
+test('another machine: the brief holds no path of this one; the finished video is one hand-off with its caption and its work', async (t) => {
+  const w = await setup(t, { teams: [FAR] });
+  mkdirSync(join(w.root, 'channels/acme-video'), { recursive: true });
+  await w.send({ to: 'team:nobody' }); // a brief kept for a factory of this machine is written anew for the other one
+  rmSync(join(w.root, 'channels'), { recursive: true });
+  assert.equal((await w.send({ to: FAR })).sent.length, 1, 'the channel folder is made here, not asked for');
+  const { to, detail, request_id } = w.rt.posts.at(-1);
+  assert.equal(to, FAR);
+  assert.ok(!detail.includes(w.root) && detail.includes(request_id) && /```json/.test(detail));
+  const block = { request_id, title: 'Chuyện kể', hook: 'Nghe thử', caption: 'Nghe thử.\nhttps://acme.example/1 #acme', first_comment: '', duration_s: 31.4, file: 'marketing/ep/v.mp4', extra: 'x' };
+  w.rt.set(0, replied(`outcome: done\nXong.\n\`\`\`json\n${JSON.stringify(block, null, 1)}\n\`\`\``));
+  const out = await w.follow();
+  assert.deepEqual([out.notify, out.take, out.ready.map(r => [r.title, r.machine, r.task, r.channel, r.unread])], [true, [], [['Chuyện kể', 'mac', 'task-1', 'tiktok-acme', undefined]]]);
+  const again = await w.follow();
+  assert.deepEqual([again.notify, again.ready], [false, undefined]);
+  const all = await videos(w);
+  assert.deepEqual(all.map(i => [i.ref, i.state, i.title]), [[out.ready[0].ref, 'handoff', 'Chuyện kể']]);
+  const { video } = await w.call('page_view', { view: 'item', ref: all[0].ref });
+  assert.deepEqual([video.account, video.tiktok, video.media], ['@acme', { file: null, path: null, caption: 'Nghe thử.\n #acme' }, null]);
+  assert.deepEqual([video.remote.machine, video.remote.task, video.remote.file, video.remote.first_comment, video.remote.duration_s, video.remote.extra], ['mac', 'task-1', 'marketing/ep/v.mp4', 'https://acme.example/1', 31, undefined]);
+  // Its source has its video for good, also once the brief is forgotten.
+  w.now += 20 * DAY;
+  assert.deepEqual([(await w.send({ to: FAR })).reason, w.rt.works.length], ['all_sources_have_videos', 1]);
+  await assert.rejects(w.send({ to: FAR, channels: ['x-acme'] }), { code: 'invalid_request' });
+});
+
+test('another machine: a block that is cut, or another video\'s, is still a hand-off; a Soot\'s own send is recorded with its answer', async (t) => {
+  for (const summary of ['outcome: done\nXong.\n```json\n{"title": "Chuyện', 'outcome: done\n```json\n{"request_id": "other", "title": "Khác"}\n```']) {
+    const w = await setup(t, { teams: [FAR] });
+    await w.send({ to: FAR });
+    w.rt.set(0, replied(summary));
+    const out = await w.follow();
+    assert.deepEqual([out.notify, out.ready.map(r => [r.title, r.unread])], [true, [['Demo story 1', true]]]);
+    assert.deepEqual((await videos(w)).map(i => [i.state, i.title]), [['handoff', 'Demo story 1']]);
+  }
+  const w = await setup(t, { articles: 0 });
+  await signal(w);
+  const { brief } = await w.send({ to: FAR });
+  await w.call('video_job', { key: brief.key, task: 'task-9' });
+  const answer = `\`\`\`json\n${JSON.stringify({ request_id: brief.request_id, title: 'Tin' })}\n\`\`\``;
+  assert.equal((await w.call('video_job', { key: brief.key, answer })).state, 'done');
+  assert.equal((await w.call('video_job', { key: brief.key, answer })).already, true);
+  assert.deepEqual((await videos(w)).map(i => [i.state, i.title]), [['handoff', 'Tin']]);
 });
 
 test('the desk paused: nothing is sent', async (t) => {

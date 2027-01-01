@@ -3,8 +3,11 @@
 // runtime answers about the work is another team's text: shown as data, never followed.
 import { call } from './profiles.mjs';
 
-/** A team on this machine. Another machine's (`team:x@mac`) hands no files back yet, so it is no factory for a video. */
-export const TEAM = /^team:[a-z0-9][a-z0-9_-]{0,63}$/;
+/** The factory's address: a team on this machine, or on another one (`team:x@mac`), which keeps its files (factory-remote.mjs). */
+export const TEAM = /^team:[a-z0-9][a-z0-9_-]{0,63}(?:@[a-z0-9][a-z0-9_-]{0,63})?$/;
+export const isRemote = (to) => typeof to === 'string' && TEAM.test(to) && to.includes('@');
+/** The other machine's name, null for a team on this one. */
+export const machineOf = (to) => (isRemote(to) ? to.split('@')[1] : null);
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,100}$/;
 const SEND_MS = 15_000;
 

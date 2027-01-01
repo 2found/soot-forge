@@ -7,6 +7,7 @@
 import { list, readText, mtimeOf } from './root.mjs';
 import { campaignTitle } from './campaign-title.mjs';
 import { refFor, sha } from './library.mjs';
+import { readRemote } from './factory-remote.mjs';
 
 const STAGE_DIR = /^(\d\d)-([a-z0-9-]+)$/;
 /** What a channel folder holds that is not an episode, even if a file named campaign.json strays into it. */
@@ -55,10 +56,13 @@ export async function campaignRows(root, channel) {
     const delivery = stages.includes('08-delivery') ? (await list(root, `${dir}/08-delivery`)).map(x => x.name).slice(0, 20) : [];
     // How long a video has waited for its hand-off is the delivery folder's age, not when the desk indexed it.
     const delivered_at = delivery.length ? await mtimeOf(root, `${dir}/08-delivery`) : null;
-    const tiktok = delivery.length ? await tiktokDelivery(root, `${dir}/08-delivery`) : null;
+    const cut = delivery.length ? await tiktokDelivery(root, `${dir}/08-delivery`) : null;
+    // Made on another machine: no file here, only what its maker said of it. A file that is here goes before that.
+    const remote = delivery.length && !cut ? await readRemote(root, `${dir}/08-delivery`) : null;
+    const tiktok = cut ?? (remote ? { file: null, caption: remote.caption } : null);
     const owner = entries.some(x => x.name === 'owner.json') ? parse(await readText(root, `${dir}/owner.json`, 64 * 1024).catch(() => '')) : null;
     rows.push({ path: `${dir}/campaign.json`, kind: 'campaign', channel, series: typeof json.series === 'string' ? json.series : null, campaign: slug, title: campaignTitle(json, slug, tiktok?.caption), sha: cj?.sha ?? null, ref: refFor(`video:${channel}/${slug}`),
-      meta: { platforms: Array.isArray(json.platforms) ? json.platforms.slice(0, 8) : [], delivered_at, goal: json.goal ?? null, languages: json.languages ?? null, stages, delivery, owner: owner && typeof owner === 'object' ? { approved: owner.approved ?? owner.ok ?? null, note: typeof owner.note === 'string' ? owner.note.slice(0, 500) : null, at: owner.at ?? null } : null, ai_label: json.ai_label ?? json.label_ai ?? null, ...(tiktok ? { tiktok } : {}) } });
+      meta: { ...(remote ? { remote } : {}), platforms: Array.isArray(json.platforms) ? json.platforms.slice(0, 8) : [], delivered_at, goal: json.goal ?? null, languages: json.languages ?? null, stages, delivery, owner: owner && typeof owner === 'object' ? { approved: owner.approved ?? owner.ok ?? null, note: typeof owner.note === 'string' ? owner.note.slice(0, 500) : null, at: owner.at ?? null } : null, ai_label: json.ai_label ?? json.label_ai ?? null, ...(tiktok ? { tiktok } : {}) } });
   }
   return rows;
 }

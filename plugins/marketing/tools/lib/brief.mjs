@@ -19,14 +19,15 @@ import { fail, eq, MarketingError } from './store.mjs';
 import { platformOf, fold } from './guard.mjs';
 import { setSetting, getSettings } from './ops.mjs';
 import { VIDEO_PLATFORMS } from './video.mjs';
-import { libraryRoot, readText, exists } from './root.mjs';
+import { libraryRoot, readText, exists, makeFolder } from './root.mjs';
 import { brandText } from './brand-sheet.mjs';
 import { loadSetup, tiktokChannelId, SLUG } from './library.mjs';
 import { runningTiktok, localDay } from './campaign.mjs';
 import { createHash } from 'node:crypto';
-import { requestIdOf, noteBrief, readJobs, openSources, atFactory, isOpen, MAKERS } from './video-jobs.mjs';
-import { TEAM } from './factory-task.mjs';
-import { deliver, reviveFailed, factoryAddress, setFactoryAddress } from './factory-send.mjs';
+import { requestIdOf, noteBrief, dropBrief, readJobs, openSources, atFactory, isOpen, MAKERS } from './video-jobs.mjs';
+import { TEAM, isRemote } from './factory-task.mjs';
+import { remoteSources } from './factory-remote.mjs';
+import { deliver, fits, reviveFailed, factoryAddress, setFactoryAddress } from './factory-send.mjs';
 import { factoryBrief } from './brief-factory.mjs';
 import { gather } from './desk.mjs';
 import { madeFrom } from './desk-posts.mjs';
@@ -101,7 +102,7 @@ export async function video_brief(input, deps) {
   const send = input.send === true;
   if (!send && (input.to !== undefined || input.ask_plan !== undefined)) fail('invalid_request', 'to and ask_plan go with send: true.');
   if (send && maker !== 'factory') fail('invalid_request', 'send goes to the factory; a claude-code brief is chained into claude-code_start.');
-  if (input.to !== undefined && !TEAM.test(input.to)) fail('invalid_request', 'to is team:<id>, the factory team on this machine: a team on another machine hands no video files back yet.');
+  if (input.to !== undefined && !TEAM.test(input.to)) fail('invalid_request', 'to is the factory team: team:<id> on this machine, team:<id>@<machine> on another one.');
 
   const lr = await libraryRoot(env ?? {});
   if (!lr.ok) fail('not_configured', `MARKETING_ROOT is ${lr.error === 'not_configured' ? 'not set' : lr.error}: the video is made in the team's marketing folder (MARKETING_ROOT).`);
@@ -179,7 +180,7 @@ async function sendBriefs(channels, input, ctx, deps) {
   const NO_GRANT = 'Máy này chưa cho plugin marketing tự gửi việc (quyền tasks.send), nên Soot gửi thay. Chủ mở quyền tasks.send và tasks.read cho plugin marketing trong app Soot, hoặc chạy soot grant marketing.';
   /** null when it was sent, else the answer that ends this call. */
   const give = async (entry) => {
-    const r = await deliver(entry, deps, to);
+    const r = await deliver(entry, deps, fits(entry, to) ? to : null);
     if (r.sent) { sent.push(r.sent); return null; }
     if (r.hand) return hand(r.hand, 'no_grant', NO_GRANT);
     if (r.stopped) return { ok: false, notify: true, sent, error: `${r.stopped}: mã ${entry.request_id} đã thuộc việc khác, nên plugin không gửi "${entry.title}". Xem việc đó bằng task op list; đúng là video này thì video_job {key: "${entry.key}", task}, không thì video_job {key: "${entry.key}", error}.` };
@@ -187,9 +188,12 @@ async function sendBriefs(channels, input, ctx, deps) {
     return { ok: false, notify: r.news && !r.unsure, sent, error: `${r.wait}: chưa gửi được "${entry.title}" cho ${to}. Đề bài được giữ và gửi lại y nguyên; đừng gửi tay.${r.wait === 'mail_unknown_target' || r.wait === 'address_unknown' ? ' Không có đội này: gọi lại video_brief với to là đội xưởng đúng.' : ''}` };
   };
 
+  // A video on another machine comes back as a hand-off to post by hand, which the desk has for TikTok alone.
+  if (isRemote(to) && channels?.some(c => platformOf(c) !== 'tiktok')) fail('invalid_request', `${to} is on another machine: only a TikTok account takes a video from there, one the owner posts by hand.`);
   const canSend = !!env?.SOOT_RUNTIME_TOKEN;
   if (!to && canSend) return { ok: true, notify: true, needs: 'to', sent, say: 'Chưa biết đội xưởng nào dựng video: tìm bằng task op directory, rồi gọi lại video_brief {send: true, to: "team:<id>"}. Chỉ cần nói một lần.' };
   for (const j of ctx.jobs.filter(x => atFactory(x) && isOpen(x) && x.out)) {
+    if (!fits(j, to) && !j.out.unsure) { await dropBrief(store, now, j); Object.assign(ctx, await briefState(store, now)); continue; }
     const stop = await give(j);
     if (stop) return stop;
     // The fire that wrote it may have ended before the memo did.
@@ -240,7 +244,10 @@ async function briefFor(channels, { store, now, root, skill, setup, every, sourc
   const acct = tiktok.length ? setup.tiktok_accounts.find(a => tiktokChannelId(a.handle) === tiktok[0]) : null;
   const vc = chRow?.rules?.video_channel ?? acct?.video_channel ?? setup.video_channels[0] ?? null;
   if (!vc || !SLUG.test(vc)) fail('not_configured', `No video channel folder is named for ${channels.join(', ')} (setup.json video_channels, or the TikTok channel's rules.video_channel).`);
-  if (!(await exists(root, `channels/${vc}`))) fail('not_found', `The video channel folder channels/${vc} does not exist under MARKETING_ROOT.`);
+  const remote = send && isRemote(to);
+  // The other machine holds the channel's own files; here the folder only takes the hand-offs.
+  if (remote) await makeFolder(root, `channels/${vc}`);
+  else if (!(await exists(root, `channels/${vc}`))) fail('not_found', `The video channel folder channels/${vc} does not exist under MARKETING_ROOT.`);
 
   // One brief per every_days for each video channel.
   const last = memo.last ?? {};
@@ -252,8 +259,8 @@ async function briefFor(channels, { store, now, root, skill, setup, every, sourc
     articles: rows => rows.filter(p => p.kind === 'article' && (sourceState !== 'published' || p.url)) });
   const made = new Set((await store.query('posts', [eq('kind', 'video')], { order: 'updated_at', limit: 500 }))
     .filter(v => v.parent && channels.includes(v.channel) && v.state !== 'removed').map(v => v.parent));
-  const briefed = memo.parents ?? {};
-  const source = sources.find(p => !made.has(p.ref) && !open.has(`${p.ref}|${vc}`) && !(now - Date.parse(briefed[`${p.ref}|${vc}`] ?? '') < RETRY_MS) && (memo.failed?.[`${p.ref}|${vc}`] ?? 0) < MAX_FAILS);
+  const briefed = memo.parents ?? {}, elsewhere = await remoteSources(store);
+  const source = sources.find(p => !made.has(p.ref) && !elsewhere.has(`${p.ref}|${vc}`) && !open.has(`${p.ref}|${vc}`) && !(now - Date.parse(briefed[`${p.ref}|${vc}`] ?? '') < RETRY_MS) && (memo.failed?.[`${p.ref}|${vc}`] ?? 0) < MAX_FAILS);
   if (!source) return { done: true, reason: sources.length ? 'all_sources_have_videos' : 'no_source' };
 
   const title = String(source.brief?.title ?? source.title ?? source.ref).replace(/\s+/g, ' ').trim();
@@ -320,10 +327,10 @@ async function briefFor(channels, { store, now, root, skill, setup, every, sourc
   ].join('\n');
 
   // Remember it only now that there is a brief: a rerun the same day (or inside every_days) answers done.
-  const entry = { key, title: `Video: ${title}`.slice(0, 120), request_id, channels, parent: source.ref, folder: vc, campaign: where };
+  const entry = { key, title: `Video: ${title}`.slice(0, 120), request_id, channels, parent: source.ref, folder: vc, campaign: where, ...(remote ? { to } : {}) };
   const note = () => setSetting(store, 'video_brief', remember(memo, now, entry));
   if (maker === 'claude-code') { await note(); return { key, title: entry.title, dir, prompt }; }
-  const brief = await factoryBrief({ root, name: setup.name, vc, slug, where, platforms, source: sourceText, title, key, request_id, skill: skill.path ?? null });
+  const brief = await factoryBrief({ root, name: setup.name, vc, slug, where, platforms, source: sourceText, title, key, request_id, skill: remote ? null : skill.path ?? null, remote });
   const guest = send && guestOf(source);
   // The ledger first, with the whole request: a fire that ends here is taken up by the next one, not briefed anew.
   if (send && !guest) entry.out = { to, title: brief.title, detail: brief.detail, guest };

@@ -7,7 +7,7 @@
 import { randomBytes } from 'node:crypto';
 import { dirname, basename } from 'node:path';
 import { fail, eq, isNull } from './store.mjs';
-import { platformOf } from './guard.mjs';
+import { platformOf, splitCaption } from './guard.mjs';
 import { postChannel, getSettings, hashOf, postAssets, STATE_LABEL } from './ops.mjs';
 import { runningTiktok } from './campaign.mjs';
 import { recordEnd, factoryJob } from './video-jobs.mjs';
@@ -248,12 +248,11 @@ async function importVideo(input, deps) {
     if (!hold && !pretest.passed) { hold = 'weak_hook'; reason = pretest.reason; }
     const copy = files?.copy ?? String(script?.platforms?.[platform]?.post ?? script?.platforms?.[platform]?.caption ?? '').trim();
     // A TikTok caption holds no link (the guard's link_in_caption): a URL in mvf's caption moves to `link`, which the Poster pins as a comment.
-    const urls = platform === 'tiktok' ? copy.match(/https?:\/\/\S+/g) ?? [] : [];
-    const text = urls.length ? copy.replace(/[ \t]*https?:\/\/\S+/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : copy;
+    const { text, link } = platform === 'tiktok' ? splitCaption(copy) : { text: copy, link: null };
     const body = text || `Video "${title}"`;
     const brief = { title, video_key: key, script: sid, hook, canvas, campaign_dir: campaign, ...(hold ? { hold } : {}) };
     const tk = platform === 'tiktok' ? tiktok : null;
-    const fields = { kind: 'video', channel: ch.key, campaign: tk?.campaign.key ?? null, parent: typeof parent === 'string' && /^(?:P-[0-9A-F]{10}|MK-[0-9A-Z]{6}|RS-[0-9A-F]{8})$/.test(parent) ? parent : null, brief, title, body, link: tk ? tk.link : urls[0]?.replace(/[.,;)]+$/, '') ?? null };
+    const fields = { kind: 'video', channel: ch.key, campaign: tk?.campaign.key ?? null, parent: typeof parent === 'string' && /^(?:P-[0-9A-F]{10}|MK-[0-9A-Z]{6}|RS-[0-9A-F]{8})$/.test(parent) ? parent : null, brief, title, body, link: tk ? tk.link : link };
     const hash = hashOf(fields);
     const mine = (await store.query('posts', [eq('kind', 'video'), eq('channel', ch.key)], { limit: 200 })).find(p => p.brief?.video_key === key && !['removed'].includes(p.state));
     const assetsNow = files ? [

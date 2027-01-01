@@ -3,12 +3,14 @@
 //     has taken it: the same request_id with the same words is the same work, so a lost answer never makes two videos.
 //   - `follow` (video_job {follow: true}, every ten minutes, no model) sends what is still unsent, records a video the factory
 //     could not make, and wakes a Soot once for a finished one: only a Soot can open another team's files (`storage` pull).
+//     One made on another machine has no file to open: it goes on the desk at once, and a Soot is woken once to say so.
 // Without tasks.send the brief goes to the Soot, which sends it with its `task` tool as before.
-import { eq } from './store.mjs';
+import { eq, MarketingError } from './store.mjs';
 import { setSetting, getSettings } from './ops.mjs';
 import { countFailure } from './brief-sources.mjs';
 import { readJobs, writeJobs, recordEnd, overdue, atFactory, isOpen } from './video-jobs.mjs';
-import { sendTask, readTask, standingOf } from './factory-task.mjs';
+import { sendTask, readTask, standingOf, isRemote } from './factory-task.mjs';
+import { handOff } from './factory-remote.mjs';
 
 const TOLD_MS = 86_400_000;
 const GONE = ['mail_unknown_target', 'address_unknown'];
@@ -24,6 +26,9 @@ async function patch(store, now, key, fn) {
   if (next) await writeJobs(store, jobs.map(j => (j === was ? next : j)), now);
   return next ?? was ?? null;
 }
+
+/** Whether a kept brief, which says how its video comes back, fits a factory at `to` (here: files; on another machine: words). */
+export const fits = (j, to) => isRemote(j.out.to) === isRemote(to);
 
 const briefOf = (j, out) => ({ key: j.key, request_id: j.request_id, title: out.title, detail: out.detail });
 
@@ -77,7 +82,7 @@ export async function reviveFailed({ store, now, env, fetch: fetchImpl }) {
   return true;
 }
 
-/** `video_job {follow: true}`: {ok, notify, take, check, ended, sent, unsent, hand?, unread?}. A Soot is woken once a day at most for one video. */
+/** `video_job {follow: true}`: {ok, notify, take, ready?, check, ended, sent, unsent, hand?, unread?}. A Soot is woken once a day at most for one video. */
 export async function follow(_input, deps) {
   const { store, now, env, fetch: fetchImpl } = deps;
   const out = { ok: true, notify: false, take: [], check: [], ended: [], sent: [], unsent: [] };
@@ -87,6 +92,7 @@ export async function follow(_input, deps) {
   for (const j of paused ? [] : open.filter(x => x.out)) {
     // A team that is gone waits for the address a Soot gives video_brief.
     if ((GONE.includes(j.out.why) || !j.out.to) && !address) { out.unsent.push({ key: j.key, why: j.out.why ?? 'no_address' }); continue; }
+    if (GONE.includes(j.out.why) && !fits(j, address)) { out.unsent.push({ key: j.key, title: j.title, why: 'address_changed' }); continue; } // video_brief writes it anew
     const r = await deliver(j, deps, GONE.includes(j.out.why) || !j.out.to ? address : null);
     if (r.sent) out.sent.push(r.sent);
     else if (r.hand) { (out.hand ??= []).push(r.hand); out.notify = true; } // the right to send was taken away: the Soot's now
@@ -112,7 +118,16 @@ export async function follow(_input, deps) {
       continue;
     }
     const s = standingOf(read[i].task);
-    if (s.phase === 'done') await tell(j, 'take', { files: s.files });
+    if (s.phase === 'done' && isRemote(j.to)) {
+      if ((await readJobs(store, now)).find(x => x.key === j.key)?.state !== 'running') continue; // another look was first
+      try {
+        (out.ready ??= []).push(await handOff(j, read[i].task.reply?.summary, deps));
+        out.notify = true;
+      } catch (e) {
+        if (!(e instanceof MarketingError)) throw e;
+        await tell(j, 'check', { why: e.code }); // not written: the next look tries again
+      }
+    } else if (s.phase === 'done') await tell(j, 'take', { files: s.files });
     else if (s.phase === 'failed' || s.phase === 'canceled') {
       const now_ = (await readJobs(store, now)).find(x => x.key === j.key);
       if (!now_ || now_.state !== 'running') continue; // the Soot took it in, or recorded its end, meanwhile

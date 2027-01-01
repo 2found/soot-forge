@@ -69,6 +69,17 @@ const iso = (ms) => new Date(ms).toISOString();
 
 // ---------- the preview sheet ----------
 
+test('hand-off of a video on another machine: where the file is and the work to open, no missing-file notice', async () => {
+  const { w, hand } = await setup();
+  const remote = { to: 'team:factory@mac', machine: 'mac', task: 'task-1', file: 'ep/v.mp4', first_comment: 'https://acme.example/1', unread: false };
+  const d = await desk(w, { view: patchItem(hand, {}, { media: null, remote, tiktok: { file: null, path: null, caption: 'Nghe thử.' } }) });
+  await open(d, /Ep 1/);
+  const s = sheet(d);
+  assert.match(s, /Video nằm ở máy mac.*Chép chú thích.*Lấy file video ở máy mac.*ep\/v\.mp4.*Ghim bình luận đầu.*Dán link video đã đăng/);
+  assert.doesNotMatch(s, /Không thấy tệp video|08-delivery/);
+  assert.ok(k(d, 'pv:remote') && k(d, 'tk:task'));
+});
+
 test('approval: cover first, no byte read until Phát; hooks, facts and the post card beside the player', async () => {
   const { w, hand } = await setup();
   const d = await desk(w, { view: patchItem(hand, approval, { media: MEDIA, poster: POSTER, ai_label: true, account: '@acme', tiktok: { file: MP4, path: `/data/${MP4}`, caption: 'Tập 1: một câu hỏi. #acme #tap1' }, duration_s: 143, pretest: PRETEST, hooks: HOOKS }) });

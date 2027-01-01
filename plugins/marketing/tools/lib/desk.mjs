@@ -263,7 +263,7 @@ function buildItems(W) {
     // videos.csv names a posted video by its campaign (slug) or by its delivered file (script).
     const link = [r.campaign, ...(m.delivery ?? [])].map(k => posted.get(`${r.channel}/${k}`)).find(Boolean) ?? null;
     add({ ref: r.ref, format: 'video', title: r.title, by: 'producer', source: null, dir: r.path.replace(/\/campaign\.json$/, ''), files: true, hub_only: false, meta: {}, langs: [], posts: [], channel_dir: r.channel, series: r.series, created_at: r.created_at, updated_at: m.delivered_at ?? r.updated_at,
-      video: { stages: m.stages ?? [], delivered: (m.delivery ?? []).length > 0, delivery: m.delivery ?? [], owner: m.owner ?? null, ai_label: m.ai_label ?? null, platforms: m.platforms ?? [], url: link?.url ?? null, posted: link?.posted ?? null, dropped, tiktok: m.tiktok ?? null } });
+      video: { stages: m.stages ?? [], delivered: (m.delivery ?? []).length > 0, delivery: m.delivery ?? [], owner: m.owner ?? null, ai_label: m.ai_label ?? null, platforms: m.platforms ?? [], url: link?.url ?? null, posted: link?.posted ?? null, dropped, tiktok: m.tiktok ?? null, ...(m.remote ? { remote: m.remote } : {}) } });
   }
   // Hubless (G1): the plugin's own posts.
   const campaigns = [...items.values()].filter(i => i.format === 'video' && i.dir);
@@ -698,7 +698,7 @@ async function itemView(W, input, { env, fetchImpl, soot, store }) {
     const tk = it.video.tiktok;
     const acct = videoAccount(W, it);
     out.video = { ...it.video, dir: it.dir, channel: it.channel_dir, account: acct?.account ?? (acct ? null : W.setup.accounts.tiktok ?? null), ...(acct ? { channel_key: acct.channel } : {}),
-      tiktok: tk ? { file: tk.file, path: W.root ? join(W.root, ...tk.file.split('/')) : null, caption: tk.caption ?? null } : null, ...(await videoMedia(W, it)) };
+      tiktok: tk ? { file: tk.file, path: W.root && tk.file ? join(W.root, ...tk.file.split('/')) : null, caption: tk.caption ?? null } : null, ...(await videoMedia(W, it)) };
   }
   if (it.topic) out.topic = it.topic;
   if (it.to) out.to = it.to;

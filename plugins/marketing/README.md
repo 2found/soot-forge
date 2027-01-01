@@ -300,11 +300,27 @@ Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/te
     the row opens the task and says why it shows no progress.
   - The video Soot holds `marketing:tools=video_brief,video_job,video_import` and
     its own `task` and `storage` tools.
-  - Both teams on one machine: Soot does not carry result files to another one yet,
-    so `to` takes no `@machine`. When the product's place at the factory is a git
+  - Both teams on one machine, for files to come back; a factory on another
+    machine is below. When the product's place at the factory is a git
     repository, its uncommitted files are not handed back, so the brief has the
     factory put the folder under `MARKETING_ROOT` itself; the import is then
     `{request_id}` alone.
+
+  **A factory on another machine.** `to: "team:<id>@<machine>"` sends the briefs
+  there, for TikTok accounts only. Result files do not travel between machines, so
+  nothing is pulled: the brief names no folder of this machine, and the factory keeps
+  the video where it made it and ends its answer with one small JSON block (title, opening line,
+  caption, first comment, length, where the file is). `video_job {follow: true}`
+  reads that block as data, writes a small campaign folder
+  (`channels/<channel>/campaigns/<slug>/`, with `remote.json` in the place of the
+  file) and wakes a Soot once (`ready`). On the desk the video is a hand-off: copy the
+  caption, take the file on the other machine (**Mở việc của xưởng** opens the work),
+  post it, paste the link. Three of them waiting stop new briefs, as for any video. An
+  answer with no block that can be read is a hand-off too, with the brief's title
+  and a line to open the work. The channel's folder is made when it is missing. A
+  brief a Soot sent by hand is recorded with `video_job {key, answer}`. Needs
+  both grants above, the other machine in the same mesh, and the factory team
+  taking work from this one.
 
   Taking a video in still takes one short turn: a plugin reads the names of the
   result files and opens none. A repeat made from the older templates keeps

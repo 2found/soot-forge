@@ -1975,6 +1975,34 @@ function foot(/** @type {any} */ d, /** @type {any[]} */ rows, /** @type {any} *
 return { owns, refocus, stateLine, rowLine, tlLabel, heldNotice, caption, coverName, posterOf, covers, ownPicker, music, when, pinNote, facts, refusedNotice, foot };
 })();
 
+// ---- src/remote-video.js ----
+const __remote_video = (() => {
+// A video another machine's factory made: its file is not here, so the player and the hand-off say where it is and open the
+// factory's work, and the comment to post under it is there to copy. `u` is the desk's small parts (app.js). What the
+// factory said (path, comment) is its text: shown, never followed.
+const J = __jobs_ui;
+
+const openBtn = (/** @type {any} */ r, /** @type {any} */ u, /** @type {string} */ k) => (r.task ? u.btn('Mở việc của xưởng', () => J.openTask(u, r.task), { icon: 'right', k }) : null);
+
+/** Where the file is, in words. */
+const whereText = (/** @type {any} */ r) => `File ở máy ${r.machine}, nơi xưởng dựng video. Soot không chép file giữa hai máy.`;
+
+/** The player's place. */
+const inFrame = (/** @type {any} */ r, /** @type {any} */ u, /** @type {any} */ why) => why(u.ic('video'), `Video nằm ở máy ${r.machine}`, 'Xem và lấy file trên máy đó.', openBtn(r, u, 'pv:remote'));
+
+/** The step "Chọn file video" of the hand-off. */
+function fileStep(/** @type {any} */ r, /** @type {any} */ u) {
+  const { h, copyBtn } = u;
+  return h('li', null, h('div', { class: 'grow' }, h('b', null, `Lấy file video ở máy ${r.machine}`),
+    h('span', null, r.file ? `${whereText(r)} Đường dẫn trên máy đó: ${r.file}` : `${whereText(r)} ${r.unread ? 'Xưởng không ghi rõ chú thích và chỗ để file: mở việc để xem.' : 'Mở việc để xem file nằm ở đâu.'}`),
+    h('div', { class: 'row' }, r.file ? copyBtn(r.file, 'Chép đường dẫn', 'cp:video') : null, openBtn(r, u, 'tk:task'))));
+}
+
+/** The comment to post under the video (the campaign's link), when the factory wrote one. */
+const commentStep = (/** @type {any} */ r, /** @type {any} */ u) => (r?.first_comment ? u.h('li', null, u.h('div', { class: 'grow' }, u.h('b', null, 'Ghim bình luận đầu'), u.h('span', null, r.first_comment), u.h('div', null, u.copyBtn(r.first_comment, 'Chép bình luận', 'cp:comment')))) : null);
+return { whereText, inFrame, fileStep, commentStep };
+})();
+
 // ---- src/preview.js ----
 const __preview = (() => {
 // The preview of a post as it will go out: for a video, the player beside the post card (caption, account, facts), the
@@ -1988,11 +2016,12 @@ const T = __text;
 const J = __jobs_ui;
 const { frameOf } = __media;
 const E = __edit;
+const Far = __remote_video;
 
 const SVG = 'http://www.w3.org/2000/svg';
 const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
 /** Frames with no playable video: the cover dims and the reason sits on it. */
-const OFF = new Set(['failed', 'missing', 'refused', 'big', 'down', 'loading']);
+const OFF = new Set(['failed', 'missing', 'refused', 'big', 'down', 'loading', 'remote']);
 /** The notes sent back: the most the app's card takes. */
 const NOTE_MAX = 500;
 
@@ -2041,7 +2070,7 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
 
   const why = (/** @type {any} */ icon, /** @type {string} */ title, /** @type {any} */ text, /** @type {any} */ action) =>
     h('div', { class: 'why' }, icon, h('b', null, title), text ? h('span', null, text) : null, action);
-  const mode = () => (f.kind === 'making' || f.kind === 'failed' ? f.kind : !ref() ? 'missing' : f.problem ?? phase);
+  const mode = () => (f.kind === 'making' || f.kind === 'failed' ? f.kind : !ref() ? (f.d.video?.remote ? 'remote' : 'missing') : f.problem ?? phase);
   const place = () => T.rootWords(f.d.root);
 
   const setTog = () => {
@@ -2062,7 +2091,7 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
   };
   const factsLine = () => {
     const m = mode();
-    if (['making', 'failed', 'missing', 'refused'].includes(m)) return '';
+    if (['making', 'failed', 'missing', 'refused', 'remote'].includes(m)) return '';
     return [T.span(dur), ref()?.size ? T.bytes(ref().size) : ''].filter(Boolean).join(' · ');
   };
   const jobBtn = (/** @type {string} */ k) => (f.job?.task_id || f.job?.conversation_id ? btn(f.job.task_id ? 'Mở việc' : 'Mở phiên', () => J.openMaker(u, f.job), { k }) : null);
@@ -2088,6 +2117,7 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
     switch (m) {
       case 'making': return [h('div', { class: 'stripe' }), why(ic('clapper'), 'Đang dựng video', [T.elapsed(f.job?.minutes), f.job?.unread ? J.UNREAD : f.job?.step].filter(Boolean).join(' · '), jobBtn('pv:job'))];
       case 'failed': return [why(ic('x_circle'), 'Dựng video lỗi', f.job?.error || 'Phiên báo lỗi.', jobBtn('pv:jobfail'))];
+      case 'remote': return [Far.inFrame(f.d.video.remote, u, why)];
       case 'missing': return [img, why(ic('file_x'), 'Không thấy tệp video', `${base(ref()?.path ?? f.d.video?.tiktok?.file) || 'Tệp video'} không còn trong ${place()}.${f.kind === 'approval' ? ' Chưa duyệt được bài này.' : ''}`)];
       case 'refused': return [img, why(ic('ban'), 'Máy không mở tệp này', `Tệp nằm ngoài ${place()}. Máy chỉ mở video trong thư mục đó.`, btn('Đổi thư mục ở Kho khóa', () => u.soot.open(KEY), { k: 'root:set' }))];
       case 'big': return [img, why(ic('video'), 'Video quá lớn để xem trong app Soot', `${T.bytes(ref()?.size)}, máy xem trước tối đa 1 GB. Mở tệp bằng trình xem của máy.`, f.d.video?.tiktok?.path ? u.copyBtn(f.d.video.tiktok.path, 'Chép đường dẫn', 'pv:copy') : null)];
@@ -2284,7 +2314,7 @@ function videoTop(/** @type {any} */ d, /** @type {any} */ u) {
     E.ownPicker(d, u), hooksBlock(d, f, u)].filter(Boolean);
 }
 /** The reason a video cannot be previewed or approved, if any: 'missing', 'refused', 'big', 'down', or null. The foot and hand-off steps follow it. */
-const problemOf = (/** @type {any} */ d) => (frames.get(d.ref)?.problem ?? (d.video && !d.video.media && d.state !== 'drafting' ? 'missing' : null));
+const problemOf = (/** @type {any} */ d) => (frames.get(d.ref)?.problem ?? (d.video && !d.video.media && !d.video.remote && d.state !== 'drafting' ? 'missing' : null));
 
 /**
  * Nguyên văn of an item's posts. Several channels stay side by side; one post is shown as the post card, with its state
@@ -2784,6 +2814,7 @@ const T = __text;
 const J = __jobs_ui;
 const R = __root_ui;
 const P = __preview;
+const Far = __remote_video;
 const { createMedia } = __media;
 const E = __edit;
 const G = __settings_ui;
@@ -3879,17 +3910,16 @@ const pickFolderBtn = (k) => btn('Chọn thư mục dễ mở hơn', () => soot.
 
 /** The TikTok hand-off, in the same steps as X and Facebook: copy the caption, copy the video's path, paste the link. */
 function handTiktokBlock(s, d) {
-  const v = d.video ?? {};
+  const v = d.video ?? {}, far = v.remote ?? null;
   const tk = v.tiktok ?? null;
-  const account = v.account ?? null;
-  const team = teamFolder(d);
+  const account = v.account ?? null, team = teamFolder(d);
   return h('div', { class: 'mk-sec' }, h('h3', null, ic('video', 's12'), `Đăng tay lên TikTok${account ? `, ${account}` : ''}`),
     h('ol', { class: 'mk-steplist' },
       tk?.caption ? h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chép chú thích'), h('span', null, `${M.num([...tk.caption].length)} ký tự.`), h('div', null, copyBtn(tk.caption, 'Chép chú thích', 'cp:caption')))) : null,
-      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chọn file video'),
+      far ? Far.fileStep(far, U) : h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chọn file video'),
         h('span', null, tk?.path && team ? `Video nằm trong ${TEAM_FOLDER_WHERE}. ${TEAM_FOLDER_HOW}` : tk?.path ?? (tk?.file ? `${tk.file}, trong thư mục marketing` : 'Trong thư mục 08-delivery của chiến dịch.')),
         tk?.path ? h('div', { class: 'row' }, copyBtn(tk.path, 'Chép đường dẫn', 'cp:video'), team ? pickFolderBtn('cp:root') : null) : null)),
-      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở TikTok'), h('span', null, `Tải video lên${account ? ` bằng ${account}` : ''}, dán chú thích rồi bấm Đăng.`), h('div', null, link('Mở TikTok', 'https://www.tiktok.com/upload', { cls: '', k: 'tk:open' })))),
+      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở TikTok'), h('span', null, `Tải video lên${account ? ` bằng ${account}` : ''}, dán chú thích rồi bấm Đăng.`), h('div', null, link('Mở TikTok', 'https://www.tiktok.com/upload', { cls: '', k: 'tk:open' })))), Far.commentStep(far, U),
       h('li', null, h('div', { class: 'grow' }, h('b', null, 'Dán link video đã đăng'), urlField(s, 'tiktok', account)))));
 }
 
@@ -3963,7 +3993,7 @@ function sheetItem(s) {
   } else if (d.state === 'handoff' && d.video) {
     const q = d.queue;
     const b = btn(q?.next ? `Lưu link · video kế tiếp (${q.pos + 1}/${q.total})` : 'Lưu link', () => confirmPost(s, d, 'posted', 'tiktok', null, b), { cls: 'primary', k: 'save-video' });
-    foot.push(h('span', { class: 'note' }, q?.total > 1 ? `Video ${q.pos}/${q.total} chờ link.` : 'File nằm trong thư mục chiến dịch trên máy.'),
+    foot.push(h('span', { class: 'note' }, q?.total > 1 ? `Video ${q.pos}/${q.total} chờ link.` : d.video.remote ? `File ở máy ${d.video.remote.machine}.` : 'File nằm trong thư mục chiến dịch trên máy.'),
       q?.next ? btn('Xem video sau', () => openSheet('item', q.next), { cls: 'quiet', k: 'skip-video' }) : null, stopButton(d.ref, 'Không đăng nữa'), b);
   } else if (d.state === 'handoff' && d.format === 'community') {
     const t = d.community?.target;

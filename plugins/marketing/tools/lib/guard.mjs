@@ -234,3 +234,10 @@ export function claimWindow({ settings, channel, log, now, action = 'publish' })
   if (spacing && now - last < spacing * 60_000) return { code: 'spacing', reason: spacing >= 60 ? `Cần cách bài trước ít nhất ${Math.round(spacing / 60)} giờ.` : `Cần cách lần trả lời trước ít nhất ${spacing} phút.` };
   return null;
 }
+
+/** A TikTok caption holds no link (`link_in_caption` above): {text, link}, the caption without its URLs and the first of them. */
+export function splitCaption(copy) {
+  const urls = copy.match(/https?:\/\/\S+/g) ?? [];
+  if (!urls.length) return { text: copy, link: null };
+  return { text: copy.replace(/[ \t]*https?:\/\/\S+/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(), link: urls[0].replace(/[.,;)]+$/, '') || null };
+}

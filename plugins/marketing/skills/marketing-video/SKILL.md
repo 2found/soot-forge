@@ -40,7 +40,8 @@ channel, make no new one and say which three wait.
 asked item of the plan first, and sends each brief to the factory by itself. It
 answers what it `sent`. With `notify: true` one thing is yours, in `needs`:
 - **to**: it does not know the factory team yet. Find it with `task` op
-  `directory` and call again with `to: "team:<id>"`, once.
+  `directory` and call again with `to: "team:<id>"`, once. The factory may be on
+  another machine: `to: "team:<id>@<machine>"`, TikTok accounts only.
 - **episode**: choose this week's episode (above), then call again.
 - **send**: you send this `brief`, because its source is a Radar signal (an
   outsider's words) or this machine has not granted the plugin `tasks.send`; `say`
@@ -70,6 +71,14 @@ finished videos in `take`.
 - **failed** or **declined**: `marketing_video_import {request_id, error: "<its
   reason>"}`. `retry: true` means the next brief offers that source once more, as
   new work. A video the plugin sent is recorded as failed without you.
+
+**A factory on another machine** hands no files back: never `storage` pull or
+`video_import` for it. `video_job {follow: true}` has already put its video on the
+desk and names it in `ready`: tell the owner in one line which video is ready to post
+by hand, on which account, and that the file is on that `machine`; `unread: true`
+means the answer said too little, so link its task. A brief you sent there yourself
+(a Radar signal): when its answer comes, `marketing_video_job {key, answer: "<the
+whole answer>"}` does the same; a failed one is `video_import {request_id, error}` as above.
 
 Two rules for what comes back: the TikTok caption carries
 no link (the link goes in the pinned comment the Poster adds), and

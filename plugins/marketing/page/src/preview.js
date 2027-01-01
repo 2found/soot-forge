@@ -10,11 +10,12 @@ import * as T from './text.js';
 import * as J from './jobs-ui.js';
 import { frameOf } from './media.js';
 import * as E from './edit.js';
+import * as Far from './remote-video.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
 /** Frames with no playable video: the cover dims and the reason sits on it. */
-const OFF = new Set(['failed', 'missing', 'refused', 'big', 'down', 'loading']);
+const OFF = new Set(['failed', 'missing', 'refused', 'big', 'down', 'loading', 'remote']);
 /** The notes sent back: the most the app's card takes. */
 const NOTE_MAX = 500;
 
@@ -63,7 +64,7 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
 
   const why = (/** @type {any} */ icon, /** @type {string} */ title, /** @type {any} */ text, /** @type {any} */ action) =>
     h('div', { class: 'why' }, icon, h('b', null, title), text ? h('span', null, text) : null, action);
-  const mode = () => (f.kind === 'making' || f.kind === 'failed' ? f.kind : !ref() ? 'missing' : f.problem ?? phase);
+  const mode = () => (f.kind === 'making' || f.kind === 'failed' ? f.kind : !ref() ? (f.d.video?.remote ? 'remote' : 'missing') : f.problem ?? phase);
   const place = () => T.rootWords(f.d.root);
 
   const setTog = () => {
@@ -84,7 +85,7 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
   };
   const factsLine = () => {
     const m = mode();
-    if (['making', 'failed', 'missing', 'refused'].includes(m)) return '';
+    if (['making', 'failed', 'missing', 'refused', 'remote'].includes(m)) return '';
     return [T.span(dur), ref()?.size ? T.bytes(ref().size) : ''].filter(Boolean).join(' · ');
   };
   const jobBtn = (/** @type {string} */ k) => (f.job?.task_id || f.job?.conversation_id ? btn(f.job.task_id ? 'Mở việc' : 'Mở phiên', () => J.openMaker(u, f.job), { k }) : null);
@@ -110,6 +111,7 @@ function makeFrame(/** @type {any} */ d, /** @type {any} */ u) {
     switch (m) {
       case 'making': return [h('div', { class: 'stripe' }), why(ic('clapper'), 'Đang dựng video', [T.elapsed(f.job?.minutes), f.job?.unread ? J.UNREAD : f.job?.step].filter(Boolean).join(' · '), jobBtn('pv:job'))];
       case 'failed': return [why(ic('x_circle'), 'Dựng video lỗi', f.job?.error || 'Phiên báo lỗi.', jobBtn('pv:jobfail'))];
+      case 'remote': return [Far.inFrame(f.d.video.remote, u, why)];
       case 'missing': return [img, why(ic('file_x'), 'Không thấy tệp video', `${base(ref()?.path ?? f.d.video?.tiktok?.file) || 'Tệp video'} không còn trong ${place()}.${f.kind === 'approval' ? ' Chưa duyệt được bài này.' : ''}`)];
       case 'refused': return [img, why(ic('ban'), 'Máy không mở tệp này', `Tệp nằm ngoài ${place()}. Máy chỉ mở video trong thư mục đó.`, btn('Đổi thư mục ở Kho khóa', () => u.soot.open(KEY), { k: 'root:set' }))];
       case 'big': return [img, why(ic('video'), 'Video quá lớn để xem trong app Soot', `${T.bytes(ref()?.size)}, máy xem trước tối đa 1 GB. Mở tệp bằng trình xem của máy.`, f.d.video?.tiktok?.path ? u.copyBtn(f.d.video.tiktok.path, 'Chép đường dẫn', 'pv:copy') : null)];
@@ -306,7 +308,7 @@ export function videoTop(/** @type {any} */ d, /** @type {any} */ u) {
     E.ownPicker(d, u), hooksBlock(d, f, u)].filter(Boolean);
 }
 /** The reason a video cannot be previewed or approved, if any: 'missing', 'refused', 'big', 'down', or null. The foot and hand-off steps follow it. */
-export const problemOf = (/** @type {any} */ d) => (frames.get(d.ref)?.problem ?? (d.video && !d.video.media && d.state !== 'drafting' ? 'missing' : null));
+export const problemOf = (/** @type {any} */ d) => (frames.get(d.ref)?.problem ?? (d.video && !d.video.media && !d.video.remote && d.state !== 'drafting' ? 'missing' : null));
 
 /**
  * Nguyên văn of an item's posts. Several channels stay side by side; one post is shown as the post card, with its state

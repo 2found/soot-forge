@@ -13,6 +13,7 @@ import * as T from './text.js';
 import * as J from './jobs-ui.js';
 import * as R from './root-ui.js';
 import * as P from './preview.js';
+import * as Far from './remote-video.js';
 import { createMedia } from './media.js';
 import * as E from './edit.js';
 import * as G from './settings-ui.js';
@@ -1108,17 +1109,16 @@ const pickFolderBtn = (k) => btn('Chọn thư mục dễ mở hơn', () => soot.
 
 /** The TikTok hand-off, in the same steps as X and Facebook: copy the caption, copy the video's path, paste the link. */
 function handTiktokBlock(s, d) {
-  const v = d.video ?? {};
+  const v = d.video ?? {}, far = v.remote ?? null;
   const tk = v.tiktok ?? null;
-  const account = v.account ?? null;
-  const team = teamFolder(d);
+  const account = v.account ?? null, team = teamFolder(d);
   return h('div', { class: 'mk-sec' }, h('h3', null, ic('video', 's12'), `Đăng tay lên TikTok${account ? `, ${account}` : ''}`),
     h('ol', { class: 'mk-steplist' },
       tk?.caption ? h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chép chú thích'), h('span', null, `${M.num([...tk.caption].length)} ký tự.`), h('div', null, copyBtn(tk.caption, 'Chép chú thích', 'cp:caption')))) : null,
-      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chọn file video'),
+      far ? Far.fileStep(far, U) : h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chọn file video'),
         h('span', null, tk?.path && team ? `Video nằm trong ${TEAM_FOLDER_WHERE}. ${TEAM_FOLDER_HOW}` : tk?.path ?? (tk?.file ? `${tk.file}, trong thư mục marketing` : 'Trong thư mục 08-delivery của chiến dịch.')),
         tk?.path ? h('div', { class: 'row' }, copyBtn(tk.path, 'Chép đường dẫn', 'cp:video'), team ? pickFolderBtn('cp:root') : null) : null)),
-      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở TikTok'), h('span', null, `Tải video lên${account ? ` bằng ${account}` : ''}, dán chú thích rồi bấm Đăng.`), h('div', null, link('Mở TikTok', 'https://www.tiktok.com/upload', { cls: '', k: 'tk:open' })))),
+      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở TikTok'), h('span', null, `Tải video lên${account ? ` bằng ${account}` : ''}, dán chú thích rồi bấm Đăng.`), h('div', null, link('Mở TikTok', 'https://www.tiktok.com/upload', { cls: '', k: 'tk:open' })))), Far.commentStep(far, U),
       h('li', null, h('div', { class: 'grow' }, h('b', null, 'Dán link video đã đăng'), urlField(s, 'tiktok', account)))));
 }
 
@@ -1192,7 +1192,7 @@ function sheetItem(s) {
   } else if (d.state === 'handoff' && d.video) {
     const q = d.queue;
     const b = btn(q?.next ? `Lưu link · video kế tiếp (${q.pos + 1}/${q.total})` : 'Lưu link', () => confirmPost(s, d, 'posted', 'tiktok', null, b), { cls: 'primary', k: 'save-video' });
-    foot.push(h('span', { class: 'note' }, q?.total > 1 ? `Video ${q.pos}/${q.total} chờ link.` : 'File nằm trong thư mục chiến dịch trên máy.'),
+    foot.push(h('span', { class: 'note' }, q?.total > 1 ? `Video ${q.pos}/${q.total} chờ link.` : d.video.remote ? `File ở máy ${d.video.remote.machine}.` : 'File nằm trong thư mục chiến dịch trên máy.'),
       q?.next ? btn('Xem video sau', () => openSheet('item', q.next), { cls: 'quiet', k: 'skip-video' }) : null, stopButton(d.ref, 'Không đăng nữa'), b);
   } else if (d.state === 'handoff' && d.format === 'community') {
     const t = d.community?.target;

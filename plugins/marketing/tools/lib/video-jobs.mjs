@@ -155,6 +155,12 @@ async function freeBrief(store, key, own = null) {
   return true;
 }
 
+/** Takes an unsent brief back: its entry goes and its source is free, for a brief written for another kind of factory. */
+export async function dropBrief(store, now, j) {
+  await freeBrief(store, j.key, j);
+  await writeJobs(store, (await readJobs(store, now)).filter(x => x.key !== j.key), now);
+}
+
 /**
  * How a job ended, from video_import: `job` is claude-code_watch's job view (emit "job"), else the entry is found by the
  * result's request_id (emit "result"). Done carries the drafts it made; failed the reason and the session's last words
