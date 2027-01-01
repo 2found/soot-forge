@@ -52,8 +52,9 @@ async function sendOne(deps, item) {
     tries += 1;
   }
   const version = item.version ? await store.one('versions', [eq('ref', item.version)]) : null, repo = item.repo ? await repoAtFactory(store, item.repo) : null;
-  // What customers or an assistant wrote stays unsaid, so the factory asks before anything leaves its copy.
-  const out = await sendWork(deps, { request: nameOf(item, tries), title: item.title, detail: requestText(item, { version, repo, before }), ...(item.source === 'person' ? { guest: false } : {}) });
+  // Only the owner gives an item, on the page that shows its words: theirs, or an assistant's they agreed to. What came
+  // from customers stays unsaid, so the factory asks before anything leaves its copy.
+  const out = await sendWork(deps, { request: nameOf(item, tries), title: item.title, detail: requestText(item, { version, repo, before }), ...(item.source !== 'voc' ? { guest: false } : {}) });
   if (!out.task) { await store.update('items', item.id, { note: out.note, ...(item.state === 'idea' ? { state: 'planned' } : {}) }); return { ref: item.ref, note: out.note, why: out.why }; }
   const s = await settle(store, { ...item, proof: null }, out.task, { tries, sent_at: iso(now), ended_at: null, proof: null });
   if (version?.state === 'planned') await store.update('versions', version.id, { state: 'active' });

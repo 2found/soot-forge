@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **product: work an assistant proposed and you gave to the factory is yours.** The factory took it for a stranger's, so it had no
+  network there and could never pass a check that installs libraries.
 - **product: what waits for you is called by its task.** The page no longer sends you to “Cần bạn”: its buttons open the task with the question.
 
 ## 0.49.1 — 2027-01-01

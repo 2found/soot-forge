@@ -55,6 +55,9 @@ test('work without code asks for none, and words of customers are not vouched fo
   await w.tool('item_propose', { kind: 'bug', title: 'Lỗi khách báo', source: 'voc' });
   await w.act({ op: 'send', refs: ['P-2'] });
   assert.equal('guest' in w.f.tasks[1].sent, false);
+  await w.tool('item_propose', { kind: 'other', title: 'CI chạy một lần' });
+  await w.act({ op: 'send', refs: ['P-3'] });
+  assert.equal(w.f.tasks[2].sent.guest, false, 'the owner read what an assistant wrote, and gave it');
   w.f.set(answered('done', 'Đã xong video.'), 'P-1'); w.f.set(answered('done', 'Đã sửa.'), 'P-2');
   await w.tool('items_watch');
   assert.deepEqual([w.item('P-1').state, w.item('P-2').state], ['done', 'landed'], 'code waits for its release');
