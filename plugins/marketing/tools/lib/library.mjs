@@ -55,6 +55,8 @@ const textHash = (t) => sha(String(t ?? '').trim());
 export const postHash = (text, link) => textHash(String(text ?? '') + '\n' + (link ?? ''));
 /** The hash of one blog language: title, summary and body. */
 export const blogHash = (title, summary, body) => sha([title ?? '', summary ?? '', String(body ?? '').trim()].join('\n'));
+/** A blog's file in the library. */
+export const blogFile = l => `---\ntitle: ${JSON.stringify(l.title)}\nsummary: ${JSON.stringify(l.summary)}\nslug: ${l.slug}\n---\n\n${l.body.trim()}\n`;
 /** The hash of a community post (title and body) and of a newsletter (subject, preheader, body): what an approval covers. */
 export const communityHash = (title, body) => sha(['community', title ?? '', String(body ?? '').trim()].join('\n'));
 export const newsletterHash = (subject, preheader, body) => sha(['newsletter', subject ?? '', preheader ?? '', String(body ?? '').trim()].join('\n'));
@@ -295,7 +297,7 @@ export async function library_scan(input, { store, env, now, team, fetch: fetchI
   const { fresh, added, changed, removed } = await refreshIndex(store, lr.root, now, team);
   // U10: hub drafts of the team's site that no library item names show as "chưa có tệp".
   const hubOnly = [];
-  let drafts = { live: [], renewed: [] };
+  let drafts = { live: [], renewed: [], taken: [] };
   if (hubBinding(env).ok && input?.hub !== false) {
     const { hub_site: site } = await loadSetup(lr.root, team);
     const named = new Set(fresh.filter(r => r.kind === 'item').flatMap(r => (r.meta.langs ?? []).map(l => `${l.site}/${l.slug}`)));
@@ -304,7 +306,7 @@ export async function library_scan(input, { store, env, now, team, fetch: fetchI
     // Loaded here: that file writes items with this one's putItem.
     if (res.ok) drafts = await (await import('./hub-drafts.mjs')).followHubDrafts(store, lr.root, fresh.filter(r => r.kind === 'item'), res.data.posts ?? [], { site, env, now, fetchImpl, soot });
   }
-  return { ok: true, files: fresh.length, added, changed, removed, now_live: drafts.live, links_renewed: drafts.renewed, hub_only: hubOnly.slice(0, 50), hub_only_count: hubOnly.length, notify: false, wake: false };
+  return { ok: true, files: fresh.length, added, changed, removed, now_live: drafts.live, links_renewed: drafts.renewed, hub_edits: drafts.taken, hub_only: hubOnly.slice(0, 50), hub_only_count: hubOnly.length, notify: false, wake: false };
 }
 
 /** Refresh the index rows from disk (no hub). */
@@ -522,7 +524,7 @@ export async function item_save(input, { store, env, now, team, fetch: fetchImpl
     lost = () => fail(`hub_${res.error}`, `The hub did not save ${site}/${l.slug}: ${res.message ?? res.error}. The files are saved; save again after fixing it.`);
     break;
   }
-  for (const l of L) await writeText(lr.root, `${dir}/${l.lang}.md`, `---\ntitle: ${JSON.stringify(l.title)}\nsummary: ${JSON.stringify(l.summary)}\nslug: ${l.slug}\n---\n\n${l.body.trim()}\n`);
+  for (const l of L) await writeText(lr.root, `${dir}/${l.lang}.md`, blogFile(l));
   for (const p of P) await writeText(lr.root, `${dir}/${p.channel}.${p.lang}.txt`, p.text + (p.link ? `\n\n${p.link}\n` : '\n'));
   if (C) await writeText(lr.root, `${dir}/community.md`, `---\ntitle: ${JSON.stringify(C.title)}\ntarget: ${JSON.stringify(targetLabel(C.target))}\n---\n\n${C.body.trim()}\n`);
   if (N?.body) await writeText(lr.root, `${dir}/newsletter.md`, `---\nsubject: ${JSON.stringify(N.subject)}\npreheader: ${JSON.stringify(N.preheader ?? '')}\n---\n\n${N.body.trim()}\n`);
