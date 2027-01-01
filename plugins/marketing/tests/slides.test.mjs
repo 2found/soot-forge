@@ -31,6 +31,14 @@ test('text is set as large as its place allows, and too much of it is said', asy
   await assert.rejects(drawSlide(kitOf(() => room + 1), s, { look: LOOK, i: 1, n: 3 }), e => e.code === 'slide_too_long' && /Slide 2/.test(e.message));
 });
 
+test('a lone word keeps its full width, so a mark is not drawn over its badge', async () => {
+  const kit = kitOf(() => 10), wraps = {};
+  await drawSlide(kit, { ...SLIDES[1], mark: '10', badge: 'đã hoàn thành' }, { look: LOOK, i: 1, n: 3 });
+  const walk = n => { const c = n?.props?.children; if (Array.isArray(c)) { if (c.length === 1 && typeof c[0] === 'string') wraps[c[0]] = n.props.style.textWrap; c.forEach(walk); } };
+  walk(kit.seen[0]);
+  assert.deepEqual([wraps['10'], wraps['đã hoàn thành']], ['wrap', 'balance']);
+});
+
 test('the video holds each picture long enough to read', () => {
   assert.ok(secondsOf(SLIDES[0]) >= 2.4 && secondsOf({ title: 'từ '.repeat(80) }) === 7);
   const args = videoArgs(SLIDES, '/d', '/d/video.mp4');

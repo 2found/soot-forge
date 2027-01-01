@@ -9,7 +9,9 @@ export const HEX = /^#[0-9a-f]{6}$/i;
 
 const mix = (a, b, k) => `#${[1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 const box = (style, ...children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children: children.flat().filter(c => c !== null && c !== undefined && c !== false) } });
-const text = (value, size, weight, color, style = {}) => (value ? box({ fontSize: size, fontWeight: weight, color, lineHeight: 1.18, textWrap: 'balance', ...style }, String(value)) : null);
+/** Lines of even length. A lone word is left out: balancing it halves the room it takes, and its neighbour is drawn over it. */
+const wrapOf = value => (/\s/.test(String(value).trim()) ? 'balance' : 'wrap');
+const text = (value, size, weight, color, style = {}) => (value ? box({ fontSize: size, fontWeight: weight, color, lineHeight: 1.18, textWrap: wrapOf(value), ...style }, String(value)) : null);
 /** A longer line is set smaller: [up to this many characters, size]. */
 const sizeOf = (value, steps) => (steps.find(([n]) => String(value ?? '').length <= n) ?? steps.at(-1))[1];
 
