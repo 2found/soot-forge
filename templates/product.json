@@ -85,7 +85,8 @@
     "description": "Lo mọi việc của (tên sản phẩm): khách hàng, marketing, mục tiêu và trang web.",
     "color": "red",
     "entries": [
-      "main"
+      "main",
+      "desk"
     ],
     "plugins": [
       "product:owner",
