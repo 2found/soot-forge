@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { run } from '../tools/marketing.mjs';
+import { hubBinding } from '../tools/lib/hub.mjs';
 import { fakeHub, hubEnv, HUB_TOKEN } from './fake-hub.mjs';
 import { fakeStore } from './fake-store.mjs';
 
@@ -70,7 +71,7 @@ test('cms_autopublish non-happy: the hub\'s refusal, no answer and no binding co
 test('the manifest: cms_autopublish is a write on the hub resource at level ask, says the standing rule frees it, and keeps the env for one release', () => {
   const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url), 'utf8'));
   const t = plugin.tools.find(x => x.name === 'cms_autopublish');
-  assert.deepEqual([t.run.mode, t.run.resource, t.run.approval, t.run.secret_env], ['write', 'marketing_hub', 'operator', { MARKETING_HUB: '{{cred:MARKETING_HUB}}' }]);
+  assert.deepEqual([t.run.mode, t.run.resource, t.run.approval, t.run.secret_env], ['write', 'marketing_hub', 'operator', { MARKETING_HUB: '{{cred:MARKETING_HUB}}', MARKETING_TEAM_HUB: '{{cred:MARKETING_TEAM_HUB}}' }]);
   assert.match(t.description, /grants\.rules \{op: marketing_cms_autopublish, when: \{team, site\}\}/);
   assert.match(t.description, /MARKETING_AUTOPUBLISH_SITES/);
   assert.match(t.description, /site_not_autopublish/);
@@ -117,4 +118,15 @@ test('a post that goes live is counted once, by the release schedule: not a seco
   const down = await publish('trend-one', next.revision, 'archived');
   await publish('trend-one', down.revision);
   assert.equal((await schedule()).outcome, undefined);
+});
+
+test('a team\'s own posting key wins over the machine\'s; empty or unset, the machine\'s is used', () => {
+  const key = (host, c) => JSON.stringify({ service_url: `https://${host}/api/hub`, service_token: c.repeat(40) });
+  const MARKETING_HUB = key('shared.example', 'm');
+  assert.equal(hubBinding({ MARKETING_HUB, MARKETING_TEAM_HUB: key('team.example', 'k') }).token, 'k'.repeat(40));
+  for (const MARKETING_TEAM_HUB of [undefined, '', '  ']) assert.equal(hubBinding({ MARKETING_HUB, MARKETING_TEAM_HUB }).token, 'm'.repeat(40));
+  // A broken team key is an error, never a silent fall back to the shared one.
+  assert.equal(hubBinding({ MARKETING_HUB, MARKETING_TEAM_HUB: 'not json' }).ok, false);
+  const plugin = JSON.parse(readFileSync(new URL('../soot-plugin.json', import.meta.url), 'utf8'));
+  for (const t of plugin.tools.filter(t => t.run.program === 'node' && t.run.secret_env?.MARKETING_HUB)) assert.equal(t.run.secret_env.MARKETING_TEAM_HUB, '{{cred:MARKETING_TEAM_HUB}}', t.name);
 });

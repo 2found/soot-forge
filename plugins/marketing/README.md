@@ -35,11 +35,13 @@ The contract is public: each tool's name, parameters and read/write mode are in
 [`soot-plugin.json`](soot-plugin.json), and the hub receives exactly those calls. Any
 service that answers the same `soot/v1` tool calls works.
 
-`MARKETING_HUB` is an operator credential declared in `soot-plugin.json` `needs`: enter it per Soot in the app (Cài đặt → Kết nối) as
-`{"service_url": "https://…/api/hub", "service_token": "…"}`. The token is the
-hub's client for this team: the hub decides which sites it writes for, which
-channels it queues and whether it may publish, so a writer's token cannot
-publish and one team cannot touch another team's posts. Tokens never go
+`MARKETING_HUB` is one key for the whole machine, entered in the app (the plugin's settings) as
+`{"service_url": "https://…/api/hub", "service_token": "…"}`. The token is a client of the
+hub: the hub decides which sites it writes for, which channels it queues and
+whether it may publish. Keep the machine's key a writer's, which cannot publish,
+and give a team that may publish its own key in `MARKETING_TEAM_HUB` (the same
+form, set per team): the release schedule, `cms_autopublish`, the desk and the
+library use it, and no other team can. Tokens never go
 through chat and never ship in a template.
 
 ## Publishing

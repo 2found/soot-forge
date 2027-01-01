@@ -762,7 +762,8 @@
         "timeout": "30s",
         "max_output_bytes": 131072,
         "secret_env": {
-          "MARKETING_HUB": "{{cred:MARKETING_HUB}}"
+          "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_TEAM_HUB": "{{cred:MARKETING_TEAM_HUB}}"
         },
         "approval": "operator"
       }
@@ -1575,6 +1576,7 @@
         "max_output_bytes": 1048576,
         "secret_env": {
           "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_TEAM_HUB": "{{cred:MARKETING_TEAM_HUB}}",
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         },
         "max_input_bytes": 65536
@@ -1879,6 +1881,7 @@
         "max_output_bytes": 262144,
         "secret_env": {
           "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_TEAM_HUB": "{{cred:MARKETING_TEAM_HUB}}",
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         },
         "max_input_bytes": 131072
@@ -3466,6 +3469,7 @@
         "max_input_bytes": 65536,
         "secret_env": {
           "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_TEAM_HUB": "{{cred:MARKETING_TEAM_HUB}}",
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         }
       }
@@ -3502,6 +3506,7 @@
         "max_output_bytes": 65536,
         "secret_env": {
           "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_TEAM_HUB": "{{cred:MARKETING_TEAM_HUB}}",
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         }
       }
@@ -3537,6 +3542,7 @@
         "max_output_bytes": 65536,
         "secret_env": {
           "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_TEAM_HUB": "{{cred:MARKETING_TEAM_HUB}}",
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         }
       }
@@ -3901,6 +3907,7 @@
         "max_input_bytes": 131072,
         "secret_env": {
           "MARKETING_HUB": "{{cred:MARKETING_HUB}}",
+          "MARKETING_TEAM_HUB": "{{cred:MARKETING_TEAM_HUB}}",
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         }
       }
@@ -4113,6 +4120,11 @@
         "description": "Kết nối tới Máy chủ đăng bài của bạn: các trang, kênh và quyền đăng của đội này. Lấy ở trang quản trị của Máy chủ đăng bài; nhập trong app Soot, không nhập trong chat. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay.",
         "optional": true
       },
+      "MARKETING_TEAM_HUB": {
+        "title": "Khoá đăng riêng của đội",
+        "description": "Khoá Máy chủ đăng bài chỉ của đội này; trống thì dùng khoá chung của máy.",
+        "optional": true
+      },
       "MARKETING_CLAIM_KEY": {
         "title": "Khoá đăng bài của Máy chủ đăng bài",
         "description": "Khoá do Máy chủ đăng bài cấp cho đội này, để mỗi lượt đăng được ký và Máy đăng chỉ đăng đúng bài bạn đã duyệt. Chép từ trang quản trị của Máy chủ đăng bài; Máy đăng dùng cùng khoá này. Nhập trong app Soot, không nhập trong chat.",
@@ -4153,6 +4165,13 @@
       "scope": "machine",
       "title": "Máy chủ đăng bài",
       "description": "Kết nối tới Máy chủ đăng bài của bạn (trang, kênh, quyền đăng). Một giá trị cho cả máy: mọi Soot dùng plugin này đọc cùng một khoá trong Kho khóa. Không có thì đội vẫn làm được: blog ghi vào thư mục site, bài mạng xã hội bạn đăng tay."
+    },
+    "MARKETING_TEAM_HUB": {
+      "type": "string",
+      "sensitive": true,
+      "scope": "team",
+      "title": "Khoá đăng riêng của đội",
+      "description": "Cùng dạng với Máy chủ đăng bài, nhưng chỉ cho đội này: dùng khi đội được tự đăng lên trang của mình mà các đội khác thì không. Trống thì đội dùng khoá chung của máy."
     },
     "MARKETING_CLAIM_KEY": {
       "type": "string",

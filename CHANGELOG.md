@@ -5,6 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.49.0 — 2027-01-01
+
+- **marketing: a team can have its own posting key.** The key of the blog hub was one for the whole machine, so either every team could publish or none could. A new setting per team, "Khoá đăng riêng của đội", is used by the release schedule, the automatic post, the desk and the library of that team. Left empty, nothing changes.
+
 ## 0.48.1 — 2027-01-01
 
 - **marketing: a draft edited at the blog hub can be approved again.** The library kept the older revision: it refused to send the hub's revision for approval, and the hub refused the older one after the owner's yes, so the post could never go out. The library scan now takes the hub's words and revision into the library. Words somebody changed in the library's own file are left alone.

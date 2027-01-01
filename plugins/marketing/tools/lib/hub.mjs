@@ -18,9 +18,10 @@ export const READ_TIMEOUT_MS = 4000;
 export const WRITE_TIMEOUT_MS = 15000;
 const PATH = /^(\/[A-Za-z0-9_~-][A-Za-z0-9._~-]{0,63}){0,8}\/?$/;
 
-/** Parse MARKETING_HUB like `soot tool-forward` does; `{ok:false, error}` when it is unset or not a binding. */
+const text = v => typeof v === 'string' ? v.trim() : '';
+/** Parse the team's own key, else the machine's MARKETING_HUB, like `soot tool-forward` does; `{ok:false, error}` when neither is set or it is not a binding. */
 export function hubBinding(env) {
-  const raw = typeof env?.MARKETING_HUB === 'string' ? env.MARKETING_HUB.trim() : '';
+  const raw = text(env?.MARKETING_TEAM_HUB) || text(env?.MARKETING_HUB);
   if (!raw) return { ok: false, error: 'not_configured', host: null };
   let b;
   try { b = JSON.parse(raw); } catch { return { ok: false, error: 'not_configured', host: null }; }
