@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- live-chat: a customer who is already in the chat is no longer sent to an e-mail address a help page names.
+
 ## 0.52.3 — 2027-01-01
 
 - **data-pool: a search of many documents takes a tenth of the time.** A question is no longer compared with each whole text, which found nothing, and only a word that no page has is taken for a typo.
