@@ -16,7 +16,7 @@ const some = (v, max) => (Array.isArray(v) ? v : []).slice(0, max);
 function releaseOf(r) {
   if (!r || typeof r !== 'object') return null;
   const changes = some(r.changes, CHANGES).map(c => ({ id: text(c?.id, 128), line: text(c?.line, 160) })).filter(c => c.id || c.line);
-  return { version: text(r.version, 60), state: code(r.state), at: when(r.at), url: webUrl(r.url), waits: r.waits === true, problem: code(r.problem), due: when(r.due), more: r.more === true, changes };
+  return { version: text(r.version, 60), state: code(r.state), at: when(r.at), url: webUrl(r.url), waits: r.waits === true, asked: r.asked === true, problem: code(r.problem), due: when(r.due), more: r.more === true, changes };
 }
 /** The factory's word of one repository. Refused when it names none, or says nothing of it. */
 export function placeOf(b) {

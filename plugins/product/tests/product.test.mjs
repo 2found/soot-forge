@@ -219,6 +219,23 @@ const FLOW = { flow: 'develop', base: 'develop', production: 'main', merge: 'aut
 const asks = w => w.store.data.brief[0].asks.map(({ id, ...a }) => a);
 const place = async (w, name) => (await w.view()).repos.find(r => r.factory?.place === name).factory;
 
+test('a release taken back loses its card too: the factory is told, until it says it heard', async () => {
+  const w = world(), [a] = await finished(w, 'A'), next = { version: '1.1.0', changes: [change(a)] }, tell = async body => { await w.event('release', { place: 'shop', settings: FLOW, live: { version: '1.0.0' }, ...body }); await w.tool('items_watch'); };
+  const back = async () => { await w.act({ op: 'ask_withdraw', place: 'shop', what: 'release' }); return w.store.data.brief[0].asks; };
+  await tell({ next }); await w.act({ op: 'release_ask', place: 'shop' });
+  assert.deepEqual((await back()).map(x => x.do), ['withdraw'], 'the factory may have read it already');
+  w.now += 1000; await w.act({ op: 'release_ask', place: 'shop' });
+  assert.deepEqual(asks(w), [{ place: 'shop', do: 'release' }], 'asked again, nothing is taken back');
+  const { id } = w.store.data.brief[0].asks[0];
+  await tell({ next: { ...next, waits: true, asked: true }, asks: [{ id, do: 'release', state: 'waits' }] });
+  assert.deepEqual([asks(w), (await place(w, 'shop')).next.asked], [[], true]);
+  const [told] = await back();
+  await w.act({ op: 'settings_ask', place: 'shop', settings: { merge: 'ask' } }); await w.act({ op: 'ask_withdraw', place: 'shop', what: 'settings' });
+  assert.deepEqual(w.store.data.brief[0].asks.map(x => x.id), [told.id], 'another wish does not lose it');
+  await tell({ next, asks: [{ id: told.id, do: 'withdraw', state: 'yes' }] });
+  assert.deepEqual((await place(w, 'shop')).asked, { open: [], refused: null });
+});
+
 test('the owner asks for a release: it is written for the factory once, and nothing is sent or goes out', async () => {
   const w = world(), [a] = await finished(w, 'A'), next = { version: '1.1.0', changes: [change(a)] }, tell = async body => { await w.event('release', { place: 'shop', settings: FLOW, live: { version: '1.0.0' }, ...body }); await w.tool('items_watch'); };
   assert.equal(await w.code(w.act({ op: 'release_ask', place: 'shop' })), 'not_found');

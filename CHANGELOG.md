@@ -6,6 +6,7 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 ## Unreleased
 
 - **product: finished work is no longer told as if customers had it.** The factory is asked to say what people can do once it is released, and that it is not out yet.
+- **product: taking back a release you asked for also takes its card out of Cần bạn.** Before, the card stayed and a yes there still released. The button is also there once the card is. Needs a Soot that knows it; an older one does as before.
 - **product: a pull request's number stays on one line**, and the bar of a version no longer looks full while its work is still being made.
 
 ## 0.45.0 — 2027-01-01

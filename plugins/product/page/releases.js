@@ -10,12 +10,14 @@ function going(g) {
   const how = g.problem ? 'đứng giữa chừng, cần bạn xem' : g.waits ? 'chờ bạn đồng ý' : W.GOING[g.state] ?? 'đang trên đường ra';
   return el('div', { class: 'row' }, el('span', { class: 'grow' }, `Bản ${g.version ?? 'kế tiếp'} ${how}.`), ...(stands(g) ? can(needs()) : []));
 }
+const back = p => button('Rút lại', 'quiet', () => act({ op: 'ask_withdraw', place: p.place, what: 'release' }, 'Đã rút lại.'));
 function next(p) {
   const n = p.next, s = p.settings, name = n.version ?? 'kế tiếp', more = n.count - n.lines.length, a = asked(p, 'release'), refused = p.asked.refused?.do === 'release' ? p.asked.refused : null;
   let foot;
   if (n.problem) foot = el('p', { class: 'warn' }, `Chưa ra được: ${W.BLOCKED[n.problem] ?? 'đang vướng, xem ở Cần bạn'}.`);
-  else if (n.waits) foot = el('div', { class: 'row' }, el('span', { class: 'badge warning' }, 'Đang chờ bạn đồng ý'), ...can(needs()));
-  else if (a) foot = el('div', { class: 'row' }, el('span', { class: 'grow muted' }, `Đã đề nghị lúc ${W.time(a.at)}. Trong khoảng hai phút, lời hỏi sẽ tới Cần bạn.`), ...can(button('Rút lại', 'quiet', () => act({ op: 'ask_withdraw', place: p.place, what: 'release' }, 'Đã rút lại.'))));
+  else if (asked(p, 'withdraw')) foot = el('p', { class: 'muted' }, n.waits ? 'Đã rút lại. Trong khoảng hai phút, thẻ ở Cần bạn sẽ mất.' : 'Đã rút lại. Trong khoảng hai phút là đề nghị lại được.');
+  else if (n.waits) foot = el('div', { class: 'row' }, el('span', { class: 'badge warning' }, 'Đang chờ bạn đồng ý'), ...can(needs(), n.asked ? back(p) : null));
+  else if (a) foot = el('div', { class: 'row' }, el('span', { class: 'grow muted' }, `Đã đề nghị lúc ${W.time(a.at)}. Trong khoảng hai phút, lời hỏi sẽ tới Cần bạn.`), ...can(back(p)));
   else if (p.going) foot = el('p', { class: 'muted' }, 'Bản này ra sau bản đang trên đường.');
   else foot = el('div', { class: 'row' }, ...can(button(`Đề nghị phát hành ${n.version ?? ''}`.trim(), p.settings.when === 'manual' ? 'primary' : '', () => act({ op: 'release_ask', place: p.place }, 'Đã đề nghị. Bạn đồng ý ở Cần bạn thì bản mới ra.'), { 'data-key': 'release' })),
     el('span', { class: 'small muted' }, n.due ? `Theo lịch thì ra ${W.time(n.due)}.` : p.settings.when === 'manual' ? 'Kho này chỉ phát hành khi có người bấm.' : ''));

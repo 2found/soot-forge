@@ -46,11 +46,12 @@ export async function takeAnswers(store, place, told, at) {
 /** `more`: what the wish says besides its kind (set, source), and what only this page needs of it (row). */
 export async function ask({ store, now }, place, what, more = {}) {
   const had = await read(store, place);
-  await write(store, place, { open: [...had.open.filter(a => a.do !== what), { id: `${what}-${now.toString(36)}`, do: what, ...more, at: iso(now) }], refused: null });
+  await write(store, place, { open: [...had.open.filter(a => a.do !== what && !(what === 'release' && a.do === 'withdraw')), { id: `${what}-${now.toString(36)}`, do: what, ...more, at: iso(now) }], refused: null });
 }
-export async function withdraw({ store }, place, what) {
-  const had = await read(store, place);
-  await write(store, place, { open: had.open.filter(a => a.do !== what), refused: had.refused?.do === what ? null : had.refused });
+/** Taken back. A release may have its card by now, and is followed as that release then: the factory is told to drop it. */
+export async function withdraw({ store, now }, place, what) {
+  const had = await read(store, place), mine = a => a.do === what || (what === 'release' && a.do === 'withdraw'), tell = what === 'release' ? [{ id: `withdraw-${now.toString(36)}`, do: 'withdraw', at: iso(now) }] : [];
+  await write(store, place, { open: [...had.open.filter(a => !mine(a)), ...tell], refused: had.refused?.do === what ? null : had.refused });
 }
 
 const NO_NEXT = 'Chưa có gì mới để phát hành.';
