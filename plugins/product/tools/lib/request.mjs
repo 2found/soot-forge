@@ -5,7 +5,7 @@ const HOW = { factory: 'the factory releases it', ci: 'a pipeline of the reposit
 
 const RULES = `Do not publish, deploy or release it as part of this work unless it says so above: a release is its own step with the owner's yes.
 Start every question to the owner with \`Hỏi chủ:\` and one or two plain sentences in the owner's language; put what only an engineer needs after \`Chi tiết:\`.
-Begin the answer with what people can now do, then what is left for the owner, in the owner's language.`;
+Begin the answer with what people can do once it is released, and say that it is not out yet; then what is left for the owner, in the owner's language.`;
 
 export function requestText(item, { version, repo, before } = {}) {
   const lines = (...l) => l.filter(Boolean).join('\n');

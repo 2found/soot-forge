@@ -12,6 +12,7 @@ h2 { font-size: 14px; }
 #body { display: flex; flex-direction: column; gap: 24px; }
 section { display: flex; flex-direction: column; gap: 10px; }
 .small { font-size: 12px; }
+.line > .small { white-space: nowrap; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--kit-line); }
 .tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--kit-muted); min-height: 36px; }
 .tabs button[aria-pressed="true"] { color: var(--kit-fg); border-bottom-color: var(--kit-fg); }
@@ -40,7 +41,7 @@ ul.bare { padding: 0; list-style: none; }
 .bar i { flex: 1; border-radius: 3px; background: var(--kit-line-strong); }
 .bar i.live, .bar i.done { background: var(--kit-success); }
 .bar i.landed { background: color-mix(in srgb, var(--kit-success) 50%, var(--kit-well)); }
-.bar i.sent { background: var(--kit-muted); }
+.bar i.sent { background: color-mix(in srgb, var(--kit-muted) 45%, var(--kit-well)); }
 .bar i.asking, .bar i.stopped { background: var(--kit-warning); }
 
 .warn { color: var(--kit-warning); }

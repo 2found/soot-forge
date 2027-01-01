@@ -5,6 +5,9 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **product: finished work is no longer told as if customers had it.** The factory is asked to say what people can do once it is released, and that it is not out yet.
+- **product: a pull request's number stays on one line**, and the bar of a version no longer looks full while its work is still being made.
+
 ## 0.45.0 — 2027-01-01
 
 - **product-loop asks for four settings less.** `BBS_BIN`, `BABYSIT_HOME`, `LOOP_SOOT_BIN` and `LOOP_SOOT_CONFIG` are gone: nothing needs them since the factory builds, and a machine no longer shows *cần xem lại* for them. `soot` is found on `PATH`. The tool `ai_use` is gone too; Cài đặt › AI và chi phí shows each team's use.
