@@ -13,6 +13,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 - The template begins with the three parts a new owner needs: answering customers, documents, listening to customers. The other four are one tick away.
 - The assistant that answers customers also takes a chat from its owner, so you can play a customer yourself.
 
+## 0.53.1 — 2027-01-01
+
+- **marketing: the tab opens on what it showed last** and reads again behind it, instead of waiting a few seconds on an empty page.
+
 ## 0.53.0 — 2027-01-01
 
 - **The team template is a whole team now, and you take the parts you want.** *Đội vận hành sản phẩm* has four assistants: a main one, one that answers customers, one that files what they say, and a librarian that finds the answers still missing. It comes in seven parts: answering customers, documents and answers, listening to customers, marketing, goals and opportunities, product and releases, watching the site. Its instructions come from a team that has run this way every day. An older Soot app makes the whole team; a newer one lets you leave parts out.
