@@ -5,7 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.52.4 — 2027-01-01
+
 - live-chat: a customer who is already in the chat is no longer sent to an e-mail address a help page names.
+- librarian: a question to the team that builds the product goes without a token limit of its own making, which cut the answer off; and a document no longer sends customers to another channel.
 
 ## 0.52.3 — 2027-01-01
 

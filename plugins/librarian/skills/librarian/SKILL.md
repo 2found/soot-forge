@@ -60,7 +60,8 @@ never cite a search snippet you did not open.
    it is **read-only** (change nothing, open no pull request), and that the answer must say how it
    works for a customer now, in the version they use, with the file it was read in. Note the task on
    yours, leave yours `doing` and stop: you are woken by the answer. One question a subject, sent
-   once. The answer is a source: keep the file name for your note, not for the document.
+   once, with no `budget_tokens`: reading code costs more than you would guess. An answer that stopped on a
+   budget is no answer: send it once more without one before you ask a person. The answer is a source: keep the file name for your note, not for the document.
 
 Stop at the first source that states the fact plainly. A fact needs one primary
 source, or two independent ones when only secondary sources exist. When sources
@@ -69,6 +70,9 @@ otherwise they disagree and you ask (step 5). A price, a limit or a date goes st
 write the date you read it.
 
 ## 4. Write the fact
+
+A document says what the product does and what to try. It never sends the reader to an e-mail address, a form or
+another channel: a customer is answered where they wrote. A page whose subject is how to reach the team may state the address.
 
 One subject, one document, in the pool the gap's Soot searched (or the pool the mission
 names). Pick a stable id for the topic (lowercase, digits, `-`, `_`; for example
