@@ -55,6 +55,16 @@ test('a template names only what Soot Forge carries and steps the app knows', as
   assert.throws(await bad(c => { c.answers[0].plugin = 'crm'; }), /a blank and a plugin of the team/);
 });
 
+test('a part of a template names only what the team has, and never takes the assistant that answers', async () => {
+  const bad = async change => { const c = await template(); change(c); return () => checkTemplate(c, 'product', ids); };
+  assert.throws(await bad(c => { c.parts[0].soots.push('nobody'); }), /soots: the team has no nobody/);
+  assert.throws(await bad(c => { c.parts[0].plugins.push('crm'); }), /plugins: the team has no crm/);
+  assert.throws(await bad(c => { c.team.soots[0].mission = c.team.soots[0].mission.replace('## Marketing', '## Bài viết'); }), /sections: the team has no main\/Marketing/);
+  assert.throws(await bad(c => { c.parts[0].jobs = [{ vi: 'khác', en: 'other' }]; }), /khác is not in/);
+  assert.throws(await bad(c => { c.parts[0].soots.push('main'); }), /must stay/);
+  assert.throws(await bad(c => { c.parts[1].id = c.parts[0].id; }), /a name of its own/);
+});
+
 test('a changed team changes its digest', async () => {
   const { team } = await template(), before = JSON.parse(teamFile(team)).sha256;
   team.name = 'Tên khác';

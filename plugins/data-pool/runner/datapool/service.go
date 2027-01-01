@@ -53,6 +53,9 @@ type manageInput struct {
 	// Public (pool_update only) marks the pool readable by the public-knowledge
 	// reader; a host manager sets it (public.go).
 	Public *bool `json:"public,omitempty"`
+	// ownOfTeam: the embedding host makes a team's own collection (team_pool.go),
+	// readable from the start.
+	ownOfTeam bool
 }
 type writeInput struct {
 	Action           string   `json:"action"`

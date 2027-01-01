@@ -25,30 +25,25 @@ product.
 
 ## Set up
 
-1. **Install** the plugin and the plugins the Soot uses: `soot plugin add librarian`, plus
-   `data-pool` and `research`. The Soot template is `soots/librarian/`
-   (`soot.json`, `MISSION.md`, `SOUL.md`): copy it into your source, edit the trusted
-   sources in `MISSION.md`, and keep the same list in the Soot's `soot` memory
+1. **Give it to one member of the team**, with `data-pool` and `research`. That member is the team's
+   librarian: the runtime hands it the gaps of its teammates and it writes in the team's own collection,
+   which every team has on one computer. Nothing is granted or declared. When the whole team has the plugin,
+   the librarian is the member whose own limit (`only`) names it, else the coordinator. `soots/librarian/`
+   holds instructions to start from.
+2. **Say where the facts are:** the trusted sources in its `MISSION.md`, and the same list in its `soot` memory
    (`source.<name>`: url, pool, document ids), where the refresh reads it.
-2. **A data pool with a public pool.** Create the pool that holds product facts and mark
-   it public (`data-pool_manage` `pool_update` `public:true`, or when the owner
-   makes it on the page **Tài liệu** of the `product` plugin). A local pool is enough. Only a pool manager does
-   this; **never mark the `data_pool.feedback` pool public**: it holds visitors' notes.
-3. **Let the librarian write.** In the data-pool service add the Soot as a writer and
-   grant it write on each public pool it keeps. Installing the plugin grants nothing.
-4. **Name it in `deployment.json`.** Merge `data_pool` from
-   [`deployment.fragment.json`](deployment.fragment.json): `data_pool.librarian: "librarian"`
-   (the Soot must be a host Soot with conversations on, not archived, not public-facing).
-   Without `data_pool.librarian` the runtime offers no `knowledge_gap` tool.
-5. **Add the two recurring tasks.** The easy way: pick the templates `gaps-sweep` (Monday
-   and Thursday) and `sources-refresh` (Monday) in the app, or let your Lead propose them.
-   By hand: the fragment's `recurring` list is not deployment (a
-   deployment has no schedules; the runtime refuses the key): each entry is the body of
-   `POST /v1/workspace/tasks`. `librarian-sweep` (daily) closes the open gaps,
-   `librarian-refresh` (weekly) re-checks the sources. Create them with the operator
-   token. Use one way, not both.
-6. **Point the answering Soots at the pools:** `"knowledge"` in their `plugins` (every
-   public pool) or `"knowledge:pools=a,b"` (at most 4).
+3. **Turn on the two repeats** `gaps-sweep` (Monday and Thursday) and `sources-refresh` (Monday) in the app, or let your
+   Lead propose them.
+4. **Let the team read:** `"knowledge"` in its `plugins`. It reads its own collection first, then the public ones
+   everybody shares; `"knowledge:pools=a,b"` (at most 4) narrows it.
+
+It must be a Soot of this host with conversations on, not archived and not one that answers visitors.
+
+**A Soot without a team, several teams on one collection, or a pool on a service of its own** need the steps by hand:
+make a pool and mark it public (`data-pool_manage` `pool_update` `public:true`), grant the librarian write on it, and name it in
+`deployment.json` ([`deployment.fragment.json`](deployment.fragment.json): `data_pool.librarian`), which takes the gaps of every Soot whose team
+has no librarian. **Never mark the `data_pool.feedback` pool public**: it holds visitors' notes. The fragment's `recurring` list shows the two
+repeats as bodies of `POST /v1/workspace/tasks`; use one way, not both.
 
 Binding secrets (a service token, a `DATA_POOL` credential) are entered on the host, not
 in this repository.
