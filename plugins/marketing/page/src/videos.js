@@ -14,9 +14,13 @@ const GROUPS = [
   { id: 'stopped', label: 'Đã bỏ', icon: 'stop' },
 ];
 
+/** A card's line while somebody was asked to post it. */
+const ORDER = { sending: 'Đang nhờ đăng', running: 'Đang đăng', needs_you: 'Cần bạn để đăng tiếp', failed: 'Chưa đăng được', unclear: 'Cần bạn xem đã lên chưa' };
+
 /** One line under a cover: what it waits for, or what it earned. */
 export function cardLine(/** @type {any} */ it, /** @type {number} */ now) {
   if (it.stage === 'live') return it.views != null ? `${M.num(it.views)} lượt xem` : it.at ? `Lên ${M.day(it.at, now)}` : 'Đã lên';
+  if (it.state === 'handoff' && ORDER[it.order]) return ORDER[it.order];
   if (it.state === 'handoff') { const d = Math.floor((M.hoursSince(it.waiting_since, now) ?? 0) / 24); return d ? `Chờ ${d} ngày` : 'Mới xong'; }
   return M.itemState(it, now).tag || '';
 }
@@ -73,6 +77,32 @@ export function gallery(/** @type {any} */ d, /** @type {any} */ u) {
   const go = (/** @type {number} */ by) => strip.scrollBy({ left: by * strip.clientWidth, behavior: 'smooth' });
   strip.addEventListener('scroll', () => { if (strip.clientWidth) at.textContent = `${Math.min(list.length, Math.round(strip.scrollLeft / strip.clientWidth) + 1)}/${list.length}`; }, { passive: true });
   return h('div', { class: 'mk-gallery' }, strip, h('div', { class: 'mk-slidebar' }, u.btn('', () => go(-1), { icon: 'left', aria: 'Ảnh trước', k: 'sl:prev' }), at, u.btn('', () => go(1), { icon: 'right', aria: 'Ảnh sau', k: 'sl:next' })));
+}
+
+/** Having it posted: one press, and how that stands. The steps to post by hand stay below it. */
+export function orderBlock(/** @type {any} */ d, /** @type {any} */ u) {
+  const { h, ic } = u, o = d.order;
+  if (d.state !== 'handoff' || d.video?.remote || !(d.video?.tiktok?.file || d.video?.pictures?.length)) return null;
+  const open = o && ['running', 'needs_you'].includes(o.state), to = d.video.account;
+  const say = !o ? `Xưởng mở trình duyệt trên máy này và đăng công khai${to ? ` lên ${to}` : ''}. Lần đầu bạn cần đăng nhập một lần.`
+    : o.state === 'running' ? 'Xưởng đang đăng. Có link thì bài tự chuyển sang Đã lên.'
+      : o.state === 'needs_you' ? o.error ?? 'Xưởng đang chờ bạn, thường là đăng nhập tài khoản.'
+        : o.state === 'sending' ? 'Chưa rõ xưởng đã nhận việc chưa. Bấm lại, bài không bị đăng hai lần.'
+          : o.state === 'unclear' ? 'Chưa rõ bài đã lên hay chưa. Xem trên kênh: đã có thì dán link ở dưới, chưa có thì đăng tay.'
+            : `Lần trước chưa đăng được${o.error ? `: ${o.error}` : '.'}`;
+  const again = o?.state === 'failed' || o?.state === 'sending', many = !to && d.video.accounts?.length ? d.video.accounts : null;
+  const ask = (/** @type {any} */ a) => {
+    const label = a && !again ? `Đăng lên ${a.account}` : again ? 'Nhờ đăng lại' : 'Đăng giúp tôi', k = `post:${d.ref}:${a?.channel ?? ''}`;
+    const b = u.btn(label, () => u.armed(k, b, label, async () => {
+      if (!await u.act('post_out', { ref: d.ref, ...(a ? { channel: a.channel } : {}) }, b)) return;
+      u.toast('Đã nhờ xưởng đăng.');
+      u.load({ quiet: true });
+    }, 'Bấm lần nữa để đăng công khai'), { cls: many && many.length > 1 ? '' : 'primary', icon: 'send', k });
+    return b;
+  };
+  const picks = again && o?.channel ? [ask({ channel: o.channel, account: o.account })] : many ? many.map(ask) : [ask(null)];
+  return h('div', { class: 'mk-sec' }, h('h3', null, ic('send', 's12'), 'Nhờ đăng'), h('p', { class: 'mk-order' }, say),
+    h('div', { class: 'row' }, ...(open || o?.state === 'unclear' ? [] : picks), o?.task ? u.link('Mở việc ở xưởng', `soot://task/${o.task}`) : null));
 }
 
 /** "Xoá" for good: two presses, as stopping is. Only what the desk may delete gets the button. */

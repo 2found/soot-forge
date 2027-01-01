@@ -174,6 +174,13 @@ you to post (oldest first), being made, queued, posted (with its views), set asi
 each. *Xoá hẳn* in a video's sheet takes its files and its unsent posts away for good (`page_action` op `delete`, on the
 desk only); a video that went out keeps its post and numbers.
 
+*Đăng giúp tôi* in the sheet of a finished video or picture post gives one order to post it (`page_action` op `post_out`, the
+person's press on the desk only, which is the approval). The order goes to the factory on this machine with the folder, the
+account and the rules: look for the post first, press once, answer with the link or the reason. The factory chooses the way:
+an API it has, else the account's browser connection. `library_scan` reads the answer every 30 minutes with no model and
+records the link as if it had been pasted. The same files and words are one request, so nothing is posted twice; an answer
+with no link stops there until a person has looked. Steps to post by hand stay in the same sheet.
+
 `slides_make` draws a picture post (TikTok photo mode) from its words, on any machine: no browser, no factory. It lives at
 `channels/<channel>/campaigns/<slug>/` with `08-delivery/slides/tiktok/{01.png…, caption.txt}` and, where `ffmpeg` is on
 `PATH`, `video.mp4`, the same pictures as one short video. The sheet shows the pictures to swipe, the caption to copy and

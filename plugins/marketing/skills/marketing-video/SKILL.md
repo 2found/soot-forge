@@ -35,6 +35,7 @@ the factory (below). When both would do, make the picture post.
    wrong marks, a claim with no source. The same slug again replaces the post.
 5. It stands on the desk's Video tab, waiting for the owner to post. Tell the team in
    two lines: what it is about and that it waits there. Never post it yourself.
+   The owner posts it, or presses *Đăng giúp tôi* there and the factory does.
 
 ## Which video this week
 A channel grows on what already worked there, so the week's video comes from the

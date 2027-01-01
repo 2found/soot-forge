@@ -392,7 +392,7 @@ test('TikTok confirm fills the Producer\'s row in videos.csv; the item says wher
   const ref = rows(w, 'library').find(r => r.kind === 'campaign' && r.campaign === 'ep-1').ref;
   const it = await itemOf(w, ref);
   assert.deepEqual([it.state, it.queue], ['handoff', { pos: 1, total: 1, next: null }]);
-  const bad = await w.act({ op: 'confirm', ref, outcome: 'posted', url: 'https://www.tiktok.com/@acme/photo/123456' });
+  const bad = await w.act({ op: 'confirm', ref, outcome: 'posted', url: 'https://www.tiktok.com/@acme/live/123456' });
   assert.equal(bad.error.code, 'bad_url');
   const ok = await w.act({ op: 'confirm', ref, outcome: 'posted', url: 'https://www.tiktok.com/@acme/video/1234567890?lang=vi' });
   assert.deepEqual([ok.row, ok.queue], ['updated', { left: 0, next: null }]);

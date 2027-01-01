@@ -1586,7 +1586,7 @@
         "outside"
       ],
       "title": "Đổi trang Marketing",
-      "description": "Desk actions; never publish. Ops: stop {ref} (also a finished video nobody will post); restore {ref} (such a video waits again); drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?|no_link, channel?, lang?}; mark {file, row, onboard}; create {format, topic, series?, channels?}; scan {}; setup {setup} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {handle, browser_profile}. Person only: delete {ref} (a video with its files and unsent posts, for good); edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
+      "description": "Desk actions; only post_out publishes. Ops: stop {ref} (also a finished video nobody will post); restore {ref} (such a video waits again); drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?|no_link, channel?, lang?}; mark {file, row, onboard}; create {format, topic, series?, channels?}; scan {}; setup {setup} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {handle, browser_profile}. Person only: post_out {ref} (have a finished video or picture post posted now, by the factory on this machine); delete {ref} (a video with its files and unsent posts, for good); edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1618,7 +1618,8 @@
               "add_account",
               "edit",
               "review_window",
-              "delete"
+              "delete",
+              "post_out"
             ]
           },
           "campaign": {

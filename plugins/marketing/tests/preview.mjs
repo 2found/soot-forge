@@ -20,5 +20,7 @@ export const cases = {
     for (const [slug, title] of [['thang-12', 'Tháng 12, độc giả bầu cho truyện nào?'], ['ba-bo-ngan', 'Ba bộ ngắn đọc hết trong một tối, dành cho người mới bắt đầu đọc tiên hiệp'], ['cap-doi', 'Năm cặp đôi được nhắc nhiều nhất']]) {
       await slides_make({ channel: 'acme-video', slug, title, caption: 'Chú thích của bài, kèm vài thẻ #docsach', slides: [{ kind: 'cover', title }, { kind: 'end', title: 'Bạn chọn bộ nào?' }] }, { store: w.store, env: { ...w.env, PATH: '/nowhere' }, now: w.now, team: null }, { kit });
     }
+    const made = (await w.store.query('library', [{ column: 'kind', op: 'eq', value: 'campaign' }], { limit: 20 })).filter(r => /thang-12|ba-bo-ngan/.test(r.path));
+    await w.store.insert('settings', { key: 'post_orders', value: { orders: made.map((r, i) => ({ ref: r.ref, sha: 'a', n: 1, state: ['needs_you', 'failed'][i], task: 't-1', error: ['Quét mã QR ở cửa sổ TikTok trên máy này', 'TikTok chưa nhận ảnh'][i], channel: 'tiktok-acme', account: '@acme.app' })) } });
   }),
 };

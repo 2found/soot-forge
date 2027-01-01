@@ -19,6 +19,8 @@ import { localDay, localDayStart } from './time.mjs';
 import { profileChoices } from './accounts.mjs';
 import { withJobs, contentJobs } from './jobs-view.mjs';
 import { rootBlock, videoMedia } from './desk-media.mjs';
+import { orderOf, readOrders } from './post-order.mjs';
+import { accountsOf } from './video-posted.mjs';
 import { tiktokRows, socialRows, signInOf, browserCell } from './desk-channels.mjs';
 import { firstLine, hublessItem, madeFrom, videoAccount, deriveVideo, socialRow } from './desk-posts.mjs';
 import { attachReview, rowReview, rowPoster, addReview } from './desk-review.mjs';
@@ -688,6 +690,7 @@ async function itemView(W, input, { env, fetchImpl, soot, store }) {
     out.community = { lang: m.community.lang, target: target ? { ...target, label: targetLabel(target) } : null, title: m.community.title, title_max: TITLE_MAX[target?.kind] ?? null, body: (await fileBody(m.community.file)) ?? m.community.body ?? null, revision: m.community.revision ?? null, ...(m.split ? { split: m.split } : {}), ...(m.parent ? { parent: m.parent } : {}) };
   }
   if (m.newsletter) out.newsletter = { lang: m.newsletter.lang, subject: m.newsletter.subject, preheader: m.newsletter.preheader ?? null, subscribers: W.subscribers, body: await fileBody(m.newsletter.file), revision: m.newsletter.revision ?? null, export: m.newsletter.export ? { ...m.newsletter.export, paths: W.root ? (m.newsletter.export.files ?? []).map(f => join(W.root, f)) : [] } : null, sending_at: m.newsletter.sending_at ?? null };
+  if (it.format === 'video') out.order = orderOf(await readOrders(store), it.ref);
   if (it.format === 'video' && it.state === 'handoff') {
     const line = W.items.filter(i => i.format === 'video' && i.state === 'handoff').sort((a, b) => String(a.waiting_since).localeCompare(String(b.waiting_since)) || a.ref.localeCompare(b.ref));
     const pos = line.findIndex(i => i.ref === it.ref);
@@ -698,7 +701,7 @@ async function itemView(W, input, { env, fetchImpl, soot, store }) {
     // TikTok account the founder named at setup.
     const tk = it.video.tiktok;
     const acct = videoAccount(W, it);
-    out.video = { ...it.video, dir: it.dir, channel: it.channel_dir, account: acct?.account ?? (acct ? null : W.setup.accounts.tiktok ?? null), ...(acct ? { channel_key: acct.channel } : {}),
+    out.video = { ...it.video, dir: it.dir, channel: it.channel_dir, account: acct?.account ?? (acct ? null : W.setup.accounts.tiktok ?? null), ...(acct ? { channel_key: acct.channel } : { accounts: accountsOf(W).map(c => ({ channel: c.key, account: c.account })).filter(a => a.account) }),
       tiktok: tk ? { file: tk.file, path: W.root && (tk.pictures?.[0] ?? tk.file) ? join(W.root, ...(tk.pictures?.[0] ? tk.pictures[0].split('/').slice(0, -1) : tk.file.split('/'))) : null, caption: tk.caption ?? null } : null, ...(await videoMedia(W, it)) };
   }
   if (it.topic) out.topic = it.topic;

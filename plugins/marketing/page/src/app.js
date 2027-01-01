@@ -1177,6 +1177,8 @@ function sheetItem(s) {
         h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở trang đăng'), h('span', null, submit ? `Trang đăng bài của ${where}, bằng tài khoản của bạn.` : `Mở ${where} và đăng bằng tài khoản của bạn.`), submit ? h('div', null, link('Mở trang đăng', submit, { cls: '', k: 'cm:open' })) : null)),
         h('li', null, h('div', { class: 'grow' }, h('b', null, 'Dán link bài đã đăng'), urlField(s, M.communityKind(t), null, t?.kind === 'reddit' ? 'Có link thì Soot theo dõi bình luận.' : null))))));
   }
+  const order = d.video ? V.orderBlock(d, U) : null;
+  if (order) body.push(order);
   if (d.video && (d.state === 'handoff' || P.problemOf(d) === 'big')) body.push(handTiktokBlock(s, d));
   if (d.state === 'written') body.push(h('div', { class: 'mk-sec' }, h('h3', null, ic('link', 's12'), 'Trang đã lên?'), urlField(s, 'blog', null)));
   const ptb = pretestBlock(s, d, 'bottom');

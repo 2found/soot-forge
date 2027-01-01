@@ -5,6 +5,11 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.47.0 — 2027-01-01
+
+- **marketing: "Đăng giúp tôi" on a finished video or picture post.** One press gives the factory on this machine one order with the folder, the account and the rules. It chooses how to post and answers with the link, which the desk records by itself. The same post is never sent twice, and an unclear answer waits for a person. It needs no new permission, and the steps to post by hand stay.
+- **marketing: the link of a TikTok picture post is accepted** (`/photo/…`), and counted like a video's.
+
 ## 0.46.1 — 2027-01-01
 
 - **marketing: the large number on a picture is whole again.** In 0.46.0 it was drawn over the label beside it, and cut at the edge of the first picture.

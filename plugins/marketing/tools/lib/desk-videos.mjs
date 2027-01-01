@@ -4,6 +4,7 @@ import { videoMedia } from './desk-media.mjs';
 import { withViews } from './video-posted.mjs';
 import { videoAccount } from './desk-posts.mjs';
 import { itemRow } from './desk.mjs';
+import { orderOf, readOrders } from './post-order.mjs';
 
 /** Posted ones drawn at once; the rest are counted. */
 const LIVE_MAX = 24;
@@ -29,9 +30,10 @@ export async function videosView(W, input, store, jobs) {
   groups.live.sort(by('at')).reverse();
   const live_total = groups.live.length;
   groups.live = groups.live.slice(0, LIVE_MAX);
+  const orders = await readOrders(store);
   const card = async (i) => {
     const url = i.video?.url ?? i.url ?? null, files = await videoMedia(W, i, { all: false }), pictures = i.video?.tiktok?.pictures?.length ?? 0;
-    return { ...itemRow(i), poster: files.poster, pictures, far: i.video?.remote?.machine ?? null, url, views: url ? views.get(url) ?? null : null };
+    return { ...itemRow(i), order: orderOf(orders, i.ref)?.state ?? null, poster: files.poster, pictures, far: i.video?.remote?.machine ?? null, url, views: url ? views.get(url) ?? null : null };
   };
   const out = {};
   for (const [name, items] of Object.entries(groups)) out[name] = await Promise.all(items.map(card));

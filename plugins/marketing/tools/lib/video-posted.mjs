@@ -12,13 +12,15 @@ import { ytdlp } from './stats.mjs';
 import { platformOf } from './guard.mjs';
 
 const DAY = 86_400_000;
-const TIKTOK = /^https:\/\/www\.tiktok\.com\/@[A-Za-z0-9._]{2,24}\/video\/(\d{8,20})$/;
+const TIKTOK = /^https:\/\/www\.tiktok\.com\/@[A-Za-z0-9._]{1,30}\/video\/(\d{8,20})$/;
+/** A post's address as every list names it: a picture post reads /photo/ in the browser and /video/ in the account's list. */
+export const plainUrl = (url) => String(url ?? '').replace(/[?#].*$/, '').replace(/^https:\/\/(?:www\.)?tiktok\.com\/(@[^/]+)\/photo\//, 'https://www.tiktok.com/$1/video/');
 /** How far back an account's list is read, and how many words a caption needs to name one video. */
 const LIST = 60, SAME = 60, LEAST = 30;
 
 /** The day a TikTok video went up, from its own id (the first 32 bits are the second it was made); null when it says none. */
 export function postedDay(url, now) {
-  const id = TIKTOK.exec(String(url ?? '').replace(/\?.*$/, ''))?.[1];
+  const id = TIKTOK.exec(plainUrl(url))?.[1];
   const ms = id ? Number(BigInt(id) >> 32n) * 1000 : 0;
   return ms > Date.parse('2016-09-01') && ms <= now + DAY ? localDay(ms, TZ) : null;
 }
@@ -35,11 +37,14 @@ export function sameVideos(items, posted) {
   return [...by(items, i => i.video?.tiktok?.caption)].flatMap(([k, own]) => (own.length === 1 && there.get(k)?.length === 1 ? [{ item: own[0], url: there.get(k)[0].url }] : []));
 }
 
+/** The TikTok accounts the team posts on, one row each. */
+export const accountsOf = (W) => (W.channels ?? []).filter(c => platformOf(c.key) === 'tiktok' && c.key !== 'tiktok' && c.paused_reason !== 'retired').sort((a, b) => a.key.localeCompare(b.key));
+
 /** The TikTok channel a finished video goes out on, one the founder posts by hand too: {channel, account}, or null. */
 export function channelOf(W, it) {
   const known = videoAccount(W, it);
   if (known) return known;
-  const own = (W.channels ?? []).filter(c => platformOf(c.key) === 'tiktok' && c.key !== 'tiktok' && c.paused_reason !== 'retired');
+  const own = accountsOf(W);
   const by = own.filter(c => c.rules?.video_channel === it.channel_dir);
   const one = by.length === 1 ? by[0] : !by.length && own.length === 1 ? own[0] : null;
   return one ? { channel: one.key, account: one.account ?? null } : null;

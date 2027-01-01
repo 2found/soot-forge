@@ -198,7 +198,7 @@ export const errorText = (e) => ERRORS[e?.code] ?? 'Chưa làm được. Thử l
 const URLS = {
   x: /^https:\/\/(x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/status\/\d{5,25}(\?.*)?$/,
   facebook: /^https:\/\/(www\.|m\.)?facebook\.com\/\S+$/,
-  tiktok: /^https:\/\/(www\.)?tiktok\.com\/@[A-Za-z0-9._]{1,30}\/video\/\d{5,25}(\?.*)?$/,
+  tiktok: /^https:\/\/(www\.)?tiktok\.com\/@[A-Za-z0-9._]{1,30}\/(video|photo)\/\d{5,25}(\?.*)?$/,
   reddit: /^https:\/\/(www\.|old\.)?reddit\.com\/r\/[A-Za-z0-9_]{2,21}\/comments\/[a-z0-9]{4,12}(\/\S*)?$/,
   hn: /^https:\/\/news\.ycombinator\.com\/item\?id=\d{4,12}$/,
   devto: /^https:\/\/dev\.to\/[A-Za-z0-9_-]{1,40}\/[a-z0-9-]{3,200}$/,

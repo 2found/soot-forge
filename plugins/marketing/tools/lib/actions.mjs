@@ -5,7 +5,8 @@
 // changes nothing twice. None of them publishes: stop and pause only prevent
 // output, and nothing here calls cms_publish or social_publish.
 import { deleteVideo } from './video-delete.mjs';
-import { postedDay } from './video-posted.mjs';
+import { postOut, followOrders } from './post-order.mjs';
+import { postedDay, plainUrl } from './video-posted.mjs';
 import { fail, eq } from './store.mjs';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
 import { libraryRoot, readText, writeText, exists, segments } from './root.mjs';
@@ -21,7 +22,7 @@ import { localDay } from './time.mjs';
 import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, sep, dirname, basename, join } from 'node:path';
 
-export const DESK_OPS = ['stop', 'pause', 'resume', 'rules', 'confirm', 'mark', 'create', 'scan', 'setup', 'reply_done', 'export', 'subscribers', 'add_account', 'delete'];
+export const DESK_OPS = ['stop', 'pause', 'resume', 'rules', 'confirm', 'mark', 'create', 'scan', 'setup', 'reply_done', 'export', 'subscribers', 'add_account', 'delete', 'post_out'];
 const REPLY_REF = /^R-[0-9A-F]{10}$/;
 /** The link of a community post, per place: a Reddit thread in that subreddit, a Hacker News item, a dev.to article. */
 const COMMUNITY_URLS = {
@@ -35,7 +36,7 @@ const fold = (s) => foldAccents(s).replace(/\s+/g, ' ').trim();
 const URLS = {
   x: /^https:\/\/(x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/status\/\d{5,25}(\?.*)?$/,
   facebook: /^https:\/\/(www\.|m\.)?facebook\.com\/\S+$/,
-  tiktok: /^https:\/\/(www\.)?tiktok\.com\/@[A-Za-z0-9._]{1,30}\/video\/\d{5,25}(\?.*)?$/,
+  tiktok: /^https:\/\/(www\.)?tiktok\.com\/@[A-Za-z0-9._]{1,30}\/(video|photo)\/\d{5,25}(\?.*)?$/,
 };
 
 /** A desk op is one of DESK_OPS; pause/resume are desk ops only with a scope (the old Hàng đợi ops have none). */
@@ -48,6 +49,7 @@ export async function deskAction(input, deps) {
     case 'stop': return stop(input, deps);
     case 'restore': return restoreVideo(input, deps);
     case 'delete': return deleteVideo(input, deps);
+    case 'post_out': return postOut(input, deps);
     case 'pause': case 'resume': {
       const scope = input.scope;
       if (!['all', 'channel', 'account'].includes(scope)) fail('invalid_request', 'scope is all, channel or account.');
@@ -155,6 +157,9 @@ async function rules(input, { store }) {
 
 // ---------- confirm (uncertain post, video hand-off) ----------
 
+/** What became of the posts somebody was asked to send (post-order.mjs). */
+export const followPosts = (deps) => followOrders(deps, confirm);
+
 async function confirm(input, deps) {
   const { store, env, now, fetch: fetchImpl, soot } = deps;
   if (!ITEM_REF.test(input.ref ?? '')) fail('invalid_request', 'ref is an item ref, MK-XXXXXX.');
@@ -171,7 +176,7 @@ async function confirm(input, deps) {
     const lr = await libraryRoot(env);
     if (!lr.ok) fail('needs_credential', 'Recording a posted video writes videos.csv: set MARKETING_ROOT first.');
     const delivered = video.meta?.delivery?.[0] ?? null;
-    const res = await appendVideo(lr.root, video.channel, { slug: video.campaign, script: delivered, series: video.series ?? '', url: input.url.replace(/\?.*$/, ''), posted: postedDay(input.url, now) ?? localDay(now, TZ) });
+    const res = await appendVideo(lr.root, video.channel, { slug: video.campaign, script: delivered, series: video.series ?? '', url: plainUrl(input.url), posted: postedDay(input.url, now) ?? localDay(now, TZ) });
     await refreshIndex(store, lr.root, now, deps.team);
     // The next video waiting for its link, so the sheet can go straight on to it.
     const W = await gather(deps, { hub: false });
