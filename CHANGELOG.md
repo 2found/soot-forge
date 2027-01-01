@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.54.0 — 2027-01-01
+
 - **A new team shows what it can do before you set anything up.** With the next Soot, paste your site's address when you make a team from
   *Đội vận hành sản phẩm*: it reads the site, keeps the pages as its documents, and answers in its chat with three questions customers will ask,
   what the site does not say, a draft post, three things worth doing and a link to try it as a customer (librarian: `team-first-read`).
