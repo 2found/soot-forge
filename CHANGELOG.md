@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.52.1 — 2027-01-01
+
 - **product: the page is no longer minutes behind the factory.** While work is on its way, a page you open or leave open asks the factory by itself, at most every two minutes.
 
 ## 0.52.0 — 2027-01-01
