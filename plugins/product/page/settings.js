@@ -47,6 +47,14 @@ function waiting(r) {
   return el('div', { class: 'ask' }, el('div', { class: 'row' }, el('span', { class: 'badge warning' }, a.waits ? 'Đang chờ bạn đồng ý' : 'Đang gửi tới xưởng'), el('span', { class: 'grow small muted' }, `đề nghị lúc ${W.time(a.at)}`), ...can(a.waits ? needs() : null, button('Rút lại', 'quiet', () => act({ op: 'ask_withdraw', place: r.factory.place, what: 'settings' }, 'Đã rút lại.')))),
     el('p', { class: 'small' }, `Đổi ${Object.entries(set).map(([k, v]) => `${W.NAME[k]}: ${word(k, v)}`).join('; ')}.`));
 }
+/** A repository whose RELEASE.md does not say these settings: one press has the factory write them there. */
+function inFile(r) {
+  const p = r.factory, i = S.data.items.find(x => x.title === W.fileTitle(p.place) && !['live', 'done', 'dropped'].includes(x.state));
+  if (p.file || !p.settings.flow) return null;
+  if (i && !['planned', 'stopped'].includes(i.state)) return el('p', { class: 'small muted' }, `RELEASE.md: ${i.ref} đang ghi các cài đặt này vào kho.`);
+  return el('div', { class: 'row' }, el('p', { class: 'grow small muted' }, 'RELEASE.md trong kho chưa có các cài đặt này, nên người và agent làm ngoài xưởng không biết.'),
+    ...can(button('Ghi vào RELEASE.md', '', () => act({ op: 'file_write', place: p.place }, out => (out.sent?.length ? `Đã giao xưởng, việc ${out.ref}.` : out.failed?.[0]?.note ?? 'Chưa giao được.')))));
+}
 /** The settings of one repository, or its form, inside its card on Kho mã. */
 function draw(r) {
   const p = r.factory;
@@ -54,7 +62,7 @@ function draw(r) {
   if (p.folder) return el('div', { class: 'git' }, el('h3', {}, 'Git và phát hành'), el('p', { class: 'muted' }, 'Thư mục này không có git nên không có gì để đặt.'));
   const mine = isOpen('settings', r.place), no = p.asked.refused?.do === 'settings' ? p.asked.refused : null;
   return el('div', { class: 'git', 'data-row': `g-${r.place}` }, el('div', { class: 'row' }, el('h3', { class: 'grow' }, 'Git và phát hành'), ...(mine ? [] : can(button(p.settings.flow ? 'Đổi' : 'Chọn', p.settings.flow ? '' : 'primary', () => open(r), { 'data-key': 'settings' })))),
-    no ? el('p', { class: 'warn' }, `Lần trước chưa đổi được: ${W.REFUSED[no.why] ?? 'xem ở máy có xưởng'}.`) : null, mine ? form(r) : [asked(r) ? waiting(r) : null, facts(W.settingLines(p.settings, p.pr, p.file))]);
+    no ? el('p', { class: 'warn' }, `Lần trước chưa đổi được: ${W.REFUSED[no.why] ?? 'xem ở máy có xưởng'}.`) : null, mine ? form(r) : [asked(r) ? waiting(r) : null, facts(W.settingLines(p.settings, p.pr, p.file)), inFile(r)]);
 }
 return { draw, open, waits: () => S.data.repos.filter(r => asked(r)?.waits).length };
 })();

@@ -566,6 +566,7 @@
               "offer_drop",
               "release_ask",
               "settings_ask",
+          "file_write",
               "ask_withdraw",
               "sync"
             ]

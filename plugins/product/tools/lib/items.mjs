@@ -7,6 +7,7 @@ import { dropOffer, matched, profileOf, refreshBrief, saveRepo, takeOffer } from
 import { askRelease, askSettings } from './asks.mjs';
 import { closed, known, landing, placeNamed, readPlaces, releasesOf, unmerged } from './releases.mjs';
 import { REPO_OPS } from './repos.mjs';
+import { fileItem } from './release-file.mjs';
 
 export const KINDS = ['feature', 'bug', 'video', 'content', 'other'], STATES = ['idea', 'planned', 'sent', 'asking', 'stopped', 'landed', 'live', 'done', 'dropped'];
 export const ENDED = ['live', 'done', 'dropped'], WITH_FACTORY = ['sent', 'asking'], SEND_MAX = 20;
@@ -136,6 +137,7 @@ const OPS = {
   },
   async release_ask(p, d) { await askRelease(d, await placeNamed(d.store, p.place)); await refreshBrief(d); return {}; },
   async settings_ask(p, d) { const asked = await askSettings(d, await placeNamed(d.store, p.place), p.settings); await refreshBrief(d); return { asked }; },
+  async file_write(p, d) { const ref = await fileItem(d, await placeNamed(d.store, p.place)); return { ref, ...await send(d, [ref]) }; },
   ...REPO_OPS,
   async sync(_, d) { const { events, changed } = await d.look(d); return { news: events.taken + changed.length }; },
   async version_remove(p, d) { const v = await versionOf(d.store, p.id); mustBe(v, ['planned', 'active'], 'Phiên bản này đã ra rồi.'); if ((await d.store.query('items', [eq('version', v.ref)], { limit: 1 })).length) fail('open_items', 'Phiên bản này còn việc. Chuyển hết sang chỗ khác rồi xóa.'); await d.store.remove('versions', v.id); await refreshBrief(d); return {}; },

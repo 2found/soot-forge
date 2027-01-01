@@ -64,6 +64,9 @@ The schedule, how versions are counted, where they are built and the commands th
 minutes the factory makes a task for you that says what becomes what, and your yes there changes it. **Rút lại** takes the wish
 back while nobody answered. The repository must be one the factory works in; any other has a button to connect it.
 
+Whoever works outside the factory reads these settings in `RELEASE.md` of the repository. While the file does not have them, **Ghi vào
+RELEASE.md** gives the factory a small item that writes them there, through the same checks and pull request as all work.
+
 ## A version, a release and its number
 
 A **version** here is your plan: a name, what people get from it, the day you want it. A **release** is what the factory puts out

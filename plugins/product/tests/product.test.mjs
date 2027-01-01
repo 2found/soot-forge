@@ -292,6 +292,20 @@ test('other settings are asked by what differs, one wish a repository, until a p
   assert.deepEqual(asks(w), []);
 });
 
+test('one press has the factory write the settings into RELEASE.md, once, until the file says them', async () => {
+  const w = world(), tell = body => w.event('release', { place: 'shop', repo: 'acme/shop', pr: true, settings: { ...FLOW, check: 'pnpm test\ncd web && pnpm build', tag: 'shop-v', when: 'weekly', on: 'fri', at: '09:30' }, ...body });
+  await tell({}); await w.tool('items_watch');
+  const press = (place = 'shop') => w.act({ op: 'file_write', place }), { ref } = await press();
+  assert.deepEqual([w.item(ref).state, w.item(ref).repo, w.f.tasks.length, (await press()).ref, w.f.tasks.length], ['sent', 'shop', 1, ref, 1]);
+  assert.match(w.item(ref).detail, /---\ndelivery:\n  flow: develop\n  base: "develop"\n  production: "main"\n  pr: true\n  land: auto\n  check:\n    - "pnpm test"\n    - "cd web && pnpm build"\n  release:\n    by: ci\n    when: weekly\n    on: fri\n    at: "09:30"\n    tag: "shop-v"\n    version: semver\n---$/);
+  w.f.set(answered('partial', 'Dở.')); await w.tool('items_watch');
+  assert.deepEqual([(await press()).ref, w.item(ref).state, w.f.tasks.length], [ref, 'sent', 2], 'what stopped is tried again');
+  await tell({ file: 'same' });
+  assert.equal(await w.code(press()), 'stale');
+  await w.event('release', { place: 'docs', repo: 'docs', folder: true });
+  assert.equal(await w.code(press('docs')), 'invalid_request');
+});
+
 test('a repository without a way for its code is asked one before its releases; a folder has none', async () => {
   const w = world();
   await w.event('release', { place: 'shop', repo: 'acme/shop', settings: { base: 'main', merge: 'auto' } }); await w.event('release', { place: 'docs', repo: 'docs', folder: true });
