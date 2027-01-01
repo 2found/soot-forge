@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.53.1 — 2027-01-01
+
 - **marketing: the tab opens on what it showed last** and reads again behind it, instead of waiting a few seconds on an empty page.
 
 ## 0.53.0 — 2027-01-01
