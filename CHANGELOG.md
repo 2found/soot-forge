@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.53.0 — 2027-01-01
+
 - **The team template is a whole team now, and you take the parts you want.** *Đội vận hành sản phẩm* has four assistants: a main one, one that answers customers, one that files what they say, and a librarian that finds the answers still missing. It comes in seven parts: answering customers, documents and answers, listening to customers, marketing, goals and opportunities, product and releases, watching the site. Its instructions come from a team that has run this way every day. An older Soot app makes the whole team; a newer one lets you leave parts out.
 - **librarian: nothing to set up in a team.** With the next Soot, the member that has the plugin is its team's librarian: it takes the team's unanswered questions and writes into the team's own collection. `data_pool.librarian`, a grant and a public pool are needed only for a Soot without a team, a collection several teams share, or a pool on a service.
 - **data-pool: a team can work in its own collection without joining the shared pool.** A binding's `teams` may name a Soot that is not under `soots`: it sees what its team was given and nothing the workspace shares. A host that embeds the pool can make, move and remove a team's collection.
