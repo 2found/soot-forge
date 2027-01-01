@@ -54,4 +54,6 @@ test('a repository with no version tag says where the count begins, and a connec
   assert.match(p.body.textContent, /Xưởng chưa phát hành lần nào.*đếm từ 0\.1\.0/s);
   await tell({ live: { version: '1.0.0' }, next: { version: '1.0.1', state: 'gathering', changes: [{ line: 'chore: x' }] } }); await w.tool('items_watch'); await p.reload(); await p.press('Phát hành');
   assert.doesNotMatch(p.body.textContent, /đếm từ|Còn một bước/);
+  await tell({ live: { version: '1.0.0' }, file: 'waits' }); await p.reload(); await p.press('Kho mã');
+  assert.match(p.body.textContent, /RELEASE\.md vừa đổi và đang chờ bạn đồng ý/);
 });

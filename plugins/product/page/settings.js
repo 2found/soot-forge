@@ -54,7 +54,7 @@ function draw(r) {
   if (p.folder) return el('div', { class: 'git' }, el('h3', {}, 'Git và phát hành'), el('p', { class: 'muted' }, 'Thư mục này không có git nên không có gì để đặt.'));
   const mine = isOpen('settings', r.place), no = p.asked.refused?.do === 'settings' ? p.asked.refused : null;
   return el('div', { class: 'git', 'data-row': `g-${r.place}` }, el('div', { class: 'row' }, el('h3', { class: 'grow' }, 'Git và phát hành'), ...(mine ? [] : can(button(p.settings.flow ? 'Đổi' : 'Chọn', p.settings.flow ? '' : 'primary', () => open(r), { 'data-key': 'settings' })))),
-    no ? el('p', { class: 'warn' }, `Lần trước chưa đổi được: ${W.REFUSED[no.why] ?? 'xem ở máy có xưởng'}.`) : null, mine ? form(r) : [asked(r) ? waiting(r) : null, facts(W.settingLines(p.settings, p.pr))]);
+    no ? el('p', { class: 'warn' }, `Lần trước chưa đổi được: ${W.REFUSED[no.why] ?? 'xem ở máy có xưởng'}.`) : null, mine ? form(r) : [asked(r) ? waiting(r) : null, facts(W.settingLines(p.settings, p.pr, p.file))]);
 }
 return { draw, open, waits: () => S.data.repos.filter(r => asked(r)?.waits).length };
 })();

@@ -21,7 +21,7 @@ function releaseOf(r) {
 /** The factory's word of one repository. Refused when it names none, or says nothing of it. */
 export function placeOf(b) {
   const place = textOf(b.place, 64, 'place'), out = some(b.out, 10).map(releaseOf).filter(r => r?.version && r.at && ['live', 'rolled_back'].includes(r.state));
-  const p = { place, repo: text(b.repo, 200), folder: b.folder === true, pr: b.pr === true, settings: settingsOf(b.settings), asks: asksIn(b), state: code(b.state), why: code(b.why), fetched: when(b.fetched), live: releaseOf(b.live), going: releaseOf(b.going), next: releaseOf(b.next), out };
+  const p = { place, repo: text(b.repo, 200), folder: b.folder === true, pr: b.pr === true, settings: settingsOf(b.settings), file: ['same', 'waits', 'broken'].includes(b.file) ? b.file : null, asks: asksIn(b), state: code(b.state), why: code(b.why), fetched: when(b.fetched), live: releaseOf(b.live), going: releaseOf(b.going), next: releaseOf(b.next), out };
   if (!place || !(p.repo || p.live || p.going || p.next || out.length)) fail('invalid_request', 'release');
   return p;
 }

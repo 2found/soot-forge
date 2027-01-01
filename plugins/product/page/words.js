@@ -57,10 +57,12 @@ const words = (() => {
   const BY = { ci: 'GitHub', local: 'Máy của xưởng' };
   const NUMBER = { semver: 'Theo mức thay đổi, như 1.4.0', date: 'Theo ngày ra' };
   const whenLine = s => (s.when === 'weekly' ? `Mỗi tuần, ${DAYS[s.on] ?? ''} ${s.at ?? ''}`.trim() : WHEN[s.when] ?? '');
-  /** Settings as lines [name, value]; `pr`: work goes in through pull requests. */
-  const settingLines = (s, pr) => [
+  /** RELEASE.md of the repository against these settings, as the factory last read it. */
+  const FILE = { same: 'RELEASE.md ghi đúng như trên', waits: 'RELEASE.md vừa đổi và đang chờ bạn đồng ý', broken: 'RELEASE.md có phần cài đặt viết sai, xưởng chưa dùng được' };
+  /** Settings as lines [name, value]; `pr`: work goes in through pull requests, `file`: FILE. */
+  const settingLines = (s, pr, file) => [
     ['Mã đi đường nào', FLOW[s.flow] ? `${FLOW[s.flow].way(s.base, s.production)} (${FLOW[s.flow].name})` : s.base && `Chưa chọn. Việc xong gộp trên máy xưởng vào ${s.base}`],
-    [pr ? 'Pull request tự gộp' : 'Việc xong tự gộp', MERGE[s.merge]], ['Tự phát hành', APPROVE[s.approve]], ['Khi nào ra', whenLine(s)], ['Đánh số', NUMBER[s.version]], ['Dựng bản ở', BY[s.by]], ['Lệnh phải đạt trước khi gộp', s.check?.split('\n').join('; ')],
+    [pr ? 'Pull request tự gộp' : 'Việc xong tự gộp', MERGE[s.merge]], ['Tự phát hành', APPROVE[s.approve]], ['Khi nào ra', whenLine(s)], ['Đánh số', NUMBER[s.version]], ['Dựng bản ở', BY[s.by]], ['Lệnh phải đạt trước khi gộp', s.check?.split('\n').join('; ')], ['Ghi trong kho', FILE[file]],
   ].filter(([, v]) => v);
   const NAME = { flow: 'mã đi đường nào', base: 'nhánh làm việc', production: 'nhánh khách dùng', merge: 'tự gộp', approve: 'tự phát hành', when: 'khi nào ra', on: 'ngày ra', at: 'giờ ra', version: 'cách đánh số', tag: 'chữ đứng trước số', by: 'nơi dựng bản', check: 'lệnh phải đạt trước khi gộp' };;
   return { day, time, KIND, STATE, IN, UNMERGED, PROOF, GOING, RELEASE, BLOCKED, REFUSED, COPY, WHY_COPY, WRITE, FROM, HOW, MISSING, FLOW, TWO, DAYS, MERGE, APPROVE, WHEN, BY, NUMBER, NAME, whenLine, settingLines };
