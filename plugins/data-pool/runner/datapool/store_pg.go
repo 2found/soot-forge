@@ -96,7 +96,7 @@ func likeEscaped(text string) string {
 func (b *pgBackend) searchDocuments(ctx context.Context, tx dbTx, pool, terms string, limit int) (dbRows, error) {
 	pattern := "%" + likeEscaped(terms) + "%"
 	return tx.Query(ctx, `SELECT `+documentColumns+` FROM `+databaseSchema+`.documents
-		WHERE pool_id = $1 AND (title_norm LIKE $2 ESCAPE '\' OR content_norm LIKE $2 ESCAPE '\' OR title_norm % $3 OR content_norm % $3)
+		WHERE pool_id = $1 AND (title_norm LIKE $2 ESCAPE '\' OR content_norm LIKE $2 ESCAPE '\' OR title_norm % $3)
 		ORDER BY title_norm = $3 DESC, similarity(title_norm, $3) DESC, id
 		LIMIT $4`, pool, pattern, terms, limit)
 }

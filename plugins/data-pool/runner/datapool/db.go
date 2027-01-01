@@ -41,14 +41,15 @@ type backend interface {
 	ping(ctx context.Context) error
 	close()
 	// searchDocuments returns the documents of one pool whose normalized title
-	// or content contains terms or is trigram-similar to it, best title first.
+	// or content contains terms, or whose title is trigram-similar to it, best
+	// title first. (How alike a whole text is to a question says nothing.)
 	// The rows carry documentColumns.
 	searchDocuments(ctx context.Context, tx dbTx, pool, terms string, limit int) (dbRows, error)
 	// searchDocumentWords returns the documents of one pool whose normalized title
-	// or content holds at least need of words, with typo also one with a letter wrong,
+	// or content holds at least need of words, those of typos also with a letter wrong,
 	// most words first.
 	// The rows carry documentColumns.
-	searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int, typo bool) (dbRows, error)
+	searchDocumentWords(ctx context.Context, tx dbTx, pool string, words, typos []string, need, limit int) (dbRows, error)
 }
 
 type store struct{ backend }

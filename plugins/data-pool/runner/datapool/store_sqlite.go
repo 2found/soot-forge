@@ -38,8 +38,8 @@ func init() {
 		title, _ := args[0].(string)
 		content, _ := args[1].(string)
 		words, _ := args[2].(string)
-		typo, _ := args[3].(int64)
-		return int64(wordsHeld(title, content, strings.Fields(words), typo == 1)), nil
+		typos, _ := args[3].(string)
+		return int64(wordsHeld(title, content, strings.Fields(words), strings.Fields(typos))), nil
 	})
 }
 
@@ -177,7 +177,7 @@ func sqliteUniqueViolation(err error) bool {
 
 // searchDocuments narrows by the FTS5 trigram index (any trigram of the query,
 // word boundaries included), then applies pg_trgm's exact predicate to those
-// rows: the text contains the query, or the title or content is >= 0.3 similar.
+// rows: the text contains the query, or the title is >= 0.3 similar.
 // A document with more distinct trigrams than |query|/0.3 cannot reach 0.3, so
 // the stored count skips the content scan for long documents.
 func (b *sqliteBackend) searchDocuments(ctx context.Context, tx dbTx, pool, terms string, limit int) (dbRows, error) {
@@ -200,8 +200,7 @@ func (b *sqliteBackend) searchDocuments(ctx context.Context, tx dbTx, pool, term
 	}
 	return tx.Query(ctx, `SELECT `+qualified(documentColumns, "d")+` FROM documents d JOIN document_trgm t ON t.seq = d.seq
 		WHERE d.pool_id = $1`+candidates+` AND (instr(d.title_norm, $2) > 0 OR instr(d.content_norm, $2) > 0
-			OR t.title_n <= $4 AND trgm_sim(d.title_norm, $2) >= $3
-			OR t.content_n <= $4 AND trgm_sim(d.content_norm, $2) >= $3)
+			OR t.title_n <= $4 AND trgm_sim(d.title_norm, $2) >= $3)
 		ORDER BY d.title_norm = $2 DESC, trgm_sim(d.title_norm, $2) DESC, d.id
 		LIMIT $5`, args...)
 }

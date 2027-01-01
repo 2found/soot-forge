@@ -11,7 +11,7 @@ import (
 
 // A search brings the documents that may answer and then orders them together
 // (rank.go). Two lookups bring them: one for the query as one run of text, or
-// similar to a title or text as a whole; one for its words, since a question is
+// similar to a title; one for its words, since a question is
 // on no page as asked: "how much does a plan cost each month" is on no price
 // page in those words. Neither alone is the answer: a title that is a little
 // alike must not hide the page that says it.
@@ -69,19 +69,37 @@ const (
 )
 
 // wordsHeld counts the words that title or content holds as whole words, and
-// with typo those it holds with a letter wrong. SQLite runs it as words_held;
+// those of typos it holds with a letter wrong. SQLite runs it as words_held;
 // PostgreSQL has the same rule as a regular expression.
-func wordsHeld(title, content string, words []string, typo bool) int {
+func wordsHeld(title, content string, words, typos []string) int {
 	n := 0
 	for _, w := range words {
-		if holdsWord(title, w) || holdsWord(content, w) || typo && (holdsTypo(title, w) || holdsTypo(content, w)) {
+		if holdsWord(title, w) || holdsWord(content, w) || slices.Contains(typos, w) && (holdsTypo(title, w) || holdsTypo(content, w)) {
 			n++
 		}
 	}
 	return n
 }
 
-func mayHaveTypo(word string) bool { return utf8.RuneCountInString(word) >= typoRunes }
+// misspelt is the words long enough to be found with a letter wrong that no
+// document of pool holds: a word some page has is written right.
+func misspelt(ctx context.Context, tx dbTx, pool string, words []string) ([]string, error) {
+	var out []string
+	for _, w := range words {
+		if utf8.RuneCountInString(w) < typoRunes {
+			continue
+		}
+		n, like := 0, "%"+likeEscaped(w)+"%"
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM (SELECT 1 FROM `+databaseSchema+`.documents
+			WHERE pool_id = $1 AND (title_norm LIKE $2 ESCAPE '\' OR content_norm LIKE $2 ESCAPE '\') LIMIT 1) AS one`, pool, like).Scan(&n); err != nil {
+			return nil, err
+		}
+		if n == 0 {
+			out = append(out, w)
+		}
+	}
+	return out, nil
+}
 
 // holdsTypo says text has a word that is word with a letter wrong, missing or
 // too many.
@@ -164,6 +182,7 @@ func (s *service) search(ctx context.Context, in queryInput) (any, error) {
 	limit, _ := pageSize(in.Limit)
 	terms := strings.TrimSpace(normalize(in.Query))
 	words := searchWords(terms)
+	var typos []string
 	var found []storedDocument
 	err := s.db.view(ctx, func(tx dbTx) error {
 		rows, err := s.db.searchDocuments(ctx, tx, in.Pool, terms, wordCandidates)
@@ -173,20 +192,15 @@ func (s *service) search(ctx context.Context, in queryInput) (any, error) {
 		if found, err = intactDocuments(rows); err != nil || len(words) == 0 {
 			return err
 		}
-		// A letter wrong is looked for only when the words as written are on no
-		// page: reading every text for what is nearly a word is slow.
-		var more []storedDocument
-		typo := false
-		for _, typo = range []bool{false, true} {
-			if rows, err = s.db.searchDocumentWords(ctx, tx, in.Pool, words, wordsNeeded(len(words)), wordCandidates, typo); err != nil {
-				return err
-			}
-			if more, err = intactDocuments(rows); err != nil {
-				return err
-			}
-			if len(more) > 0 || !slices.ContainsFunc(words, mayHaveTypo) {
-				break
-			}
+		if typos, err = misspelt(ctx, tx, in.Pool, words); err != nil {
+			return err
+		}
+		if rows, err = s.db.searchDocumentWords(ctx, tx, in.Pool, words, typos, wordsNeeded(len(words)), wordCandidates); err != nil {
+			return err
+		}
+		more, err := intactDocuments(rows)
+		if err != nil {
+			return err
 		}
 		had := map[string]bool{}
 		for _, d := range found {
@@ -194,7 +208,7 @@ func (s *service) search(ctx context.Context, in queryInput) (any, error) {
 		}
 		for _, d := range more {
 			// PostgreSQL finds a typo across two words too; this is the rule of both.
-			if !had[d.ID] && wordsHeld(d.TitleNorm, d.ContentNorm, words, typo) >= wordsNeeded(len(words)) {
+			if !had[d.ID] && wordsHeld(d.TitleNorm, d.ContentNorm, words, typos) >= wordsNeeded(len(words)) {
 				found = append(found, d)
 			}
 		}
@@ -236,13 +250,13 @@ func intactDocuments(rows dbRows) ([]storedDocument, error) {
 // The candidates come from the FTS5 trigram index: a quoted word matches it
 // anywhere in the text, and a word with a typo shares some trigram with it. A
 // pair of Han or kana is too short for that index, so the pool is read then.
-func (b *sqliteBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int, typo bool) (dbRows, error) {
-	args, among := []any{pool, need, limit, strings.Join(words, " "), typo}, ""
+func (b *sqliteBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words, typos []string, need, limit int) (dbRows, error) {
+	args, among := []any{pool, need, limit, strings.Join(words, " "), strings.Join(typos, " ")}, ""
 	if !slices.ContainsFunc(words, func(w string) bool { return utf8.RuneCountInString(w) < 3 }) {
 		var match []string
 		for _, w := range words {
 			match = append(match, `"`+strings.ReplaceAll(w, `"`, `""`)+`"`)
-			if typo && mayHaveTypo(w) {
+			if slices.Contains(typos, w) {
 				match = append(match, matchQuery(w))
 			}
 		}
@@ -258,7 +272,7 @@ func (b *sqliteBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool s
 // The LIKEs and <% (a word with a typo), both on the trigram index, leave out a
 // document that holds no word even in part before the slower whole-word test
 // reads it.
-func (b *pgBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int, typo bool) (dbRows, error) {
+func (b *pgBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words, typos []string, need, limit int) (dbRows, error) {
 	args := []any{pool, need, limit}
 	either, held := make([]string, len(words)), make([]string, len(words))
 	for i, w := range words {
@@ -271,7 +285,7 @@ func (b *pgBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool strin
 		}
 		args = append(args, "%"+likeEscaped(w)+"%", start+w+end)
 		like, word := len(args)-1, len(args)
-		if typo && mayHaveTypo(w) {
+		if slices.Contains(typos, w) {
 			args = append(args, w)
 			nearly = fmt.Sprintf(` OR $%d <%% title_norm OR $%[1]d <%% content_norm`, len(args))
 		}

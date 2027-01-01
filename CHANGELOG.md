@@ -5,6 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.52.3 — 2027-01-01
+
+- **data-pool: a search of many documents takes a tenth of the time.** A question is no longer compared with each whole text, which found nothing, and only a word that no page has is taken for a typo.
+
 ## 0.52.2 — 2027-01-01
 
 - **product: Tài liệu reaches the collections.** The plugin did not ask for `PATH`, so the page could not run `soot` and said the store does not answer. Allow it once more after the update. What is missing is now said by name.
