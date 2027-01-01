@@ -5,6 +5,12 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.54.1 — 2027-01-02
+
+- **The product team's recurring tasks start with the team.** Each names the command it is made from. With the next Soot they run from the first
+  minute, as the form says; an older one offers them in Thiết lập as before.
+- **A librarian's task opens with its topic**, in your language, and keeps the gap's key behind it.
+
 ## 0.54.0 — 2027-01-01
 
 - **A new team shows what it can do before you set anything up.** With the next Soot, paste your site's address when you make a team from
