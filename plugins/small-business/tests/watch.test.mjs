@@ -18,10 +18,12 @@ test('drafts: one card, the same id on a repeat run, a new one for a new draft, 
   assert.ok(c.title.length <= 200 && c.why.length <= 1500 && c.options.length <= 6);
   assert.equal(c.link, 'soot://miniapp/overview');
   assert.match(c.why, /\n- A \(mục tiêu chu kỳ\)/, 'one draft per line');
+  assert.equal(c.title, 'Duyệt mục tiêu nháp: A', 'one draft is named');
   assert.deepEqual(ids(await w.tool('goals_watch')), ids(first), 'the runtime dedups by id: nothing new');
   await w.tool('goal_propose', cycle('B'));
   const more = await w.tool('goals_watch');
   assert.deepEqual([more.raise.length, more.raise[0].group], [1, 'sb:goal-drafts']);
+  assert.equal(more.raise[0].title, 'Duyệt 2 mục tiêu nháp');
   assert.notEqual(more.raise[0].id, c.id, 'a new draft replaces the card');
   for (const g of w.store.data.goals) await w.tool('goal_approve', { id: g.id }, PERSON);
   const none = await w.tool('goals_watch');
