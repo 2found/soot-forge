@@ -5,6 +5,9 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **marketing: a picture post is made in a minute, with no factory.** `slides_make` draws 2 to 12 slides (TikTok photo mode) from their words on any machine, keeps text clear of TikTok's buttons, sets it as large as it fits, and refuses a slide that holds too much by its number. With `ffmpeg` it also makes one short video of them. Nothing is posted.
+- **marketing: a Video tab.** Every video and picture post by its cover: waiting for you, being made, queued, posted with its views. Filter by channel; swipe the pictures in the sheet.
+- **marketing: a video can be deleted for good**, its files and unsent posts with it. Only on the desk, with two presses. One that went out keeps its post and its numbers.
 - **product: finished work is no longer told as if customers had it.** The factory is asked to say what people can do once it is released, and that it is not out yet.
 - **product: taking back a release you asked for also takes its card out of Cần bạn.** Before, the card stayed and a yes there still released. The button is also there once the card is. Needs a Soot that knows it; an older one does as before.
 - **product: a pull request's number stays on one line**, and the bar of a version no longer looks full while its work is still being made.

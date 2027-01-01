@@ -18,6 +18,7 @@ import { radar_read, signals_list, signals_mark } from './lib/radar.mjs';
 import { video_stats } from './lib/stats.mjs';
 import { inputs_health } from './lib/health.mjs';
 import { library_scan, item_save, file_read } from './lib/library.mjs';
+import { slides_make } from './lib/slides.mjs';
 import { publish_bundle, release_due } from './lib/bundle.mjs';
 import { cms_autopublish } from './lib/autopublish.mjs';
 import { measure } from './lib/measure.mjs';
@@ -33,7 +34,7 @@ export const TOOLS = {
   channels_setup: ops.channels_setup, raised: ops.raised, answer, replies_sync: ops.replies_sync, reply_save: ops.reply_save,
   video_import, video_brief, video_job: (input, deps) => (input.follow === true ? follow(input, deps) : input.answer !== undefined ? answered(input, deps) : video_job(input, deps)), campaign_save, campaign_report, plan, channels_probe, report,
   radar_read, signals_list, signals_mark, video_stats, inputs_health, text_due, bundle_due,
-  library_scan, item_save, file_read, publish_bundle, release_due, cms_autopublish, measure, geo_record,
+  library_scan, item_save, file_read, slides_make, publish_bundle, release_due, cms_autopublish, measure, geo_record,
   // The hub social queue takes no new posts: the refusal says where social posts go (item-social.mjs).
   social_queue: async () => retired('social_queue'),
 };

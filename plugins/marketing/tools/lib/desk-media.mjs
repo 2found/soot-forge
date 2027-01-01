@@ -25,10 +25,14 @@ export async function mediaOf(W, path) {
   } catch { return null; }
 }
 
-/** An item's delivered cut and its poster: `{media, poster}` (each null when the file is not there). */
-export async function videoMedia(W, it) {
-  const file = it.video?.tiktok?.file ?? null;
+/** An item's delivered cut, its poster and, for a picture post, its pictures: `{media, poster, pictures?}` (null when the file is not there). */
+export async function videoMedia(W, it, { all = true } = {}) {
+  const file = it.video?.tiktok?.file ?? null, paths = it.video?.tiktok?.pictures ?? [];
   const media = await mediaOf(W, file);
+  if (paths.length) {
+    const pictures = (await Promise.all((all ? paths : paths.slice(0, 1)).map(p => mediaOf(W, p)))).filter(Boolean);
+    return { media, poster: pictures[0] ?? null, ...(all ? { pictures } : {}) };
+  }
   let poster = null;
   if (media) for (const name of ['cover.jpg', 'contact.jpg']) { poster = await mediaOf(W, `${dirname(file)}/${name}`); if (poster) break; }
   return { media, poster };

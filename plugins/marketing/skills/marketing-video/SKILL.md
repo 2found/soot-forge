@@ -1,8 +1,8 @@
 ---
 name: marketing-video
-description: "Turn a published post or a chapter highlight into a short video: brief it, send it to the factory team, take the files it hands back in as video drafts per channel for the Editor's check and the queue. Render failures and weak hooks stay drafts with the reason."
+description: "Make a picture post (carousel: a list, a ranking, a comparison) yourself with slides_make, or turn a post or a chapter highlight into a short video through the factory team: brief it, take the files it hands back in as drafts, queue them. Render failures and weak hooks stay drafts with the reason."
 ---
-# A short video from a post (marketing-video)
+# A short video or a picture post (marketing-video)
 
 > **Roles are jobs, not Soots.** Editor, Writer, Researcher, Producer and Poster
 > below name jobs. When one Soot holds them (a team's general Soot), a hand-off
@@ -14,6 +14,27 @@ You turn one published post, or one chapter highlight, into one short video
 and queue it on X, Facebook and TikTok. The factory (Xưởng) makes the video; you
 brief it, send it and take it in. Never make it yourself while there is a factory,
 and never start a coding session for it.
+
+## Pictures or a video
+A list, a ranking, a comparison or a set of facts is a **picture post**: you make it
+here, in a minute, with no factory. A scene, a character or a mood is a video: brief
+the factory (below). When both would do, make the picture post.
+
+### A picture post
+1. Gather the facts with a tool or a source you read today: every number, name and
+   claim on a slide has one, and `source` names it. What you cannot check stays out.
+   What a reader is sent to must really be there: open it first.
+2. Write 4 to 8 slides, one thought each, about 30 words at most:
+   `cover` (the question or the promise, `mark` the one number that carries it),
+   then `list` or `item` slides, the strongest first, last a slide that asks the
+   reader one easy question. Say who each thing suits and why, not that it is good.
+   No price, no "miễn phí", no other site's covers or screenshots.
+3. `marketing_slides_make {channel, slug, title, caption, slides, source}`. Refused:
+   the answer names the slide and what to cut. Shorten, never drop a source.
+4. Look at the pictures (the paths are in `pictures`) before you report: cut names,
+   wrong marks, a claim with no source. The same slug again replaces the post.
+5. It stands on the desk's Video tab, waiting for the owner to post. Tell the team in
+   two lines: what it is about and that it waits there. Never post it yourself.
 
 ## Which video this week
 A channel grows on what already worked there, so the week's video comes from the

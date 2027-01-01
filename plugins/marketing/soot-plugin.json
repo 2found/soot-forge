@@ -54,7 +54,9 @@
     },
     {
       "name": "radar_scan",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Quét nguồn tin",
       "description": "Read the sources that are due (each at most every 15 minutes; Reddit one feed per scan) and store new items once per URL. Returns the newest untriaged items. Not available from a customer conversation.",
       "parameters": {
@@ -165,7 +167,9 @@
     },
     {
       "name": "radar_mark",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Phân loại tin",
       "description": "Triage radar items in one call: each item kept (with the angle as note), dismissed, or used once written about. All or nothing: an unknown or repeated id changes none.",
       "parameters": {
@@ -315,7 +319,9 @@
     },
     {
       "name": "cms_save",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Lưu bản nháp blog",
       "description": "Save a CMS draft revision; it never goes live (cms_publish does that). New post: expected_revision 0. Edit: the revision cms_read returned. Body is Markdown, at most 40000 bytes.",
       "parameters": {
@@ -422,7 +428,9 @@
     },
     {
       "name": "social_queue",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Hàng đợi mạng xã hội của hub (đã nghỉ)",
       "description": "RETIRED. The hub social queue takes no new posts and answers {error:{code:\"retired\"}}. Save a social post as a draft of the posts chain instead (draft_save, or item_save for an item), then check and schedule it; the Poster posts it. Rows the hub already holds are still drained by release_due.",
       "parameters": {
@@ -560,7 +568,9 @@
     },
     {
       "name": "social_update",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Sửa bản nháp mạng xã hội",
       "description": "Edit or discard a draft, approved or failed social post. Pass the revision you listed. Changing an approved post takes it back from the X poster (it becomes a draft again). A publisher may reopen an uncertain post as draft once a human confirmed it was not posted.",
       "parameters": {
@@ -626,7 +636,9 @@
     },
     {
       "name": "cms_publish",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Đăng hoặc gỡ bài blog",
       "description": "Take one reviewed CMS revision live (status published) or take a live post down (archived). Runs at once; it is public. Copy site, slug, revision and title from cms_read of that same revision; the hub refuses anything else.",
       "parameters": {
@@ -691,7 +703,9 @@
     },
     {
       "name": "cms_autopublish",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Đăng blog không cần duyệt (trang được phép)",
       "description": "Like cms_publish, for the sites the founder lets go live with no approval: take one reviewed CMS revision live (status published) or take a live post down (archived), at once and public. It asks a person unless the founder's standing rule covers this call: grants.rules {op: marketing_cms_autopublish, when: {team, site}} matches the run's team and this site. So call it only for a site the team's rules free; every other site goes in the weekly publish_bundle. While MARKETING_AUTOPUBLISH_SITES is still set (the old setup, one release), an unasked call must also name a listed site, or it is refused with site_not_autopublish and nothing is published. Copy site, slug, revision and title from cms_read of that same revision; the hub refuses anything else. The release schedule counts the post by itself: record no outcome.",
       "parameters": {
@@ -755,7 +769,9 @@
     },
     {
       "name": "social_publish",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Đăng bài lên mạng xã hội",
       "description": "Post one reviewed social draft to its connected channel (X is posted by the browser poster on the operator's computer). Runs at once; it is public. Copy channel, text and link from social_list exactly: the hub refuses anything that differs from the queued post.",
       "parameters": {
@@ -820,7 +836,9 @@
     },
     {
       "name": "social_record",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Ghi link bài đã đăng tay",
       "description": "Record a post a human made by hand (TikTok, or a channel the hub is not connected to) with its public URL.",
       "parameters": {
@@ -904,7 +922,9 @@
     },
     {
       "name": "draft_save",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Lưu bản nháp",
       "description": "Save a post draft in the plugin's own storage (no hub): article, social, video or reply. A new draft needs request_id; an edit needs id and expected_revision. Returns the brief lint (title 30–60, meta 120–160, slug, ≥2 internal links, keyword). Never publishes.",
       "parameters": {
@@ -1093,7 +1113,9 @@
     },
     {
       "name": "check",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Kiểm tra bài",
       "description": "The Editor's check of one exact revision: the automatic guard (facts from served sources, no personal data, platform rules, no duplicate, internal links open: a 404 fails) and your verdict. Any automatic failure forces fail; the post becomes ready or refused with its reason.",
       "parameters": {
@@ -1145,7 +1167,9 @@
     },
     {
       "name": "schedule",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Xếp lịch đăng",
       "description": "Queue a checked post. Without scheduled_at it takes the next free slot under the channel cap, spacing and quiet hours.",
       "parameters": {
@@ -1180,7 +1204,9 @@
     },
     {
       "name": "due",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Xem việc đến giờ",
       "description": "What is due (publish, reply, unpublish; late items never post on their own), needs (Cần bạn items) and ask, the one ready Cần bạn item to file now (refile: true files the sign-in again after a pick). wake/notify only for new work or a need not yet raised; resolves_need when none is left. The dispatch schedule passes schedule: true and skip: channels a tool chain publishes. With channel: {id, action} of the one due publish there for marketing_claim, or {done: true}. With platform: the same over every tiktok-* account.",
       "parameters": {
@@ -1230,7 +1256,9 @@
     },
     {
       "name": "claim",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Nhận lượt đăng",
       "description": "Claim one due post (publish), reply (reply) or removal (unpublish) for its publisher. Re-runs the guard, checks pause, cap, spacing, quiet hours, staleness and the Editor's verdict on this exact content, writes the intent record, then returns a signed claim; otherwise a refusal with its reason (done: true). With verify_first the publisher must look for an earlier post (find) and never post again.",
       "parameters": {
@@ -1274,7 +1302,9 @@
     },
     {
       "name": "record",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Ghi đã đăng",
       "description": "Record the publisher's result for a claim: the live URL. A tool chain passes the publisher's answer as is. A post returns the outcome {id: post_published, ref: url}; a reply or removal returns none.",
       "parameters": {
@@ -1323,7 +1353,9 @@
     },
     {
       "name": "fail",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Ghi lần đăng lỗi",
       "description": "Record that a claimed action did not happen (failed: retried later), needs a person (reason signed_out, layout_changed or captcha: pauses only that channel) or is uncertain (never claimed again until a person answers).",
       "parameters": {
@@ -1371,7 +1403,9 @@
     },
     {
       "name": "pause",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Tạm dừng đăng",
       "description": "Pause or resume publishing on every channel or on one channel. Writing and checking go on while paused.",
       "parameters": {
@@ -1410,7 +1444,7 @@
     {
       "name": "page_view",
       "title": "Xem trang Marketing",
-      "description": "The Marketing desk, its Chiến dịch tab included. Desk: {view: summary|today|content|item|channels|channel|library|numbers, stage?, live?, cursor?, ref?, key?, node?, week?, approvals?, with_summary?}; codes and arguments only, a missing number is null with a why code. Chiến dịch: {page: campaigns, campaign?}; the older posts/queue models: {page, filter?, id?}.",
+      "description": "The Marketing desk, its Chiến dịch tab included. Desk: {view: summary|today|content|item|channels|channel|library|numbers|videos, stage?, live?, cursor?, ref?, key?, node?, week?, approvals?, with_summary?}; codes and arguments only, a missing number is null with a why code. Chiến dịch: {page: campaigns, campaign?}; the older posts/queue models: {page, filter?, id?}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1455,7 +1489,8 @@
               "channels",
               "channel",
               "library",
-              "numbers"
+              "numbers",
+              "videos"
             ]
           },
           "stage": {
@@ -1517,6 +1552,12 @@
             "enum": [
               "all"
             ]
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$",
+            "description": "videos: only this channel folder"
           }
         },
         "required": [],
@@ -1541,9 +1582,11 @@
     },
     {
       "name": "page_action",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Đổi trang Marketing",
-      "description": "Desk actions; never publish. Ops: stop {ref} (also a finished video nobody will post); restore {ref} (such a video waits again); drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?|no_link, channel?, lang?}; mark {file, row, onboard}; create {format, topic, series?, channels?}; scan {}; setup {setup} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {handle, browser_profile}. Person only: edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
+      "description": "Desk actions; never publish. Ops: stop {ref} (also a finished video nobody will post); restore {ref} (such a video waits again); drop {id} (an unwanted post); pause/resume {scope: all|channel|account, channel?}; rules {channel, cap_per_day?, spacing_min?, quiet?, max_len?}; confirm {ref, outcome, url?|no_link, channel?, lang?}; mark {file, row, onboard}; create {format, topic, series?, channels?}; scan {}; setup {setup} (+brand.md); reply_done {ref}; export {ref} (newsletter); subscribers {list} (replaces all). Bind: set_limits {channel, browser_profile|null}; add_account {handle, browser_profile}. Person only: delete {ref} (a video with its files and unsent posts, for good); edit {ref, post?, revision, text?, cover?, music?, at?}; review_window {lead_h?, lock_min?}.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1574,7 +1617,8 @@
               "subscribers",
               "add_account",
               "edit",
-              "review_window"
+              "review_window",
+              "delete"
             ]
           },
           "campaign": {
@@ -1841,7 +1885,9 @@
     },
     {
       "name": "facts_sync",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Đọc giá và số liệu",
       "description": "Read the product's served price/config source into facts; the guard accepts only prices and offers found there within 24 hours. url is optional: the source the schedule set is remembered. Without one, write with no prices or offers.",
       "parameters": {
@@ -1869,7 +1915,9 @@
     },
     {
       "name": "gsc_sync",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Đọc Search Console",
       "description": "Read Search Console numbers for published posts. No site: the site in setup.json as sc-domain:<host>; one it cannot read is named and skipped. A missing or revoked Google sign-in answers needs_person.",
@@ -1929,7 +1977,9 @@
     },
     {
       "name": "plan",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Kế hoạch bài hôm nay",
       "description": "The daily content plan. wake: true is the schedule, tool-only: it queues a checked draft nobody scheduled, and wakes the Writer only for a free blog slot or a published post still to share on a signed-in social channel. Without wake it is the Writer's ready brief (query: a subject asked for): topic, keyword, angle, real items of the catalog with links, internal_links, titles to avoid, social (posts to share per channel). Saves the catalog it was given; catalog.topics are what to write about one group of it, with {genre} for the group.",
       "parameters": {
@@ -1999,13 +2049,31 @@
                 "items": {
                   "type": "object",
                   "properties": {
-                    "title": {"type": "string", "maxLength": 120},
-                    "keyword": {"type": "string", "maxLength": 120},
-                    "angle": {"type": "string", "maxLength": 300},
-                    "sort": {"type": "string", "maxLength": 32},
-                    "completed": {"type": "boolean"}
+                    "title": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "keyword": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "angle": {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    "sort": {
+                      "type": "string",
+                      "maxLength": 32
+                    },
+                    "completed": {
+                      "type": "boolean"
+                    }
                   },
-                  "required": ["title", "keyword", "angle"],
+                  "required": [
+                    "title",
+                    "keyword",
+                    "angle"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -2032,7 +2100,9 @@
     },
     {
       "name": "channels_probe",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Xem kênh còn đăng nhập không",
       "description": "Tool chain around the browser: with no result it names the next paused social channel's check page ({action: navigate, url, profile?}, the browser-use_control input) or {done: true}; with the page's result it decides signed in or out, unpauses only a person-confirmed channel that is signed in, and sends a confirmed-but-signed-out one back to its sign-in card.",
       "parameters": {
@@ -2065,7 +2135,9 @@
     },
     {
       "name": "report",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Báo cáo hằng ngày",
       "description": "The Editor's daily report in at most six plain Vietnamese lines: what went out, the top posts by clicks or sign-ups, what the plan does next, stale drafts (once). Say the lines as they are. Adds one line when the 14-day mix by awareness level (nấc 1/2/3) is lopsided.",
       "parameters": {
@@ -2088,7 +2160,9 @@
     },
     {
       "name": "radar_read",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Đọc nguồn tin",
       "description": "Read-only radar for a tool-only schedule: seed the sources table (new keys only), read the sources that are due (https feeds, oldest first), keep each new item once in signals. Items off topic (keywords, lang vi) are kept as dismissed and never reach the model. A source answering 429 rests a day and a network error (no HTTP status) rests it 6 h, neither counted; after 3 failures in a row (another HTTP error, or a page that is not a feed) it is switched off and reported in skipped, then read once more every 14 days (a good read turns it back on); retire switches named sources off for good. When no source is left on the answer has starving: true, starving_reason and message, and a scheduled read notifies once (summary says to raise ONE report_blocker) until a source is on again. Wakes the triage Soot only when enough new signals arrived since the last wake, at most once per wake_gap_hours (default 20), counted from the last wake the triage Soot answered (a wake the host refused counts nothing; the batch may wake again 6 h later), with at most 15 of the best new signals (the surplus is dismissed).",
@@ -2231,7 +2305,9 @@
     },
     {
       "name": "signals_mark",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Phân loại tín hiệu",
       "description": "Triage signals in one call, all or nothing: kept (with a one-line note: the angle and why now), dismissed or used. The weekly review also scores each kept signal: score 0–3 (0 noise, 1 weak, 2 worth a piece, 3 act this week) and action (blog, video, social, seo, watch or none); an action that makes a piece (blog, video, social, seo) needs score 2 or 3.",
       "parameters": {
@@ -2304,7 +2380,9 @@
     },
     {
       "name": "video_stats",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Đọc số video TikTok/YouTube",
       "description": "Read view, like, comment and repost counts into metrics with yt-dlp, no login: the latest videos of the team's own TikTok accounts (or of handles) and published video posts. top: the most viewed, with title and date. Without yt-dlp it says how to install it.",
       "parameters": {
@@ -2355,7 +2433,9 @@
     },
     {
       "name": "geo_record",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Ghi kết quả kiểm tra GEO",
       "description": "Record one GEO check: a fixed customer question asked to one AI answer engine, whether the team's product was mentioned and which sources were cited. One row per engine, question and day; recording it again the same day updates that row.",
       "parameters": {
@@ -2417,7 +2497,9 @@
     },
     {
       "name": "measure",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Đo kết quả (Search Console, chiến dịch, video)",
       "description": "One daily read of every measurement input: Search Console (gsc_sync), campaign leads (campaign_report) and TikTok/YouTube counts (video_stats). Each part answers {ok, missing}; a part that is not set up (no Google sign-in, nobody who counts campaigns, no yt-dlp) is reported as missing data, never as a failure. A finished video the owner posted on TikTok by hand is recognised by its caption and gets its link (`linked`). Once a week it notifies with what changed, and in the first week of a month it says when the GEO check is due (record it with geo_record).",
@@ -2521,7 +2603,9 @@
     },
     {
       "name": "channels_setup",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Thiết lập kênh",
       "description": "For a tool-only schedule: create missing channels (browser ones paused until signed in) and fill only unset caps, account, profile, rules, quiet hours, stale_after_h and the writer Soot. from_setup adds a tiktok-<handle> channel per TikTok account in setup.json. Never unpauses or overwrites an edit.",
       "parameters": {
@@ -2637,7 +2721,9 @@
     },
     {
       "name": "raised",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Ghi đã hỏi bạn",
       "description": "Mark due.needs items as filed with report_blocker (their key), so the dispatch schedule does not wake again for them.",
       "parameters": {
@@ -2672,7 +2758,9 @@
     },
     {
       "name": "answer",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Làm theo câu trả lời của bạn",
       "description": "The person picked an option on a due.ask item: pass its key and the option label exactly (with url when they sent the live link). It applies the pick; then file the next due.ask.",
       "parameters": {
@@ -2710,7 +2798,9 @@
     },
     {
       "name": "replies_sync",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Đọc phản hồi",
       "description": "For the replies schedule: read watched Reddit threads by RSS, drop reader handles after 30 days, list replies to classify and channels to read. wake/notify only when there is something to do.",
       "parameters": {
@@ -2733,7 +2823,9 @@
     },
     {
       "name": "reply_save",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Lưu phản hồi",
       "description": "Save replies the Publisher read on one social channel with their class: safe (answer via draft_save kind reply, check, schedule), complaint, money, account, flagged (never answered; one Cần bạn item each; account also gets the fixed support pointer as a draft) or spam (ignored). Marks the channel's notifications read.",
       "parameters": {
@@ -2814,7 +2906,9 @@
     },
     {
       "name": "video_import",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Nhận video đã dựng",
       "description": "Take a finished video in as drafts. For a video the factory made: {request_id, files}, where files is the folder storage op pull answered for the task's result files; they are copied into MARKETING_ROOT and the brief's channels and source are used. {request_id} alone when the factory's answer says it left the folder in the marketing folder itself; {request_id, error} when the factory made no video (one retry of that source, then it is left alone). Read a finished 2build marketing-video (mvf) campaign folder under MARKETING_ROOT, the team's one data root (pretest decision: Micro Fish judge numbers or an agent-panel round; 08-delivery/<script>-<canvas>/ files, QA, captions, poster, platform copy; older 08-delivery layouts too) and save one kind \"video\" draft per channel (X, Facebook, TikTok: the 9x16 cut with the platform's own caption; a TikTok draft carries the running campaign's TikTok link) with its assets. A render failure or a hook under the pretest bar stays a draft with the reason. Re-import updates the same drafts. Never publishes. For the claude-code plugin it takes the session's result {request_id, campaign, channels, ...} (claude-code_watch emit \"result\"), or watch's emit \"job\" answer {job, result} / {job, notify}. Records the end in the ledger the desk shows: done with its drafts, or failed with the reason (a failed job is answered {ok: false, notify: true, error: \"job_failed: ...\"}).",
@@ -2911,7 +3005,9 @@
     },
     {
       "name": "video_brief",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Chọn bài để dựng video",
       "description": "No model. Picks the next source for a video that has none yet on these channels: an asked plan item, then a signal Radar kept and graded for video (score 2+), then a blog post that went live through the hub, then a published article, at most one brief per every_days for each video channel (a rerun the same day answers {done: true, reason}). With channels left out it covers every live TikTok account of the team, one brief per call: the account whose turn is next. With send: true (the usual way) it sends each account's brief to the factory team itself and answers {ok, notify, sent: [{key, request_id, title, task}]}; notify: true means one thing is yours to do, in needs (to, episode or send, with brief) and say, or a refused send in error. A brief that could not be sent is kept and sent again word for word: never send it by hand. A signal's brief carries an outsider's words, and a machine that did not grant tasks.send cannot send: both come back as needs: \"send\". Without send it answers the work to send to the factory team: {key, request_id, title, detail}. Send it with task op send (to the factory, title, detail and request_id as given, wait: true), then call video_job {key, task}. detail holds the source, the channel's rules and exactly which files to hand back for video_import. A factory on another machine (to: team:<id>@<machine>, TikTok accounts only) keeps the file there and answers in words: its video goes on the desk as a hand-off the owner posts by hand, with nothing to take in. A source already being made by anybody is not briefed again. On a machine that makes videos with the claude-code plugin instead, maker \"claude-code\" answers exactly claude-code_start's input {key, title, dir (MARKETING_ROOT), prompt} (needs the 2build marketing-video skill, MVF_SKILL). Nothing to do: {done: true, reason}. A missing MARKETING_ROOT is refused as not_configured; a missing video channel folder (made by itself for a factory on another machine) or no TikTok account as not_found.",
       "parameters": {
@@ -2987,7 +3083,9 @@
     },
     {
       "name": "video_job",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Ghi video đang dựng",
       "description": "Records who is making a video, for the desk. After video_brief's work was sent to the factory: {key, task: the id task op send answered}. When it could not be sent: {key, error}, which frees the brief. {overdue: true} answers {notify, jobs: [{key, request_id, title, task, sent, hours}]}: videos with the factory for over a day and not taken in. {follow: true} (the ten-minute schedule, no model) reads the videos the plugin sent and answers {notify, take: [{key, request_id, title, to, task, files}] finished and ready for video_import, ready: [{key, title, machine, task, ref, channel, unread}] made on another machine and already on the desk for the owner to post by hand (nothing to take in), check: over a day old and unreadable, ended: failed or closed and recorded, sent, unsent, hand: briefs to send yourself}; one video wakes you once a day at most. On a machine with the claude-code plugin it is chained after claude-code_start with input_from previous and records the start's answer: running {id, key, title, started_at, log}; a busy answer (waiting: \"busy\") started nothing, so the brief is freed for the next fire. A video one of the two is making is refused for the other (made_elsewhere). Answers {ok: true, state, key}.",
       "parameters": {
@@ -3097,7 +3195,9 @@
     },
     {
       "name": "campaign_save",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Lưu chiến dịch",
       "description": "Create or update a campaign {name, goal{metric,target}, channels, starts, ends, token_budget}; makes one link per channel: the landing page (left out: the team's own site) with the UTM tags in it. The goal is published posts; clicks, signups and first_topups are taken only where another plugin of the team counts them (campaign_counts).",
       "parameters": {
@@ -3199,7 +3299,9 @@
     },
     {
       "name": "campaign_report",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "title": "Đọc số chiến dịch",
       "description": "Take in the clicks and attributed signups per channel that another plugin of the team counted, for running campaigns (or one id), and keep them for Chiến dịch. Returns new signups as lead outcomes to record; with {id, tokens_used} also says when 80% of the token budget is used.",
       "parameters": {
@@ -3232,7 +3334,9 @@
     },
     {
       "name": "publish_bundle",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Lên lịch gói đăng",
       "description": "Ask the founder ONCE for one source and everything made from it: the blog in each language and its social posts (gói đăng). The approval card shows every post with its words and about when it goes out. After Duyệt this only records the approved set; release_due publishes each post at its slot with the approved revision, and a post changed since is never published. Copy revision, title and text from cms_read / social_list (with no hub, from item_save: its revision, no ids). Community posts and newsletters go in the same bundle with title/subject and body; they, TikTok and posts saved with no hub become the founder's hand-offs after Duyệt. A post for a channel the team cannot post to is left out (skipped). Never call cms_publish or social_publish yourself.",
       "parameters": {
@@ -3367,7 +3471,9 @@
     },
     {
       "name": "release_due",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "stands_alone": true,
       "title": "Đăng bài đến giờ",
       "description": "The tool-only schedule (every 5 minutes, no model): publishes the due posts of approved bundles through the hub with the approved revision, and writes approved blogs of a team without a hub blog into its site folder (state written). Re-checks revision and words first (a change holds it), writes an intent before each hub call or file, looks a lost answer up instead of sending again, holds a slot missed by more than 6 hours. Its schedule also counts each post that went live once (outcome post_published), cms_autopublish's included: never record those yourself. notify is true only when a post newly needs the founder; then raise ONE report_blocker listing them.",
@@ -3401,7 +3507,9 @@
     },
     {
       "name": "library_scan",
-      "effects": ["inside"],
+      "effects": [
+        "inside"
+      ],
       "stands_alone": true,
       "title": "Quét thư mục marketing",
       "description": "Refresh the desk's index of the marketing library (MARKETING_ROOT): items, video campaigns, radars, videos.csv. Lists hub blog posts that no library item names (hub_only: \"chưa có tệp\"). hub: false skips that hub read.",
@@ -3474,7 +3582,9 @@
     },
     {
       "name": "item_save",
-      "effects": ["outside"],
+      "effects": [
+        "outside"
+      ],
       "title": "Lưu bài vào thư mục marketing",
       "description": "The Writer's one save for a piece of content: writes content/<day>-<slug>/ (meta.json, <lang>.md, <channel>.<lang>.txt) AND the hub drafts (cms_save per language, social_queue/social_update per post). Saving the same text again changes nothing; a changed text moves the hub revision, so an approval in waiting no longer covers it. Pass ref when the desk gave one (Tạo nội dung). Use this instead of cms_save / social_queue.",
       "parameters": {
@@ -3793,6 +3903,176 @@
           "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
         }
       }
+    },
+    {
+      "name": "slides_make",
+      "effects": [
+        "inside"
+      ],
+      "stands_alone": true,
+      "title": "Dựng bài nhiều ảnh",
+      "description": "Draw a picture post (TikTok photo mode, a carousel) from its words: 2 to 12 slides at 1080 x 1920, text kept clear of TikTok's own buttons, plus one short MP4 of the same pictures when this machine has ffmpeg. Needs no browser and no video factory. Saves it as an episode of a video channel (channels/<channel>/campaigns/<slug>), so it stands on the desk waiting to be posted; the same slug again replaces it. Posts nothing. The first call on a machine downloads the drawing packages (about 10 MB, pinned and checked). Refused, naming the slide: too much text, a script the font lacks, a missing picture.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel",
+          "slug",
+          "title",
+          "caption",
+          "slides"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$",
+            "description": "the video channel's folder in the library"
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "its name on the desk"
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 2200
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "where the facts come from"
+          },
+          "slides": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "title"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "cover",
+                    "item",
+                    "list",
+                    "end"
+                  ]
+                },
+                "kicker": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "cover: the small label above the title"
+                },
+                "mark": {
+                  "type": "string",
+                  "maxLength": 6,
+                  "description": "cover: what stands in the disc (12, TOP 5); item: its number"
+                },
+                "badge": {
+                  "type": "string",
+                  "maxLength": 24,
+                  "description": "item: one short note beside the number"
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "subtitle": {
+                  "type": "string",
+                  "maxLength": 90
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 320,
+                  "description": "at most about 30 words"
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 140,
+                  "description": "the closing line; on `end` the button-like line"
+                },
+                "picture": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "description": "a PNG or JPEG of the library you may use"
+                },
+                "facts": {
+                  "type": "array",
+                  "maxItems": 3,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "value"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "label": {
+                        "type": "string",
+                        "maxLength": 24
+                      }
+                    }
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "title"
+                    ],
+                    "properties": {
+                      "mark": {
+                        "type": "string",
+                        "maxLength": 4
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "note": {
+                        "type": "string",
+                        "maxLength": 60
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/marketing.mjs",
+          "slides_make"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "rerun": "safe",
+        "timeout": "5m",
+        "max_output_bytes": 65536,
+        "max_input_bytes": 65536,
+        "secret_env": {
+          "MARKETING_ROOT": "{{cred:MARKETING_ROOT}}"
+        }
+      }
     }
   ],
   "needs": {
@@ -3947,7 +4227,8 @@
         "video_brief",
         "video_job",
         "video_import",
-        "video_stats"
+        "video_stats",
+        "slides_make"
       ],
       "settings": [
         "MARKETING_HUB",
@@ -4578,7 +4859,17 @@
       {
         "name": "campaigns",
         "description": "Các chiến dịch: mục tiêu, ngân sách token, kết quả.",
-        "in_team": {"read": ["key", "name", "channels", "starts", "ends", "state", "landing"]},
+        "in_team": {
+          "read": [
+            "key",
+            "name",
+            "channels",
+            "starts",
+            "ends",
+            "state",
+            "landing"
+          ]
+        },
         "columns": [
           {
             "name": "key",
@@ -4639,20 +4930,62 @@
       {
         "name": "campaign_counts",
         "description": "Lượt bấm và đăng ký do plugin khác của đội đếm, chờ Marketing nhận vào chiến dịch. Dòng không có chiến dịch chỉ báo là có nơi đang đếm.",
-        "in_team": {"insert": ["campaign", "by", "ok", "message", "numbers", "links"]},
+        "in_team": {
+          "insert": [
+            "campaign",
+            "by",
+            "ok",
+            "message",
+            "numbers",
+            "links"
+          ]
+        },
         "columns": [
-          {"name": "campaign", "type": "text", "description": "Mã chiến dịch."},
-          {"name": "by", "type": "text", "required": true, "description": "Nơi đếm, như người ta gọi nó."},
-          {"name": "ok", "type": "boolean", "required": true, "description": "Lần này có đọc được số không."},
-          {"name": "message", "type": "text", "description": "Vì sao không đọc được."},
-          {"name": "numbers", "type": "json", "description": "Tổng từ đầu chiến dịch: [{source, clicks, signups, first_topups}], source là utm_source của liên kết."},
-          {"name": "links", "type": "json", "description": "Liên kết rút gọn thay cho liên kết của Marketing: [{channel, url}]."}
+          {
+            "name": "campaign",
+            "type": "text",
+            "description": "Mã chiến dịch."
+          },
+          {
+            "name": "by",
+            "type": "text",
+            "required": true,
+            "description": "Nơi đếm, như người ta gọi nó."
+          },
+          {
+            "name": "ok",
+            "type": "boolean",
+            "required": true,
+            "description": "Lần này có đọc được số không."
+          },
+          {
+            "name": "message",
+            "type": "text",
+            "description": "Vì sao không đọc được."
+          },
+          {
+            "name": "numbers",
+            "type": "json",
+            "description": "Tổng từ đầu chiến dịch: [{source, clicks, signups, first_topups}], source là utm_source của liên kết."
+          },
+          {
+            "name": "links",
+            "type": "json",
+            "description": "Liên kết rút gọn thay cho liên kết của Marketing: [{channel, url}]."
+          }
         ]
       },
       {
         "name": "links",
         "description": "Liên kết theo dõi của chiến dịch, kênh, bài.",
-        "in_team": {"read": ["campaign", "channel", "target", "url"]},
+        "in_team": {
+          "read": [
+            "campaign",
+            "channel",
+            "target",
+            "url"
+          ]
+        },
         "columns": [
           {
             "name": "code",

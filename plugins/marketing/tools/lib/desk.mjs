@@ -24,9 +24,10 @@ import { firstLine, hublessItem, madeFrom, videoAccount, deriveVideo, socialRow 
 import { attachReview, rowReview, rowPoster, addReview } from './desk-review.mjs';
 import { readWindow } from './review-window.mjs';
 import { withViews } from './video-posted.mjs';
+import { videosView } from './desk-videos.mjs';
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-export const VIEWS = ['summary', 'today', 'content', 'item', 'channels', 'channel', 'library', 'numbers'];
+export const VIEWS = ['summary', 'today', 'content', 'item', 'channels', 'channel', 'library', 'numbers', 'videos'];
 export const STAGES = ['idea', 'making', 'approval', 'scheduled', 'live'];
 const PAGE = 30;
 /** An X post the hub holds as approved lapses back to draft after this long (hub BROWSER_APPROVAL_MS). */
@@ -698,7 +699,7 @@ async function itemView(W, input, { env, fetchImpl, soot, store }) {
     const tk = it.video.tiktok;
     const acct = videoAccount(W, it);
     out.video = { ...it.video, dir: it.dir, channel: it.channel_dir, account: acct?.account ?? (acct ? null : W.setup.accounts.tiktok ?? null), ...(acct ? { channel_key: acct.channel } : {}),
-      tiktok: tk ? { file: tk.file, path: W.root && tk.file ? join(W.root, ...tk.file.split('/')) : null, caption: tk.caption ?? null } : null, ...(await videoMedia(W, it)) };
+      tiktok: tk ? { file: tk.file, path: W.root && (tk.pictures?.[0] ?? tk.file) ? join(W.root, ...(tk.pictures?.[0] ? tk.pictures[0].split('/').slice(0, -1) : tk.file.split('/'))) : null, caption: tk.caption ?? null } : null, ...(await videoMedia(W, it)) };
   }
   if (it.topic) out.topic = it.topic;
   if (it.to) out.to = it.to;
@@ -854,5 +855,6 @@ function viewOf(view, W, input, deps) {
     case 'channel': return channelView(W, input);
     case 'library': return libraryView(W, input, deps.store).then(v => ({ ...v, root: rootBlock(W, input) }));
     case 'numbers': return numbersView(W, input, deps.store);
+    case 'videos': return contentJobs(deps, W.now).then(jobs => videosView(W, input, deps.store, jobs));
   }
 }

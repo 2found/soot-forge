@@ -13,17 +13,20 @@ const STAGE_DIR = /^(\d\d)-([a-z0-9-]+)$/;
 /** What a channel folder holds that is not an episode, even if a file named campaign.json strays into it. */
 const NOT_EPISODES = new Set(['campaigns', 'pack', 'docs', 'brand', 'metrics', 'radar']);
 const VIDEO_FILE = /\.(mp4|mov|m4v|webm)$/i;
+/** The pictures of a picture post, in order: 01.png, 02.png… */
+const PICTURE_FILE = /^\d\d\.(png|jpe?g|webp)$/i;
 const parse = (text) => { try { return JSON.parse(text); } catch { return null; } };
 
-/** The TikTok cut mvf delivered (08-delivery/<cut>/tiktok/): its video file and caption.txt, library-relative. */
+/** What a delivered cut holds for TikTok (08-delivery/<cut>/tiktok/): its video file, its pictures when it is a picture post, and caption.txt, library-relative. */
 async function tiktokDelivery(root, base) {
   for (const cut of (await list(root, base)).filter(x => x.dir).slice(0, 8)) {
     const dir = `${base}/${cut.name}/tiktok`;
     const files = await list(root, dir).catch(() => []);
     const video = files.find(f => !f.dir && VIDEO_FILE.test(f.name));
-    if (!video) continue;
+    const pictures = files.filter(f => !f.dir && PICTURE_FILE.test(f.name)).map(f => `${dir}/${f.name}`).sort().slice(0, 35);
+    if (!video && !pictures.length) continue;
     const caption = files.some(f => f.name === 'caption.txt') ? (await readText(root, `${dir}/caption.txt`, 16 * 1024).catch(() => '')).trim().slice(0, 4000) : '';
-    return { file: `${dir}/${video.name}`, caption: caption || null };
+    return { file: video ? `${dir}/${video.name}` : null, caption: caption || null, ...(pictures.length ? { pictures } : {}) };
   }
   return null;
 }

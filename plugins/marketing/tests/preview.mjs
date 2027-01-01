@@ -1,5 +1,6 @@
 // Sample data for `soot miniapps preview` and `soot miniapps check`, over the desk suites' own world.
 import { bundleOf, saved, world } from './desk-world.mjs';
+import { slides_make } from '../tools/lib/slides.mjs';
 
 const answers = (options, make = () => {}) => async () => {
   const w = await world({ now: Date.now(), ...options });
@@ -12,5 +13,12 @@ export const cases = {
   full: answers({}, async w => {
     const { ref } = await saved(w);
     await w.call('publish_bundle', await bundleOf(w, ref));
+  }),
+  // The Video tab and the sheet of a picture post: one waits to be posted, one went out. Pictures are stand-ins.
+  videos: answers({ hub: false }, async w => {
+    const kit = { draw: async (_, { onNode }) => { onNode({ key: 'content', top: 0, height: 10 }); return ''; }, png: () => Buffer.alloc(8) };
+    for (const [slug, title] of [['thang-12', 'Tháng 12, độc giả bầu cho truyện nào?'], ['ba-bo-ngan', 'Ba bộ ngắn đọc hết trong một tối, dành cho người mới bắt đầu đọc tiên hiệp'], ['cap-doi', 'Năm cặp đôi được nhắc nhiều nhất']]) {
+      await slides_make({ channel: 'acme-video', slug, title, caption: 'Chú thích của bài, kèm vài thẻ #docsach', slides: [{ kind: 'cover', title }, { kind: 'end', title: 'Bạn chọn bộ nào?' }] }, { store: w.store, env: { ...w.env, PATH: '/nowhere' }, now: w.now, team: null }, { kit });
+    }
   }),
 };

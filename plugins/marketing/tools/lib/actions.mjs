@@ -4,6 +4,7 @@
 // each op is also keyed on its effect, so the same intent sent with a new id
 // changes nothing twice. None of them publishes: stop and pause only prevent
 // output, and nothing here calls cms_publish or social_publish.
+import { deleteVideo } from './video-delete.mjs';
 import { postedDay } from './video-posted.mjs';
 import { fail, eq } from './store.mjs';
 import { hubCall, hubBinding, WRITE_TIMEOUT_MS } from './hub.mjs';
@@ -20,7 +21,7 @@ import { localDay } from './time.mjs';
 import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, sep, dirname, basename, join } from 'node:path';
 
-export const DESK_OPS = ['stop', 'pause', 'resume', 'rules', 'confirm', 'mark', 'create', 'scan', 'setup', 'reply_done', 'export', 'subscribers', 'add_account'];
+export const DESK_OPS = ['stop', 'pause', 'resume', 'rules', 'confirm', 'mark', 'create', 'scan', 'setup', 'reply_done', 'export', 'subscribers', 'add_account', 'delete'];
 const REPLY_REF = /^R-[0-9A-F]{10}$/;
 /** The link of a community post, per place: a Reddit thread in that subreddit, a Hacker News item, a dev.to article. */
 const COMMUNITY_URLS = {
@@ -46,6 +47,7 @@ export async function deskAction(input, deps) {
   switch (input.op) {
     case 'stop': return stop(input, deps);
     case 'restore': return restoreVideo(input, deps);
+    case 'delete': return deleteVideo(input, deps);
     case 'pause': case 'resume': {
       const scope = input.scope;
       if (!['all', 'channel', 'account'].includes(scope)) fail('invalid_request', 'scope is all, channel or account.');

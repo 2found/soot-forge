@@ -11,6 +11,7 @@ import * as J from './jobs-ui.js';
 import { frameOf } from './media.js';
 import * as E from './edit.js';
 import * as Far from './remote-video.js';
+import * as V from './videos.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
@@ -298,17 +299,17 @@ export function videoTop(/** @type {any} */ d, /** @type {any} */ u) {
   const job = jobOf(d, u);
   const kind = kindOf(d, job);
   const f = frameFor(d, u, kind, job);
-  const v = d.video ?? {};
+  const v = d.video ?? {}, pictures = V.gallery(d, u);
   const caption = v.tiktok?.caption ?? d.posts?.[0]?.text ?? null;
   const waiting = kind === 'making' || kind === 'failed';
   const tt = E.owns(d) && String((d.plan ?? [])[0]?.channel ?? '').startsWith('tiktok');
   const post = card(u, { who: v.account ?? '', via: M.CH[String((d.plan ?? [])[0]?.channel ?? 'tiktok').split('-')[0]] ?? 'TikTok', text: waiting ? null : caption, len: caption ? [...caption].length : null, max: tt || !E.owns(d) ? T.CAPTION_LIMIT.tiktok : v.max ?? null, copy: caption, copyK: 'pv:copycap', empty: 'Chú thích có khi video xong.', link: tt ? v.link ?? null : null, pinned: tt && v.link ? E.pinNote(d) : null, edit: E.caption(d, u) });
   return [stateLine(d, f, u), E.heldNotice(d, u), E.refusedNotice(d, u),
-    h('div', { class: 'mk-pv' }, h('div', { class: 'mk-pvmedia' }, f.box, f.vfacts, E.covers(d, u)), h('div', { class: 'mk-pvside' }, post, videoFacts(d, f, u))),
+    h('div', { class: 'mk-pv' }, h('div', { class: 'mk-pvmedia' }, ...(pictures ? [pictures] : [f.box, f.vfacts]), E.covers(d, u)), h('div', { class: 'mk-pvside' }, post, videoFacts(d, f, u))),
     E.ownPicker(d, u), hooksBlock(d, f, u)].filter(Boolean);
 }
 /** The reason a video cannot be previewed or approved, if any: 'missing', 'refused', 'big', 'down', or null. The foot and hand-off steps follow it. */
-export const problemOf = (/** @type {any} */ d) => (frames.get(d.ref)?.problem ?? (d.video && !d.video.media && !d.video.remote && d.state !== 'drafting' ? 'missing' : null));
+export const problemOf = (/** @type {any} */ d) => (frames.get(d.ref)?.problem ?? (d.video && !d.video.media && !d.video.pictures?.length && !d.video.remote && d.state !== 'drafting' ? 'missing' : null));
 
 /**
  * Nguyên văn of an item's posts. Several channels stay side by side; one post is shown as the post card, with its state

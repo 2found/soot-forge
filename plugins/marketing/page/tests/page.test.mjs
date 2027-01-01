@@ -110,7 +110,7 @@ test('every icon the page names exists; markdown is shown as text blocks', async
 
 test('the bundle never fetches, sets text only, has no inline script, style attribute, form or anchor, and links the kit', async () => {
   const files = [...(await readdir(page)), ...(await readdir(new URL('src/', page))).map(n => 'src/' + n)].filter(n => /\.(js|html|css)$/.test(n));
-  assert.deepEqual(files.sort(), ['app.js', 'desk.css', 'index.html', 'src/app.js', 'src/campaign-model.js', 'src/campaigns.js', 'src/edit.js', 'src/icons.js', 'src/jobs-ui.js', 'src/media.js', 'src/model.js', 'src/preview.js', 'src/remote-video.js', 'src/review.js', 'src/root-ui.js', 'src/settings-ui.js', 'src/setup-sheet.js', 'src/text.js']);
+  assert.deepEqual(files.sort(), ['app.js', 'desk.css', 'index.html', 'src/app.js', 'src/campaign-model.js', 'src/campaigns.js', 'src/edit.js', 'src/icons.js', 'src/jobs-ui.js', 'src/media.js', 'src/model.js', 'src/preview.js', 'src/remote-video.js', 'src/review.js', 'src/root-ui.js', 'src/settings-ui.js', 'src/setup-sheet.js', 'src/text.js', 'src/videos.js']);
   for (const name of files) {
     const t = await readFile(new URL(name, page), 'utf8');
     assert.doesNotMatch(t, /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|import\s*\(/, name);

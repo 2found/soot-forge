@@ -167,6 +167,21 @@ intent); the desk's pause and per-channel pace live in `settings` keys.
 
 Tests: `node --test plugins/marketing/tests/*.test.mjs plugins/marketing/page/tests/*.test.mjs`.
 
+### Video tab and picture posts
+
+The **Video** tab shows every episode of the team's video channels as its cover, grouped by what it needs next: waiting for
+you to post (oldest first), being made, queued, posted (with its views), set aside. A channel filter shows what waits on
+each. *Xoá hẳn* in a video's sheet takes its files and its unsent posts away for good (`page_action` op `delete`, on the
+desk only); a video that went out keeps its post and numbers.
+
+`slides_make` draws a picture post (TikTok photo mode) from its words, on any machine: no browser, no factory. It lives at
+`channels/<channel>/campaigns/<slug>/` with `08-delivery/slides/tiktok/{01.png…, caption.txt}` and, where `ffmpeg` is on
+`PATH`, `video.mp4`, the same pictures as one short video. The sheet shows the pictures to swipe, the caption to copy and
+where the files are. A channel's own colours go in `channels/<channel>/brand/slides.json`: `text`, `accent`, `paper`,
+`ink` and `grounds` (a list the slides take in turn), each `#rrggbb`. The first draw downloads the packages that
+`tools/slides-kit/package-lock.json` pins (about 10 MB, each checked against its sha512, none of their scripts run) into
+`~/.cache/soot-marketing`.
+
 ## Phase 2: more kinds, pre-test, hubless, setup, learning, replies
 
 - **Kinds.** Tạo nội dung picks one of six kinds: blog, social, video,

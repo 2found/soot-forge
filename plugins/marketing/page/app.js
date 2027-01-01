@@ -46,6 +46,7 @@ const PATHS = {
   cal: '<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/>',
   bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
   pen: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
   stop: '<path d="M10 15V9"/><path d="M14 15V9"/><path d="M7.714 2h8.572L22 7.714v8.572L16.286 22H7.714L2 16.286V7.714z"/>',
   table: '<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
   radar: '<path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/><path d="M4 6h.01"/><path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/><path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/><path d="M12 18h.01"/><path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/><circle cx="12" cy="12" r="2"/><path d="m13.41 10.59 5.66-5.66"/>',
@@ -249,6 +250,7 @@ const STAGES = [
 const TABS = [
   { id: 'today', label: 'Hôm nay', icon: 'activity' },
   { id: 'content', label: 'Nội dung', icon: 'layers' },
+  { id: 'videos', label: 'Video', icon: 'video' },
   { id: 'campaigns', label: 'Chiến dịch', icon: 'megaphone' },
   { id: 'channels', label: 'Kênh đăng', icon: 'radio' },
   { id: 'library', label: 'Thư viện', icon: 'folder' },
@@ -2003,6 +2005,100 @@ const commentStep = (/** @type {any} */ r, /** @type {any} */ u) => (r?.first_co
 return { whereText, inFrame, fileStep, commentStep };
 })();
 
+// ---- src/videos.js ----
+const __videos = (() => {
+// The Video tab and what a picture post adds to a video's sheet. The tab answers two things at a glance: which videos wait
+// for the person to post, and how the posted ones did. Each episode is its own cover; the bytes come through soot.media.
+// `u` is the desk's small parts (app.js). `v` is page_view {view: "videos"}.
+const M = __model;
+const T = __text;
+const J = __jobs_ui;
+
+const GROUPS = [
+  { id: 'waiting', label: 'Chờ bạn đăng', icon: 'send' },
+  { id: 'making', label: 'Đang làm', icon: 'clapper' },
+  { id: 'queued', label: 'Sắp lên', icon: 'cal' },
+  { id: 'live', label: 'Đã lên', icon: 'check_circle' },
+  { id: 'stopped', label: 'Đã bỏ', icon: 'stop' },
+];
+
+/** One line under a cover: what it waits for, or what it earned. */
+function cardLine(/** @type {any} */ it, /** @type {number} */ now) {
+  if (it.stage === 'live') return it.views != null ? `${M.num(it.views)} lượt xem` : it.at ? `Lên ${M.day(it.at, now)}` : 'Đã lên';
+  if (it.state === 'handoff') { const d = Math.floor((M.hoursSince(it.waiting_since, now) ?? 0) / 24); return d ? `Chờ ${d} ngày` : 'Mới xong'; }
+  return M.itemState(it, now).tag || '';
+}
+
+function cover(/** @type {any} */ it, /** @type {any} */ u) {
+  const { h, ic } = u;
+  const box = h('span', { class: 'mk-vcover' }, ic(it.pictures ? 'layers' : 'video'));
+  const extra = it.pictures ? h('span', { class: 'n' }, `${it.pictures} ảnh`) : it.far ? h('span', { class: 'n' }, `Ở máy ${it.far}`) : null;
+  if (extra) box.append(extra);
+  if (it.poster) u.media.cover(it.poster, (/** @type {string | null} */ url) => { if (url) box.replaceChildren(...[h('img', { src: url, alt: '' }), extra].filter(Boolean)); });
+  return box;
+}
+
+const tile = (/** @type {any} */ it, /** @type {any} */ u, /** @type {boolean} */ many) => u.h('button', { type: 'button', class: 'mk-vcard', 'data-k': `v:${it.ref}`, onclick: () => u.openSheet('item', it.ref) },
+  cover(it, u),
+  u.h('span', { class: 't' }, T.plainTitle(it.title) || it.ref),
+  u.h('span', { class: 's num' }, [cardLine(it, Date.now()), many ? it.channel_dir : null].filter(Boolean).join(' · ')));
+
+/** The channels as one row of filters, each with what waits there. */
+function filters(/** @type {any} */ v, /** @type {any} */ u) {
+  if (v.channels.length < 2) return null;
+  const one = (/** @type {string | null} */ folder, /** @type {string} */ label, /** @type {number} */ waiting) => u.btn(waiting ? `${label} · ${waiting} chờ` : label, () => { u.S.videoFolder = folder; u.loadTab(); }, { pressed: (u.S.videoFolder ?? null) === folder, k: `vf:${folder ?? 'all'}` });
+  return u.h('div', { class: 'mk-vfilter', role: 'group', 'aria-label': 'Kênh video' },
+    one(null, 'Mọi kênh', v.channels.reduce((/** @type {number} */ n, /** @type {any} */ c) => n + c.waiting, 0)), ...v.channels.map((/** @type {any} */ c) => one(c.folder, c.account ?? c.folder, c.waiting)));
+}
+
+function view(/** @type {any} */ v, /** @type {any} */ u) {
+  const { h, ic } = u, many = v.channels.length > 1 && !v.folder;
+  const jobs = J.contentRows(v.claude_code, u);
+  const shown = GROUPS.map(g => ({ ...g, items: v.groups[g.id] ?? [] })).filter(g => g.items.length || (g.id === 'making' && jobs.length));
+  if (!shown.length) return [filters(v, u), h('section', { class: 'mk-card' }, h('div', { class: 'mk-emptystate' }, ic('video'), h('h2', null, 'Chưa có video nào'),
+    h('p', null, 'Nhờ đội làm một bài nhiều ảnh hoặc một video. Làm xong, nó hiện ở đây kèm chú thích để bạn đăng.'),
+    u.btn('Nhờ đội làm video', () => u.openSheet('create', null, { format: 'video' }), { cls: 'primary', k: 'v:new' })))];
+  return [filters(v, u), ...shown.map(g => {
+    const total = g.id === 'live' ? v.live_total : g.items.length;
+    const body = [...(g.id === 'making' ? jobs : []), g.items.length ? h('div', { class: 'mk-vgrid' }, ...g.items.map((/** @type {any} */ it) => tile(it, u, many))) : null].filter(Boolean);
+    const head = [ic(g.icon, 's12'), h('span', null, `${g.label} · ${M.num(total || jobs.length)}`)];
+    // What the person set aside stays folded: it asks for nothing.
+    if (g.id === 'stopped') return h('details', { class: 'mk-card mk-vstop', 'data-k': 'v:stopped' }, h('summary', null, ...head), ...body);
+    return h('section', { class: 'mk-card' }, h('div', { class: 'mk-ch' }, ...head, h('span', { class: 'sp' }), total > g.items.length && g.id === 'live' ? h('span', { class: 'muted' }, `${g.items.length} mới nhất`) : null), ...body);
+  })];
+}
+
+/** The pictures of a picture post, to swipe as its readers will; null for a video. */
+function gallery(/** @type {any} */ d, /** @type {any} */ u) {
+  const list = d.video?.pictures ?? [];
+  if (!list.length) return null;
+  const { h } = u, at = h('span', { class: 'num' }, `1/${list.length}`);
+  const strip = h('div', { class: 'mk-slides', tabindex: '0', role: 'group', 'aria-label': `${list.length} ảnh, vuốt ngang để xem` }, ...list.map((/** @type {any} */ ref, /** @type {number} */ i) => {
+    const box = h('span', { class: 'mk-slide' });
+    u.media.cover(ref, (/** @type {string | null} */ url) => { if (url) box.replaceChildren(h('img', { src: url, alt: `Ảnh ${i + 1}` })); else box.textContent = 'Chưa đọc được ảnh'; });
+    return box;
+  }));
+  const go = (/** @type {number} */ by) => strip.scrollBy({ left: by * strip.clientWidth, behavior: 'smooth' });
+  strip.addEventListener('scroll', () => { if (strip.clientWidth) at.textContent = `${Math.min(list.length, Math.round(strip.scrollLeft / strip.clientWidth) + 1)}/${list.length}`; }, { passive: true });
+  return h('div', { class: 'mk-gallery' }, strip, h('div', { class: 'mk-slidebar' }, u.btn('', () => go(-1), { icon: 'left', aria: 'Ảnh trước', k: 'sl:prev' }), at, u.btn('', () => go(1), { icon: 'right', aria: 'Ảnh sau', k: 'sl:next' })));
+}
+
+/** "Xoá" for good: two presses, as stopping is. Only what the desk may delete gets the button. */
+function deleteButton(/** @type {any} */ d, /** @type {any} */ u) {
+  if (!d.video || ['scheduled', 'publishing', 'uncertain'].includes(d.state)) return null;
+  const label = 'Xoá hẳn';
+  const b = u.btn(label, () => u.armed(`delete:${d.ref}`, b, label, async () => {
+    const out = await u.act('delete', { ref: d.ref }, b);
+    if (!out) return;
+    u.close();
+    u.toast(out.kept ? 'Đã xoá file. Bài đã lên kênh và số liệu của nó vẫn còn.' : 'Đã xoá video và dữ liệu của nó.');
+    u.load({ quiet: true });
+  }, 'Bấm lần nữa để xoá'), { cls: 'quiet', icon: 'trash', k: `delete:${d.ref}` });
+  return b;
+}
+return { cardLine, view, gallery, deleteButton };
+})();
+
 // ---- src/preview.js ----
 const __preview = (() => {
 // The preview of a post as it will go out: for a video, the player beside the post card (caption, account, facts), the
@@ -2017,6 +2113,7 @@ const J = __jobs_ui;
 const { frameOf } = __media;
 const E = __edit;
 const Far = __remote_video;
+const V = __videos;
 
 const SVG = 'http://www.w3.org/2000/svg';
 const KEY = 'soot://settings/setup?key=MARKETING_ROOT';
@@ -2304,17 +2401,17 @@ function videoTop(/** @type {any} */ d, /** @type {any} */ u) {
   const job = jobOf(d, u);
   const kind = kindOf(d, job);
   const f = frameFor(d, u, kind, job);
-  const v = d.video ?? {};
+  const v = d.video ?? {}, pictures = V.gallery(d, u);
   const caption = v.tiktok?.caption ?? d.posts?.[0]?.text ?? null;
   const waiting = kind === 'making' || kind === 'failed';
   const tt = E.owns(d) && String((d.plan ?? [])[0]?.channel ?? '').startsWith('tiktok');
   const post = card(u, { who: v.account ?? '', via: M.CH[String((d.plan ?? [])[0]?.channel ?? 'tiktok').split('-')[0]] ?? 'TikTok', text: waiting ? null : caption, len: caption ? [...caption].length : null, max: tt || !E.owns(d) ? T.CAPTION_LIMIT.tiktok : v.max ?? null, copy: caption, copyK: 'pv:copycap', empty: 'Chú thích có khi video xong.', link: tt ? v.link ?? null : null, pinned: tt && v.link ? E.pinNote(d) : null, edit: E.caption(d, u) });
   return [stateLine(d, f, u), E.heldNotice(d, u), E.refusedNotice(d, u),
-    h('div', { class: 'mk-pv' }, h('div', { class: 'mk-pvmedia' }, f.box, f.vfacts, E.covers(d, u)), h('div', { class: 'mk-pvside' }, post, videoFacts(d, f, u))),
+    h('div', { class: 'mk-pv' }, h('div', { class: 'mk-pvmedia' }, ...(pictures ? [pictures] : [f.box, f.vfacts]), E.covers(d, u)), h('div', { class: 'mk-pvside' }, post, videoFacts(d, f, u))),
     E.ownPicker(d, u), hooksBlock(d, f, u)].filter(Boolean);
 }
 /** The reason a video cannot be previewed or approved, if any: 'missing', 'refused', 'big', 'down', or null. The foot and hand-off steps follow it. */
-const problemOf = (/** @type {any} */ d) => (frames.get(d.ref)?.problem ?? (d.video && !d.video.media && !d.video.remote && d.state !== 'drafting' ? 'missing' : null));
+const problemOf = (/** @type {any} */ d) => (frames.get(d.ref)?.problem ?? (d.video && !d.video.media && !d.video.pictures?.length && !d.video.remote && d.state !== 'drafting' ? 'missing' : null));
 
 /**
  * Nguyên văn of an item's posts. Several channels stay side by side; one post is shown as the post card, with its state
@@ -2813,6 +2910,7 @@ const { icon } = __icons;
 const T = __text;
 const J = __jobs_ui;
 const R = __root_ui;
+const V = __videos;
 const P = __preview;
 const Far = __remote_video;
 const { createMedia } = __media;
@@ -2846,7 +2944,7 @@ const toLead = (text) => soot.open(`soot://new?text=${encodeURIComponent(text)}`
 const NOTE_ASKED = 'Đã nhờ đội. Trả lời nằm ở Trò chuyện của đội.';
 /** A new item's ask: the person's short words, and the whole instruction for the team. The same input every resend. */
 const itemAsk = (o, ref) => ({ text: o.ask_words, data: { ref, instruction: o.ask_text } });
-const VIEW_OF = { today: 'today', content: 'content', channels: 'channels', library: 'library', numbers: 'numbers' };
+const VIEW_OF = { today: 'today', content: 'content', videos: 'videos', channels: 'channels', library: 'library', numbers: 'numbers' };
 
 // ---------- small parts ----------
 
@@ -2901,10 +2999,11 @@ async function readCards() {
 }
 const read = (view, opts = {}) => soot.view('view', { args: M.viewBody(view, { cards: S.cards ?? undefined, ...opts }, S.approvals) }).then(M.output);
 /** The desk's small parts, for the modules that build the jobs, root and preview parts (they never reach into this file). */
-const U = { soot, h, ic, btn, row, sq, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet(), renderMain, openSheet, armed, libSource, find: (sel) => sheetHost.querySelector(sel) };
+const U = { soot, h, ic, btn, row, sq, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet(), renderMain, openSheet, loadTab: () => loadTab(), armed, libSource, find: (sel) => sheetHost.querySelector(sel) };
 function tabOpts(tab) {
   if (tab === 'content') return { stage: S.stage ?? undefined, ...(S.stage === 'live' && S.olderLive ? { live: 'all' } : {}) };
   if (tab === 'numbers') return { week: S.week ?? undefined };
+  if (tab === 'videos') return { folder: S.videoFolder ?? undefined };
   return {};
 }
 
@@ -3006,10 +3105,10 @@ async function act(op, fields, button, o = {}) {
   }
 }
 /** A press that needs a second press within 4 s (stopping an item cannot be undone from the desk). */
-function armed(key, button, firstLabel, run) {
+function armed(key, button, firstLabel, run, again = 'Bấm lần nữa để dừng') {
   if (S.arm[key] && Date.now() - S.arm[key] < 4000) { delete S.arm[key]; run(); return; }
   S.arm[key] = Date.now();
-  button.lastChild.textContent = 'Bấm lần nữa để dừng';
+  button.lastChild.textContent = again;
   setTimeout(() => { if (S.arm[key] && button.isConnected) { delete S.arm[key]; button.lastChild.textContent = firstLabel; } }, 4000);
 }
 function stopButton(ref, label = 'Dừng bài này') {
@@ -3616,7 +3715,7 @@ function viewNumbers(v) {
   return [table, gaps.length ? card('Để có số người đọc', null, ...gaps) : null];
 }
 
-const TAB = { today: viewToday, content: viewContent, channels: viewChannels, library: viewLibrary, numbers: viewNumbers, campaigns: (v) => Camp.view(v, U) };
+const TAB = { today: viewToday, content: viewContent, channels: viewChannels, library: viewLibrary, numbers: viewNumbers, videos: (v) => V.view(v, U), campaigns: (v) => Camp.view(v, U) };
 
 // ---------- sheets ----------
 
@@ -3912,14 +4011,14 @@ const pickFolderBtn = (k) => btn('Chọn thư mục dễ mở hơn', () => soot.
 function handTiktokBlock(s, d) {
   const v = d.video ?? {}, far = v.remote ?? null;
   const tk = v.tiktok ?? null;
-  const account = v.account ?? null, team = teamFolder(d);
+  const account = v.account ?? null, team = teamFolder(d), pictures = v.pictures?.length ?? 0;
   return h('div', { class: 'mk-sec' }, h('h3', null, ic('video', 's12'), `Đăng tay lên TikTok${account ? `, ${account}` : ''}`),
     h('ol', { class: 'mk-steplist' },
       tk?.caption ? h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chép chú thích'), h('span', null, `${M.num([...tk.caption].length)} ký tự.`), h('div', null, copyBtn(tk.caption, 'Chép chú thích', 'cp:caption')))) : null,
-      far ? Far.fileStep(far, U) : h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chọn file video'),
-        h('span', null, tk?.path && team ? `Video nằm trong ${TEAM_FOLDER_WHERE}. ${TEAM_FOLDER_HOW}` : tk?.path ?? (tk?.file ? `${tk.file}, trong thư mục marketing` : 'Trong thư mục 08-delivery của chiến dịch.')),
+      far ? Far.fileStep(far, U) : h('li', null, h('div', { class: 'grow' }, h('b', null, pictures ? `Chọn cả ${pictures} ảnh, theo số thứ tự` : 'Chọn file video'),
+        h('span', null, tk?.path && team ? `${pictures ? 'Ảnh' : 'Video'} nằm trong ${TEAM_FOLDER_WHERE}. ${TEAM_FOLDER_HOW}` : tk?.path ?? (tk?.file ? `${tk.file}, trong thư mục marketing` : 'Trong thư mục 08-delivery của chiến dịch.')),
         tk?.path ? h('div', { class: 'row' }, copyBtn(tk.path, 'Chép đường dẫn', 'cp:video'), team ? pickFolderBtn('cp:root') : null) : null)),
-      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở TikTok'), h('span', null, `Tải video lên${account ? ` bằng ${account}` : ''}, dán chú thích rồi bấm Đăng.`), h('div', null, link('Mở TikTok', 'https://www.tiktok.com/upload', { cls: '', k: 'tk:open' })))), Far.commentStep(far, U),
+      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở TikTok'), h('span', null, `${pictures ? 'Chọn đăng ảnh, tải các ảnh' : 'Tải video'} lên${account ? ` bằng ${account}` : ''}, dán chú thích rồi bấm Đăng.`), h('div', null, link('Mở TikTok', 'https://www.tiktok.com/upload', { cls: '', k: 'tk:open' })))), Far.commentStep(far, U),
       h('li', null, h('div', { class: 'grow' }, h('b', null, 'Dán link video đã đăng'), urlField(s, 'tiktok', account)))));
 }
 
@@ -3982,6 +4081,8 @@ function sheetItem(s) {
   if (ptb && (d.state === 'approval' || (d.stage === 'making' && (d.langs.length || d.posts.length || d.community || d.newsletter)))) body.push(ptb);
   const plan = hand && d.plan.length === 1 ? null : planBlock(d); // one post by hand: the steps above already say where
   if (plan) body.push(plan);
+  const del = V.deleteButton(d, U);
+  if (del) body.push(h('div', { class: 'mk-vdel' }, h('span', null, 'Không cần video này nữa? Xoá cả file và dữ liệu, không lấy lại được.'), del));
   body.push(support([['Mã', d.ref], ['Thư mục', d.files], ['Thẻ duyệt', d.approval?.id], ['Bài trên máy chủ', [...d.langs.map(l => l.site && `${l.site}/${l.slug} bản ${l.revision ?? '—'}`), ...d.posts.map(p => p.id && `${p.id} bản ${p.revision ?? '—'}`)].filter(Boolean).join(', ')], ['File video', d.video?.dir]]));
 
   if (d.state === 'approval') {

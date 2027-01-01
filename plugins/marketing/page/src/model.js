@@ -36,6 +36,7 @@ export const STAGES = [
 export const TABS = [
   { id: 'today', label: 'Hôm nay', icon: 'activity' },
   { id: 'content', label: 'Nội dung', icon: 'layers' },
+  { id: 'videos', label: 'Video', icon: 'video' },
   { id: 'campaigns', label: 'Chiến dịch', icon: 'megaphone' },
   { id: 'channels', label: 'Kênh đăng', icon: 'radio' },
   { id: 'library', label: 'Thư viện', icon: 'folder' },

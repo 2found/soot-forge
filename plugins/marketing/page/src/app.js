@@ -12,6 +12,7 @@ import { icon } from './icons.js';
 import * as T from './text.js';
 import * as J from './jobs-ui.js';
 import * as R from './root-ui.js';
+import * as V from './videos.js';
 import * as P from './preview.js';
 import * as Far from './remote-video.js';
 import { createMedia } from './media.js';
@@ -45,7 +46,7 @@ const toLead = (text) => soot.open(`soot://new?text=${encodeURIComponent(text)}`
 const NOTE_ASKED = 'Đã nhờ đội. Trả lời nằm ở Trò chuyện của đội.';
 /** A new item's ask: the person's short words, and the whole instruction for the team. The same input every resend. */
 const itemAsk = (o, ref) => ({ text: o.ask_words, data: { ref, instruction: o.ask_text } });
-const VIEW_OF = { today: 'today', content: 'content', channels: 'channels', library: 'library', numbers: 'numbers' };
+const VIEW_OF = { today: 'today', content: 'content', videos: 'videos', channels: 'channels', library: 'library', numbers: 'numbers' };
 
 // ---------- small parts ----------
 
@@ -100,10 +101,11 @@ async function readCards() {
 }
 const read = (view, opts = {}) => soot.view('view', { args: M.viewBody(view, { cards: S.cards ?? undefined, ...opts }, S.approvals) }).then(M.output);
 /** The desk's small parts, for the modules that build the jobs, root and preview parts (they never reach into this file). */
-const U = { soot, h, ic, btn, row, sq, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet(), renderMain, openSheet, armed, libSource, find: (sel) => sheetHost.querySelector(sel) };
+const U = { soot, h, ic, btn, row, sq, cm, tag, kv, card, notice, skRow, link, copyBtn, toast, ask, read, act, load, close: () => closeSheet(), S, ctx, media: createMedia(soot), redraw: () => renderSheet(), renderMain, openSheet, loadTab: () => loadTab(), armed, libSource, find: (sel) => sheetHost.querySelector(sel) };
 function tabOpts(tab) {
   if (tab === 'content') return { stage: S.stage ?? undefined, ...(S.stage === 'live' && S.olderLive ? { live: 'all' } : {}) };
   if (tab === 'numbers') return { week: S.week ?? undefined };
+  if (tab === 'videos') return { folder: S.videoFolder ?? undefined };
   return {};
 }
 
@@ -205,10 +207,10 @@ async function act(op, fields, button, o = {}) {
   }
 }
 /** A press that needs a second press within 4 s (stopping an item cannot be undone from the desk). */
-function armed(key, button, firstLabel, run) {
+function armed(key, button, firstLabel, run, again = 'Bấm lần nữa để dừng') {
   if (S.arm[key] && Date.now() - S.arm[key] < 4000) { delete S.arm[key]; run(); return; }
   S.arm[key] = Date.now();
-  button.lastChild.textContent = 'Bấm lần nữa để dừng';
+  button.lastChild.textContent = again;
   setTimeout(() => { if (S.arm[key] && button.isConnected) { delete S.arm[key]; button.lastChild.textContent = firstLabel; } }, 4000);
 }
 function stopButton(ref, label = 'Dừng bài này') {
@@ -815,7 +817,7 @@ function viewNumbers(v) {
   return [table, gaps.length ? card('Để có số người đọc', null, ...gaps) : null];
 }
 
-const TAB = { today: viewToday, content: viewContent, channels: viewChannels, library: viewLibrary, numbers: viewNumbers, campaigns: (v) => Camp.view(v, U) };
+const TAB = { today: viewToday, content: viewContent, channels: viewChannels, library: viewLibrary, numbers: viewNumbers, videos: (v) => V.view(v, U), campaigns: (v) => Camp.view(v, U) };
 
 // ---------- sheets ----------
 
@@ -1111,14 +1113,14 @@ const pickFolderBtn = (k) => btn('Chọn thư mục dễ mở hơn', () => soot.
 function handTiktokBlock(s, d) {
   const v = d.video ?? {}, far = v.remote ?? null;
   const tk = v.tiktok ?? null;
-  const account = v.account ?? null, team = teamFolder(d);
+  const account = v.account ?? null, team = teamFolder(d), pictures = v.pictures?.length ?? 0;
   return h('div', { class: 'mk-sec' }, h('h3', null, ic('video', 's12'), `Đăng tay lên TikTok${account ? `, ${account}` : ''}`),
     h('ol', { class: 'mk-steplist' },
       tk?.caption ? h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chép chú thích'), h('span', null, `${M.num([...tk.caption].length)} ký tự.`), h('div', null, copyBtn(tk.caption, 'Chép chú thích', 'cp:caption')))) : null,
-      far ? Far.fileStep(far, U) : h('li', null, h('div', { class: 'grow' }, h('b', null, 'Chọn file video'),
-        h('span', null, tk?.path && team ? `Video nằm trong ${TEAM_FOLDER_WHERE}. ${TEAM_FOLDER_HOW}` : tk?.path ?? (tk?.file ? `${tk.file}, trong thư mục marketing` : 'Trong thư mục 08-delivery của chiến dịch.')),
+      far ? Far.fileStep(far, U) : h('li', null, h('div', { class: 'grow' }, h('b', null, pictures ? `Chọn cả ${pictures} ảnh, theo số thứ tự` : 'Chọn file video'),
+        h('span', null, tk?.path && team ? `${pictures ? 'Ảnh' : 'Video'} nằm trong ${TEAM_FOLDER_WHERE}. ${TEAM_FOLDER_HOW}` : tk?.path ?? (tk?.file ? `${tk.file}, trong thư mục marketing` : 'Trong thư mục 08-delivery của chiến dịch.')),
         tk?.path ? h('div', { class: 'row' }, copyBtn(tk.path, 'Chép đường dẫn', 'cp:video'), team ? pickFolderBtn('cp:root') : null) : null)),
-      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở TikTok'), h('span', null, `Tải video lên${account ? ` bằng ${account}` : ''}, dán chú thích rồi bấm Đăng.`), h('div', null, link('Mở TikTok', 'https://www.tiktok.com/upload', { cls: '', k: 'tk:open' })))), Far.commentStep(far, U),
+      h('li', null, h('div', { class: 'grow' }, h('b', null, 'Mở TikTok'), h('span', null, `${pictures ? 'Chọn đăng ảnh, tải các ảnh' : 'Tải video'} lên${account ? ` bằng ${account}` : ''}, dán chú thích rồi bấm Đăng.`), h('div', null, link('Mở TikTok', 'https://www.tiktok.com/upload', { cls: '', k: 'tk:open' })))), Far.commentStep(far, U),
       h('li', null, h('div', { class: 'grow' }, h('b', null, 'Dán link video đã đăng'), urlField(s, 'tiktok', account)))));
 }
 
@@ -1181,6 +1183,8 @@ function sheetItem(s) {
   if (ptb && (d.state === 'approval' || (d.stage === 'making' && (d.langs.length || d.posts.length || d.community || d.newsletter)))) body.push(ptb);
   const plan = hand && d.plan.length === 1 ? null : planBlock(d); // one post by hand: the steps above already say where
   if (plan) body.push(plan);
+  const del = V.deleteButton(d, U);
+  if (del) body.push(h('div', { class: 'mk-vdel' }, h('span', null, 'Không cần video này nữa? Xoá cả file và dữ liệu, không lấy lại được.'), del));
   body.push(support([['Mã', d.ref], ['Thư mục', d.files], ['Thẻ duyệt', d.approval?.id], ['Bài trên máy chủ', [...d.langs.map(l => l.site && `${l.site}/${l.slug} bản ${l.revision ?? '—'}`), ...d.posts.map(p => p.id && `${p.id} bản ${p.revision ?? '—'}`)].filter(Boolean).join(', ')], ['File video', d.video?.dir]]));
 
   if (d.state === 'approval') {
