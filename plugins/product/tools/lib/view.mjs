@@ -24,7 +24,7 @@ const told = (d, p) => p && { ...p, releases: d.releases.filter(x => x.place ===
 export async function product_view(_input, { store, env, ctx, now }) {
   const d = await load(store), theirs = matched(d.repos, d.places), watching = !!d.watched && now - Date.parse(d.watched) < WATCH, open = d.versions.filter(v => v.state !== 'out').sort((a, b) => (b.state === 'active') - (a.state === 'active') || a.no - b.no);
   return {
-    can_act: onPage(ctx), team: env.SOOT_TEAM ?? null, product: { ...pick(d.brief ?? {}, ['product', 'about', 'version_now', 'version_rule']), name: d.brief?.product ?? env.SOOT_TEAM ?? 'Sản phẩm' },
+    can_act: onPage(ctx), team: env.SOOT_TEAM ?? null, product: { ...pick(d.brief ?? {}, ['product', 'about', 'version_now', 'version_rule']), name: d.brief?.product ?? 'Sản phẩm' },
     factory: { team: factoryTeam(env), ...(d.factory ?? { ok: null }) }, missing: missingOf(d.brief, d.repos, d.places), offer: d.offer, watching, setup: setupOf({ env, factory: d.factory, watching, heard: d.heard }),
     current: open[0]?.ref ?? null, versions: [...open, ...d.versions.filter(v => v.state === 'out')].map(v => ({ id: v.ref, ...pick(v, ['name', 'goal', 'state', 'target', 'out_at', 'number']), ...(v.state === 'out' ? { ready: false, releases: [] } : { ready: ready(d.items.filter(i => i.version === v.ref)), releases: releasesOf(v.ref, d.items, d.places) }) })),
     items: d.items.map(i => ({ ...pick(i, ['ref', 'kind', 'title', 'state', 'version', 'source', 'repo', 'work', 'note', 'detail', 'done_when', 'release', 'proof']) })),
