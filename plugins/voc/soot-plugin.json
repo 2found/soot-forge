@@ -66,7 +66,7 @@
       "title": "Ghi vào sổ phản hồi",
       "name": "ledger_file",
       "effects": ["inside"],
-      "description": "File ONE feedback note (FB-…) in the desk's private ledger and close or route it by fixed rules: a re-sent note updates its row, never a second one. The tool writes the note's identity-free voc row itself (from theme) the first time. Routing is code: only a money, account or policy decision (or a lead who left a contact) becomes a founder need; a technical bug goes to the engineering backlog (its voc bug row) and never becomes a founder need; a note the customer already got the full answer to closes at once. same_as names the original row of the same issue: the repeat closes onto it. Answers status, route and whether this ref belongs in the run's one report_blocker (founder_need).",
+      "description": "File ONE feedback note (FB-…) in the desk's private ledger and close or route it by fixed rules: a re-sent note updates its row, never a second one. The tool writes the note's identity-free voc row itself (from theme) the first time. Routing is code: only a money, account or policy decision (or a lead who left a contact) becomes a founder need; a technical bug goes to the engineering backlog (its voc bug row) and never becomes a founder need; a note the customer already got the full answer to closes at once. same_as names the original row of the same issue: the repeat closes onto it. Answers status, route, the chat to answer the customer in and whether this ref belongs in the run's one report_blocker (founder_need).",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -107,7 +107,12 @@
           "contact": {
             "type": "string",
             "maxLength": 200,
-            "description": "The contact the customer left to be reached on, exactly as given; empty when none."
+            "description": "The contact the customer left to be reached on, exactly as given; empty when none. It is not where they are answered: that is chat."
+          },
+          "chat": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The chat the customer wrote in: the id after \"Conversation:\" in the event. Always give it when the event has that line; the customer is answered there."
           },
           "answered": {
             "type": "string",
@@ -175,7 +180,7 @@
       "title": "Sửa sổ phản hồi",
       "name": "ledger_update",
       "effects": ["inside"],
-      "description": "Change ONE ledger row by ref: status done when what we owed is settled (or open to reopen it), add a dated note line, tags, the severity, what the customer heard (answered) or the founder decision (none clears it). A changed decision or answer re-routes the row by the same rules, and a row the rules close closes.",
+      "description": "Change ONE ledger row by ref: status done when what we owed is settled (or open to reopen it), add a dated note line, tags, the chat the note came from, the severity, what the customer heard (answered) or the founder decision (none clears it). A changed decision or answer re-routes the row by the same rules, and a row the rules close closes.",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -198,6 +203,11 @@
             "type": "string",
             "maxLength": 600,
             "description": "One line added to the row's detail, dated today."
+          },
+          "chat": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The chat the note came from, for a row filed without one: the id after \"Conversation:\" in its event."
           },
           "tags": {
             "type": "string",
@@ -292,7 +302,7 @@
     {
       "title": "Đọc sổ phản hồi",
       "name": "ledger_query",
-      "description": "Read the desk's ledger: rows newest first (brief; full: true adds contact and detail) and counts by kind, route and status of every matching row (up to 500). Filters: ref, status, route (founder, engineering, digest), kind, severity, day (YYYY-MM-DD or today, in VOC_TIMEZONE), day_from/day_to, since_days.",
+      "description": "Read the desk's ledger: rows newest first (brief, with the chat each customer is answered in as soot://conversation/<id>; full: true adds contact and detail) and counts by kind, route and status of every matching row (up to 500). Filters: ref, status, route (founder, engineering, digest), kind, severity, day (YYYY-MM-DD or today, in VOC_TIMEZONE), day_from/day_to, since_days.",
       "parameters": {
         "type": "object",
         "additionalProperties": false,
@@ -467,7 +477,7 @@
       },
       {
         "name": "ledger",
-        "description": "The desk's private ledger: one row per feedback note, with the contact the customer left. Never shared with another team.",
+        "description": "The desk's private ledger: one row per feedback note, with the chat it came from and the contact the customer left. Never shared with another team.",
         "columns": [
           {
             "name": "ref",
@@ -587,11 +597,15 @@
           {
             "name": "raised_at",
             "type": "timestamp"
+          },
+          {
+            "name": "chat",
+            "type": "text"
           }
         ]
       }
     ],
-    "version": 3
+    "version": 4
   },
   "settings": {
     "VOC_TIMEZONE": {

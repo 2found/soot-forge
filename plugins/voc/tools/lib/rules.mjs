@@ -26,6 +26,19 @@ export function normRef(v) {
   return ref;
 }
 
+const CHAT = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
+const CHAT_LINK = 'soot://conversation/';
+
+/** The id of the chat a note came from, out of the event's `Conversation:` value or a link to the chat; '' when none. */
+export function normChat(v) {
+  const given = String(v ?? '').trim().replace(/^Conversation:\s*/i, '').split(/[\s·]/)[0];
+  const id = given.startsWith(CHAT_LINK) ? given.slice(CHAT_LINK.length) : given;
+  if (id && !CHAT.test(id)) fail('invalid_input', 'chat is the id after "Conversation:" in the note\'s event, or soot://conversation/<id>.');
+  return id;
+}
+/** The chat as a link the app opens; '' for a row that names none. */
+export const chatLink = id => (id ? CHAT_LINK + id : '');
+
 /** The event's yes / partly / no, or the old table's answered / partly-answered / unanswered; anything else is unknown. */
 export function normAnswered(v) {
   const s = String(v ?? '').trim().toLowerCase();
@@ -92,7 +105,7 @@ export function closeOf(row) {
 export function scrub(s) {
   return String(s ?? '')
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/g, '')
-    .replace(/https?:\/\/\S+/g, '')
+    .replace(/(https?|soot):\/\/\S+/g, '')
     .replace(/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g, '')
     .replace(/[0-9][0-9 .()+-]{6,}[0-9]/g, '')
     .replace(/[A-Za-z0-9_-]{24,}/g, '')
