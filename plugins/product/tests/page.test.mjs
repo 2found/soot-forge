@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { open } from '../../small-business/tests/page-dom.mjs';
-import { PAGE, world } from './world.mjs';
+import { PAGE, answered, world } from './world.mjs';
 
 async function page(w = world(), more = {}) {
   const p = await open('../product/page', { view: () => w.view(), act: input => w.tool('product_action', JSON.parse(JSON.stringify(input)), PAGE), ...more });
@@ -59,4 +59,16 @@ test('a repository with no version tag says where the count begins, and a connec
   await tell({ live: { version: '1.0.0' }, file: 'waits' }); await p.reload(); await p.press('Kho mã');
   assert.doesNotMatch(p.body.textContent, /đang ghi các cài đặt này/);
   assert.match(p.body.textContent, /RELEASE\.md vừa đổi và đang chờ bạn đồng ý/);
+});
+
+test('a page somebody opens asks the factory by itself when work is under way and the last word is old', async () => {
+  const w = world(); w.now = Date.now() - 5 * 60_000;
+  await w.act({ op: 'add', send: true, item: { title: 'Một', kind: 'other' } }); await w.tool('items_watch');
+  w.f.set(answered('done', 'Xong rồi.')); w.now = Date.now();
+  const p = await page(w); await new Promise(r => setTimeout(r, 20));
+  assert.equal(w.item('P-1').state, 'done');
+  w.f.set({ state: 'doing', reason: 'run_working', reply: undefined });
+  const asks = []; await page(world(), { act: input => { asks.push(input.op); return {}; } }); await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(asks, [], 'nothing is under way');
+  assert.ok(p);
 });

@@ -34,5 +34,14 @@ ui.load = async (live = false) => {
     ui.draw();
   } catch (e) { say(`Chưa đọc được trang: ${e.message}`, true); }
 };
-soot.ready(() => { const kept = soot.cached('view'); if (kept?.setup && kept.repos?.every(r => 'factory' in r) && kept.versions?.every(v => v.releases)) { S.data = kept; ui.draw(); } soot.live(() => ui.load(true)); });
+/** The watch asks the factory every ten minutes; a page somebody looks at asks sooner, while work is on its way. */
+const OLD = 2 * 60_000, UNDER_WAY = ['sent', 'asking', 'landed'];
+let asked = 0;
+async function freshen() {
+  const d = S.data, now = Date.now();
+  if (!d?.can_act || S.busy || S.form || !d.items.some(i => UNDER_WAY.includes(i.state)) || now - Math.max(asked, Date.parse(d.factory.at) || 0) < OLD) return;
+  asked = now;
+  try { await soot.run('act', { op: 'sync' }); await ui.load(true); } catch { /* the line at the top still says when it was asked last */ }
+}
+soot.ready(() => { const kept = soot.cached('view'); if (kept?.setup && kept.repos?.every(r => 'factory' in r) && kept.versions?.every(v => v.releases)) { S.data = kept; ui.draw(); } soot.live(() => ui.load(true).then(freshen)); });
 })();
