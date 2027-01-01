@@ -63,6 +63,11 @@ test('a part of a template names only what the team has, and never takes the ass
   assert.throws(await bad(c => { c.parts[0].jobs = [{ vi: 'khác', en: 'other' }]; }), /khác is not in/);
   assert.throws(await bad(c => { c.parts[0].soots.push('main'); }), /must stay/);
   assert.throws(await bad(c => { c.parts[1].id = c.parts[0].id; }), /a name of its own/);
+  assert.throws(await bad(c => { c.parts[0].off = false; }), /off is true or absent/);
+  assert.throws(await bad(c => { for (const p of c.parts) p.off = true; }), /one part is on/);
+  assert.throws(await bad(c => { c.start.line.vi = 'Chuẩn bị đội.'; }), /its line holds a link/);
+  assert.throws(await bad(c => { c.start.blank = '(tên sản phẩm)'; }), /its line holds a link/);
+  assert.throws(await bad(c => { c.start.part = 'nobody'; }), /has no nobody/);
 });
 
 test('a changed team changes its digest', async () => {
