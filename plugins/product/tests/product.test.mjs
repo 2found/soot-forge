@@ -90,6 +90,23 @@ test('work that ended unfinished goes again as new work told of the last; work t
   assert.deepEqual([w.f.tasks.length, w.item('P-1').state], [2, 'sent']);
 });
 
+test('work that ended unfinished and went on at the factory comes back by itself', async () => {
+  const w = world();
+  await w.act({ op: 'add', send: true, item: item('CI chạy một lần') });
+  w.f.set(answered('partial', 'Chưa được gộp.')); await w.tool('items_watch');
+  const note = w.item('P-1').note, same = await w.tool('items_watch');
+  assert.deepEqual([w.item('P-1').state, w.item('P-1').note, same.changed], ['stopped', note, []]);
+  w.f.set({ state: 'doing', reason: 'run_working', reply: undefined }); await w.tool('items_watch');
+  assert.equal(w.item('P-1').state, 'sent');
+  w.f.set(answered('partial', 'Còn một phần.')); await w.tool('items_watch');
+  w.f.set(answered('done', 'Xong rồi.')); await w.tool('items_watch');
+  assert.deepEqual([w.item('P-1').state, w.item('P-1').note, w.f.tasks.length], ['landed', 'Xong rồi.', 1]);
+  w.f.set(answered('partial', 'x')); await w.act({ op: 'add', send: true, item: item('B') });
+  w.f.set(answered('partial', 'Dở.'), 'P-2'); await w.tool('items_watch'); w.f.tasks.length = 0;
+  const gone = await w.tool('items_watch');
+  assert.deepEqual([gone.changed, w.item('P-2').note], [[], 'Xưởng mới làm được một phần. Dở.'], 'what it said stays');
+});
+
 test('dropped and opened again, ended work is still a new try', async () => {
   const w = world();
   await w.act({ op: 'add', send: true, item: item('A') });

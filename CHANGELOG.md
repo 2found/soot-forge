@@ -5,6 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.50.1 — 2027-01-01
+
+- **product: work that stopped and then went on at the factory moves again on the page.** An item stayed “Bị dừng” although its work had been finished and merged, and asked you to give it again.
+
 ## 0.50.0 — 2027-01-01
 
 - **product: a repository says whether its RELEASE.md has the same git and release settings,** or has others that wait for your yes. It needs a Soot that reads them there.

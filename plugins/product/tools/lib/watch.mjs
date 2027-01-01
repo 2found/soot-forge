@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { ProductError, eq, inList, insertNumbered, isNull, iso, lte, setState, short, textOf } from './base.mjs';
 import { ENDED, KINDS, WITH_FACTORY, finishedAs, followVersions, settle } from './items.mjs';
-import { readWork } from './factory.mjs';
+import { readWork, stateOfWork } from './factory.mjs';
 import { offer, readBrief, readOffer, refreshBrief } from './brief.mjs';
 import { known, takeFactory, takeReleases } from './releases.mjs';
 
@@ -42,10 +42,11 @@ async function takeEvents(deps) {
 }
 
 async function followWork(deps) {
-  const { store } = deps, items = (await store.query('items', [inList('state', WITH_FACTORY)], { order: 'no', limit: 200 })).filter(i => i.work), changed = [];
+  const { store } = deps, items = (await store.query('items', [inList('state', [...WITH_FACTORY, 'stopped'])], { order: 'no', desc: true, limit: 200 })).filter(i => i.work), changed = [];
   let status = null;
   for (const i of items) {
-    const got = await readWork(deps, i.work);
+    const got = await readWork(deps, i.work), ended = i.state === 'stopped'; // stopped work may have gone on there: somebody answered it, or gave it another turn
+    if (ended && (got.gone || got.task && stateOfWork(got.task).state === 'stopped')) { status = { ok: true }; continue; }
     if (got.gone) { await store.update('items', i.id, { state: 'stopped', note: 'Không còn thấy việc này ở xưởng. Bấm Giao lại nếu vẫn cần.' }); changed.push(i.ref); continue; }
     if (got.why) { status = { ok: false, why: got.why, note: got.note }; break; }
     status = { ok: true };
