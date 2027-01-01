@@ -68,7 +68,7 @@ test('a plugin stands on one shelf, and says before the download what it asks of
   // What only an operator uses is never offered to a team.
   assert.deepEqual(Object.keys(plugins).filter(id => groups.find(g => g.id === plugins[id].group).machine).sort(), ['chat-channels']);
   assert.deepEqual(plugins['live-chat'].facts, { needs: { chats: true }, tab: { label: { vi: 'Chat khách', en: 'Customer chats' }, icon: 'messages-square', order: 100 } });
-  assert.deepEqual(plugins.product.facts.needs, { credentials: { DATA_POOL: { from: 'data_pool' } }, env: ['FACTORY_TEAM'], runtime: ['tasks.send', 'tasks.read'] });
+  assert.deepEqual(plugins.product.facts.needs, { credentials: { DATA_POOL: { from: 'data_pool' } }, env: ['FACTORY_TEAM', 'PATH'], runtime: ['tasks.send', 'tasks.read'] });
   assert.equal(plugins.product.facts.on_host, true);
   assert.equal(plugins.research.facts.on_host, undefined);
   // A key's title is the plugin's own page's to say: only where it comes from travels.

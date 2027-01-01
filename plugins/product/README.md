@@ -66,7 +66,7 @@ each job, library installs and cleaning up copies are in the Soot app; the page 
 - **Two people at once.** A save over a document somebody changed meanwhile is refused and the text stays in the form.
 - **Chat khách** ([live-chat](../live-chat/README.md)) has a link here: `soot://miniapp/documents`.
 
-To set up: allow the plugin the key `DATA_POOL` (the machine's own pool; nothing is typed), and give the Soot that serves the
+To set up: allow the plugin the key `DATA_POOL` (the machine's own pool; nothing is typed) and `PATH`, and give the Soot that serves the
 page write on the collections the owner edits. Only the page writes: a model is refused by `documents_action`.
 
 ## Git and release settings
