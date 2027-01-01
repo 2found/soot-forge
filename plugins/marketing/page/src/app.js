@@ -1580,6 +1580,16 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+/** Hôm nay as it was read last, drawn while the desk is read again. */
+function drawKept() {
+  const kept = soot.cached ? M.keptDesk(soot.cached) : null;
+  if (!kept || S.summary || S.tab !== 'today') return;
+  Object.assign(S, { approvals: kept.approvals, cards: kept.cards, summary: kept.summary });
+  S.views.today = kept.view;
+  renderMain();
+}
+
 renderMain();
+soot.ready(drawKept);
 // live: once ready, again whenever the app says data moved (an approval decided in Cần bạn), when shown again, and every minute.
 soot.live(() => load({ quiet: !!S.summary }), { every: 60000 });

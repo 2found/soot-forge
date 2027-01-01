@@ -133,6 +133,19 @@ export function viewBody(view, opts = {}, approvals = null) {
   if (Array.isArray(approvals)) body.approvals = approvals;
   return body;
 }
+/**
+ * Hôm nay and the header as the app kept them from the last read, or null. That read carried the approvals and the card
+ * count of its moment (`load`), so it is looked up with the ones kept beside it; an answer to another question is not this desk.
+ * @param {(name: string, input?: object) => any} cached `soot.cached`
+ */
+export function keptDesk(cached) {
+  const asked = cached('approvals');
+  const approvals = asked ? compactApprovals(asked) : null, cards = cardCount(cached('team_waits'));
+  const kept = cached('view', { args: viewBody('today', { cards: cards ?? undefined, with_summary: true }, approvals) });
+  if (!kept?.summary || kept.error) return null;
+  const { summary, ...view } = kept;
+  return { view, summary, approvals, cards };
+}
 /** A page_action body: the op, its fields (undefined dropped) and the request id the receipt is kept under. */
 export function actionBody(op, fields, rid) {
   /** @type {Record<string, any>} */
