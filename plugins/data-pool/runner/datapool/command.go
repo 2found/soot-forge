@@ -227,7 +227,8 @@ func execute(ctx context.Context, args []string, stdin io.Reader, stdout io.Writ
 		return err
 	}
 	defer s.close()
-	if !slices.Contains(s.b.Soots, call.Soot) && call.Soot != knowledgeIdentity { // static ∪ admitted; the reserved reader needs no entry
+	// static ∪ admitted, or a team's member; the reserved reader needs no entry
+	if !slices.Contains(s.b.Soots, call.Soot) && len(s.teams()) == 0 && call.Soot != knowledgeIdentity {
 		return errors.New("access denied")
 	}
 	// Only separate, explicitly granted UI operations may claim human provenance.

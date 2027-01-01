@@ -129,7 +129,7 @@ export function instructionProblems(team, allPlugins) {
     // A mission naming a "<selected plugin>-x" skill or "<selected plugin>_x" tool that nothing defines.
     for (const span of spans(member.mission)) for (const w of firstWords(span)) {
       const own = selected.find(id => w.startsWith(`${id}-`) || w.startsWith(`${underscored(id)}_`));
-      if (!own || everySkill.has(w)) continue;
+      if (!plugins.has(own) || everySkill.has(w)) continue;
       const tool = toolsNamed(w, plugins, []);
       if (!tool.size && !plugins.get(own).tools.has(w)) row('mission', { kind: 'unknown', name: w });
     }

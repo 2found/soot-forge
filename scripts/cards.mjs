@@ -87,11 +87,11 @@ export function checkPluginCard(card, id, commands, groups) {
 
 export function checkTemplate(card, id, plugins) {
   const at = `templates/${id}.json`;
-  plain(card, at, ['id', 'order', 'name', 'line', 'gives', 'jobs', 'setup', 'answers', 'team'], ['id', 'order', 'name', 'line', 'gives', 'setup', 'team']);
+  plain(card, at, ['id', 'order', 'name', 'line', 'gives', 'jobs', 'setup', 'answers', 'parts', 'team'], ['id', 'order', 'name', 'line', 'gives', 'setup', 'team']);
   if (!Number.isInteger(card.order) || card.order < 1) throw new Error(`${at}.order: its place in the list, from 1`);
   if (!identifier.test(id) || card.id !== id) throw new Error(`${at}: id must be the file's name`);
   both(card.name, 40, `${at}.name`); both(card.line, 90, `${at}.line`); lines(card.gives, 4, 110, `${at}.gives`);
-  if (card.jobs !== undefined) lines(card.jobs, 4, 70, `${at}.jobs`);
+  if (card.jobs !== undefined) lines(card.jobs, 6, 70, `${at}.jobs`);
   if (!Array.isArray(card.setup) || !card.setup.length || card.setup.length > SETUP.length) throw new Error(`${at}.setup: 1 to ${SETUP.length} steps`);
   card.setup.forEach((s, i) => {
     plain(s, `${at}.setup[${i}]`, ['do', 'why', 'optional'], ['do', 'why']); both(s.why, 160, `${at}.setup[${i}].why`);
@@ -104,7 +104,30 @@ export function checkTemplate(card, id, plugins) {
     plain(a, `${at}.answers[${i}]`, ['blank', 'plugin', 'setting']);
     if (!(card.team.blanks ?? []).some(b => b.text === a.blank) || !card.team.plugins.some(ref => ref.split(':')[0] === a.plugin)) throw new Error(`${at}.answers[${i}]: a blank and a plugin of the team`);
   });
+  if (card.parts !== undefined) checkParts(card, at);
 }
+
+/** What a person may leave out. A part names what goes with it, and what several parts name goes only when all of them are left out;
+ * what no part names always stays. The app cuts the team by these names, so each must be one the team has. `sections` are the
+ * `## ` headings of an assistant's mission, "<assistant>/<heading>". */
+function checkParts({ parts, setup, jobs = [], team }, at) {
+  if (!Array.isArray(parts) || parts.length < 2 || parts.length > 8) throw new Error(`${at}.parts: 2 to 8 parts`);
+  const has = {
+    soots: team.soots.map(s => s.id), plugins: team.plugins, setup: setup.map(s => s.do), try: team.try ?? [],
+    sections: team.soots.flatMap(s => headings(s.mission).map(h => `${s.id}/${h}`)),
+  };
+  parts.forEach((p, i) => {
+    const here = `${at}.parts[${i}]`;
+    plain(p, here, ['id', 'name', 'line', 'jobs', ...Object.keys(has)], ['id', 'name', 'line']);
+    if (!identifier.test(p.id) || parts.findIndex(x => x.id === p.id) !== i) throw new Error(`${here}.id: a name of its own`);
+    both(p.name, 30, `${here}.name`); both(p.line, 90, `${here}.line`);
+    for (const [kind, known] of Object.entries(has)) for (const x of p[kind] ?? []) if (!known.includes(x)) throw new Error(`${here}.${kind}: the team has no ${x}`);
+    for (const j of p.jobs ?? []) if (!jobs.some(x => x.vi === j.vi && x.en === j.en)) throw new Error(`${here}.jobs: ${j.vi} is not in ${at}.jobs`);
+  });
+  const named = new Set(parts.flatMap(p => p.soots ?? []));
+  if (!team.entries.some(e => !named.has(e))) throw new Error(`${at}.parts: an assistant that takes requests must stay`);
+}
+const headings = text => [...text.matchAll(/^## (.+)$/gm)].map(m => m[1]);
 
 /** The parts of the runtime's own check this repository can prove without it; the runtime checks the whole file again when it is opened. */
 function checkTeam(team, at, plugins) {

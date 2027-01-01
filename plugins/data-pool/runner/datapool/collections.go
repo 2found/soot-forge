@@ -17,7 +17,9 @@ const maxCollectionDepth = 8
 const workspaceSubject = "@workspace"
 
 // Membership is operator configuration, not an assertion in model input or a
-// tool envelope. Team grants never let a caller add itself to a team.
+// tool envelope. Team grants never let a caller add itself to a team. A member
+// that is no bound Soot works here through its teams alone: what the workspace
+// shares with every bound Soot is not shared with it.
 func validateOrganization(b binding) error {
 	if len(b.Teams) > 256 || len(b.Defaults) > 4096 {
 		return errors.New("organization binding exceeds limits")
@@ -29,8 +31,8 @@ func validateOrganization(b binding) error {
 		}
 		seen := map[string]bool{}
 		for _, actor := range members {
-			if !contains(b.Soots, actor) || seen[actor] {
-				return errors.New("team members must be distinct bound Soots")
+			if !identifier.MatchString(actor) || reservedIdentity(actor) || seen[actor] {
+				return errors.New("team members must be distinct Soots")
 			}
 			seen[actor] = true
 			counts[actor]++
@@ -263,7 +265,10 @@ func (s *service) collectionPage(ctx context.Context, in poolsInput, limit int) 
 
 // subjectList is the caller plus the pseudo-subjects its membership grants.
 func (s *service) subjectList() []string {
-	out := []string{s.actor, workspaceSubject}
+	out := []string{s.actor}
+	if contains(s.b.Soots, s.actor) {
+		out = append(out, workspaceSubject)
+	}
 	for _, team := range s.teams() {
 		out = append(out, "@team/"+team)
 	}
@@ -382,7 +387,7 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 			return nil, errors.New("workspace grants are limited to read or write")
 		}
 	}
-	if in.Public != nil && in.Action != "pool_update" {
+	if in.Public != nil && in.Action != "pool_update" && !in.ownOfTeam {
 		return nil, inputError{"public is set with pool_update on an existing collection, by a host manager"}
 	}
 	if in.Action == "pool_create" || in.Action == "pool_update" {
@@ -447,7 +452,7 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 			if count >= maxPools {
 				return errors.New("collection limit reached")
 			}
-			p = pool{ID: in.Pool, Name: in.Name, Generation: rand.Text(), CreatedAt: time.Now().UTC().Format(time.RFC3339Nano), Inherit: true, Scope: in.Scope, Subject: in.Subject}
+			p = pool{ID: in.Pool, Name: in.Name, Generation: rand.Text(), CreatedAt: time.Now().UTC().Format(time.RFC3339Nano), Inherit: true, Scope: in.Scope, Subject: in.Subject, Public: in.Public != nil && *in.Public}
 			if in.Parent != nil {
 				p.Parent = *in.Parent
 			}
@@ -466,8 +471,8 @@ func (s *service) manageCollection(ctx context.Context, in manageInput) (any, er
 					return errors.New("parent collection management required")
 				}
 			}
-			_, err := tx.Exec(ctx, `INSERT INTO `+databaseSchema+`.pools (id, name, created_at, generation, parent, inherit, scope, subject)
-				VALUES ($1,$2,now(),$3,$4,$5,$6,$7)`, p.ID, p.Name, p.Generation, p.Parent, p.Inherit, p.Scope, p.Subject)
+			_, err := tx.Exec(ctx, `INSERT INTO `+databaseSchema+`.pools (id, name, created_at, generation, parent, inherit, scope, subject, public)
+				VALUES ($1,$2,now(),$3,$4,$5,$6,$7,$8)`, p.ID, p.Name, p.Generation, p.Parent, p.Inherit, p.Scope, p.Subject, p.Public)
 			if err != nil {
 				return err
 			}

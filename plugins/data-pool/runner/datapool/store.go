@@ -160,10 +160,6 @@ func (s *service) permission(ctx context.Context, tx dbTx, id string) (string, e
 	if s.manager() {
 		level = "manage"
 	}
-	subjects := []string{s.actor, workspaceSubject}
-	for _, team := range s.teams() {
-		subjects = append(subjects, "@team/"+team)
-	}
 	rows, err := tx.Query(ctx, `
 		WITH RECURSIVE chain AS (
 			SELECT id, parent, inherit FROM `+databaseSchema+`.pools WHERE id = $2
@@ -173,7 +169,7 @@ func (s *service) permission(ctx context.Context, tx dbTx, id string) (string, e
 			WHERE c.inherit AND c.parent <> ''
 		)
 		SELECT g.level FROM `+databaseSchema+`.grants g JOIN chain c ON c.id = g.pool_id
-		WHERE g.subject = ANY($1)`, subjects, id)
+		WHERE g.subject = ANY($1)`, s.subjectList(), id)
 	if err != nil {
 		return "", err
 	}
