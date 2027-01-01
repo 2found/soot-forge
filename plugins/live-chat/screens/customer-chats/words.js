@@ -1,7 +1,7 @@
 // Every word of the screen, in both languages.
 const WORDS = {
   vi: {
-    title: "Chat khách", search: "Tìm tên hoặc nội dung", filter: "Lọc", all: "Tất cả", week: "Nhãn · khách xong 7 ngày qua", from: "Khách từ", open: "Chưa xong", done: "Đã xong", list: "Về danh sách",
+    title: "Chat khách", search: "Tìm tên hoặc nội dung", docs: "Tài liệu để trả lời khách", filter: "Lọc", all: "Tất cả", week: "Nhãn · khách xong 7 ngày qua", from: "Khách từ", open: "Chưa xong", done: "Đã xong", list: "Về danh sách",
     mine: "Chờ bạn", fault: "Trả lời hỏng", other: "Chờ đồng nghiệp", reply: "Chờ trợ lý", work: "Chờ đội khác", visitor: "Chờ khách trả lời",
     you: "Bạn", owner: "Chủ", someone: "Người của đội", anyone: "ai trong đội cũng được", assistant: "Trợ lý", guest: "Khách", guestOf: s => `Khách ${s}`, team: n => `Đội ${n}`,
     minutes: n => `${n} phút`, hours: n => `${n} giờ`, days: n => `${n} ngày`, due: t => `hạn ${t}`, late: "quá hạn", lateBy: t => `quá hạn ${t}`, yesterday: "Hôm qua",
@@ -18,7 +18,7 @@ const WORDS = {
     errors: { conflict: "Chat này vừa đổi. Xem lại rồi thử lần nữa.", asked_lately: "Vừa nhắc xong. Nhắc lại được sau 10 phút.", desk_still_open: "Khách này còn việc đang mở, hoặc trợ lý đang viết câu trả lời. Xong thì đóng được.", not_authorized: "Bạn chỉ xem đội này.", already_over: "Việc này đã kết thúc rồi.", other: "Chưa làm được. Thử lại sau ít phút." },
   },
   en: {
-    title: "Customer chats", search: "Find a name or words", filter: "Filter", all: "All", week: "Labels · finished in the last 7 days", from: "Customers from", open: "Unfinished", done: "Finished", list: "Back to the list",
+    title: "Customer chats", search: "Find a name or words", docs: "Documents answers come from", filter: "Filter", all: "All", week: "Labels · finished in the last 7 days", from: "Customers from", open: "Unfinished", done: "Finished", list: "Back to the list",
     mine: "Waiting for you", fault: "Answer failed", other: "Waiting for a colleague", reply: "Waiting for the assistant", work: "Waiting for another team", visitor: "Waiting for the customer",
     you: "You", owner: "Owner", someone: "Someone on the team", anyone: "anyone on the team", assistant: "Assistant", guest: "Customer", guestOf: s => `Customer of ${s}`, team: n => `Team ${n}`,
     minutes: n => `${n} min`, hours: n => `${n} h`, days: n => `${n} d`, due: t => `due ${t}`, late: "late", lateBy: t => `late by ${t}`, yesterday: "Yesterday",

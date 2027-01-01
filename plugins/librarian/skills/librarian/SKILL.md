@@ -54,6 +54,13 @@ never cite a search snippet you did not open.
 1. The product's `/llms.txt` and its documentation.
 2. Its source repository: README, docs folder, CHANGELOG, releases.
 3. Its website: pricing, features, status pages.
+4. The team that builds it, when the pages are silent and the code would say: how a screen works,
+   what a limit is, which plan opens something. Only when your mission names that team or `task`
+   `directory` shows one. `task` `send` to it, title `question: <topic>`, detail: the question, that
+   it is **read-only** (change nothing, open no pull request), and that the answer must say how it
+   works for a customer now, in the version they use, with the file it was read in. Note the task on
+   yours, leave yours `doing` and stop: you are woken by the answer. One question a subject, sent
+   once. The answer is a source: keep the file name for your note, not for the document.
 
 Stop at the first source that states the fact plainly. A fact needs one primary
 source, or two independent ones when only secondary sources exist. When sources
@@ -88,7 +95,10 @@ write an opinion, a guess, a roadmap promise or "probably".
 
 ## 5. Ask a person only when stuck
 
-Ask (`ask`, one question, two to four options when the answers are few) only when the
+With `document_ask`, leave the question there instead of a card: `topic`, the question as customers
+ask it without anything about them, `pool`, and `checked`, where you looked. It waits on the owner's
+page Tài liệu, where their answer is a document at once. Mark the task `blocked` with the `D-` number
+it returned; on the next sweep, when the pool answers it, close the task. Without that tool, ask (`ask`, one question, two to four options when the answers are few) only when the
 sources are missing, disagree, or the fact is a decision nobody has published (a
 price not yet announced, a policy exception). Say what you checked and what the
 choice changes. Mark the task `blocked` with a note. An answered question becomes the

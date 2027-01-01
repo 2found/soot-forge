@@ -1,72 +1,143 @@
 package datapool
 
 import (
-	"cmp"
 	"context"
 	"fmt"
-	"math"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
-// The first search finds a document that holds the query as one run of text, or
-// is similar to it as a whole. Neither is true of a long page and a question
-// about it: "how much does a plan cost each month" is on no price page in those
-// words. So a search that found nothing looks for the query's words one by one
-// and keeps the documents that hold most of them.
-//
-// Words are what spaces and punctuation part. A question in Japanese or Chinese
-// is one run without spaces, so it gets no second search: there only a keyword
-// the page holds as written is found (searchDocuments).
+// A search brings the documents that may answer and then orders them together
+// (rank.go). Two lookups bring them: one for the query as one run of text, or
+// similar to a title or text as a whole; one for its words, since a question is
+// on no page as asked: "how much does a plan cost each month" is on no price
+// page in those words. Neither alone is the answer: a title that is a little
+// alike must not hide the page that says it.
 
 const (
 	// maxSearchWords bounds the words one search looks up; the first ones win.
 	maxSearchWords = 16
-	// wordCandidates is how many documents the database hands over to be ranked,
-	// the short ones first among equals: a long one holds more words by chance.
+	// wordCandidates is how many documents each lookup hands over to be ranked;
+	// by words, the short ones first among equals: a long one holds more words
+	// by chance.
 	wordCandidates = 100
 )
 
-// searchWords is the distinct words of a normalized query that a trigram index
-// can look up. Fewer than two is no more than the first search already tried.
+// searchWords is the distinct words of a normalized query that are looked up.
+// Han and kana have no spaces, so their pairs are the words; a pair of hiragana
+// alone is grammar and says nothing.
 func searchWords(terms string) []string {
 	var out []string
-	for _, w := range strings.FieldsFunc(terms, notWordRune) {
-		if utf8.RuneCountInString(w) >= 3 && !slices.Contains(out, w) && len(out) < maxSearchWords {
+	add := func(w string) {
+		if !slices.Contains(out, w) && len(out) < maxSearchWords {
 			out = append(out, w)
 		}
 	}
-	if len(out) < 2 {
-		return nil
+	for _, w := range strings.FieldsFunc(terms, notWordRune) {
+		r := []rune(w)
+		if !slices.ContainsFunc(r, unspaced) {
+			if len(r) >= 3 {
+				add(w)
+			}
+			continue
+		}
+		for i := 0; i+2 <= len(r); i++ {
+			if unspaced(r[i]) && unspaced(r[i+1]) && !(unicode.Is(unicode.Hiragana, r[i]) && unicode.Is(unicode.Hiragana, r[i+1])) {
+				add(string(r[i : i+2]))
+			}
+		}
 	}
 	return out
 }
 
 // wordsNeeded is how many of n query words a document must hold: half of them,
-// and never just one, which says nothing about what was asked.
-func wordsNeeded(n int) int { return max(2, (n+1)/2) }
+// and of several never just one, which says nothing about what was asked.
+func wordsNeeded(n int) int { return min(n, max(2, (n+1)/2)) }
 
-// prefixRunes is how long a query word must be for a longer word that starts
-// with it to count as it (matchTerm): "chapter" for "chapters", never "gia" for
-// "giao".
-const prefixRunes = 4
+const (
+	// prefixRunes is how long a query word must be for a longer word that starts
+	// with it to count as it (matchTerm): "chapter" for "chapters", never "gia"
+	// for "giao".
+	prefixRunes = 4
+	// typoRunes is how long it must be to be found with a letter wrong: shorter
+	// ones are too close to other words ("thanh" and "thang").
+	typoRunes = 6
+	// typoSimilar is how alike, by pg_trgm's measure, a word with a typo is.
+	typoSimilar = 0.45
+)
 
 // wordsHeld counts the words that title or content holds as whole words. SQLite
 // runs it as words_held; PostgreSQL has the same rule as a regular expression.
 func wordsHeld(title, content string, words []string) int {
 	n := 0
 	for _, w := range words {
-		if holdsWord(title, w) || holdsWord(content, w) {
+		if holdsWord(title, w) || holdsWord(content, w) || holdsTypo(title, w) || holdsTypo(content, w) {
 			n++
 		}
 	}
 	return n
 }
 
+// holdsTypo says text has a word that is word with a letter wrong, missing or
+// too many.
+func holdsTypo(text, word string) bool {
+	size := utf8.RuneCountInString(word)
+	if size < typoRunes {
+		return false
+	}
+	want := wordGrams(nil, []rune(word))
+	var run []rune
+	var grams []uint64
+	like := func() bool {
+		if len(run) < size-2 || len(run) > size+2 {
+			return false
+		}
+		grams = wordGrams(grams[:0], run)
+		shared := 0
+		for _, g := range grams {
+			if slices.Contains(want, g) {
+				shared++
+			}
+		}
+		return float64(shared) >= typoSimilar*float64(len(want)+len(grams)-shared)
+	}
+	for _, r := range text {
+		if !notWordRune(r) {
+			run = append(run, r)
+			continue
+		}
+		if like() {
+			return true
+		}
+		run = run[:0]
+	}
+	return like()
+}
+
+// wordGrams adds the distinct trigrams of one word to grams, as trigramsOf.
+func wordGrams(grams []uint64, word []rune) []uint64 {
+	at := func(i int) rune {
+		if i < 0 || i >= len(word) {
+			return ' '
+		}
+		return word[i]
+	}
+	for i := -2; i < len(word)-1; i++ {
+		if g := termKey([]rune{at(i), at(i + 1), at(i + 2)}); !slices.Contains(grams, g) {
+			grams = append(grams, g)
+		}
+	}
+	return grams
+}
+
 func holdsWord(text, word string) bool {
 	if word == "" {
 		return false
+	}
+	if first, _ := utf8.DecodeRuneInString(word); unspaced(first) {
+		return strings.Contains(text, word)
 	}
 	for from := 0; ; {
 		i := strings.Index(text[from:], word)
@@ -84,41 +155,52 @@ func holdsWord(text, word string) bool {
 	}
 }
 
-// search answers the search action: the documents of pool that hold the query,
-// else, on the first page only, the ones that hold most of its words.
+// search answers the search action: one page of the documents of pool that hold
+// the query or most of its words, the one that says it best first.
 func (s *service) search(ctx context.Context, in queryInput) (any, error) {
 	limit, _ := pageSize(in.Limit)
 	terms := strings.TrimSpace(normalize(in.Query))
-	hits := []any{}
-	next := 0
+	words := searchWords(terms)
+	var found []storedDocument
 	err := s.db.view(ctx, func(tx dbTx) error {
-		rows, err := s.db.searchDocuments(ctx, tx, in.Pool, terms, limit, in.Offset)
+		rows, err := s.db.searchDocuments(ctx, tx, in.Pool, terms, wordCandidates)
 		if err != nil {
 			return err
 		}
-		found, err := intactDocuments(rows)
+		if found, err = intactDocuments(rows); err != nil || len(words) == 0 {
+			return err
+		}
+		if rows, err = s.db.searchDocumentWords(ctx, tx, in.Pool, words, wordsNeeded(len(words)), wordCandidates); err != nil {
+			return err
+		}
+		more, err := intactDocuments(rows)
 		if err != nil {
 			return err
 		}
-		if len(found) == limit && in.Offset+limit <= 980 {
-			next = in.Offset + limit
-		}
-		if words := searchWords(terms); len(found) == 0 && in.Offset == 0 && words != nil {
-			if rows, err = s.db.searchDocumentWords(ctx, tx, in.Pool, words, wordsNeeded(len(words)), wordCandidates); err != nil {
-				return err
-			}
-			if found, err = intactDocuments(rows); err != nil {
-				return err
-			}
-			found = rankByWords(found, words, limit)
-		}
+		had := map[string]bool{}
 		for _, d := range found {
-			hits = append(hits, map[string]any{"document": d.document, "snippet": snippet(d.Content, in.Query)})
+			had[d.ID] = true
+		}
+		for _, d := range more {
+			// PostgreSQL finds a typo across two words too; this is the rule of both.
+			if !had[d.ID] && wordsHeld(d.TitleNorm, d.ContentNorm, words) >= wordsNeeded(len(words)) {
+				found = append(found, d)
+			}
 		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
+	}
+	found = rankDocuments(found, terms, words)
+	from, next := min(in.Offset, len(found)), 0
+	page := found[from:min(from+limit, len(found))]
+	if from+limit < len(found) {
+		next = from + limit
+	}
+	hits := []any{}
+	for _, d := range page {
+		hits = append(hits, map[string]any{"document": d.document, "snippet": snippet(d.Content, in.Query)})
 	}
 	return map[string]any{"hits": hits, "next_offset": next}, nil
 }
@@ -140,116 +222,53 @@ func intactDocuments(rows dbRows) ([]storedDocument, error) {
 	return out, rows.Err()
 }
 
-// passageWords is how many words of a document count as one passage.
-const passageWords = 120
-
-// rankByWords orders the documents that hold enough of words. First comes the one
-// whose best passage says the most of them together, a word that is rare in
-// these documents counting for more: a long document holds every common word
-// somewhere, and that says nothing about what was asked.
-func rankByWords(docs []storedDocument, words []string, limit int) []storedDocument {
-	terms := map[string]bool{}
-	for _, w := range words {
-		terms[w] = true
-	}
-	type scored struct {
-		doc   storedDocument
-		hits  []wordAt
-		score float64
-	}
-	var kept []scored
-	count := map[string]int{}
-	for _, d := range docs {
-		hits, distinct := wordsIn(d.TitleNorm+"\n"+d.ContentNorm, terms)
-		if distinct < wordsNeeded(len(words)) {
-			continue
-		}
-		kept = append(kept, scored{doc: d, hits: hits})
-		for _, h := range hits {
-			count[h.term]++
-		}
-	}
-	for i := range kept {
-		kept[i].score = bestPassage(kept[i].hits, words, count)
-	}
-	slices.SortFunc(kept, func(a, b scored) int {
-		return cmp.Or(cmp.Compare(b.score, a.score), strings.Compare(a.doc.ID, b.doc.ID))
-	})
-	out := []storedDocument{}
-	for _, k := range kept[:min(len(kept), limit)] {
-		out = append(out, k.doc)
-	}
-	return out
-}
-
-// wordAt is one query word found at a word position of a document.
-type wordAt struct {
-	at   int
-	term string
-}
-
-func wordsIn(text string, terms map[string]bool) (hits []wordAt, distinct int) {
-	seen := map[string]bool{}
-	for i, w := range strings.FieldsFunc(text, notWordRune) {
-		if t := matchTerm(w, terms); t != "" {
-			hits = append(hits, wordAt{i, t})
-			seen[t] = true
-		}
-	}
-	return hits, len(seen)
-}
-
-// bestPassage is the weight of the distinct words in the best passage of hits.
-// Both edges of the passage only move forward.
-func bestPassage(hits []wordAt, words []string, count map[string]int) float64 {
-	weight := func(term string) float64 { return 1 / (1 + math.Log(float64(count[term]))) }
-	best, left := 0.0, 0
-	inside := map[string]int{}
-	for _, h := range hits {
-		inside[h.term]++
-		for ; hits[left].at <= h.at-passageWords; left++ {
-			inside[hits[left].term]--
-		}
-		score := 0.0
+// The candidates come from the FTS5 trigram index: a quoted word matches it
+// anywhere in the text, and a word with a typo shares some trigram with it. A
+// pair of Han or kana is too short for that index, so the pool is read then.
+func (b *sqliteBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int) (dbRows, error) {
+	args, among := []any{pool, need, limit, strings.Join(words, " ")}, ""
+	if !slices.ContainsFunc(words, func(w string) bool { return utf8.RuneCountInString(w) < 3 }) {
+		var match []string
 		for _, w := range words {
-			if inside[w] > 0 {
-				score += weight(w)
+			match = append(match, `"`+strings.ReplaceAll(w, `"`, `""`)+`"`)
+			if utf8.RuneCountInString(w) >= typoRunes {
+				match = append(match, matchQuery(w))
 			}
 		}
-		best = max(best, score)
-	}
-	return best
-}
-
-// The candidates come from the FTS5 trigram index: a quoted word matches it
-// anywhere in the text, so no document outside them can hold one.
-func (b *sqliteBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int) (dbRows, error) {
-	quoted := make([]string, len(words))
-	for i, w := range words {
-		quoted[i] = `"` + strings.ReplaceAll(w, `"`, `""`) + `"`
+		args, among = append(args, strings.Join(match, " OR ")), ` AND d.seq IN (SELECT rowid FROM documents_fts WHERE documents_fts MATCH $5)`
 	}
 	return tx.Query(ctx, `WITH scored AS MATERIALIZED (
 			SELECT d.seq AS doc, words_held(d.title_norm, d.content_norm, $4) AS held FROM documents d
-			WHERE d.pool_id = $1 AND d.seq IN (SELECT rowid FROM documents_fts WHERE documents_fts MATCH $5))
+			WHERE d.pool_id = $1`+among+`)
 		SELECT `+qualified(documentColumns, "d")+` FROM scored JOIN documents d ON d.seq = scored.doc
-		WHERE scored.held >= $2 ORDER BY scored.held DESC, length(d.content_norm), d.id LIMIT $3`,
-		pool, need, limit, strings.Join(words, " "), strings.Join(quoted, " OR "))
+		WHERE scored.held >= $2 ORDER BY scored.held DESC, length(d.content_norm), d.id LIMIT $3`, args...)
 }
 
-// The LIKEs leave out a document that holds no word even in part before the
-// slower whole-word test reads it.
+// The LIKEs and <% (a word with a typo), both on the trigram index, leave out a
+// document that holds no word even in part before the slower whole-word test
+// reads it.
 func (b *pgBackend) searchDocumentWords(ctx context.Context, tx dbTx, pool string, words []string, need, limit int) (dbRows, error) {
 	args := []any{pool, need, limit}
 	either, held := make([]string, len(words)), make([]string, len(words))
 	for i, w := range words {
-		end := `($|[^[:alnum:]])`
-		if utf8.RuneCountInString(w) >= prefixRunes {
+		size, start, end, typo := utf8.RuneCountInString(w), `(^|[^[:alnum:]])`, `($|[^[:alnum:]])`, ""
+		if size >= prefixRunes {
 			end = ""
 		}
-		args = append(args, "%"+likeEscaped(w)+"%", `(^|[^[:alnum:]])`+w+end)
+		if first, _ := utf8.DecodeRuneInString(w); unspaced(first) {
+			start, end = "", ""
+		}
+		args = append(args, "%"+likeEscaped(w)+"%", start+w+end)
 		like, word := len(args)-1, len(args)
-		either[i] = fmt.Sprintf(`title_norm LIKE $%d ESCAPE '\' OR content_norm LIKE $%d ESCAPE '\'`, like, like)
-		held[i] = fmt.Sprintf(`CASE WHEN (title_norm LIKE $%d ESCAPE '\' AND title_norm ~ $%d) OR (content_norm LIKE $%d ESCAPE '\' AND content_norm ~ $%d) THEN 1 ELSE 0 END`, like, word, like, word)
+		if size >= typoRunes {
+			args = append(args, w)
+			typo = fmt.Sprintf(` OR $%d <%% title_norm OR $%[1]d <%% content_norm`, len(args))
+		}
+		either[i] = fmt.Sprintf(`title_norm LIKE $%d ESCAPE '\' OR content_norm LIKE $%[1]d ESCAPE '\'%s`, like, typo)
+		held[i] = fmt.Sprintf(`CASE WHEN (title_norm LIKE $%d ESCAPE '\' AND title_norm ~ $%d) OR (content_norm LIKE $%[1]d ESCAPE '\' AND content_norm ~ $%[2]d)%s THEN 1 ELSE 0 END`, like, word, typo)
+	}
+	if _, err := tx.Exec(ctx, `SELECT set_config('pg_trgm.word_similarity_threshold', $1, true)`, fmt.Sprint(typoSimilar)); err != nil {
+		return nil, err
 	}
 	return tx.Query(ctx, `WITH scored AS MATERIALIZED (
 			SELECT id AS doc, `+strings.Join(held, " + ")+` AS held FROM `+databaseSchema+`.documents

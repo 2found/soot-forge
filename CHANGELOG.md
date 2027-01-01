@@ -5,6 +5,15 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.52.0 — 2027-01-01
+
+- **product: a page for the documents assistants answer customers from.** Under **Sản phẩm**, **Tài liệu** lists the shared collections, and you write, edit and remove documents there or take a web page by its address. The search takes a customer's own words and ranks as the assistants' search does. To set up: allow the plugin the key `DATA_POOL`, and give the Soot that serves the page write on the collections you edit.
+- **product: questions no document answers wait on that page.** An assistant that found the answer nowhere leaves the question with `document_ask`; the same subject again only counts. **Viết câu trả lời** makes the document and closes the question.
+- **data-pool: the search finds the page that answers, not the title that looks alike.** What is found as a run of text and what is found by its words are ranked together, the way Soot ranks its memories. A word with a typo is found, and so is Japanese and Chinese, which have no spaces. A shared service needs its container built from this release.
+- **live-chat: customers do not tell it twice.** The assistant looks at what this customer already has or had with the team before it asks or opens anything (finding old ones needs a Soot with `desk` `find`), searches in two or three wordings, and checks that a page is about their case. **Chat khách** has a link to the documents.
+- **librarian: asks the team that builds the product** when no page says how something works, then the owner.
+- **data-pool-console is removed.** Its page is replaced by **Tài liệu** of product. A copy you installed works on and is no longer updated; remove it with `soot plugin remove data-pool-console`.
+
 ## 0.51.0 — 2027-01-01
 
 - **product: one press writes the git and release settings into RELEASE.md.** A repository whose `RELEASE.md` does not have them yet says so under **Kho mã**. **Ghi vào RELEASE.md** gives the factory a small item that writes them there, so people and agents who work outside the factory follow the same way.

@@ -73,11 +73,11 @@ export async function look(given) {
 export async function items_watch(_input, deps) {
   const { store } = deps, { events, changed } = await look(deps);
   await setState(store, 'watched', iso(deps.now));
-  const waiting = await store.query('items', [inList('state', ['idea', 'stopped'])], { order: 'no', limit: 50 }), offered = await readOffer(store);
-  const said = [...(offered ? ['Có thông tin kho mã và triển khai chờ bạn xem'] : []), ...waiting.map(i => `${i.state === 'stopped' ? 'Bị dừng' : 'Đề xuất'}: ${short(i.title, 100)}`)];
+  const waiting = await store.query('items', [inList('state', ['idea', 'stopped'])], { order: 'no', limit: 50 }), offered = await readOffer(store), asks = await store.query('document_asks', [eq('state', 'open')], { order: 'no', limit: 50 });
+  const said = [...(offered ? ['Có thông tin kho mã và triển khai chờ bạn xem'] : []), ...waiting.map(i => `${i.state === 'stopped' ? 'Bị dừng' : 'Đề xuất'}: ${short(i.title, 100)}`), ...asks.map(a => `Khách hỏi, chưa có tài liệu: ${short(a.topic, 100)}`)];
   const out = { done: true, changed, ...(events.bad ? { bad_events: events.bad } : {}), notify: false, wake: false };
   if (!said.length) return { ...out, settle: [GROUP] };
-  const key = createHash('sha1').update([offered?.at ?? '', ...waiting.map(i => `${i.ref}:${i.state}:${i.tries}`)].join()).digest('hex').slice(0, 10);
+  const key = createHash('sha1').update([offered?.at ?? '', ...waiting.map(i => `${i.ref}:${i.state}:${i.tries}`), ...asks.map(a => a.ref)].join()).digest('hex').slice(0, 10);
   return { ...out, raise: { id: `${GROUP}:${key}`, group: GROUP, title: said.length === 1 ? short(said[0], 200) : `Sản phẩm có ${said.length} việc chờ bạn quyết`,
-    why: `${said.slice(0, 5).map(s => `• ${s}`).join('\n')}${said.length > 5 ? `\n… và ${said.length - 5} việc nữa` : ''}\nMở tab Sản phẩm để chọn.`, link: 'soot://miniapp/product', link_label: 'Mở Sản phẩm', options: [{ id: 'seen', label: 'Đã xem', recommended: true }], reraise_after_hours: 168 } };
+    why: `${said.slice(0, 5).map(s => `• ${s}`).join('\n')}${said.length > 5 ? `\n… và ${said.length - 5} việc nữa` : ''}\nMở tab Sản phẩm để chọn.`, ...(asks.length === said.length ? { link: 'soot://miniapp/documents', link_label: 'Mở Tài liệu' } : { link: 'soot://miniapp/product', link_label: 'Mở Sản phẩm' }), options: [{ id: 'seen', label: 'Đã xem', recommended: true }], reraise_after_hours: 168 } };
 }

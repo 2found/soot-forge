@@ -38,7 +38,10 @@
         "product_action",
         "item_propose",
         "product_propose",
-        "items_watch"
+        "items_watch",
+        "documents_view",
+        "documents_action",
+        "document_ask"
       ],
       "settings": []
     }
@@ -50,10 +53,18 @@
     ],
     "env": [
       "FACTORY_TEAM"
-    ]
+    ],
+    "credentials": {
+      "DATA_POOL": {
+        "title": "Kho tài liệu chung",
+        "description": "Trang Tài liệu đọc và sửa kho dữ liệu chung của máy bằng quyền của trợ lý phục vụ trang. Máy cấp, không phải nhập gì.",
+        "from": "data_pool",
+        "optional": true
+      }
+    }
   },
   "storage": {
-    "version": 3,
+    "version": 4,
     "tables": [
       {
         "name": "items",
@@ -443,6 +454,72 @@
             "type": "json"
           }
         ]
+      },
+      {
+        "name": "document_asks",
+        "description": "Câu khách hỏi mà chưa tài liệu nào trả lời, chờ chủ viết ở trang Tài liệu.",
+        "columns": [
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "no",
+            "type": "integer",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "topic",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "question",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "checked",
+            "type": "text",
+            "description": "Đã tìm ở đâu."
+          },
+          {
+            "name": "pool",
+            "type": "text"
+          },
+          {
+            "name": "times",
+            "type": "integer"
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "required": true,
+            "enum": [
+              "open",
+              "answered",
+              "dropped"
+            ],
+            "index": true
+          },
+          {
+            "name": "document",
+            "type": "text",
+            "description": "Kho và mã của tài liệu đã trả lời."
+          },
+          {
+            "name": "asked_at",
+            "type": "timestamp",
+            "index": true
+          },
+          {
+            "name": "ended_at",
+            "type": "timestamp"
+          }
+        ]
       }
     ]
   },
@@ -482,6 +559,31 @@
           "ask": true
         },
         "bundle": "page/"
+      },
+      {
+        "id": "documents",
+        "slot": "team.tab",
+        "order": 320,
+        "label": {
+          "vi": "Tài liệu",
+          "en": "Documents"
+        },
+        "icon": "library",
+        "access": "operator",
+        "data": {
+          "queries": {
+            "view": {
+              "source": "tool",
+              "tool": "documents_view"
+            }
+          },
+          "actions": {
+            "act": {
+              "tool": "documents_action"
+            }
+          }
+        },
+        "bundle": "documents/"
       }
     ]
   },
@@ -566,7 +668,7 @@
               "offer_drop",
               "release_ask",
               "settings_ask",
-          "file_write",
+              "file_write",
               "ask_withdraw",
               "sync"
             ]
@@ -904,6 +1006,194 @@
         "stdin": "context",
         "mode": "write",
         "timeout": "120s",
+        "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "documents_view",
+      "title": "Xem tài liệu",
+      "description": "The Tài liệu page: the collections the serving Soot may read, the documents of one, a search over all of them (q), one whole document (pool, id), and the questions that have no document yet. For the page; a Soot searches with knowledge_search or data-pool_query.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pool": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "after": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/product.mjs",
+          "documents_view"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "60s",
+        "max_output_bytes": 262144,
+        "secret_env": {
+          "DATA_POOL": "{{cred:DATA_POOL}}"
+        }
+      }
+    },
+    {
+      "name": "documents_action",
+      "effects": [
+        "outside"
+      ],
+      "title": "Sửa tài liệu",
+      "description": "The owner acting on the Tài liệu page: save a text or a web page as a document (ref: the question it answers), remove a document, add a collection, drop a question. Only the page with an operator viewer may call it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "save",
+              "remove",
+              "pool_add",
+              "ask_drop"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "open": {
+            "type": "boolean",
+            "description": "pool_add: customers' assistants may read it too."
+          },
+          "document": {
+            "type": "object",
+            "properties": {
+              "pool": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "id": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "content": {
+                "type": "string",
+                "maxLength": 12288
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "source": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "tags": {
+                "type": "array",
+                "maxItems": 16,
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                }
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "pool"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/product.mjs",
+          "documents_action"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "60s",
+        "max_output_bytes": 262144,
+        "secret_env": {
+          "DATA_POOL": "{{cred:DATA_POOL}}"
+        }
+      }
+    },
+    {
+      "name": "document_ask",
+      "effects": [
+        "inside"
+      ],
+      "title": "Xin một tài liệu",
+      "description": "Ask the owner for a document nobody could write from the sources: a fact customers ask for that is on no page, in no document, and that the team that builds the product could not tell either. It waits on the Tài liệu page, where the owner writes the answer. One subject is one question: the same topic again only counts. No names, contacts or account details.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "What is missing, in a few words in the owner's language."
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "The question as customers ask it."
+          },
+          "pool": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The collection the answer belongs in."
+          },
+          "checked": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "Where you looked and what you found, one or two sentences."
+          }
+        },
+        "required": [
+          "topic",
+          "question"
+        ],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/product.mjs",
+          "document_ask"
+        ],
+        "stdin": "context",
+        "mode": "write",
+        "timeout": "30s",
         "max_output_bytes": 262144
       }
     }

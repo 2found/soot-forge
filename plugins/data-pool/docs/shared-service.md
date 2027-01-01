@@ -62,16 +62,6 @@ an explicit manage grant to its pool. These scopes do not grant pool access. Mov
 to its respective host. Keep `service.json` and the private DSN on the VM. The
 service stores SHA-256 token hashes; tokens are randomly generated, per Soot.
 
-`--configurator` must name a namespace manager. It additionally creates
-`bindings/data-manager.ui.json` with a distinct token scoped to `view/action`
-only. Load that file into `MANAGER_DATA_POOL_UI` on the operator's Soot host and
-bind `DATA_POOL_UI` to those two operations. Explicitly select
-the `data-pool-console` plugin. The service requires the human interface marker as well
-as the token scope and manager identity. Adding the marker to ordinary agent
-operations does not grant human access or change their recorded actor. Keep
-this UI token separate from the agent token; never send it to the app's webview.
-The app calls the runtime interface API, which resolves the host credential.
-
 Start the service yourself, with the private config path:
 
 ```sh

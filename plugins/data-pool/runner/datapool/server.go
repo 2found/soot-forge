@@ -21,8 +21,8 @@ import (
 )
 
 // toolOperation names the service operation a tool call asks for. The model
-// tools are data-pool_<op>; the human view and action tools ship in the
-// data-pool-console plugin as data-pool-console_view and data-pool-console_action.
+// tools are data-pool_<op>. data-pool-console_view and data-pool-console_action
+// are those of a page that is no longer published: a copy still installed works on.
 // Anything else yields "", which no credential allows.
 func toolOperation(operation string) string {
 	if op, ok := strings.CutPrefix(operation, "data-pool-console_"); ok {

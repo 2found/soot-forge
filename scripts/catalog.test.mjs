@@ -286,13 +286,6 @@ test('live-chat brings only generic skills to the Soot that answers customers, a
   assert.ok(cases >= 7, `P4.7 needs ≥ 7 eval cases, found ${cases}`);
 });
 
-for (const [plugin, name] of [['data-pool-console', 'Kho tài liệu']]) test(`the ${name} page bundle passes its own tests (bridge, bodies, no network, current app.js)`, async () => {
-  const file = join(import.meta.dirname, '..', 'plugins', plugin, 'page', 'tests', 'page.test.mjs');
-  const { NODE_TEST_CONTEXT, ...env } = process.env; // a nested run reports to stdout, not to this runner
-  const { stdout } = await promisify(execFile)(process.execPath, ['--test', '--test-reporter=tap', file], { env });
-  assert.match(stdout, /^# fail 0$/m);
-});
-
 test('every plugin the app lists carries its own localized label, description and keywords (D6.4)', async () => {
   const { readdir } = await import('node:fs/promises');
   const root = join(import.meta.dirname, '..', 'plugins');
@@ -312,7 +305,7 @@ test('a plugin with two or more mini apps in a team\'s room names its one tab', 
     const face = plugin.interface, inRoom = (face?.miniapps ?? []).filter(m => m.slot === 'team.tab');
     if (inRoom.length) tabs[id] = [face.tab?.label.vi ?? inRoom[0].label.vi, inRoom.map(m => m.label.vi)];
   }
-  assert.deepEqual(tabs, { 'live-chat': ['Chat khách', ['Chat khách']], marketing: ['Marketing', ['Marketing']], product: ['Sản phẩm', ['Sản phẩm']], 'small-business': ['Kinh doanh', ['Tổng quan', 'Cách vận hành', 'Hồ sơ']] });
+  assert.deepEqual(tabs, { 'live-chat': ['Chat khách', ['Chat khách']], marketing: ['Marketing', ['Marketing']], product: ['Sản phẩm', ['Sản phẩm', 'Tài liệu']], 'small-business': ['Kinh doanh', ['Tổng quan', 'Cách vận hành', 'Hồ sơ']] });
 });
 
 test('a plugin moving into the Soot runtime is marked deprecated with the runtime version that carries it; one the runtime provides is not listed', async () => {

@@ -28,6 +28,9 @@ you answer about the product, and before you ask the factory for anything.
   A product with no code needs none of it.
 - **The factory has to work in a repository.** The person connects it in the Sản phẩm tab, **Kho mã**, **Nối kho mã**: an address, a
   folder of the factory's machine, or a new one. They say yes in the task that asks. You do neither.
+- **A fact customers ask for is written nowhere.** Look in `product_get` and the documents (`knowledge_search` or
+  `data-pool_query`) first. Not there: `document_ask`. It waits on the page **Tài liệu**, where the owner writes the
+  answer and every assistant reads it at once. To change a document the owner opens that page; you do not write one from a guess.
 - **Keys.** Never write one down, here or in chat. Say its name and where it is kept.
 
 ## Writing a request out

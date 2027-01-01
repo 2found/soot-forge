@@ -5,14 +5,15 @@ import { item_propose, product_action } from './lib/items.mjs';
 import { items_watch, look } from './lib/watch.mjs';
 import { product_get, product_view } from './lib/view.mjs';
 import { offer } from './lib/brief.mjs';
+import { document_ask, documents_action, documents_view } from './lib/documents.mjs';
 
 /** What a person told their Soot about the code and its release: it waits on the page for the owner's Nhận. */
 const product_propose = async (input, deps) => { const o = await offer(deps, input, 'soot'); return { ok: true, repos: o.repos.map(r => r.place), says: 'It waits on the Sản phẩm page. The owner presses Nhận; until then the factory does not see it.' }; };
-export const TOOLS = { product_view, product_get, product_action, item_propose, product_propose, items_watch };
+export const TOOLS = { product_view, product_get, product_action, item_propose, product_propose, items_watch, documents_view, documents_action, document_ask };
 
-export async function run(name, ctx, { env = process.env, store, now = Date.now(), fetchImpl = fetch } = {}) {
+export async function run(name, ctx, { env = process.env, store, now = Date.now(), fetchImpl = fetch, askPool } = {}) {
   const tool = Object.hasOwn(TOOLS, name) ? TOOLS[name] : fail('invalid_request', `Unknown tool ${name}.`);
-  return tool(ctx?.input && typeof ctx.input === 'object' ? ctx.input : {}, { store: store ?? storage(env, fetchImpl), look, now, fetchImpl, env, ctx: ctx ?? {} });
+  return tool(ctx?.input && typeof ctx.input === 'object' ? ctx.input : {}, { store: store ?? storage(env, fetchImpl), look, now, fetchImpl, env, askPool, ctx: ctx ?? {} });
 }
 
 async function readStdin() {

@@ -384,6 +384,8 @@ soot.ready(() => {
   tight.addEventListener("change", dock);
   soot.on("dock", () => { if (stuck) toEnd(); });
   narrow.addEventListener("change", () => { if (guest) drawHead(); });
+  // The page of the product plugin: what assistants answer from, and what customers asked that no document says.
+  if (soot.viewer.kind === "operator") put($("docs"), button({ class: "quiet", onclick: () => soot.open("soot://miniapp/documents") }, W.docs));
   drawList(); drawChat();
   soot.live(change => {
     if (page && change.lists.length && !change.lists.some(l => l === "conversations" || l === "tasks")) return;

@@ -22,8 +22,9 @@ settle, an out-of-scope request (decline it), or a single tool error you can exp
 
 ## How
 
-1. Check first what the tools can establish (the order, the charge, the plan), so the
-   member does not start from zero.
+1. Check first what the tools can establish (the order, the charge, the plan), and whether they
+   already have a task about it (`desk` `find`, where you have it), so the member does not start
+   from zero and nothing is asked twice.
 2. `desk` `open_task` with the kind that fits, else `person`. The summary says what is to
    be done and why, what you checked and found (with ids), and what the customer claims
    that you could not check, said as a claim. Their own words go in `quote`. No names,

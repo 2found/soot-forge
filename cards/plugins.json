@@ -511,6 +511,10 @@
       {
         "vi": "Ghi kho mã và cách triển khai một lần, xưởng khỏi hỏi lại",
         "en": "Keeps where the code is and how it goes out, so the factory need not ask"
+      },
+      {
+        "vi": "Viết tài liệu để trợ lý trả lời khách, thấy câu khách hỏi chưa ai trả lời được",
+        "en": "Write what assistants answer customers from, and see the questions nobody could answer"
       }
     ],
     "jobs": {
@@ -578,19 +582,6 @@
       {
         "vi": "Bạn duyệt việc ngay trong chat",
         "en": "You approve work right in the chat"
-      }
-    ]
-  },
-  "data-pool-console": {
-    "group": "machine",
-    "line": {
-      "vi": "Màn hình để bạn xem và sửa kho tài liệu",
-      "en": "A screen to read and edit the library yourself"
-    },
-    "gives": [
-      {
-        "vi": "Xem, tìm, thêm và sửa tài liệu trong app",
-        "en": "Read, search, add and edit documents in the app"
       }
     ]
   }

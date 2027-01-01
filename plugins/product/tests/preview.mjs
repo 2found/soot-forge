@@ -1,12 +1,13 @@
 // Sample data for `soot miniapps preview` and `soot miniapps check`: a shop's product over the tests' own world.
-import { world, PAGE, answered } from './world.mjs';
+import { world, fakePool, PAGE, answered } from './world.mjs';
 
-const answers = make => async () => {
-  const w = world();
+const answers = (make, more) => async () => {
+  const w = world(more?.());
   await make(w);
   return ({ tool, input }) => w.tool(tool, input, PAGE);
 };
 const REPO = { place: 'web', remote: 'https://git.example/shop/web', base: 'develop', production: 'main', checks: ['pnpm test'], deploy_how: 'factory', deploy_steps: 'Run ./deploy.sh', environments: [{ id: 'production', branch: 'main', url: 'https://shop.example/' }] };
+const doc = (id, title, content, source = '') => ({ id, title, content, source, tags: [], revision: 1, updated_at: '2026-12-30T07:00:00Z', writer: { soot: 'lead' } });
 export const cases = {
   empty: answers(() => {}),
   full: answers(async w => {
@@ -45,4 +46,15 @@ export const cases = {
     await w.event('factory', { places: ['web'] });
     await w.tool('items_watch');
   }),
+  // The page Tài liệu over two collections, one customers' assistants read.
+  documents: answers(async w => {
+    await w.tool('document_ask', { topic: 'Dùng thử gói Đọc trong bao lâu', question: 'Gói Đọc có dùng thử không, bao nhiêu ngày?', pool: 'khach', checked: 'Trang giá và trợ giúp không nói tới.' });
+    for (let i = 0; i < 3; i++) await w.tool('document_ask', { topic: 'Đổi tên hiển thị', question: 'Làm sao đổi tên hiển thị khi đăng nhập bằng một tài khoản khác với tài khoản đã mua gói trên điện thoại cũ?' });
+  }, () => ({ pool: fakePool(
+    { id: 'khach', name: 'Trợ giúp khách', public: true, docs: [
+      doc('hoan-tien', 'Mua nhầm gói thì hoàn tiền thế nào', 'Mua nhầm gói được hoàn tiền trong bảy ngày. Nhắn cho nhóm hỗ trợ kèm ngày mua.'),
+      doc('gia-goi', 'Giá các gói', 'Gói tháng 49.000 đ, gói năm 490.000 đ.', 'https://shop.example/gia'),
+      doc('nghe-khong-mang', 'Nghe khi không có mạng, trên điện thoại và trên máy tính bảng, kể cả khi vừa đổi máy', 'Bấm tải về trong trang của từng cuốn.'),
+    ] },
+    { id: 'noi-bo', name: 'Nội bộ', public: false, permission: 'read', docs: [doc('ca-truc', 'Ca trực cuối tuần', 'Thứ Bảy một người, Chủ nhật một người.')] }) })),
 };

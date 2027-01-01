@@ -43,7 +43,7 @@ type backend interface {
 	// searchDocuments returns the documents of one pool whose normalized title
 	// or content contains terms or is trigram-similar to it, best title first.
 	// The rows carry documentColumns.
-	searchDocuments(ctx context.Context, tx dbTx, pool, terms string, limit, offset int) (dbRows, error)
+	searchDocuments(ctx context.Context, tx dbTx, pool, terms string, limit int) (dbRows, error)
 	// searchDocumentWords returns the documents of one pool whose normalized title
 	// or content holds at least need of words, most words first.
 	// The rows carry documentColumns.

@@ -18,7 +18,10 @@ visitor ─▶ Soot ──knowledge_search──▶ public pool ◀── data-p
 | `librarian-refresh` | On a recurring task, re-read the trusted sources kept in the librarian's memory and update only the documents that changed, with the revision it read. Reports what changed. |
 
 The plugin has no tools of its own: it uses `data-pool_*` (write), `task`, `ask` and the
-`research` plugin's `web_fetch` / `web_search`. It names no product.
+`research` plugin's `web_fetch` / `web_search`. With the [product](../product/README.md) plugin on the
+same Soot it also leaves what no source says on the owner's page **Tài liệu** (`document_ask`). Name the
+team that builds the product in `MISSION.md` and it asks that team before it asks the owner. It names no
+product.
 
 ## Set up
 
@@ -28,8 +31,8 @@ The plugin has no tools of its own: it uses `data-pool_*` (write), `task`, `ask`
    sources in `MISSION.md`, and keep the same list in the Soot's `soot` memory
    (`source.<name>`: url, pool, document ids), where the refresh reads it.
 2. **A data pool with a public pool.** Create the pool that holds product facts and mark
-   it public (`data-pool_manage` `pool_update` `public:true`, or the toggle on the
-   data-pool console's Library page). A local pool is enough. Only a pool manager does
+   it public (`data-pool_manage` `pool_update` `public:true`, or when the owner
+   makes it on the page **Tài liệu** of the `product` plugin). A local pool is enough. Only a pool manager does
    this; **never mark the `data_pool.feedback` pool public**: it holds visitors' notes.
 3. **Let the librarian write.** In the data-pool service add the Soot as a writer and
    grant it write on each public pool it keeps. Installing the plugin grants nothing.

@@ -197,7 +197,7 @@ Soot definition selections (or the app's plugin settings). The plugin has the re
 
 | Soot | `plugins` |
 | --- | --- |
-| data-manager | `data-pool`; add `data-pool-console` for the app's Data area |
+| data-manager | `data-pool` |
 | marketing, support, blog-writer | `data-pool:read` |
 | optional curator | `data-pool` (its pool grant stays at write) |
 
@@ -444,32 +444,10 @@ quality evaluation is claimed.
 
 ## Human management in the app
 
-The app's **Data** area is independent of Chat and Settings. Installing this Plugin
-does not make its management interface available. Explicitly select the
-[`data-pool-console`](../data-pool-console/README.md) plugin for a conversational Soot that is a namespace manager in
-the host binding. The interface requires the runtime's operator credential;
-fixed-user and trusted-backend conversation keys cannot use it. Opening Data
-creates a setup conversation without starting a model run.
-
-Bind a separate `DATA_POOL_UI` credential to **only** `data-pool-console_view` and
-`data-pool-console_action`. In shared mode the operator generates a separate token with
-`--configurator data-manager` in the [service helper](docs/shared-service.md).
-The ordinary agent token retains its original scopes. Never distribute the UI
-binding to a reader or put it in client JavaScript. Direct mode uses the same
-authoritative database binding with separate host operation scopes.
-
-```json
-{
-  "credentials": {
-    "data-manager": {
-      "DATA_POOL_UI": {
-        "env": "MANAGER_DATA_POOL_UI",
-        "operations": ["data-pool-console_view", "data-pool-console_action"]
-      }
-    }
-  }
-}
-```
+The owner reads, searches, writes and removes documents on the page **Tài liệu** of the
+[product](../product/README.md) plugin, in the room of a team. It asks the pool in the name of the
+Soot that serves the page, so that Soot needs write on the collections the owner edits there; its
+model gets no write tool from it.
 
 Documents record their latest writer as a Soot or a human using the bound
 configurator identity. Old documents have no recorded writer. Human mutations
@@ -477,7 +455,7 @@ require the current pool generation and document or policy revision. Conflicts
 preserve the draft. Agent tools also accept optional `generation`,
 `expected_revision` (write) and `expected_policy_revision` (manage) guards.
 Replays return the original receipt with `replay: true` before checking newer
-revisions. See the [interface contract](../data-pool-console/docs/app-interface.md).
+revisions.
 
 Activity retains the newest 1,000 events per pool, served in bounded pages.
 It records observed list/read/search access, document changes and grants/revokes

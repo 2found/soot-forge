@@ -50,7 +50,7 @@ func TestSearchFindsAPageByTheWordsOfAQuestion(t *testing.T) {
 	if ids, _ := search("chạy trên máy chủ riêng được không", 20); len(ids) != 0 {
 		t.Error("an offset past the end repeated the word matches", ids)
 	}
-	// What the first search finds is still all of the answer.
+	// A page that shares one common word with an exact run of text stays out.
 	if ids, _ := search("máy chủ riêng", 0); !slices.Equal(ids, []string{"server"}) {
 		t.Error("an exact run of text brought word matches along", ids)
 	}
@@ -77,25 +77,62 @@ func TestSearchKeepsTheShortPageAmongManyLongOnes(t *testing.T) {
 // A long page holds every common word somewhere; the page that says them
 // together is the one about the question.
 func TestRankPutsThePassageBeforeTheLongPage(t *testing.T) {
-	gap := strings.Repeat("filler ", passageWords)
-	doc := func(id, text string) storedDocument {
-		return storedDocument{document: document{ID: id}, ContentNorm: text}
+	gap := strings.Repeat("filler ", passageRunes/6)
+	doc := func(id, title, text string) storedDocument {
+		return storedDocument{document: document{ID: id}, TitleNorm: title, ContentNorm: text}
 	}
 	docs := []storedDocument{
-		doc("a-manual", "moi lan "+gap+"cuoi thang "+gap+"co phai "+gap+"di mua "+gap+"mot goi "+gap+"bao nhieu "+gap+"doi tien"),
-		doc("b-pricing", gap+"khong phai mua goi nao moi thang "+gap),
-		doc("c-other", gap+"moi thang "+gap),
+		doc("a-manual", "huong dan", "moi lan "+gap+"cuoi thang "+gap+"co phai "+gap+"di mua "+gap+"mot goi "+gap+"bao nhieu "+gap+"doi tien"),
+		doc("b-pricing", "gia", gap+"khong phai mua goi nao moi thang "+gap),
+		doc("c-empty", "trong", ""),
 	}
-	words := searchWords("moi thang co phai mua goi bao nhieu tien")
-	var ids []string
-	for _, d := range rankByWords(docs, words, 8) {
-		ids = append(ids, d.ID)
+	order := func(q string) (ids []string) {
+		for _, d := range rankDocuments(docs, q, searchWords(q)) {
+			ids = append(ids, d.ID)
+		}
+		return ids
 	}
-	if !slices.Equal(ids, []string{"b-pricing", "a-manual"}) {
-		t.Fatal(ids)
+	if got := order("moi thang co phai mua goi bao nhieu tien"); !slices.Equal(got, []string{"b-pricing", "a-manual", "c-empty"}) {
+		t.Fatal(got)
 	}
-	if got := rankByWords(docs, words, 1); len(got) != 1 {
-		t.Fatal("limit", len(got))
+	if got := order("trong"); got[0] != "c-empty" {
+		t.Fatal("the title asked for comes first", got)
+	}
+}
+
+// A title that is a little like the question must not hide the page that answers
+// it, a typo still finds it, and so does Japanese, which has no spaces.
+func TestSearchRanksAllItFoundTogether(t *testing.T) {
+	s := testService(t, "manager", "manager")
+	create(t, s, "kb")
+	for id, d := range map[string][2]string{
+		"a-wallet": {"Hoàn tiền vào ví", "Ví giữ tiền của bạn."},
+		"z-refund": {"Chính sách", "Mua nhầm gói thì được hoàn tiền trong bảy ngày, gửi yêu cầu cho nhóm hỗ trợ."},
+		"offline":  {"Nghe ngoại tuyến", "Chọn download trên trang truyện để nghe khi không có mạng."},
+		"ja-plan":  {"料金プラン", "月額料金は980円です。解約はいつでもできます。"},
+		"ja-other": {"会社概要", "東京にある会社です。お問い合わせはメールでお願いします。"},
+	} {
+		invoke(t, s, "write", writeInput{Action: "upsert", Pool: "kb", ID: id, RequestID: "w-" + id, Title: d[0], Content: d[1]})
+	}
+	for q, want := range map[string]string{
+		"mua nhầm gói hoàn tiền": "z-refund",
+		"dowload truyện":         "offline",
+		"dowload":                "offline",
+		"月額料金はいくらですか":            "ja-plan",
+	} {
+		hits := invoke(t, s, "query", queryInput{Action: "search", Pool: "kb", Query: q}).(map[string]any)["hits"].([]any)
+		if len(hits) == 0 || hits[0].(map[string]any)["document"].(document).ID != want {
+			t.Errorf("%q: %v, want first %s", q, hits, want)
+		}
+	}
+	page := func(offset int) (string, int) {
+		out := invoke(t, s, "query", queryInput{Action: "search", Pool: "kb", Query: "hoàn tiền", Limit: 1, Offset: offset}).(map[string]any)
+		return out["hits"].([]any)[0].(map[string]any)["document"].(document).ID, out["next_offset"].(int)
+	}
+	first, next := page(0)
+	second, end := page(next)
+	if next != 1 || end != 0 || first == second {
+		t.Fatal("pages", first, next, second, end)
 	}
 }
 
@@ -113,10 +150,7 @@ func TestAWordCountsWholeOrAsTheStartOfALongerOne(t *testing.T) {
 	}
 }
 
-func TestSearchWordsAreBoundedAndNeedMoreThanOne(t *testing.T) {
-	if got := searchWords("gia"); got != nil {
-		t.Fatal(got)
-	}
+func TestSearchWordsAreBounded(t *testing.T) {
 	if got := searchWords("ai co gia gia thang"); !slices.Equal(got, []string{"gia", "thang"}) {
 		t.Fatal(got)
 	}
@@ -127,11 +161,10 @@ func TestSearchWordsAreBoundedAndNeedMoreThanOne(t *testing.T) {
 	if got := searchWords(strings.Join(long, " ")); len(got) != maxSearchWords {
 		t.Fatal(len(got))
 	}
-	// The known limit: text without spaces has no words to look up.
-	if got := searchWords("月額料金はいくらですか"); got != nil {
+	if got := searchWords("月額料金はいくらですか"); !slices.Equal(got, []string{"月額", "額料", "料金", "金は"}) {
 		t.Fatal(got)
 	}
-	if wordsNeeded(2) != 2 || wordsNeeded(3) != 2 || wordsNeeded(8) != 4 {
-		t.Fatal("half of the words, never one")
+	if wordsNeeded(0) != 0 || wordsNeeded(1) != 1 || wordsNeeded(2) != 2 || wordsNeeded(3) != 2 || wordsNeeded(8) != 4 {
+		t.Fatal("half of the words, of several never one")
 	}
 }

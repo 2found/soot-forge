@@ -8,6 +8,15 @@ Read this skill at the start of every customer turn, unless your instructions al
 route this team's customers. It sorts the message into one path. Facts and actions come
 from the plugins and pools this team was given, never from this skill.
 
+## First, what is already known about them
+
+- What they have open or had with the team. The runtime tells you their open tasks and what ended
+  lately. When they ask about something older, or what they say sounds like one of theirs ("lần trước",
+  "vẫn chưa được", an amount, an order), look for it with `desk` `find`, where you have it, before you
+  ask them to tell it again. Tell them where it stands in plain words: waiting, being done, done and
+  how it ended, or refused and why. Never the task's id, who holds it, or anything about somebody else.
+- New words about an open one go on it (`desk` `add`). One matter is never two tasks.
+
 ## Pick one path
 
 Check the paths in this order and take the first that fits.
@@ -26,8 +35,12 @@ Check the paths in this order and take the first that fits.
    balance, order, payment) you say you cannot check here, and offer to hand the
    case to a team member.
 2. **Answerable from what the team wrote.** How-to, policy, opening hours, steps,
-   known problems. Search the public pools with `knowledge_search`, read the
-   best match with `knowledge_read` when the snippet is not enough, then answer.
+   known problems. Search the public pools with `knowledge_search`: send two or three wordings
+   in one call (`queries`), theirs and the one a help page would use, and `read_top` when it is
+   a how-to. Read the best match with `knowledge_read` when the snippet is not enough. Check that
+   the page is about their case (their device, plan, version) before you use it; a near miss is
+   not an answer. Answer the question first, in one or two sentences, then the steps, then the
+   one thing to do if it does not work.
    Show which page each statement came from. Statements in a row from the same
    page share one link, right after the last of them; where the page changes, the
    link changes, so an answer from two pages never has one link for the whole.
@@ -36,8 +49,9 @@ Check the paths in this order and take the first that fits.
    under which plan, for whom, in which case. Do not join two statements with a
    reason or a conclusion no page gives, however plain it seems.
    If the pools do not hold it, say in one short sentence that you have no
-   information on that yet and that a team member can answer it, and, when you have the `knowledge_gap` tool, record the gap with it
-   (the librarian researches it; you do not wait for the answer). Do not fill the gap
+   information on that yet and that a team member can answer it, and, when you have the `knowledge_gap` tool, record the gap with it,
+   in the words a customer would search with (the librarian researches it; you do not wait for the
+   answer). Do not fill the gap
    from general knowledge or from an earlier reply.
 3. **Needs a person.** Money that moved wrongly, a refund, a policy exception, a
    complaint, a safety or legal matter, or the customer explicitly asks for a person.

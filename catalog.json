@@ -218,7 +218,7 @@
     {
       "id": "product",
       "name": "Product",
-      "description": "A team's product in one place: features, bugs, videos and texts in versions, the repositories and how each is deployed. One press gives an item to the factory team, and the page follows it until it is out. The factory can read the record instead of asking. Needs a factory team to build.",
+      "description": "A team's product in one place: features, bugs, videos and texts in versions, its repositories and releases. One press gives an item to the factory team and follows it until it is out. Its page Tài liệu holds what assistants answer customers from. Needs a factory team to build.",
       "tags": [
         "engineering",
         "operations"
@@ -266,18 +266,6 @@
       "source": {
         "kind": "bundled",
         "path": "plugins/chat-channels"
-      }
-    },
-    {
-      "id": "data-pool-console",
-      "name": "Data pool console",
-      "description": "The Kho tài liệu page in the app's Data area: browse, edit and manage collections through the operator binding, with conflict-safe edits and replay-safe saves.",
-      "tags": [
-        "data"
-      ],
-      "source": {
-        "kind": "bundled",
-        "path": "plugins/data-pool-console"
       }
     }
   ]

@@ -9,7 +9,6 @@
     "research",
     "writing",
     "data-pool",
-    "data-pool-console",
     "live-chat",
     "chat-channels"
   ],
@@ -36,9 +35,6 @@
       "github_latest": "2found/soot-forge"
     },
     "data-pool": {
-      "github_latest": "2found/soot-forge"
-    },
-    "data-pool-console": {
       "github_latest": "2found/soot-forge"
     },
     "live-chat": {

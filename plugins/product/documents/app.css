@@ -1,0 +1,32 @@
+/* Tài liệu (documents). Laid over the kit (_kit/miniapp.css): colours, radius and font are the kit's tokens. */
+main { max-width: 860px; margin: 0 auto; padding: 16px 20px 48px; display: flex; flex-direction: column; gap: 16px; overflow-wrap: anywhere; }
+h1, h2, p, ul { margin: 0; }
+h1 { font-size: 18px; }
+h2 { font-size: 14px; }
+#head, #body, section, .form { display: flex; flex-direction: column; gap: 12px; }
+#body { gap: 20px; }
+#state:empty { display: none; }
+#state:focus { outline: none; }
+.small { font-size: 12px; }
+.top, .buttons, .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.top .grow { min-width: 180px; }
+.find { display: flex; gap: 8px; }
+.find input { flex: 1; min-width: 0; }
+.chips button { border-radius: 999px; }
+.chips button[aria-pressed="true"] { background: var(--kit-primary); color: var(--kit-on-primary); border-color: transparent; }
+.rows { list-style: none; padding: 0; background: var(--kit-card); border: 1px solid var(--kit-line); border-radius: var(--kit-radius); }
+.rows > li { padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.rows > li + li { border-top: 1px solid var(--kit-line); }
+.rows .grow { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+button.open { min-height: 0; padding: 0; justify-content: flex-start; text-align: left; white-space: normal; background: transparent; border: 0; font-weight: 500; }
+button.open:hover { background: transparent; text-decoration: underline; text-underline-offset: 2px; }
+button.danger { color: var(--kit-error); border-color: var(--kit-error); background: transparent; }
+.text { white-space: pre-wrap; padding: 14px; background: var(--kit-card); border: 1px solid var(--kit-line); border-radius: var(--kit-radius); }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--kit-muted); }
+.form label > * { color: var(--kit-fg); font-size: 13px; }
+.form input:not([type="checkbox"]), .form select, .form textarea { width: 100%; }
+.form textarea { min-height: 220px; }
+.form label.check { flex-direction: row; align-items: center; gap: 8px; }
+.form label.check input { min-height: 0; accent-color: var(--kit-primary); }
+@media (max-width: 640px) { main { padding: 12px 12px 40px; } }
+@media (pointer: coarse) { button, select, input { min-height: 44px; } button.open { min-height: 32px; } }

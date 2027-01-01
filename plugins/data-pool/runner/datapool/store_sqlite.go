@@ -179,9 +179,9 @@ func sqliteUniqueViolation(err error) bool {
 // rows: the text contains the query, or the title or content is >= 0.3 similar.
 // A document with more distinct trigrams than |query|/0.3 cannot reach 0.3, so
 // the stored count skips the content scan for long documents.
-func (b *sqliteBackend) searchDocuments(ctx context.Context, tx dbTx, pool, terms string, limit, offset int) (dbRows, error) {
+func (b *sqliteBackend) searchDocuments(ctx context.Context, tx dbTx, pool, terms string, limit int) (dbRows, error) {
 	maxTrigrams := int(float64(len(trigramsOf(terms)))/float64(trigramThreshold)) + 1
-	candidates, args := "", []any{pool, terms, float64(trigramThreshold), maxTrigrams, limit, offset}
+	candidates, args := "", []any{pool, terms, float64(trigramThreshold), maxTrigrams, limit}
 	// A substring of fewer than three characters has no trigram to look up (the
 	// same is true of PostgreSQL's LIKE): those queries scan the pool, which
 	// the per-pool document cap bounds.
@@ -194,7 +194,7 @@ func (b *sqliteBackend) searchDocuments(ctx context.Context, tx dbTx, pool, term
 		if words := matchQuery(terms); words != "" {
 			match += " OR " + words
 		}
-		candidates = ` AND d.seq IN (SELECT rowid FROM documents_fts WHERE documents_fts MATCH $7)`
+		candidates = ` AND d.seq IN (SELECT rowid FROM documents_fts WHERE documents_fts MATCH $6)`
 		args = append(args, match)
 	}
 	return tx.Query(ctx, `SELECT `+qualified(documentColumns, "d")+` FROM documents d JOIN document_trgm t ON t.seq = d.seq
@@ -202,7 +202,7 @@ func (b *sqliteBackend) searchDocuments(ctx context.Context, tx dbTx, pool, term
 			OR t.title_n <= $4 AND trgm_sim(d.title_norm, $2) >= $3
 			OR t.content_n <= $4 AND trgm_sim(d.content_norm, $2) >= $3)
 		ORDER BY d.title_norm = $2 DESC, trgm_sim(d.title_norm, $2) DESC, d.id
-		LIMIT $5 OFFSET $6`, args...)
+		LIMIT $5`, args...)
 }
 
 func qualified(columns, alias string) string {

@@ -12,6 +12,7 @@ doing. Each works without the other. Product loop still carries the changes appr
 - **Phiên bản.** What waits for you, the versions with their items, and what is in no version. An item is a feature, a bug, a
   video, a text or anything else the factory can make; only its title is needed.
 - **Phát hành.** Of each repository: what customers use, what is on its way, what gathers for the next release, and those before.
+- **Tài liệu**, a page of its own beside this one: what assistants read when they answer customers. See [below](#documents).
 - **Kho mã.** Each repository or folder with its git and release settings, its address, the checks, who deploys it and how, where
   it runs, how to go back, and the names of the keys it needs. A product with no code skips this.
 
@@ -49,6 +50,24 @@ both wait on the page.
 
 **Gỡ khỏi xưởng** lets a repository go: a downloaded copy is deleted on the factory's machine, your own folder never. Files copied into
 each job, library installs and cleaning up copies are in the Soot app; the page has a button that opens them.
+
+## Documents
+
+**Tài liệu** is the second page of the tab. It shows the collections of the machine's shared
+[data pool](../data-pool/README.md) that the serving Soot may read, and the owner writes there.
+
+- **A question with no answer.** What a customer asked and no document says goes to the
+  [librarian](../librarian/README.md), which looks it up in the sources and asks the team that builds the product. What neither
+  could tell it leaves here with `document_ask`, once a subject, with how often it was asked. **Viết câu trả lời** makes
+  the document and closes the question. While one is open, the card of the watch says so.
+- **Write, or take a web page.** A text of up to 12 KB, one subject each, or an address whose text is fetched and can be
+  fetched again. Saved is read at once by every assistant that reads the collection; the page says whether customers hear it.
+- **Try it.** The search takes a customer's own words and ranks as the assistants' search does.
+- **Two people at once.** A save over a document somebody changed meanwhile is refused and the text stays in the form.
+- **Chat khách** ([live-chat](../live-chat/README.md)) has a link here: `soot://miniapp/documents`.
+
+To set up: allow the plugin the key `DATA_POOL` (the machine's own pool; nothing is typed), and give the Soot that serves the
+page write on the collections the owner edits. Only the page writes: a model is refused by `documents_action`.
 
 ## Git and release settings
 

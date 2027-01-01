@@ -56,10 +56,10 @@ test('General is the 2agent template, every plugin fetched from Forge and no 2bu
   // Image generation needs a local diffusion model many hosts (a server
   // above all) cannot run: installed for an owner to turn on, never selected.
   assert.ok(preset.install.includes('image-gen') && !preset.plugins.includes('image-gen'));
-  // The data pool is on by default: both plugins are installed, and the host's data_pool block (not General's plugin list) attaches the read tools.
+  // The data pool is on by default: the plugin is installed, and the host's data_pool block (not General's plugin list) attaches the read tools.
   // The Lead manages the pool on this machine, so it alone selects the write and manage tools.
-  assert.ok(['data-pool', 'data-pool-console'].every(id => preset.install.includes(id) && !preset.plugins.includes(id)));
-  assert.ok(preset.app.plugins.includes('data-pool') && !preset.app.plugins.includes('data-pool-console'));
+  assert.ok(preset.install.includes('data-pool') && !preset.plugins.includes('data-pool'));
+  assert.ok(preset.app.plugins.includes('data-pool'));
   // A first team that answers customers needs no install: the plugin is there, and no Soot selects it until a team does.
   assert.ok(preset.install.includes('live-chat') && !preset.plugins.includes('live-chat') && !preset.app.plugins.includes('live-chat'));
   // A new machine can add a Telegram or Discord bot from the app's form; the adapter plugin gives no Soot anything.
