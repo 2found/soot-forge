@@ -5,6 +5,10 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+## 0.52.5 — 2027-01-01
+
+- product, librarian: a question left for the owner on Tài liệu goes away when the assistant finds and writes the answer itself (`document_ask` with `ref` and `document`).
+
 ## 0.52.4 — 2027-01-01
 
 - live-chat: a customer who is already in the chat is no longer sent to an e-mail address a help page names.

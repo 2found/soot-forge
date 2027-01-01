@@ -72,6 +72,17 @@ test('only the page writes, a key is never kept, and a wrong address is refused'
   assert.equal(one.run.secret_env, undefined); // asking needs no access to the documents
 });
 
+test('a question whose answer an assistant found leaves the page, and names the document', async () => {
+  const w = two();
+  await w.tool('document_ask', { topic: 'Đổi tên', question: 'Đổi tên ở đâu?' });
+  assert.equal(await w.code(w.tool('document_ask', { ref: 'D-1' })), 'invalid_request');
+  assert.equal(await w.code(w.tool('document_ask', { ref: 'D-9', document: 'help/doi-ten' })), 'not_found');
+  assert.equal(await w.code(w.tool('document_ask', { question: 'x' })), 'invalid_request');
+  assert.deepEqual(await w.tool('document_ask', { ref: 'D-1', document: 'help/doi-ten' }), { ref: 'D-1', state: 'answered' });
+  assert.deepEqual(w.store.data.document_asks.map(a => [a.state, a.document]), [['answered', 'help/doi-ten']]);
+  assert.doesNotMatch((await page(w)).body.textContent, /chưa có câu trả lời/);
+});
+
 test('an open question is on the card of the watch, with the way to the page', async () => {
   const w = two();
   await w.tool('document_ask', { topic: 'Dùng thử', question: 'Mấy ngày?' });

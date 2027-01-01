@@ -1178,12 +1178,19 @@
             "type": "string",
             "maxLength": 600,
             "description": "Where you looked and what you found, one or two sentences."
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Only to take a question off the page that a document answers by now: its D- number, with document."
+          },
+          "document": {
+            "type": "string",
+            "maxLength": 130,
+            "description": "With ref: <collection>/<id> of the document that answers it."
           }
         },
-        "required": [
-          "topic",
-          "question"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "run": {

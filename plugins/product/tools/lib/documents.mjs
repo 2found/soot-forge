@@ -118,6 +118,7 @@ const OPS = {
 async function close(store, ref, set) {
   const row = await store.one('document_asks', [eq('ref', String(ref))]);
   if (row?.state === 'open') await store.update('document_asks', row.id, set);
+  return Boolean(row);
 }
 
 export async function documents_action(input, deps) {
@@ -127,11 +128,16 @@ export async function documents_action(input, deps) {
 }
 
 // ---------- what is missing ----------
-/** One subject is one question: the same one again only counts. */
-export async function document_ask({ topic, question, pool, checked }, { store, now }) {
+/** One subject is one question: the same one again only counts. With ref and document, a question somebody found the answer to since. */
+export async function document_ask({ topic, question, pool, checked, ref, document }, { store, now }) {
+  if (ref || document) {
+    const at = /^([^/]+)\/([^/]+)$/.exec(document ?? '') ?? fail('invalid_request', 'document is <collection>/<id>, the document that answers the question now.');
+    if (!await close(store, ref, { state: 'answered', document: `${idOf(at[1])}/${idOf(at[2])}`, ended_at: iso(now) })) fail('not_found', 'No question has this ref.');
+    return { ref, state: 'answered' };
+  }
   const about = textOf(topic, 160, 'topic') ?? fail('invalid_request', 'topic is missing.'), key = fold(about), asked = { asked_at: iso(now), question: textOf(question, 600, 'question') ?? about, checked: textOf(checked, 600, 'checked') };
   const had = (await openAsks(store)).find(a => fold(a.topic) === key);
   if (had) { await store.update('document_asks', had.id, { times: (had.times ?? 1) + 1, asked_at: asked.asked_at }); return { ref: had.ref, state: 'open', times: (had.times ?? 1) + 1 }; }
-  const ref = await insertNumbered(store, 'document_asks', 'D', { topic: about, ...asked, pool: pool ? idOf(pool) : null, times: 1, state: 'open' });
-  return { ref, state: 'open', says: 'It waits on the Tài liệu page for the owner. What they write there is in the collection at once.' };
+  const given = await insertNumbered(store, 'document_asks', 'D', { topic: about, ...asked, pool: pool ? idOf(pool) : null, times: 1, state: 'open' });
+  return { ref: given, state: 'open', says: 'It waits on the Tài liệu page for the owner. What they write there is in the collection at once.' };
 }

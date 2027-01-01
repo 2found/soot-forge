@@ -102,7 +102,8 @@ write an opinion, a guess, a roadmap promise or "probably".
 With `document_ask`, leave the question there instead of a card: `topic`, the question as customers
 ask it without anything about them, `pool`, and `checked`, where you looked. It waits on the owner's
 page Tài liệu, where their answer is a document at once. Mark the task `blocked` with the `D-` number
-it returned; on the next sweep, when the pool answers it, close the task. Without that tool, ask (`ask`, one question, two to four options when the answers are few) only when the
+it returned; on the next sweep, when the pool answers it, close the task. You find and write the answer yourself
+later: `document_ask` with `ref` and `document` takes the question off the page. Without that tool, ask (`ask`, one question, two to four options when the answers are few) only when the
 sources are missing, disagree, or the fact is a decision nobody has published (a
 price not yet announced, a policy exception). Say what you checked and what the
 choice changes. Mark the task `blocked` with a note. An answered question becomes the
