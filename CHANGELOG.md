@@ -3,7 +3,7 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
-## Unreleased
+## 0.56.0 — 2027-01-02
 
 - **New plugin: ideas.** A ledger for a team that looks for what to sell. Each idea has its buyer, its proof, a last day and an AI limit; at
   the limit it stops, and only you can give it more. A payment is written after you saw it. An idea that sold is handed to a team that runs it
