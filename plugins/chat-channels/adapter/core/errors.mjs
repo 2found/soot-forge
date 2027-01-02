@@ -36,6 +36,9 @@ export class PlatformError extends Error {
 const NOT_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
 export const notSent = error => NOT_SENT.has(error?.cause?.code ?? error?.code);
 
+// A platform that stops answering is given up after `ms`, never waited for.
+export const within = (ms, signal) => signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms);
+
 // Logs carry codes and ids only: never message text, tokens or platform payloads.
 export function makeLogger(stream = process.stderr) {
   return (event, fields = {}) => {

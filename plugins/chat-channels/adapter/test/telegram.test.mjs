@@ -33,7 +33,8 @@ test('T1 happy path: pair by /start code, message, reply delivered and acked', a
   const status = runtime.callsTo('/v1/channel/status').map(call => call.body);
   assert.deepEqual(status[0], {state: 'connecting', adapter_version: VERSION});
   assert.deepEqual(status[1], {state: 'connected', adapter_version: VERSION,
-    platform_account: {id: String(BOT), username: 'shop_dau_moi_bot', display_name: 'Đầu mối của Shop'}});
+    platform_account: {id: String(BOT), username: 'shop_dau_moi_bot', display_name: 'Đầu mối của Shop'},
+    links: {dm: 'https://t.me/shop_dau_moi_bot?start={code}', group: 'https://t.me/shop_dau_moi_bot?startgroup={code}'}});
   const claim = runtime.callsTo('/v1/channel/pairings/claim')[0].body;
   assert.deepEqual(claim, {request_id: `tg:${BOT}:u:500100`, sender: {id: '123456789', name: 'Lan Nguyễn', username: 'lan_ng'},
     chat: {id: '123456789', kind: 'dm'}, code: 'K7QM-4XPA'});

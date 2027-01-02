@@ -1,31 +1,10 @@
 // Outbox text → platform message. Input is the CommonMark
-// subset the Soot writes; everything else is escaped. Messages are never split: an
-// over-long one is cut at a paragraph or sentence and ends with copy.truncated.
-
-export const LIMITS = {telegram: 4096, discord: 2000};
-
-const escHTML = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const escAttr = text => escHTML(text).replace(/"/g, '&quot;');
-
-export const FORMATS = {
-  telegram: {
-    text: escHTML,
-    bold: inner => `<b>${inner}</b>`,
-    italic: inner => `<i>${inner}</i>`,
-    code: text => `<code>${escHTML(text)}</code>`,
-    pre: text => `<pre>${escHTML(text)}</pre>`,
-    link: (label, url) => `<a href="${escAttr(url)}">${escHTML(label)}</a>`,
-  },
-  discord: {
-    // Backslash-escape markdown and mention syntax; line-start markers are handled per line.
-    text: text => text.replace(/[\\*_~`|<>[\]]/g, '\\$&'),
-    bold: inner => `**${inner}**`,
-    italic: inner => `_${inner}_`,
-    code: text => `\`${text.replace(/`/g, 'ˋ')}\``,
-    pre: text => '```\n' + text.replace(/```/g, 'ˋˋˋ') + '\n```',
-    link: (label, url) => `[${label.replace(/[\\[\]]/g, '\\$&')}](<${url.replace(/[<>\s]/g, encodeURIComponent)}>)`,
-  },
-};
+// subset the Soot writes; everything else is escaped. What a Soot says is never
+// cut short: it goes out as several messages, split between paragraphs, else
+// sentences. A card is one message, cut when it must be, ending with copy.truncated.
+//
+// `platform` is {style, limit}: style has text, bold, italic, code, pre,
+// link(label, url) and, where a line may begin with a marker, line(rendered).
 
 // Paragraph / fenced-code blocks.
 export function parseBlocks(markdown) {
@@ -81,8 +60,7 @@ function renderLine(line, fmt, links) {
   const bullet = line.match(/^\s*[-*]\s+(.*)$/);
   if (bullet) return '• ' + renderInline(bullet[1], fmt, links);
   const rendered = renderInline(line, fmt, links);
-  // Discord treats these at line start as heading/quote/list markers.
-  return fmt === FORMATS.discord ? rendered.replace(/^(\s*)([#>-])/, '$1\\$2') : rendered;
+  return fmt.line ? fmt.line(rendered) : rendered;
 }
 
 export function renderBlocks(blocks, fmt, links) {
@@ -140,8 +118,7 @@ function hardCut(block, fits) {
 // Renders an outbox item for `platform`. Returns {text, buttons} where buttons are
 // [{label, style?, token}|{label, style?, url}] in display order.
 export function renderItem(item, {platform, copy = {}}) {
-  const fmt = FORMATS[platform];
-  const limit = LIMITS[platform];
+  const fmt = platform.style, limit = platform.limit;
   const links = Array.isArray(item.links) ? item.links : [];
   const blocks = parseBlocks(item.text);
   const attention = item.kind === 'attention' ? item.attention ?? {} : null;
@@ -171,5 +148,45 @@ export function renderItem(item, {platform, copy = {}}) {
   return {text: renderBlocks(kept, fmt, links) + suffix + tail, buttons};
 }
 
+// A very long answer stops here; the last message says that there is more.
+const MOST_PARTS = 10;
+
+// The messages one item is posted as, in order; the buttons go under the last.
+export function renderParts(item, options) {
+  const one = renderItem(item, options);
+  const fmt = options.platform.style, limit = options.platform.limit;
+  const links = Array.isArray(item.links) ? item.links : [];
+  const whole = renderBlocks(parseBlocks(item.text), fmt, links);
+  if (item.kind === 'attention' || whole.length <= limit) return [one];
+  const parts = [], rest = parseBlocks(item.text);
+  let kept = [];
+  const text = blocks => renderBlocks(blocks, fmt, links);
+  const close = () => { if (kept.length) parts.push({text: text(kept), buttons: []}); kept = []; };
+  while (rest.length && parts.length < MOST_PARTS - 1) {
+    const block = rest[0], fits = piece => text([...kept, piece]).length <= limit;
+    if (fits(block)) { kept.push(rest.shift()); continue; }
+    if (kept.length) { close(); continue; }
+    const piece = partial(block, fits) ?? hardCut(block, fits);
+    if (!piece) break;
+    kept.push(piece);
+    close();
+    const left = after(block, piece);
+    if (left) rest[0] = left; else rest.shift();
+  }
+  close();
+  if (rest.length) parts.push(renderItem({...item, text: source(rest)}, options));
+  return parts;
+}
+
+// What is left of a block once `piece` was taken from its beginning.
+function after(block, piece) {
+  const whole = block.lines.join('\n'), taken = piece.lines.join('\n');
+  const at = whole.startsWith(taken) ? taken.length : block.lines.join(' ').startsWith(taken) ? taken.length : whole.length;
+  const text = whole.slice(at).replace(/^\s+/, '');
+  return text ? {type: block.type, lines: text.split('\n')} : null;
+}
+
+const source = blocks => blocks.map(block => block.type === 'code' ? '```\n' + block.lines.join('\n') + '\n```' : block.lines.join('\n')).join('\n\n');
+
 // Host sentences (reply, notice, toast, copy.*) are plain text.
-export const plainText = (text, platform) => FORMATS[platform].text(String(text ?? ''));
+export const plainText = (text, platform) => platform.style.text(String(text ?? ''));

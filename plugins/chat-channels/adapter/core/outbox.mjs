@@ -4,7 +4,7 @@
 import {ChannelError, isRunEvent} from './link.js';
 import {exitOf} from './client.mjs';
 import {PlatformError, sleep} from './errors.mjs';
-import {renderItem} from './render.mjs';
+import {renderItem, renderParts} from './render.mjs';
 import {wordItem} from './words.mjs';
 
 const KNOWN = new Set(['reply', 'attention', 'attention_resolved', 'brief', 'notice', 'retract']);
@@ -27,8 +27,8 @@ function refusedOutsideDM(item) {
 
 export class Outbox {
   // platform: {name, send(chat, text, {buttons, replyTo}) → id, edit(chat, id, text) → id}
-  constructor({link, journal, platform, getSession, log = () => {}, onHealth = () => {}, wait = seconds => sleep(seconds * 1000)}) {
-    Object.assign(this, {link, journal, platform, getSession, log, onHealth, wait});
+  constructor({link, journal, platform, getSession, typing = null, log = () => {}, onHealth = () => {}, wait = seconds => sleep(seconds * 1000)}) {
+    Object.assign(this, {link, journal, platform, getSession, typing, log, onHealth, wait});
     this.queues = new Map();
     this.acks = new Set();
     this.stopping = false;
@@ -65,8 +65,9 @@ export class Outbox {
     if (refusedOutsideDM(item)) return {status: 'skipped'};
     const journaled = this.journal.delivered(receipt);
     if (journaled) return {status: 'delivered', platform_message_ids: journaled};
+    const inPlace = item.kind === 'attention_resolved' || item.kind === 'retract';
     let rendered;
-    try { rendered = renderItem(wordItem(item, this.getSession()), {platform: this.platform.name, copy: this.getSession()?.copy}); }
+    try { rendered = (inPlace ? renderItem : renderParts)(wordItem(item, this.getSession()), {platform: this.platform, copy: this.getSession()?.copy}); }
     catch (error) {
       // A malformed item would crash the adapter on every redelivery: give it up.
       this.log('outbox_render_failed', {receipt_id: receipt, kind: item.kind, name: error?.name});
@@ -74,9 +75,7 @@ export class Outbox {
     }
     let ids;
     try {
-      ids = item.kind === 'attention_resolved' ? await this.resolve(item, rendered) : item.kind === 'retract' ? await this.retract(item, rendered) : [await this.patiently(() => this.platform.send(item.chat, rendered.text, {
-        buttons: rendered.buttons, replyTo: item.in_reply_to?.platform_message_id ?? null,
-      }))];
+      ids = item.kind === 'attention_resolved' ? await this.resolve(item, rendered) : item.kind === 'retract' ? await this.retract(item, rendered) : await this.post(item, rendered);
     } catch (error) {
       if (!(error instanceof PlatformError) || error.tokenInvalid) throw error;
       this.onHealth('degraded', error.code, error.reason);
@@ -89,6 +88,19 @@ export class Outbox {
     this.journal.recordDelivery(receipt, item.chat.id, ids);
     this.onHealth('connected');
     return {status: 'delivered', platform_message_ids: ids.map(String)};
+  }
+
+  // Each message of an item once: what a try before this one posted stays.
+  async post(item, parts) {
+    this.typing?.stop(item.chat);
+    const ids = [...this.journal.posted(item.receipt_id)];
+    for (const part of parts.slice(ids.length)) {
+      ids.push(String(await this.patiently(() => this.platform.send(item.chat, part.text, {
+        buttons: part.buttons, replyTo: ids.length ? null : item.in_reply_to?.platform_message_id ?? null,
+      }))));
+      if (ids.length < parts.length) this.journal.recordDelivery(item.receipt_id, item.chat.id, ids, {partial: true});
+    }
+    return ids;
   }
 
   // One platform call, made again after the wait a 429 names. Only this chat waits.

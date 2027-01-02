@@ -3,7 +3,8 @@
 //
 // An event is {requestID, sender, chat, addressed, messageID, text, attachment, pictures,
 // command: null|'new'|'start', payload, button, replyToMessageID}, or
-// {requestID, chat, left: true} when the bot left or was removed from a chat. The
+// {requestID, chat, left: true} when the bot left or was removed from a chat, or
+// {requestID, chat, movedTo} when the platform gave the chat another id. The
 // platform supplies `ops`: say(chat, formatted, {replyTo}), sayPrivately(event, formatted),
 // deleteMessage(chat, messageID) → boolean, toast(event, text|null),
 // memberCount(chat) → integer|null. The platform downloads a picture with
@@ -24,7 +25,9 @@ function matches(pattern, text) {
 }
 
 export class Inbound {
-  constructor({client, journal, platform, getSession, ops, log = () => {}}) {
+  constructor({client, journal, platform, getSession, ops, typing = null, log = () => {}}) {
+    this.typing = typing;
+    this.claimed = new Set();   // groups named since the session began that the host listens to
     this.client = client;
     this.journal = journal;
     this.platform = platform;
@@ -38,8 +41,8 @@ export class Inbound {
   // Handles one platform update end to end. The request id is journaled only after
   // the host gave a final answer; a crash before that re-sends with the same id.
   async handle(event) {
-    if (event.left) {
-      const outcome = await this.left(event);
+    if (event.left || event.movedTo) {
+      const outcome = event.left ? await this.left(event) : await this.moved(event);
       this.log('inbound', {request_id: event.requestID, outcome});
       return outcome;
     }
@@ -68,7 +71,7 @@ export class Inbound {
     // Unaddressed group/guild messages never leave the adapter; an
     // owner chat claim is a command, so it counts as addressed.
     const claim = this.claimCode(event);
-    if (!event.addressed && event.chat.kind !== 'dm' && claim === null) return 'dropped';
+    if (!event.addressed && event.chat.kind !== 'dm' && claim === null) return this.listens(event.chat) ? this.overheard(event) : 'dropped';
     if (event.button) return this.answer(event);
     if (claim !== null) return this.claim(event, claim);
 
@@ -145,7 +148,10 @@ export class Inbound {
     const receipt = event.replyToMessageID ? this.journal.receiptFor(event.chat.id, event.replyToMessageID) : null;
     if (receipt) body.reply_to = {receipt_id: receipt};
     const result = await this.client.post('/v1/channel/messages', body);
-    if (result.status === 200 || result.status === 202) return result.body.duplicate ? 'message_duplicate' : 'message_accepted';
+    if (result.status === 200 || result.status === 202) {
+      if (!result.body.duplicate) this.typing?.start(event.chat);
+      return result.body.duplicate ? 'message_duplicate' : 'message_accepted';
+    }
     if (result.status === 413) await this.reply(event, images.length ? say(this.getSession(), 'images_too_many') : this.copy.too_long);
     else if (result.status === 422 && result.body.code === 'images_refused') await this.reply(event, this.copy.attachment_refused);
     else if (result.status === 422 && result.body.code === 'invalid_request' && images.length) await this.reply(event, say(this.getSession(), 'image_unreadable'));
@@ -190,6 +196,7 @@ export class Inbound {
       request_id: event.requestID, sender: event.sender, chat: await this.placeChat(event.chat), code,
     }, {retryRateLimit: false});
     await this.reply(event, body.reply);
+    if (status === 200 && body.place?.listen) this.claimed.add(event.chat.id);
     if (status === 200) return body.duplicate ? 'owner_chat_duplicate' : 'owner_chat';
     return body.code || `claim_${status}`;
   }
@@ -199,6 +206,26 @@ export class Inbound {
   async left(event) {
     const {status, body} = await this.client.post('/v1/channel/places/left', {request_id: event.requestID, chat: event.chat});
     return status === 200 ? 'left' : body.code || `left_${status}`;
+  }
+
+  // Applied on every call too. A host from before this route has nothing to follow.
+  async moved(event) {
+    if (this.claimed.delete(event.chat.id)) this.claimed.add(event.movedTo);
+    const {status, body} = await this.client.post('/v1/channel/places/moved', {request_id: event.requestID, chat: event.chat, to: event.movedTo});
+    return status === 200 ? 'moved' : body.code || `moved_${status}`;
+  }
+
+  // A group the host names (session.places.listen) is a room of people: what does
+  // not call the bot is passed on as such, and answered with nothing at all.
+  listens(chat) { return this.claimed.has(chat.id) || (this.getSession()?.places?.listen ?? []).includes(chat.id); }
+
+  async overheard(event) {
+    const text = (event.text ?? '').trim();
+    if (!text || event.command || detectSecret(text) || Buffer.byteLength(text) > (this.getSession()?.limits?.text_bytes ?? 16384)) return 'dropped';
+    const {status, body} = await this.client.post('/v1/channel/messages', {
+      request_id: event.requestID, sender: event.sender, chat: event.chat, platform_message_id: String(event.messageID), text, addressed: false,
+    });
+    return status === 202 ? 'overheard' : body.code || `overheard_${status}`;
   }
 
   // The chat as sent on admission and claim, with the member count when the

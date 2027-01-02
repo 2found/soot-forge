@@ -1,15 +1,34 @@
 // Telegram Bot API side: getUpdates long polling, HTML messages, inline keyboards.
-import {PlatformError, notSent, backoff, sleep} from '../core/errors.mjs';
+import {PlatformError, notSent, backoff, sleep, within} from '../core/errors.mjs';
+import {Lanes} from '../core/lanes.mjs';
 import {PICTURE_BYTES, PICTURE_MIME, download} from '../core/pictures.mjs';
 
+const CALL_MS = 30_000, FILE_MS = 60_000;
+const THREADS_KEPT = 1000;
 const CONFLICT_BACKOFF_MAX = 5 * 60_000;
 const MEMBER_COUNT_TTL_MS = 10 * 60_000;
 const GONE = new Set(['left', 'kicked']);
 const ATTACHMENTS = ['photo', 'document', 'sticker', 'voice', 'video', 'audio', 'animation', 'video_note'];
 
+const escHTML = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export const style = {
+  text: escHTML,
+  bold: inner => `<b>${inner}</b>`,
+  italic: inner => `<i>${inner}</i>`,
+  code: text => `<code>${escHTML(text)}</code>`,
+  pre: text => `<pre>${escHTML(text)}</pre>`,
+  link: (label, url) => `<a href="${escHTML(url).replace(/"/g, '&quot;')}">${escHTML(label)}</a>`,
+};
+const plainOf = html => html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
 export class Telegram {
   constructor({token, apiBase = 'https://api.telegram.org', fetch = globalThis.fetch, log = () => {}, pollTimeout = 25, backoffBase = 1000}) {
     this.name = 'telegram';
+    this.limit = 4096;
+    this.style = style;
+    this.movedTo = new Map();        // old chat id → the id Telegram gave it since
+    this.threads = new Map();        // chat + message id → forum topic
     this.token = token;
     this.apiBase = apiBase.replace(/\/+$/, '');
     this.fetch = fetch;
@@ -24,9 +43,10 @@ export class Telegram {
     let response, body;
     try {
       response = await this.fetch(`${this.apiBase}/bot${this.token}/${method}`, {
-        method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(params), signal,
+        method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(params),
+        signal: within(method === 'getUpdates' ? this.pollTimeout * 1000 + CALL_MS : CALL_MS, signal),
       });
-      body = await response.json().catch(() => null);
+      body = await response.json().catch(error => { if (error?.name === 'SyntaxError') return null; throw error; });
     } catch (error) {
       if (signal?.aborted) throw error;
       // A message whose answer was lost may be in the chat already.
@@ -43,6 +63,8 @@ export class Telegram {
     if (status >= 500) throw new PlatformError(`telegram_${status}`, {retryable: true, reason: 'platform_unreachable'});
     if (description.includes('message is not modified')) throw new PlatformError('telegram_not_modified');
     if (status === 403) throw new PlatformError('telegram_403_blocked');
+    if (body?.parameters?.migrate_to_chat_id) throw Object.assign(new PlatformError('telegram_moved'), {movedTo: String(body.parameters.migrate_to_chat_id)});
+    if (description.includes("can't parse entities")) throw new PlatformError('telegram_bad_markup');
     const editGone = description.includes('message to edit not found') || description.includes("can't be edited");
     throw new PlatformError(`telegram_${status}`, {editGone});
   }
@@ -51,6 +73,11 @@ export class Telegram {
     const me = await this.call('getMe');
     this.me = me;
     return {id: String(me.id), username: me.username, display_name: me.first_name};
+  }
+
+  links() {
+    const bot = this.me?.username;
+    return bot ? {dm: `https://t.me/${bot}?start={code}`, group: `https://t.me/${bot}?startgroup={code}`} : null;
   }
 
   // Telegram update → inbound event, or null.
@@ -73,9 +100,17 @@ export class Telegram {
       };
     }
     const message = update.message;
-    if (!message || message.from?.is_bot) return null;
+    if (!message) return null;
     const chat = chatOf(message.chat);
     if (!chat) return null;
+    // A group that grows gets another id; everything about it follows.
+    if (message.migrate_to_chat_id) {
+      const movedTo = String(message.migrate_to_chat_id);
+      this.movedTo.set(chat.id, movedTo);
+      return {requestID: `tg:${me.id}:u:${update.update_id}`, chat, movedTo};
+    }
+    if (message.from?.is_bot) return null;
+    if (message.is_topic_message && message.message_thread_id) this.inThread(chat.id, message.message_id, message.message_thread_id);
     let text = message.text ?? message.caption ?? '';
     const entities = message.entities ?? message.caption_entities ?? [];
     const username = (me.username ?? '').toLowerCase();
@@ -91,8 +126,8 @@ export class Telegram {
         if (target && target.toLowerCase() !== username) foreign = true;
         else {
           if (target) addressed = true;
-          // `/owner@<bot> CODE` is matched as `/owner CODE`.
-          if (target && name.toLowerCase() === 'owner') strip.push({offset: entity.offset + 1 + name.length, length: target.length + 1});
+          // `/owner@<bot> CODE` is matched as `/owner CODE`, /start alike.
+          if (target && ['owner', 'start'].includes(name.toLowerCase())) strip.push({offset: entity.offset + 1 + name.length, length: target.length + 1});
           if (name === 'start' || name === 'new') {
             command = name;
             payload = text.slice(entity.length).trim();
@@ -123,8 +158,13 @@ export class Telegram {
     return download(picture, async ref => {
       const file = await this.call('getFile', {file_id: ref});
       if (!file?.file_path) return null;
-      return this.fetch(`${this.apiBase}/file/bot${this.token}/${file.file_path}`);
+      return this.fetch(`${this.apiBase}/file/bot${this.token}/${file.file_path}`, {signal: within(FILE_MS)});
     });
+  }
+
+  inThread(chatID, messageID, thread) {
+    this.threads.set(`${chatID} ${messageID}`, thread);
+    if (this.threads.size > THREADS_KEPT) this.threads.delete(this.threads.keys().next().value);
   }
 
   // Long polling. The offset moves past an update only after the inbound pipeline
@@ -150,15 +190,22 @@ export class Telegram {
         await sleep(Math.max(error.retryAfter * 1000, backoff(attempt++, this.backoffBase, max)), signal);
         continue;
       }
-      for (const update of updates) {
+      // Chats run beside each other; the offset moves past what is done with nothing
+      // open before it, so a crash re-reads exactly the rest.
+      const lanes = new Lanes(), open = updates.map(update => update.update_id);
+      const settled = new Set();
+      await Promise.all(updates.map(update => {
         const event = this.eventFromUpdate(update);
-        if (event?.chat || event?.callbackID) {
-          if (event.chat) await inbound.handleSafely(event);
-          else await this.toast(event, null).catch(() => {});
-        }
-        journal.setOffset(update.update_id + 1);
-        if (signal.aborted) return;
-      }
+        return lanes.run(event?.chat?.id ?? '', async () => {
+          if (signal.aborted) return;
+          if (event?.chat) await inbound.handleSafely(event);
+          else if (event?.callbackID) await this.toast(event, null).catch(() => {});
+          settled.add(update.update_id);
+          let last = null;
+          while (settled.has(open[0])) last = open.shift();
+          if (last !== null) journal.setOffset(last + 1);
+        });
+      }));
     }
   }
 
@@ -168,13 +215,33 @@ export class Telegram {
     if (buttons.length) params.reply_markup = {inline_keyboard: buttons.map(button => [button.token
       ? {text: button.label, callback_data: button.token} : {text: button.label, url: button.url}])};
     if (replyTo) params.reply_parameters = {message_id: Number(replyTo), allow_sending_without_reply: true};
-    const message = await this.call('sendMessage', params);
+    const thread = replyTo && this.threads.get(`${chat.id} ${replyTo}`);
+    if (thread) params.message_thread_id = thread;
+    const message = await this.written('sendMessage', params);
     return String(message.message_id);
+  }
+
+  typing(chat) { return this.call('sendChatAction', {chat_id: this.movedTo.get(chat.id) ?? chat.id, action: 'typing'}); }
+
+  // A call that writes text: to where the chat is now, and without the markup
+  // when Telegram cannot read it, since words without bold beat no words.
+  async written(method, params) {
+    params = {...params, chat_id: this.movedTo.get(params.chat_id) ?? params.chat_id};
+    try { return await this.call(method, params); }
+    catch (error) {
+      if (error.movedTo) {
+        this.movedTo.set(params.chat_id, error.movedTo);
+        return this.call(method, {...params, chat_id: error.movedTo});
+      }
+      if (error.code !== 'telegram_bad_markup') throw error;
+      const {parse_mode: _, ...plain} = params;
+      return this.call(method, {...plain, text: plainOf(params.text)});
+    }
   }
 
   async edit(chat, messageID, text) {
     try {
-      await this.call('editMessageText', {
+      await this.written('editMessageText', {
         chat_id: chat.id, message_id: Number(messageID), text, parse_mode: 'HTML',
         link_preview_options: {is_disabled: true}, reply_markup: {inline_keyboard: []},
       });
