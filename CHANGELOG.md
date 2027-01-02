@@ -3,7 +3,7 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
-## Unreleased
+## 0.57.0 — 2027-01-02
 
 - **small-business: how the business stands, on the app's first page.** Each team's row says its leading number with the change, and how many goals
   are behind, before you open the team. A Soot app that does not show such a line yet stays as it was.
