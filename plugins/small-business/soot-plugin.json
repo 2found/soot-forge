@@ -98,6 +98,7 @@
         "goal_update",
         "goal_checkin",
         "overview_view",
+        "headline",
         "overview_action",
         "business_get",
         "board_read",
@@ -132,6 +133,7 @@
         "review",
         "handoff_events_apply",
         "overview_view",
+        "headline",
         "overview_action",
         "business_get",
         "board_read",
@@ -157,6 +159,7 @@
         "goal_get",
         "goal_checkin",
         "overview_view",
+        "headline",
         "overview_action",
         "board_read",
         "flow_get",
@@ -2274,12 +2277,36 @@
         "args": [
           "tools/sb.mjs",
           "overview_view",
+        "headline",
           "NORTH_STAR=${user_config.NORTH_STAR}"
         ],
         "stdin": "context",
         "mode": "read",
         "timeout": "30s",
         "max_output_bytes": 262144
+      }
+    },
+    {
+      "name": "headline",
+      "title": "Đọc dòng tóm tắt kinh doanh",
+      "description": "The business in one line for the app's first page: the leading number of the newest period with its change, and how many goals are behind. Read from this plugin's own tables. For a question about the business read overview_view or board_read.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/sb.mjs",
+          "headline",
+          "NORTH_STAR=${user_config.NORTH_STAR}"
+        ],
+        "stdin": "context",
+        "mode": "read",
+        "timeout": "30s",
+        "max_output_bytes": 4096
       }
     },
     {
@@ -3173,11 +3200,18 @@
         },
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>",
         "access": "operator",
+        "provides": [
+          "headline"
+        ],
         "data": {
           "queries": {
             "view": {
               "source": "tool",
               "tool": "overview_view"
+            },
+            "headline": {
+              "source": "tool",
+              "tool": "headline"
             }
           },
           "actions": {
