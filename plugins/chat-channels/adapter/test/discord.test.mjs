@@ -142,7 +142,7 @@ test('D4: blocked → nothing sent; a secret in a DM is warned about (Discord ca
   assert.equal(await adapter.stop(), 0);
 });
 
-test('D2: resolved edits drop the buttons; a long reply is cut to 2000 with the app link', async t => {
+test('D2: resolved edits drop the buttons; a long reply goes out whole in messages of at most 2000', async t => {
   const {runtime, discord} = await setup(t);
   const adapter = startAdapter({platform: 'discord', runtime, discord});
   await ready(discord, runtime);
@@ -152,9 +152,9 @@ test('D2: resolved edits drop the buttons; a long reply is cut to 2000 with the 
   const edit = discord.callsMatching('PATCH', /^\/channels\//)[0];
   assert.equal(edit.path, `/channels/${DM}/messages/8812`);
   assert.deepEqual(edit.body.components, []);
-  const long = discord.callsMatching('POST', /^\/channels\/\d+\/messages$/)[0].body.content;
-  assert.ok(long.length <= 2000);
-  assert.match(long, /https:\/\/app\.shop\.example\/chat\/c\/9f3a1c7e2b/);
+  const parts = discord.callsMatching('POST', /^\/channels\/\d+\/messages$/).map(call => call.body.content);
+  assert.ok(parts.length > 1 && parts.every(part => part.length <= 2000));
+  assert.equal(parts.join(' ').trim(), 'Hôm qua đội làm 12 việc. '.repeat(200).trim());
   assert.equal(await adapter.stop(), 0);
 });
 
@@ -166,7 +166,9 @@ test('Gateway close 4004/4014/4011/4012 → the status reason + exit 78', async 
     discord.last.close(code);
     assert.equal(await adapter.done, 78);
     assert.deepEqual(runtime.callsTo('/v1/channel/status').at(-1).body, {...exchange('status', `status: ${name}`).request.body,
-      adapter_version: VERSION, platform_account: {id: BOT, username: 'dau-moi', display_name: 'Đầu mối'}}, `close ${code}`);
+      adapter_version: VERSION, platform_account: {id: BOT, username: 'dau-moi', display_name: 'Đầu mối'},
+      links: runtime.callsTo('/v1/channel/status').at(-1).body.links}, `close ${code}`);
+    assert.match(runtime.callsTo('/v1/channel/status').at(-1).body.links.invite, /^https:\/\/discord\.com\/oauth2\/authorize\?client_id=\d+&/);
   }
   const {runtime, discord} = await setup(t);
   assert.equal(await startAdapter({platform: 'discord', runtime, discord: {...discord, token: 'wrong'}}).done, 78);

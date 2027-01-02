@@ -5,6 +5,7 @@ import {mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const TTL_MS = 7 * 24 * 3600 * 1000;
+const PRUNE_MS = 3600 * 1000;
 const FILE = 'journal.json';
 
 export class Journal {
@@ -18,16 +19,26 @@ export class Journal {
       if (loaded?.v === 1) Object.assign(this.state, loaded);
     } catch {}
     this.prune();
+    // chat + message id → receipt, rebuilt from the file: a reply names one on every message.
+    this.byMessage = new Map();
+    for (const [id, entry] of Object.entries(this.state.receipts)) this.index(id, entry);
   }
 
+  index(receiptID, entry) { for (const id of entry.ids) this.byMessage.set(`${entry.chat} ${id}`, receiptID); }
+
   prune() {
-    const floor = this.now() - TTL_MS;
+    this.pruned = this.now();
+    const floor = this.pruned - TTL_MS;
     for (const [id, at] of Object.entries(this.state.inbound)) if (at < floor) delete this.state.inbound[id];
-    for (const [id, entry] of Object.entries(this.state.receipts)) if (entry.at < floor) delete this.state.receipts[id];
+    for (const [id, entry] of Object.entries(this.state.receipts)) if (entry.at < floor) {
+      delete this.state.receipts[id];
+      for (const message of entry.ids) this.byMessage?.delete(`${entry.chat} ${message}`);
+    }
   }
 
   // Atomic replace: a crash leaves either the old or the new journal, never half of one.
   save() {
+    if (this.now() - this.pruned > PRUNE_MS) this.prune();
     const path = join(this.dir, FILE);
     const temp = `${path}.${process.pid}.tmp`;
     writeFileSync(temp, JSON.stringify(this.state), {mode: 0o600});
@@ -40,17 +51,21 @@ export class Journal {
     this.save();
   }
 
-  delivered(receiptID) { return this.state.receipts[receiptID]?.ids ?? null; }
-  recordDelivery(receiptID, chatID, ids) {
-    this.state.receipts[receiptID] = {chat: String(chatID), ids: ids.map(String), at: this.now()};
+  delivered(receiptID) {
+    const entry = this.state.receipts[receiptID];
+    return entry && !entry.partial ? entry.ids : null;
+  }
+  // The messages already posted of an item that takes several: a retry goes on from there.
+  posted(receiptID) { return this.state.receipts[receiptID]?.ids ?? []; }
+  recordDelivery(receiptID, chatID, ids, {partial = false} = {}) {
+    const entry = this.state.receipts[receiptID] = {chat: String(chatID), ids: ids.map(String), at: this.now(), ...(partial ? {partial} : {})};
+    this.index(receiptID, entry);
     this.save();
   }
 
   // Which outbox item a platform message belongs to (for reply_to.receipt_id).
   receiptFor(chatID, messageID) {
-    for (const [receiptID, entry] of Object.entries(this.state.receipts))
-      if (entry.chat === String(chatID) && entry.ids.includes(String(messageID))) return receiptID;
-    return null;
+    return this.byMessage.get(`${chatID} ${messageID}`) ?? null;
   }
 
   get cursor() { return this.state.cursor; }

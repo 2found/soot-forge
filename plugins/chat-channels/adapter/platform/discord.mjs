@@ -1,6 +1,7 @@
 // Discord side: Gateway (identify, resume, heartbeat, reconnect) for inbound, REST for
 // messages and interaction responses.
-import {PlatformError, backoff, notSent, sleep} from '../core/errors.mjs';
+import {PlatformError, backoff, notSent, sleep, within} from '../core/errors.mjs';
+import {Lanes} from '../core/lanes.mjs';
 import {PICTURE_MIME, download} from '../core/pictures.mjs';
 
 // GUILDS | GUILD_MESSAGES | DIRECT_MESSAGES | MESSAGE_CONTENT
@@ -16,12 +17,30 @@ const FATAL_CLOSE = new Map([
   [4010, 'adapter_incompatible'], [4012, 'adapter_incompatible'], [4013, 'adapter_incompatible'],
 ]);
 const FRESH_SESSION_CLOSE = new Set([4007, 4009]);
-const STYLE = {primary: 1, danger: 4};
+const BUTTON = {primary: 1, danger: 4};
+const CALL_MS = 30_000, FILE_MS = 60_000, HELLO_MS = 30_000;
+// View channels, send messages (in threads too), read history, attach files, embed links.
+const PERMISSIONS = String((1n << 10n) | (1n << 11n) | (1n << 14n) | (1n << 15n) | (1n << 16n) | (1n << 38n));
+
+export const style = {
+  // Backslash-escape markdown and mention syntax; line-start markers are handled per line.
+  text: text => text.replace(/[\\*_~`|<>[\]]/g, '\\$&'),
+  bold: inner => `**${inner}**`,
+  italic: inner => `_${inner}_`,
+  code: text => `\`${text.replace(/`/g, 'ˋ')}\``,
+  pre: text => '```\n' + text.replace(/```/g, 'ˋˋˋ') + '\n```',
+  link: (label, url) => `[${label.replace(/[\\[\]]/g, '\\$&')}](<${url.replace(/[<>\s]/g, encodeURIComponent)}>)`,
+  // Discord treats these at line start as heading/quote/list markers.
+  line: rendered => rendered.replace(/^(\s*)([#>-])/, '$1\\$2'),
+};
 
 export class Discord {
   constructor({token, apiBase = 'https://discord.com/api/v10', gatewayUrl = null, WebSocket = globalThis.WebSocket,
     fetch = globalThis.fetch, log = () => {}, backoffBase = 1000}) {
     this.name = 'discord';
+    this.limit = 2000;
+    this.style = style;
+    this.lanes = new Lanes();
     this.token = token;
     this.apiBase = apiBase.replace(/\/+$/, '');
     this.gatewayUrl = gatewayUrl;
@@ -47,6 +66,7 @@ export class Discord {
         method,
         headers: {authorization: `Bot ${this.token}`, 'content-type': 'application/json'},
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal: within(CALL_MS),
       });
     } catch (error) {
       // A message whose answer was lost may be in the chat already.
@@ -73,6 +93,10 @@ export class Discord {
     return {id: String(me.id), username: me.username, display_name: me.global_name ?? me.username};
   }
 
+  links() { return {invite: `https://discord.com/oauth2/authorize?client_id=${this.applicationID}&scope=bot&permissions=${PERMISSIONS}`}; }
+
+  typing(chat) { return this.rest('POST', `/channels/${chat.id}/typing`); }
+
   // Gateway MESSAGE_CREATE → inbound event, or null.
   eventFromMessage(message) {
     if (!message || message.author?.bot || message.webhook_id) return null;
@@ -83,7 +107,7 @@ export class Discord {
     let text = String(message.content ?? '').replace(new RegExp(`<@!?${botID}>`, 'g'), ' ').trim();
     let command = null, payload = '';
     const slash = text.match(/^\/(new|start)(?:\s+([\s\S]*))?$/i);
-    if (slash) { command = slash[1].toLowerCase(); payload = (slash[2] ?? '').trim(); text = ''; }
+    if (slash) { command = slash[1].toLowerCase(); payload = (slash[2] ?? '').trim(); if (chat.kind === 'dm') text = ''; }
     return {
       requestID: `dc:${this.applicationID}:m:${message.id}`,
       sender: sender(message.author), chat,
@@ -99,7 +123,7 @@ export class Discord {
 
   // Discord attachment URLs are signed CDN links; no bot token is sent.
   async picture(picture) {
-    return download(picture, ref => this.fetch(ref));
+    return download(picture, ref => this.fetch(ref, {signal: within(FILE_MS)}));
   }
 
   // Gateway INTERACTION_CREATE (message component) → inbound event, or null.
@@ -152,7 +176,6 @@ export class Discord {
   // intents) or an exit raised by the inbound pipeline.
   async listen(inbound, journal, signal, onHealth = () => {}) {
     let attempt = 0;
-    this.inboundChain = Promise.resolve();
     this.failure = null;
     while (!signal.aborted) {
       const {code, healthy} = await this.connect(inbound, signal, onHealth);
@@ -174,11 +197,12 @@ export class Discord {
       try { socket = new this.WebSocket(url); } catch { return resolve({code: null}); }
       this.socket = socket;
       let beat = null, acked = true, healthy = false, settled = false;
+      const hello = setTimeout(() => finish({code: 'no_hello'}), HELLO_MS);
       const finish = result => {
         if (settled) return;
         settled = true;
         result.healthy = healthy;
-        clearTimeout(beat); clearInterval(beat);
+        clearTimeout(hello); clearTimeout(beat); clearInterval(beat);
         signal.removeEventListener('abort', onAbort);
         // 1000 ends the Discord session; any other code keeps it resumable.
         try { socket.close(signal.aborted ? 1000 : 4000); } catch {}
@@ -199,6 +223,7 @@ export class Discord {
         if (payload.s !== null && payload.s !== undefined) this.seq = payload.s;
         switch (payload.op) {
           case 10: {
+            clearTimeout(hello);
             const interval = payload.d.heartbeat_interval;
             beat = setTimeout(() => { heartbeat(); beat = setInterval(heartbeat, interval); }, Math.floor(interval * Math.random()));
             if (this.session) send({op: 6, d: {token: this.token, session_id: this.session.id, seq: this.seq}});
@@ -257,10 +282,10 @@ export class Discord {
     }
   }
 
-  // Inbound events run one at a time in Gateway order.
+  // Inbound events of one chat run in Gateway order.
   // An exit raised here (credential dead, token rejected) ends the Gateway loop.
   enqueue(event, inbound) {
-    this.inboundChain = this.inboundChain.then(() => inbound.handleSafely(event)).catch(error => {
+    this.lanes.run(event.chat?.id ?? '', () => inbound.handleSafely(event)).catch(error => {
       this.failure ??= error;
       this.close();
     });
@@ -319,7 +344,7 @@ export class Discord {
 
 function rows(buttons) {
   const components = buttons.slice(0, 25).map(button => button.token
-    ? {type: 2, style: STYLE[button.style] ?? 2, label: button.label.slice(0, 80), custom_id: button.token}
+    ? {type: 2, style: BUTTON[button.style] ?? 2, label: button.label.slice(0, 80), custom_id: button.token}
     : {type: 2, style: 5, label: button.label.slice(0, 80), url: button.url});
   const result = [];
   for (let i = 0; i < components.length; i += 5) result.push({type: 1, components: components.slice(i, i + 5)});

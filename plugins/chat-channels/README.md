@@ -34,7 +34,7 @@ the deployment starts it; you never run it yourself. When it is missing, the app
 Kênh chat pane says so.
 
 `soot-channel --version` prints the adapter and contract version
-(`soot-channel 0.4.0 (channel-adapter.v1)`). The adapter installs nothing.
+(`soot-channel 0.5.0 (channel-adapter.v1)`). The adapter installs nothing.
 
 ## What it does
 
@@ -51,7 +51,18 @@ and every decision.
   one-line pointer.
 - **Anyone may talk** when the binding allows it: one conversation per group,
   channel or DM, with per-person limits, a guest pool and a block list.
-- **The owner chat.** `/owner ABCD-EFGH` (a code from the app) makes one group
+- **A bot is for one thing**, chosen in the app: the Lead and its owner, a
+  team in its group, or customers. In a team's group what does not call the bot is
+  passed on too, as words between people. On Telegram the bot hears those only as
+  an administrator of the group.
+- **Links.** It tells the host the addresses that open the bot
+  (`t.me/<bot>?start=…`, `?startgroup=…`, Discord's invite), so linking is a tap or a QR.
+- **Steady.** Every platform call has a deadline; each chat has its own queue; a
+  long answer goes out whole in several messages; a Telegram group that becomes a
+  supergroup is followed.
+- **Another platform** is one module in `adapter/platform/` and a line in its
+  `index.mjs`: the limit, the markup, the links and the way it listens are all there.
+- **The named group.** `/owner ABCD-EFGH` (a code from the app) makes one group
   the place where approvals, grants and hand-offs are posted with their buttons.
   The host re-checks every press.
 - **A message a member withdraws** is replaced, where it was posted, by the

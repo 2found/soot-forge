@@ -5,12 +5,11 @@ import {EXIT_CONFIG, EXIT_OK, ExitError, PlatformError, backoff, deadline, makeL
 import {Inbound} from './inbound.mjs';
 import {Journal} from './journal.mjs';
 import {Outbox} from './outbox.mjs';
-import {Telegram} from '../platform/telegram.mjs';
-import {Discord} from '../platform/discord.mjs';
+import {Typing} from './typing.mjs';
+import {PLATFORMS} from '../platform/index.mjs';
 
 export const CONTRACT = 'channel-adapter.v1';
-export const VERSION = '0.4.0';
-const PLATFORMS = {telegram: Telegram, discord: Discord};
+export const VERSION = '0.5.0';
 const REQUIRED = ['SOOT_CHANNEL_API', 'SOOT_CHANNEL_TOKEN', 'SOOT_CHANNEL_BINDING', 'SOOT_CHANNEL_PLATFORM', 'SOOT_CHANNEL_PLATFORM_TOKEN', 'SOOT_CHANNEL_STATE_DIR'];
 const STOP_BUDGET_MS = 9000;
 
@@ -41,7 +40,7 @@ export async function runAdapter({argv, env, stop, log = makeLogger(), fetch = g
   try { config = readConfig(argv, env); }
   catch (error) { log('config_invalid', {detail: error.detail}); return error.exitCode; }
 
-  let session, platform, outbox, status, link;
+  let session, platform, outbox, status, link, typing;
   try {
     const journal = new Journal(config.stateDir);
     link = new ChannelLink({
@@ -61,13 +60,15 @@ export async function runAdapter({argv, env, stop, log = makeLogger(), fetch = g
     const account = await startPlatform(platform, status, signal, timing.backoffMinMs);
     if (!account) return EXIT_OK;
     status.account = account;
+    status.links = platform.links?.() ?? null;
+    typing = new Typing(platform);
     await Promise.race([status.report('connected', null, true), deadline(3000)]);
 
     const health = (state, detail, reason) => status.report(state, detail, false, reason);
-    const inbound = new Inbound({client, journal, platform: platform.name, getSession: () => session, ops: platform.ops(), log});
+    const inbound = new Inbound({client, journal, platform, getSession: () => session, ops: platform.ops(), typing, log});
     let fatal;
     const failed = new Promise(resolve => { fatal = resolve; });
-    outbox = new Outbox({link, journal, platform, getSession: () => session, log, onHealth: health});
+    outbox = new Outbox({link, journal, platform, getSession: () => session, typing, log, onHealth: health});
     outbox.onFatal = fatal;
     const stopped = new Promise(resolve => signal.addEventListener('abort', () => resolve(null), {once: true}));
     const outcome = await Promise.race([
@@ -83,6 +84,7 @@ export async function runAdapter({argv, env, stop, log = makeLogger(), fetch = g
     if (outbox) await Promise.race([outbox.drain(), deadline(STOP_BUDGET_MS)]);
     return await finish(error, status, log);
   } finally {
+    typing?.close();
     platform?.close?.();
     link?.close();
   }
@@ -130,6 +132,7 @@ class StatusReporter {
     this.detail = null;
     this.reason = null;
     this.account = null;
+    this.links = null;
   }
 
   // Sent on every change (health never blocks delivery); the link repeats it every minute.
@@ -143,6 +146,7 @@ class StatusReporter {
     if (reason) body.reason = reason;
     if (detail) body.detail = detail;
     if (this.account) body.platform_account = this.account;
+    if (this.links) body.links = this.links;
     return this.link.report(body).catch(error => this.log('status_failed', {code: error?.code}));
   }
 

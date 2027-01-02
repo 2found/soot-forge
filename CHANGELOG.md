@@ -3,6 +3,13 @@
 Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 `catalog.json` `version` is the catalog schema version.
 
+## Unreleased
+
+- **chat-channels (soot-channel 0.5.0): steadier, and ready for more platforms.** A platform that hangs is given up after 30 seconds, one slow chat
+  no longer holds the others, a long answer arrives whole in several messages, a Telegram group that becomes a supergroup stays connected, and
+  "typing…" shows while the assistant works. It reports the links that open the bot, and in a team's group passes on what people say to each other.
+  Reaches a machine with the Soot app that ships it.
+
 ## 0.56.0 — 2027-01-02
 
 - **New plugin: ideas.** A ledger for a team that looks for what to sell. Each idea has its buyer, its proof, a last day and an AI limit; at

@@ -230,9 +230,10 @@ test('SF-8 claim: /owner in a group is claimed (never sent as a message), replie
       entities: [{type: 'bot_command', offset: 0, length: 6}]}},
   ];
   telegram.updates.push(...updates);
-  await until(() => runtime.callsTo('/v1/channel/messages').length === 1);
+  await until(() => runtime.callsTo('/v1/channel/messages').length === 1 && runtime.callsTo('/v1/channel/places/claim').length === 6 && sent(telegram).length === 4);
 
-  const claims = bodies(runtime, '/v1/channel/places/claim');
+  // Order holds within a chat; two chats run beside each other.
+  const claims = bodies(runtime, '/v1/channel/places/claim').sort((a, b) => a.request_id.localeCompare(b.request_id));
   assert.deepEqual(claims.slice(0, 2), [0, 1].map(() => ex('owner-chat', 'owner chat: the linked owner sends').request.body),
     'a 503 repeats the same claim with the same request_id');
   assertFits(claims[2], ex('owner-chat', 'owner chat: an unknown, expired').request.body);
@@ -241,7 +242,8 @@ test('SF-8 claim: /owner in a group is claimed (never sent as a message), replie
   assertFits(claims[5], {...ex('owner-chat', 'owner chat: too many failed claims').request.body, code: 'jklm npqr'});
   assert.equal(claims.length, 6, 'the 429 is final');
 
-  assert.deepEqual(sent(telegram).map(params => [String(params.chat_id), params.text, params.reply_parameters?.message_id]), [
+  const replies = sent(telegram).map(params => [String(params.chat_id), params.text, params.reply_parameters?.message_id]);
+  assert.deepEqual([...replies.filter(([id]) => id === String(OPS.id)), ...replies.filter(([id]) => id !== String(OPS.id))], [
     [String(OPS.id), ex('owner-chat', 'owner chat: the linked owner sends').response.body.reply, updates[0].message.message_id],
     [String(TEST_GROUP.id), ex('owner-chat', 'owner chat: an unknown, expired').response.body.reply, updates[1].message.message_id],
     [String(TEST_GROUP.id), 'Chỉ chủ sở hữu đã liên kết mới đặt được kênh này.', updates[2].message.message_id],
@@ -379,7 +381,7 @@ test('SF-8 left: Discord CHANNEL_DELETE, THREAD_DELETE and GUILD_DELETE → one 
   discord.dispatch('GUILD_DELETE', {id: GUILD});
   await until(() => runtime.callsTo('/v1/channel/places/left').length === 4);
   await new Promise(resolve => setTimeout(resolve, 100));
-  assert.deepEqual(bodies(runtime, '/v1/channel/places/left'), [
+  assert.deepEqual(bodies(runtime, '/v1/channel/places/left').sort((a, b) => a.request_id.localeCompare(b.request_id)), [
     {request_id: `dc:${APP}:l:${CHANNEL}`, chat: {id: CHANNEL, kind: 'guild_channel', guild_id: GUILD}},
     {request_id: `dc:${APP}:l:${CHANNEL}`, chat: {id: CHANNEL, kind: 'guild_channel', guild_id: GUILD}},
     {request_id: `dc:${APP}:l:${GONE_THREAD}`, chat: {id: GONE_THREAD, kind: 'thread', guild_id: GUILD}},
