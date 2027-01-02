@@ -79,6 +79,7 @@ sales or finance.
 | Team | How to make it | What is in it |
 | --- | --- | --- |
 | A product's team | **Tạo đội** in the app, from the template [`product`](templates/product.json); leave out the parts you do not need | A main assistant, Tiếp khách, which answers customers, Bàn góp ý, which files what they say, and Thủ thư, which finds the answers still missing. The last three hold only what that takes. Plugins: product, librarian, data-pool, small-business, live-chat, voc, marketing, research, writing, health. Add crm when somebody follows leads up, product-loop when approved opportunities go to a factory |
+| A team that tries new ideas | **Tạo đội** in the app, from the template [`ideas`](templates/ideas.json), when there is no product yet. Needs a Soot later than 0.37.0 | A lead who keeps the ledger, a scout who finds who pays, and a maker who builds the smallest thing worth trying. What sold is handed to a product's team. Plugins: ideas, research, writing, office |
 | Xưởng, the factory | [Set it up once](https://github.com/2found/2agent/blob/main/docs/factory.md); a team file cannot carry it, because it names a coding agent on your machine | The one team every product sends code, video and releases to |
 
 [**Media workspace**](examples/media-workspace/README.md) shows the Soot definitions and host
