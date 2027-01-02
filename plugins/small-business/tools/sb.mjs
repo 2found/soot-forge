@@ -12,6 +12,7 @@ import { digest_save, decide, opportunities_card } from './lib/opportunities.mjs
 import { topic_next, topic_sync } from './lib/topics.mjs';
 import { review } from './lib/review.mjs';
 import { handoff_events_apply } from './lib/events.mjs';
+import { headline } from './lib/headline.mjs';
 import { overview_view } from './lib/overview.mjs';
 import { overview_action } from './lib/overview-action.mjs';
 import { flow_get, flow_save, flow_view, flow_action } from './lib/flow.mjs';
@@ -22,7 +23,7 @@ export const TOOLS = {
   scoreboard_sync, metrics_record, goals_checkin, board_read, signals, digest_save, opportunities_card,
   // Through an approval card or MCP: the operator who approves is the decider.
   decide: (input, deps) => decide(input, deps, { by: 'operator' }),
-  topic_next, topic_sync, review, handoff_events_apply, overview_view, overview_action,
+  topic_next, topic_sync, review, handoff_events_apply, headline, overview_view, overview_action,
   business_get, business_save, business_view, business_action, flow_get, flow_save, flow_view, flow_action,
 };
 

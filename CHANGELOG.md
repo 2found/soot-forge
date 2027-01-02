@@ -5,6 +5,8 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **small-business: how the business stands, on the app's first page.** Each team's row says its leading number with the change, and how many goals
+  are behind, before you open the team. A Soot app that does not show such a line yet stays as it was.
 - **chat-channels (soot-channel 0.5.0): steadier, and ready for more platforms.** A platform that hangs is given up after 30 seconds, one slow chat
   no longer holds the others, a long answer arrives whole in several messages, a Telegram group that becomes a supergroup stays connected, and
   "typing…" shows while the assistant works. It reports the links that open the bot, and in a team's group passes on what people say to each other.

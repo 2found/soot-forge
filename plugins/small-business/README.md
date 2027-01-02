@@ -66,6 +66,7 @@ A goal's metric ref is `small-business:<key>`. The scoreboard serves the key, or
 | `handoff_events_apply` | what Product loop reported, into the page and its cards: builds and topics ([The build](#the-build)) |
 | `review` | weekly: the real change of each decision whose time has passed; a hit is at least half of what was expected |
 | `overview_view`, `overview_action` | the Kinh doanh page; the view is also the one read for "how is the business doing" |
+| `headline` | the team's one line on the app's first page: the leading number with its change, and how many goals are behind |
 | `business_get`, `business_save`, `business_view`, `business_action` | the business record and its page |
 
 A content post is measured on its own signal from its publish date (Search Console or campaign

@@ -79,7 +79,7 @@ test('declared outcomes, needs and tools match what the code emits and reads', (
   assert.deepEqual(plugin.outcomes.map(o => o.id).sort(), ['opportunity_found', 'requirement_shipped']);
   assert.equal(plugin.needs, undefined, 'a shop owner is asked for no permission, so the Lead can make the business\'s team by itself');
   const names = plugin.tools.map(t => t.name);
-  for (const t of ['decide', 'digest_save', 'handoff_events_apply', 'metrics_record', 'opportunities_card', 'overview_action', 'overview_view', 'review', 'scoreboard_sync', 'signals', 'topic_next', 'topic_sync']) assert.ok(names.includes(t), t);
+  for (const t of ['decide', 'digest_save', 'handoff_events_apply', 'metrics_record', 'opportunities_card', 'overview_action', 'overview_view', 'headline', 'review', 'scoreboard_sync', 'signals', 'topic_next', 'topic_sync']) assert.ok(names.includes(t), t);
   for (const t of ['builds_pull', 'team_watch', 'topics_pull', 'topic_report', 'parts_set', 'health_sync', 'page_view', 'page_action', 'goal_page_view', 'goal_page_action']) assert.ok(!names.includes(t), t);
   const tables = Object.fromEntries(plugin.storage.tables.map(t => [t.name, t]));
   for (const t of ['scoreboard', 'opportunities', 'decisions', 'handoffs', 'topics', 'metrics', 'handoff_events', 'state']) assert.ok(t in tables, t);
