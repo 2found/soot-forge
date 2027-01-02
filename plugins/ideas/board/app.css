@@ -1,0 +1,25 @@
+/* Ý tưởng. Laid over the kit: every colour, radius and font is the Soot app's own token. */
+main { max-width: 860px; margin: 0 auto; padding: 20px 24px 40px; overflow-wrap: anywhere; }
+h2 { margin: 0; font-size: 15px; }
+h3 { margin: 0; font-size: 15px; }
+p { margin: 0; }
+#state:empty { display: none; }
+#body, section, .idea { display: flex; flex-direction: column; }
+#body { gap: 28px; }
+section { gap: 10px; }
+.idea { gap: 8px; padding: 16px; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.small { font-size: 13px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; }
+ul.plain li { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--border, CanvasText); }
+ul.plain li:last-child { border-bottom: 0; }
+dl { margin: 0; display: grid; gap: 8px; }
+dt { font-size: 13px; color: var(--muted-foreground, GrayText); }
+dd { margin: 0; white-space: pre-wrap; }
+summary { cursor: pointer; }
+details[open] > summary { margin-bottom: 8px; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--ring, Highlight); outline-offset: 2px; }
+@media (max-width: 640px) { main { padding: 12px 12px 32px; } }
+@media (pointer: coarse) { button, summary { min-height: 44px; } }

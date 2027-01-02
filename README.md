@@ -54,6 +54,7 @@ turns on the ones it wants. The table is made from the manifests and cards by
 | [crm](plugins/crm/README.md) | A customer book: who, what they are buying, when to get back | – | followups-due `0 9,14 * * *`<br>inbox-file `*/15 * * * *`<br>pipeline-week `30 8 * * 1` | – |
 | [data-pool](plugins/data-pool/README.md) | A shared library every team looks things up in, with sources | – | – | `DATA_POOL` |
 | [health](plugins/health/README.md) | Tells you when a site or service of yours goes down | – | health-watch `*/10 * * * *` | – |
+| [ideas](plugins/ideas/README.md) | An idea ledger: each try has a last day and an AI limit | **Ideas** | idea-round `0 9,15 * * *` | granted: `runs.read` |
 | [image-gen](plugins/image-gen/README.md) | Makes pictures on your own machine | – | – | `IMAGE_GEN_BINDING` |
 | [librarian](plugins/librarian/README.md) | Finds and writes the answers customers did not get | – | gaps-sweep `0 14 * * 1,4`<br>sources-refresh `0 8 * * 1` | – |
 | [live-chat](plugins/live-chat/README.md) | The customer chats screen, and how to answer on web and in app | **Customer chats** | answers-check `0 8 * * 1` | – |

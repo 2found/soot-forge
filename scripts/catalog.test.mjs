@@ -305,7 +305,7 @@ test('a plugin with two or more mini apps in a team\'s room names its one tab', 
     const face = plugin.interface, inRoom = (face?.miniapps ?? []).filter(m => m.slot === 'team.tab');
     if (inRoom.length) tabs[id] = [face.tab?.label.vi ?? inRoom[0].label.vi, inRoom.map(m => m.label.vi)];
   }
-  assert.deepEqual(tabs, { 'live-chat': ['Chat khách', ['Chat khách']], marketing: ['Marketing', ['Marketing']], product: ['Sản phẩm', ['Sản phẩm', 'Tài liệu']], 'small-business': ['Kinh doanh', ['Tổng quan', 'Cách vận hành', 'Hồ sơ']] });
+  assert.deepEqual(tabs, { 'live-chat': ['Chat khách', ['Chat khách']], ideas: ['Ý tưởng', ['Ý tưởng']], marketing: ['Marketing', ['Marketing']], product: ['Sản phẩm', ['Sản phẩm', 'Tài liệu']], 'small-business': ['Kinh doanh', ['Tổng quan', 'Cách vận hành', 'Hồ sơ']] });
 });
 
 test('a plugin moving into the Soot runtime is marked deprecated with the runtime version that carries it; one the runtime provides is not listed', async () => {

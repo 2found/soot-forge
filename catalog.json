@@ -81,6 +81,19 @@
       }
     },
     {
+      "id": "ideas",
+      "name": "Ideas on trial",
+      "description": "A ledger for a team that looks for what to sell: each idea with its buyer, proof, last day and AI limit, what people really paid, and the handover to a team that runs the product.",
+      "tags": [
+        "business",
+        "research"
+      ],
+      "source": {
+        "kind": "bundled",
+        "path": "plugins/ideas"
+      }
+    },
+    {
       "id": "writing",
       "name": "Writing",
       "description": "Article and copywriting guidance with scoped artifact export.",
