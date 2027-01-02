@@ -24,14 +24,18 @@ test('the release carries one cards.json with the team files inside, and the fil
   const sums = await buildCards(root, dist, '9.9.9', catalog);
   const cards = JSON.parse(await readFile(join(dist, 'cards.json'), 'utf8'));
   assert.equal(cards.version, 1);
-  for (const c of cards.templates) {
+  // A team an older Soot cannot make (its plugin asks for a scope that Soot does not know) stands in a list only newer ones read.
+  assert.deepEqual(cards.later.map(c => [c.id, c.scopes]), [['ideas', ['runs.read']]]);
+  assert.ok(cards.templates.some(c => c.id === 'product') && !cards.templates.some(c => c.id === 'ideas'));
+  const every = [...cards.templates, ...cards.later];
+  for (const c of every) {
     assert.equal(c.team, undefined);
     assert.equal(await readFile(join(dist, `${c.id}_9.9.9.sootteam`), 'utf8'), c.file);
     const file = JSON.parse(c.file);
     assert.equal(file.sha256, createHash('sha256').update(JSON.stringify(file.team)).digest('hex'));
     assert.deepEqual(c.plugins, file.team.plugins);
   }
-  assert.equal(sums.length, cards.templates.length + 1);
+  assert.equal(sums.length, every.length + 1);
   // The whole list travels to the app in one answer.
   assert.ok(Buffer.byteLength(JSON.stringify(cards)) < 256 * 1024);
 });

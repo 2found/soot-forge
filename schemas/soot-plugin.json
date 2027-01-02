@@ -987,7 +987,8 @@
               "tasks.send",
               "tasks.read",
               "browser.profiles.read",
-              "browser.profiles.report"
+              "browser.profiles.report",
+              "runs.read"
             ],
             "type": "string"
           },

@@ -1,0 +1,532 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "sandbox": "host",
+  "name": {
+    "en": "Ideas on trial",
+    "vi": "Thử ý tưởng"
+  },
+  "description": {
+    "en": "A ledger for a team that looks for what to sell: each idea with its buyer, its proof, a date and an AI limit at which it stops, what people really paid, and the handover to a team that runs the product.",
+    "vi": "Sổ của đội đi tìm thứ để bán: mỗi ý tưởng có người mua, bằng chứng, hạn chót và mức AI tối đa để dừng, tiền khách đã trả thật, và bản bàn giao cho đội vận hành."
+  },
+  "keywords": {
+    "en": [
+      "ideas",
+      "new product",
+      "validation",
+      "experiment",
+      "handover"
+    ],
+    "vi": [
+      "ý tưởng",
+      "sản phẩm mới",
+      "thử nghiệm",
+      "tìm khách",
+      "bàn giao"
+    ]
+  },
+  "needs": {
+    "env": [
+      "PATH"
+    ],
+    "runtime": [
+      "runs.read"
+    ]
+  },
+  "storage": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "ideas",
+        "description": "Mỗi ý tưởng một dòng.",
+        "columns": [
+          {
+            "name": "slug",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "buyer",
+            "type": "text",
+            "required": true,
+            "description": "Ai trả tiền."
+          },
+          {
+            "name": "why",
+            "type": "text",
+            "required": true,
+            "description": "Bằng chứng rằng có người cần."
+          },
+          {
+            "name": "stop_when",
+            "type": "text",
+            "required": true,
+            "description": "Điều xảy ra thì bỏ ý tưởng này."
+          },
+          {
+            "name": "state",
+            "type": "text",
+            "required": true,
+            "index": true,
+            "enum": [
+              "listed",
+              "trying",
+              "sold",
+              "handed",
+              "dropped"
+            ]
+          },
+          {
+            "name": "url",
+            "type": "text",
+            "description": "Nơi người ta xem hoặc mua được."
+          },
+          {
+            "name": "due",
+            "type": "timestamp"
+          },
+          {
+            "name": "token_limit",
+            "type": "integer"
+          },
+          {
+            "name": "learned",
+            "type": "text",
+            "description": "Vì sao dừng, học được gì."
+          },
+          {
+            "name": "brief",
+            "type": "json",
+            "description": "Bản bàn giao cho đội vận hành."
+          }
+        ]
+      },
+      {
+        "name": "steps",
+        "description": "Việc đã làm cho từng ý tưởng.",
+        "columns": [
+          {
+            "name": "idea",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "soot",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "did",
+            "type": "text",
+            "required": true,
+            "search": true
+          },
+          {
+            "name": "url",
+            "type": "text"
+          },
+          {
+            "name": "next",
+            "type": "text"
+          },
+          {
+            "name": "tokens",
+            "type": "integer",
+            "description": "Token của lần chạy đã làm việc này, ghi khi lần chạy kết thúc."
+          }
+        ]
+      },
+      {
+        "name": "sales",
+        "description": "Tiền khách đã trả, mỗi dòng đã có người xem và đồng ý.",
+        "columns": [
+          {
+            "name": "ref",
+            "type": "text",
+            "required": true,
+            "unique": true
+          },
+          {
+            "name": "idea",
+            "type": "text",
+            "required": true,
+            "index": true
+          },
+          {
+            "name": "amount",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "currency",
+            "type": "text",
+            "required": true,
+            "enum": [
+              "VND",
+              "USD",
+              "EUR",
+              "JPY"
+            ]
+          },
+          {
+            "name": "what",
+            "type": "text",
+            "required": true
+          }
+        ]
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "board",
+      "title": "Xem sổ ý tưởng",
+      "description": "Every idea and where it stands: on trial (days left, tokens used and allowed, last step, next step, must_stop when its limit is reached), sold (somebody paid; brief is missing until ideas_handover), listed, handed, dropped with what was learned. may_start says how many more may go on trial. tokens_known false: what was used cannot be read now. Read it first in every round.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ideas.mjs",
+          "board"
+        ],
+        "stdin": "context",
+        "timeout": "60s",
+        "max_output_bytes": 196608,
+        "mode": "read"
+      }
+    },
+    {
+      "name": "idea",
+      "title": "Ghi một ý tưởng",
+      "effects": [
+        "inside"
+      ],
+      "description": "Add an idea, change its words, start its trial or drop it. New: name, buyer, why (what you saw, with numbers), stop_when. state trying starts the trial with a date (days, default 14, at most 30) and an AI limit (tokens, default 2000000, at most 3000000), set once; at most three ideas are on trial. state dropped needs learned. Never who a buyer is: say how many.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "description": "The idea's short name, such as invoice-template."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "buyer": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Who pays, as a kind of person."
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 800
+          },
+          "stop_when": {
+            "type": "string",
+            "maxLength": 240,
+            "description": "What makes this idea not worth another day."
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Where people see or buy it, once that is public."
+          },
+          "state": {
+            "enum": [
+              "trying",
+              "dropped"
+            ]
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "tokens": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3000000
+          },
+          "learned": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ideas.mjs",
+          "idea"
+        ],
+        "stdin": "context",
+        "timeout": "60s",
+        "max_output_bytes": 196608,
+        "mode": "write"
+      }
+    },
+    {
+      "name": "step",
+      "title": "Ghi một bước đã làm",
+      "effects": [
+        "inside"
+      ],
+      "description": "Write down one step done for an idea and the next one. did is a fact: a number, an answer, a link. When the answer has must_stop, its limit is reached: do no more work on it and drop it with what was learned.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "description": "The idea's short name, such as invoice-template."
+          },
+          "did": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "A public https link that shows it."
+          },
+          "next": {
+            "type": "string",
+            "maxLength": 240,
+            "description": "The next step."
+          }
+        },
+        "required": [
+          "id",
+          "did",
+          "next"
+        ]
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ideas.mjs",
+          "step"
+        ],
+        "stdin": "context",
+        "timeout": "60s",
+        "max_output_bytes": 196608,
+        "mode": "write"
+      }
+    },
+    {
+      "name": "sale",
+      "title": "Ghi tiền khách đã trả",
+      "effects": [
+        "inside"
+      ],
+      "description": "Write down one payment a customer really made. A person sees the line and says yes first. ref is the payment's own number, so it counts once. The first one moves the idea from trial to sold.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "description": "The idea's short name, such as invoice-template."
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "currency": {
+            "enum": [
+              "VND",
+              "USD",
+              "EUR",
+              "JPY"
+            ]
+          },
+          "what": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "What was bought and where the payment can be seen. Not who paid."
+          }
+        },
+        "required": [
+          "id",
+          "ref",
+          "amount",
+          "currency",
+          "what"
+        ]
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ideas.mjs",
+          "sale"
+        ],
+        "stdin": "context",
+        "timeout": "60s",
+        "max_output_bytes": 196608,
+        "mode": "write",
+        "approval": "operator"
+      }
+    },
+    {
+      "name": "handover",
+      "title": "Viết bản bàn giao",
+      "effects": [
+        "inside"
+      ],
+      "description": "For an idea somebody paid for: what the team that runs it has to know. The person hands it over on the Ý tưởng page. No names, addresses or phone numbers of customers.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "description": "The idea's short name, such as invoice-template."
+          },
+          "product": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "What it is, where it is, what it costs, how it is delivered."
+          },
+          "buyers": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "Who buys and where they were found."
+          },
+          "proof": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "What shows they want it, with links."
+          },
+          "numbers": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "Seen, asked, paid, and what each cost."
+          },
+          "missing": {
+            "type": "string",
+            "maxLength": 600,
+            "description": "What is not done and what may go wrong."
+          }
+        },
+        "required": [
+          "id",
+          "product",
+          "buyers",
+          "proof",
+          "numbers",
+          "missing"
+        ]
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ideas.mjs",
+          "handover"
+        ],
+        "stdin": "context",
+        "timeout": "60s",
+        "max_output_bytes": 196608,
+        "mode": "write"
+      }
+    },
+    {
+      "name": "press",
+      "title": "Thao tác trang Ý tưởng",
+      "effects": [
+        "inside"
+      ],
+      "description": "The person on the Ý tưởng page: more time and AI for an idea, drop it, or hand it over. A Soot is refused.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,39}$",
+            "description": "The idea's short name, such as invoice-template."
+          },
+          "op": {
+            "enum": [
+              "more",
+              "drop",
+              "hand"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id",
+          "op"
+        ]
+      },
+      "run": {
+        "program": "node",
+        "args": [
+          "tools/ideas.mjs",
+          "press"
+        ],
+        "stdin": "context",
+        "timeout": "60s",
+        "max_output_bytes": 196608,
+        "mode": "write"
+      }
+    }
+  ],
+  "interface": {
+    "miniapps": [
+      {
+        "id": "board",
+        "slot": "team.tab",
+        "order": 250,
+        "label": {
+          "vi": "Ý tưởng",
+          "en": "Ideas"
+        },
+        "icon": "lightbulb",
+        "access": "operator",
+        "bundle": "board/",
+        "data": {
+          "queries": {
+            "board": {
+              "source": "tool",
+              "tool": "board"
+            }
+          },
+          "actions": {
+            "press": {
+              "tool": "press"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

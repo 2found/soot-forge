@@ -203,16 +203,21 @@ export function teamFile(team) {
   return JSON.stringify({ soot_team: 2, sha256: createHash('sha256').update(JSON.stringify(team)).digest('hex'), team }, null, 2) + '\n';
 }
 
+/** The runtime scopes every Soot that reads cards.json knows. A template with a plugin that asks for another goes under `later` with
+ * those scopes: an older Soot does not read that list, so it never offers a team it cannot make. */
+const KNOWN_SCOPES = ['data.read', 'data.insert', 'files.write', 'jobs.write', 'jobs.read', 'tasks.send', 'tasks.read', 'browser.profiles.read', 'browser.profiles.report'];
+
 /** cards.json, with each template's file inside it, and the same files on their own for `soot teams open`. */
 export async function buildCards(root, dist, version, catalog, directories) {
-  const { groups, plugins, templates } = await readCards(root, catalog, directories), sums = [], out = [];
+  const { groups, plugins, templates } = await readCards(root, catalog, directories), sums = [], out = [], later = [];
   await mkdir(dist, { recursive: true });
   const put = async (name, text) => { await writeFile(join(dist, name), text); sums.push(`${createHash('sha256').update(text).digest('hex')}  ${name}`); };
   for (const { team, order, ...card } of templates) {
     const file = teamFile(team);
     await put(`${card.id}_${version}.sootteam`, file);
-    out.push({ ...card, plugins: team.plugins, soots: team.soots.map(({ id, name, description }) => ({ id, name, description })), file });
+    const scopes = [...new Set(team.plugins.flatMap(ref => plugins[ref.split(':')[0]]?.facts.needs.runtime ?? []))].filter(s => !KNOWN_SCOPES.includes(s));
+    (scopes.length ? later : out).push({ ...card, ...(scopes.length ? { scopes } : {}), plugins: team.plugins, soots: team.soots.map(({ id, name, description }) => ({ id, name, description })), file });
   }
-  await put(CARDS_ASSET, JSON.stringify({ version: 1, repository: catalog.repository, groups, plugins, templates: out }) + '\n');
+  await put(CARDS_ASSET, JSON.stringify({ version: 1, repository: catalog.repository, groups, plugins, templates: out, ...(later.length ? { later } : {}) }) + '\n');
   return sums;
 }

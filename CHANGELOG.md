@@ -5,6 +5,11 @@ Release notes for Soot Forge plugin releases. The version is `package.json`'s;
 
 ## Unreleased
 
+- **New plugin: ideas.** A ledger for a team that looks for what to sell. Each idea has its buyer, its proof, a last day and an AI limit; at
+  the limit it stops, and only you can give it more. A payment is written after you saw it. An idea that sold is handed to a team that runs it
+  with one press. Needs a Soot later than 0.37.0 (the scope `runs.read`).
+- **New team template: Đội thử ý tưởng mới.** For those who have no product yet, beside the one that runs a product you have. A Soot that cannot
+  make it does not list it.
 - **small-business: the card of a draft goal names the goal.** With several teams there were as many cards of one name, "Duyệt 1 mục tiêu nháp".
 
 ## 0.55.0 — 2027-01-02

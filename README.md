@@ -54,6 +54,7 @@ turns on the ones it wants. The table is made from the manifests and cards by
 | [crm](plugins/crm/README.md) | A customer book: who, what they are buying, when to get back | – | followups-due `0 9,14 * * *`<br>inbox-file `*/15 * * * *`<br>pipeline-week `30 8 * * 1` | – |
 | [data-pool](plugins/data-pool/README.md) | A shared library every team looks things up in, with sources | – | – | `DATA_POOL` |
 | [health](plugins/health/README.md) | Tells you when a site or service of yours goes down | – | health-watch `*/10 * * * *` | – |
+| [ideas](plugins/ideas/README.md) | An idea ledger: each try has a last day and an AI limit | **Ideas** | idea-round `0 9,15 * * *` | granted: `runs.read` |
 | [image-gen](plugins/image-gen/README.md) | Makes pictures on your own machine | – | – | `IMAGE_GEN_BINDING` |
 | [librarian](plugins/librarian/README.md) | Finds and writes the answers customers did not get | – | gaps-sweep `0 14 * * 1,4`<br>sources-refresh `0 8 * * 1` | – |
 | [live-chat](plugins/live-chat/README.md) | The customer chats screen, and how to answer on web and in app | **Customer chats** | answers-check `0 8 * * 1` | – |
@@ -78,6 +79,7 @@ sales or finance.
 | Team | How to make it | What is in it |
 | --- | --- | --- |
 | A product's team | **Tạo đội** in the app, from the template [`product`](templates/product.json); leave out the parts you do not need | A main assistant, Tiếp khách, which answers customers, Bàn góp ý, which files what they say, and Thủ thư, which finds the answers still missing. The last three hold only what that takes. Plugins: product, librarian, data-pool, small-business, live-chat, voc, marketing, research, writing, health. Add crm when somebody follows leads up, product-loop when approved opportunities go to a factory |
+| A team that tries new ideas | **Tạo đội** in the app, from the template [`ideas`](templates/ideas.json), when there is no product yet. Needs a Soot later than 0.37.0 | A lead who keeps the ledger, a scout who finds who pays, and a maker who builds the smallest thing worth trying. What sold is handed to a product's team. Plugins: ideas, research, writing, office |
 | Xưởng, the factory | [Set it up once](https://github.com/2found/2agent/blob/main/docs/factory.md); a team file cannot carry it, because it names a coding agent on your machine | The one team every product sends code, video and releases to |
 
 [**Media workspace**](examples/media-workspace/README.md) shows the Soot definitions and host

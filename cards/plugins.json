@@ -309,6 +309,33 @@
       }
     }
   },
+  "ideas": {
+    "group": "grow",
+    "line": {
+      "vi": "Sổ ý tưởng: thử từng ý, có hạn chót và mức AI tối đa",
+      "en": "An idea ledger: each try has a last day and an AI limit"
+    },
+    "gives": [
+      {
+        "vi": "Mỗi ý tưởng có người mua, bằng chứng và điều kiện dừng",
+        "en": "Each idea has a buyer, its proof and a reason to stop"
+      },
+      {
+        "vi": "Tới hạn hoặc hết mức AI thì dừng; chỉ bạn cho thêm được",
+        "en": "It stops at its date or AI limit; only you can give more"
+      },
+      {
+        "vi": "Có người trả tiền thì giao cho đội vận hành bằng một nút",
+        "en": "Once somebody pays, one press hands it to a team that runs it"
+      }
+    ],
+    "jobs": {
+      "idea-round": {
+        "vi": "Mỗi ngày hai ca: thử một bước, dừng ý hết hạn",
+        "en": "Twice a day: one step, and stop what ran out"
+      }
+    }
+  },
   "writing": {
     "group": "grow",
     "line": {

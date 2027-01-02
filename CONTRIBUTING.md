@@ -96,6 +96,8 @@ What the Soot app shows before a person installs anything. Both are words and dr
   file holds. A team is one product with every plugin it needs: a template never stands for one kind of job (support,
   sales, finance). Write a blank such as `(tên sản phẩm)` where the person's own words go.
   When a blank is also a plugin's team setting, name both in `answers`, so the person types it once.
+- **A template for a newer Soot.** When one of its plugins asks for a runtime scope that is not in `KNOWN_SCOPES`
+  (`scripts/cards.mjs`), the build lists the template under `later` in `cards.json`: a Soot that lacks the scope never offers it.
 - **Parts of a template** (`parts`, 2 to 8) are what a person may leave out when they make the team. A part has an `id`, a `name`, a `line`, and
   names what goes with it: `soots`, `plugins`, `sections` (`<assistant>/<heading>`, a `## ` heading of that assistant's mission), `jobs`, `setup`,
   `try`. What several parts name goes only when all of them are left out; what none names always stays.
